@@ -191,6 +191,11 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   cfwidget still served the old text right after (its cache; CurseForge's own page and API refuse scripts: 403/404):
   check once later that "Version 1.9.0 works with" shows. Left this week: he sends the announcement + roadmap himself. Then TON (after his test), then Roche + CME (Fable prompt when we get there).
 - `aurora-theme.json` (untracked, 2026-11-14, a colour theme, not ours) sits in the repo root: left alone.
+- **His picks later that afternoon (clickable)**: next = **"TON update first"** (he tests TON 618 Addition's dark HUD
+  and keys fix TEST jar now; checked: it's enabled in `NeoForge 1.21.1 (1)` beside SA 1.9.0 TEST, TSS 1.6.0, RimuLib
+  1.3.0, TON 618 1.1.0, SS-21 Quasar 1.8.0; no javaw). **The Roche + Proxima CME update = version 2.0.0** (his pick).
+  Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
+  out in detail, bullet cam): given in chat for another Claude, nothing stored here.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
 
