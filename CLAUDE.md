@@ -162,6 +162,23 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - RimuLib's `CameraPose(position, look, fov, roll)` takes a look-at point. SS-21 Quasar has its own effect engine
   (`dev.ss21.quasar.<mc>.compat.client.fx`), not TSS's FxManager.
 
+### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
+
+- **Codex ran `..\releases\1.9.0\RELEASE-PROMPT.md`** (chat "Follow the 1.9.0 release prompt" in the new Codex
+  project "Shooting Star Addition"; its report is also in `C:\Users\adam_\.codex\sessions\2026\11\23\rollout-2026-11-23T13-30-03-*.jsonl`):
+  every push a fast-forward (main `fba5c44`, forge-1.21.1 `5dff6a5`, forge-1.20.1 `45a3f8f`, fabric-1.21.1 `570f694`,
+  fabric-1.20.1 `8e1bfa8`, fabric-1.21.11 `76da57b`, fabric-26.3 `c0ef929`), seven GitHub releases `v1.9.0*`
+  (`v1.9.0` Latest, one jar each, SHA-256 checked), 7 `wip/*` branches and 22 `ci-*` drafts deleted.
+- **CurseForge files**: NeoForge 1.21.1 `9772692`, Forge 1.21.1 `9772708`, Forge 1.20.1 `9772711`, Fabric 1.21.1
+  `9772715`, Fabric 1.20.1 `9772720`, Fabric 1.21.11 `9772724`, Fabric 26.3 `9772727`; every field, the required
+  dependencies and the Markdown changelogs (type 5) checked by Codex; at 13:45 three approved, four in CurseForge's
+  review (publish themselves when approved). The description's two version lines say 1.9.0 (checked by Claude through
+  cfwidget). Codex's dashboard screenshot: `..\releases\1.9.0\CurseForge-1.9.0.jpg`.
+- **Checked by Claude**: origin heads = the seven above, no `wip/*` or `ci-*` left, 7 non-draft `v1.9.0*` releases,
+  cfwidget lists the approved 1.9.0 files.
+- **Next** (his pick: a fresh session): `C:\Users\adam_\Documents\Shooting Star Addition\HANDOFF PROMPT (2026-11-23).md`
+  (what to read first, this week's small ones, then TON's quick update, then Roche + Proxima CME as one update).
+
 ### >>> THE PLAN AFTER 1.9.0 (his picks, 2026-11-23 ~13:30, clickable + his words) <<<
 
 - **Next big, in order** (his words: "i say we do ton 618 real quick, then we do roche and the proxima cme in one
