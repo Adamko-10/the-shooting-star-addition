@@ -162,6 +162,35 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - RimuLib's `CameraPose(position, look, fov, roll)` takes a look-at point. SS-21 Quasar has its own effect engine
   (`dev.ss21.quasar.<mc>.compat.client.fx`), not TSS's FxManager.
 
+### >>> 2026-11-23 afternoon (Adam's PC, the fresh session): this week's small ones <<<
+
+- **His answers (clickable)**: the Roche + Proxima CME update **"early december probably?"**; TON 618 Addition's
+  dark HUD and keys fix TEST jar **not tested yet, he tests it** (the TON update waits for that, main-first rule);
+  the six SA port worktrees **removed** (his "Yes, remove them"); the Fabric instances' TSS 1.6.0 / RimuLib 1.3.0
+  Fabric download **not now**.
+- **Worktrees removed** (`git worktree remove`, all six were clean and `port/<branch>` = origin): their git-ignored
+  `libs\` jars (others' jars, ~670 MB) moved to `..\ports\saved libs (2026-11-23)\<branch>\libs\...` (copy back when
+  the next ports make new worktrees), their `AGENTS.md`/`BRIEF.md`/`REPORT.md`/`CHECK.md` to `..\ports\old reports
+  (1.9.0)\<branch>\`. The local `port/<branch>` refs are kept.
+- **CurseForge at ~14:30**: 4 of 7 1.9.0 files public (NeoForge 1.21.1, Forge 1.21.1, Forge 1.20.1, Fabric 1.21.1);
+  Fabric 1.20.1, 1.21.11, 26.3 still in review (they publish themselves).
+- **Drafts for him** (nothing sent or put on CurseForge): `..\announcements\1.9.0 announcement (2026-11-23).md`
+  (Discord, ~1.7k chars, under the 2000 limit), `..\announcements\roadmap 2026-11-23.md` (1.9.0 done, Roche + CME
+  early December, both polished late December, SA-04B and swappable music out of "no date", TON's quick update late
+  November), **the new CurseForge description** `..\releases\description rework\SA Series description (1.9.0,
+  2026-11-23).md` (the 2026-11-18 new-format draft brought up to 1.9.0: Halley's blast, Luna's build-up and 20 s Epic
+  mode, Convergence's addon list/pages/split screen/keys R X F 0, shader clouds, TON 618 rescue + locked skills, Hyperion
+  and Meridian, the settings plate + card + Less used + Backspace, "Your own music", Coming next). **Its version line**
+  is now one: "**Version 1.9.0** works with ..." in "What you need" (future release prompts: change that line, not the
+  old two).
+- **Website pushed** (private `Adamko-10/adamko-website`, `5a904f1..106f87d`): the 2026-11-18 commits plus `106f87d`
+  (`data.js`: version 1.9.0, SA-03's locked card, the roadmap as above). Next: **he** makes the free Cloudflare account
+  and connects it (Workers & Pages > Create > Pages > Connect to Git > `adamko-website`, no build command, output =
+  root).
+- Left this week: his OK on the description, then put it on CurseForge (keep his top links); he sends the
+  announcement + roadmap himself. Then TON (after his test), then Roche + CME (Fable prompt when we get there).
+- `aurora-theme.json` (untracked, 2026-11-14, a colour theme, not ours) sits in the repo root: left alone.
+
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
 
 - **Codex ran `..\releases\1.9.0\RELEASE-PROMPT.md`** (chat "Follow the 1.9.0 release prompt" in the new Codex
