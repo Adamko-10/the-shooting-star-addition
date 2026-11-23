@@ -258,6 +258,13 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   damage the mc world realistically"): Fable proposes how the pick works (a red follow-up row like SA-05's, looking at
   it in third person, or in the film) and how to show the crash, and asks him before building JuMBO's reels. JuMBO's
   IMPACT tick = the moment the sun stops. Fable's order: Roche, JuMBO, CME, showing him each.
+  **Then his JuMBO design (clickable + his words)**: the remote **freezes only JuMBO in time** while it stops Earth's
+  spin ("just like the great attractor but on a much smaller scale"), same style as SA-05/06, until the player
+  unpauses it; then it **crashes**: shake, dark, **"1,000 YEARS LATER"**, Earth is JuMBO's moon, JuMBO in the sky about
+  the Moon's size, **everyone dies and respawns**; the land = **a massively scaled-up Luna crater with all its cracks**
+  (no world-wide land change); **a setting keeps JuMBO in the sky for good** (off by default: it fades). Fable proposes
+  what happens if it's never unpaused. Hand-over now adds `..\previz\great-attractor\NOTES.md` (17 KB, renamed
+  `great_attractor_NOTES.md`) as the style reference: chat = 2 attachments, Claude Code = 8 files.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
 
