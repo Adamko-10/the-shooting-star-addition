@@ -203,6 +203,9 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   CLAUDE.md, 2026-11-23 ~16:20); his first launch had died on a broken SA jar (the trap in §5). Next: the TON ports,
   **by a fresh Claude session** (his pick; usage then: 5-hour 81%, weekly 48%) from `C:\Users\adam_\Documents\TON 618
   Addition\BRIEF fixes into ports (2026-11-23).md`. After TON: Roche + CME = 2.0.0 (the Fable prompt first).
+  **~17:00 done** (six commits, test jars in his instances; TON's CLAUDE.md top). His picks there: Codex tests, version
+  1.1.2. **~18:05 Codex's port test started** (new Codex project "TON 618 Addition", chat "Follow ports test prompt").
+  CurseForge at ~18:00: the new description is live and all 7 SA 1.9.0 files are public.
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
   out in detail, bullet cam): given in chat for another Claude, nothing stored here.
 - **2026-11-23 ~17:00, the TON ports session**: main's two TON fixes are in all six ports (committed locally, built, not
