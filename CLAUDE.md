@@ -206,7 +206,7 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
   out in detail, bullet cam): given in chat for another Claude, nothing stored here.
 - **2026-11-23 ~17:00, the TON ports session**: main's two TON fixes are in all six ports (committed locally, built, not
-  pushed; 26.3 needed only the keys fix), test jars in `TON 618 Addition	est builds2026-11-23 fixes into the ports`;
+  pushed; 26.3 needed only the keys fix), test jars in `TON 618 Addition\test builds\2026-11-23 fixes into the ports\`;
   details in TON's CLAUDE.md (top section, 2026-11-23 ~17:00). Waiting for Adam: who tests the ports, the version.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
