@@ -187,8 +187,9 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   (`data.js`: version 1.9.0, SA-03's locked card, the roadmap as above). Next: **he** makes the free Cloudflare account
   and connects it (Workers & Pages > Create > Pages > Connect to Git > `adamko-website`, no build command, output =
   root).
-- Left this week: his OK on the description, then put it on CurseForge (keep his top links); he sends the
-  announcement + roadmap himself. Then TON (after his test), then Roche + CME (Fable prompt when we get there).
+- **The new description is live: Adam put it on CurseForge himself** (2026-11-23, "i applied the description").
+  cfwidget still served the old text right after (its cache; CurseForge's own page and API refuse scripts: 403/404):
+  check once later that "Version 1.9.0 works with" shows. Left this week: he sends the announcement + roadmap himself. Then TON (after his test), then Roche + CME (Fable prompt when we get there).
 - `aurora-theme.json` (untracked, 2026-11-14, a colour theme, not ours) sits in the repo root: left alone.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
