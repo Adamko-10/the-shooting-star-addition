@@ -162,6 +162,26 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - RimuLib's `CameraPose(position, look, fov, roll)` takes a look-at point. SS-21 Quasar has its own effect engine
   (`dev.ss21.quasar.<mc>.compat.client.fx`), not TSS's FxManager.
 
+### >>> THE PLAN AFTER 1.9.0 (his picks, 2026-11-23 ~13:30, clickable + his words) <<<
+
+- **Next big, in order** (his words: "i say we do ton 618 real quick, then we do roche and the proxima cme in one
+  update, i will provide the previz just give me the prompt to fable once we get to it"):
+  1. **TON 618 Addition, a quick update** (its own CLAUDE.md: main's two fixes after 1.1.1, `1331305` action bar in
+     TON 618's dark and `ba14264` default keys, into its six ports, CI, then its release prompt for Codex);
+  2. **one SA update with SA-03A · Roche and SA-04B · Proxima CME together** (Roche's pick: `docs/SA-03-IDEAS.md`
+     "THE PICK"; the CME notes: `docs/NEXT-SKILLS.md` SA-04B). **He provides the previz** (Fable, through his own
+     means): when we get there, write him one self-contained Fable prompt per skill (or one for both), nothing assumed
+     from this PC, and build on main from the previz he brings back. Version number not decided (ask).
+  The roadmap's "mid December SA-03A" becomes this combined update (no date given: ask when writing the roadmap).
+- **This week too** (his picks): the 1.9.0 Discord announcement + the roadmap (`..\announcements\`, model: the 1.8.3
+  ones); **the new CurseForge description live** (draft `..\releases\description rework\SA Series description (new
+  format draft 2026-11-18).md`: bring it up to 1.9.0, show him, then put it on CurseForge; keep his top links);
+  **publish the website** (`C:\Users\adam_\Documents\Website`, local commits not pushed: push to its private repo, then
+  he makes the free Cloudflare account and connects it: Workers & Pages > Create > Pages > Connect to Git >
+  `adamko-website`, no build command, output = root).
+- **A fresh session once the release is checked** (his pick): write `..\HANDOFF PROMPT (2026-11-23).md` (what to read
+  first: this file's top sections, TON's CLAUDE.md, the plan above) and tell him to open it on this PC.
+
 ### >>> RESUME HERE (2026-11-23 ~13:30, Adam's PC): 1.9.0 READY TO RELEASE, waiting for his word <<<
 
 - **Final CI all `ok:`**: main #274, forge-1.21.1 #275, forge-1.20.1 #276, fabric-1.21.1 #277, fabric-1.20.1 #278
