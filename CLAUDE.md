@@ -215,6 +215,9 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - **Every active CLAUDE.md now points to the website** (his ask, ~19:15): 21 files (TON main + its six ports
   committed; previz, Lantern Keeper, Vencord, the CoTC handoffs, Discord bots, Pumpkin Panic, saints dragons, Downloads\
   shooting star: edited, not committed). Skipped: backups, Codex replays, disabled mods, `old versions\1.4.0`.
+- **Website: a new References page** (2026-11-23 night, his picks: its own page in the menu, SA Series + TON 618
+  Addition): the real science behind every skill (facts checked against sources), the music and inspirations. Details
+  in `Website\CLAUDE.md` (State); one-file copy in `Website\export\`.
 - **NEW ROADMAP PLAN (his picks, clickable, 2026-11-23 ~19:30; "just plan": apply to the website `data.js` and a new
   `..\announcements\roadmap <date>.md` on his go)**: keep the page's format (one line per item: "keep it as it is i just
   want everything to be updated to be more accurate to now"). Dates: **late Nov**: TON 618 Addition 1.1.2 on every
