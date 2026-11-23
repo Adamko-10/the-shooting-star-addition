@@ -212,6 +212,23 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   it isn't published). One-file page copies: `Website\export\` (node script inlining style.css, data.js, site.js and
   the icon; the roadmap of 2026-11-23 and the old 2026-11-18 one made today). Cloudflare: he's setting it up (steps
   given); ask him for the `pages.dev` link, then (his OK) add it to the CurseForge description's links.
+- **Every active CLAUDE.md now points to the website** (his ask, ~19:15): 21 files (TON main + its six ports
+  committed; previz, Lantern Keeper, Vencord, the CoTC handoffs, Discord bots, Pumpkin Panic, saints dragons, Downloads\
+  shooting star: edited, not committed). Skipped: backups, Codex replays, disabled mods, `old versions\1.4.0`.
+- **NEW ROADMAP PLAN (his picks, clickable, 2026-11-23 ~19:30; "just plan": apply to the website `data.js` and a new
+  `..\announcements\roadmap <date>.md` on his go)**: keep the page's format (one line per item: "keep it as it is i just
+  want everything to be updated to be more accurate to now"). Dates: **late Nov**: TON 618 Addition 1.1.2 on every
+  loader, **Type 95 new rounds** ("very soon, i'd say like late november": railgun/Gauss, cryo, gravity, bullet cam
+  from the 2026-11-23 brainstorm), **website launch**; **early Dec: 2.0.0 = THREE skills: SA-03A Roche + SA-04B
+  Proxima CME + SA-03B JuMBO** (his pick "In 2.0.0 (3 skills)"; JuMBO was "late november to early december");
+  **early to mid Dec: SA-05** (galaxy-level; he moved it from mid Jan); **late Dec**: everything polished;
+  **Christmas & New Year**: a vague hint ("A Christmas event: more soon ;)"; his two ideas, not picked: a boss fight
+  with no other mods/no creative, or a cinematic Santa's lodge where Santa gives an item: IDEAS.md 2026-11-09); **no
+  date**: educational mode, TON 618 in Convergence, **CelesTech compat** (new), TON 1.2.0 and real music, Roblox game,
+  rimuru addons, Discord extensions, Cinematic Interactions addons. Told him plainly it's very tight (4 new skills +
+  Type 95 in ~3 weeks); he kept the dates. He also got the three films broken down (Roche, CME, JuMBO draft).
+- **The Fable prompt gets JuMBO too** (sent to [SA 2.0.0: Fable previz prompt](#local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af),
+  ~19:30): `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md`, one attachment `previz\template.html`, runs on his dad's account.
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
   out in detail, bullet cam): given in chat for another Claude, nothing stored here.
 - **2026-11-23 ~17:00, the TON ports session**: main's two TON fixes are in all six ports (committed locally, built, not
