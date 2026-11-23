@@ -234,6 +234,16 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   "No date", TON 618 Addition 1.2.0 "After that" -> "No date". Ask him later (clickable) whether to keep them.
   His JuMBO answers in the Fable session are in the prompt: wind from the WEST, ~2 min, a two-parter with a choice
   where one way lets JuMBO crash into Earth (Fable proposes ways and asks him before building).
+- **THE 2.0.0 PREVIZ IS BACK (2026-11-23 ~22:30, Fable 5.2 on his dad's account, in Claude Code)**: the zip's folder
+  was in `C:\Users\adam_\Downloads\previz-2.0.0\`; copied (no `__MACOSX`) to **`..\previz\previz-2.0.0\`** and compiled
+  there (`node build.js` = the shipped `sa_2.0.0_previz.html`, 543 KB, only three.js from cdnjs). Read `HANDOVER.md`
+  (reels, lengths, which of his picks, what to look at first) and `NOTES.md` (94 KB: tick tables, open questions at its
+  end), `notes_gen\*.md` per reel, `shots\*.jpg`. Reels: Roche film 55 s (IMPACT tick 980) + ground 65 s; JuMBO part 1
+  54 s (IMPACT = the sun stops, tick 580; JuMBO locked in time, red rows UNPAUSE? / LET IT PASS?) + ground 64 s;
+  JuMBO crash (part 2) 52 s (crash IMPACT tick 500; "1,000 YEARS LATER", Earth as JuMBO's moon) + ground 60 s; CME film
+  90 s (IMPACT tick 1,460) + ground 64 s. His four answers to Fable (in HANDOVER): let it pass + time-out; works at
+  night; creative players wake in place; JuMBO stays 3 game days in the sky. Proposed blocks: Ring Shard (Roche), Storm
+  Glass (JuMBO). **Next**: his look at the previz (approve / changes), then an Opus session builds 2.0.0 on main from it.
 - **The Fable prompt gets JuMBO too** (sent to [SA 2.0.0: Fable previz prompt](#local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af),
   ~19:30): `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md`, one attachment `previz\template.html`, runs on his dad's account.
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
