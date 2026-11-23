@@ -161,6 +161,11 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   setup polish 5\<name>\` with contact sheets; the split screen logs its fps once a film.
 - RimuLib's `CameraPose(position, look, fov, roll)` takes a look-at point. SS-21 Quasar has its own effect engine
   (`dev.ss21.quasar.<mc>.compat.client.fx`), not TSS's FxManager.
+- **Check every jar copied into an instance** (2026-11-23): the NeoForge/Forge 1.21.1/Forge 1.20.1 "1.9.0 final (CI)"
+  test jars were cut short (19.7/21.4/21.3 MB of ~23.7; a download interrupted), so his game died at start with
+  NeoForge's "zip END header not found". Fixed: the released jars (SHA-256 = the GitHub assets) copied into the three
+  instances and the test-builds folder; the broken copies renamed `(broken copy).jar.disabled`. Check with
+  `[System.IO.Compression.ZipFile]::OpenRead` on each jar (Add-Type System.IO.Compression.FileSystem) and the size.
 
 ### >>> 2026-11-23 afternoon (Adam's PC, the fresh session): this week's small ones <<<
 
