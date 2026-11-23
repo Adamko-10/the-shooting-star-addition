@@ -211,6 +211,14 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - **2026-11-23 ~17:00, the TON ports session**: main's two TON fixes are in all six ports (committed locally, built, not
   pushed; 26.3 needed only the keys fix), test jars in `TON 618 Addition\test builds\2026-11-23 fixes into the ports\`;
   details in TON's CLAUDE.md (top section, 2026-11-23 ~17:00). Adam: Codex tests them, version 1.1.2, release prompt after.
+- **2026-11-23 evening: the 2.0.0 Fable previz prompt is written**: `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md` (SA-03A ·
+  Roche + SA-04B · Proxima CME, one page, four reels: each film + "seen from the ground"; NOTES.md with key ticks incl.
+  each IMPACT tick, shot lists, game build notes, sizes). Self-contained for his dad's Max plan (no access to this PC);
+  he hands over 7 files from `..\previz\`: `proxima_previz.html`, `template.html`, `build.js`, `serve.js`,
+  `earth_day/night/clouds.jpg`; result back into `..\previz\sa-2.0.0\`. **His picks (clickable)**: Roche's film 45-55 s
+  (Fable decides); the CME film **"full trip, all bigger"** (~60 s+); the CME's crater **a huge wide bowl ~20-30 deep**
+  (starting point radius ~110, char ~240, scorch ~440); Roche's music **a recut of Luna's theme** (drop on Roche's
+  impact). CME music: the Flare's track slower and lower (decided 2026-11-12). Next: his previz back, then Opus builds.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
 
