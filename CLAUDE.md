@@ -200,7 +200,9 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   and keys fix TEST jar now; checked: it's enabled in `NeoForge 1.21.1 (1)` beside SA 1.9.0 TEST, TSS 1.6.0, RimuLib
   1.3.0, TON 618 1.1.0, SS-21 Quasar 1.8.0; no javaw). **The Roche + Proxima CME update = version 2.0.0** (his pick).
   **His test went to Claude** ("test for me pls"): done by computer use in his game, all pass (details in TON's
-  CLAUDE.md, 2026-11-23 ~16:20); his first launch had died on a broken SA jar (the trap in §5). Next: the TON ports.
+  CLAUDE.md, 2026-11-23 ~16:20); his first launch had died on a broken SA jar (the trap in §5). Next: the TON ports,
+  **by a fresh Claude session** (his pick; usage then: 5-hour 81%, weekly 48%) from `C:\Users\adam_\Documents\TON 618
+  Addition\BRIEF fixes into ports (2026-11-23).md`. After TON: Roche + CME = 2.0.0 (the Fable prompt first).
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
   out in detail, bullet cam): given in chat for another Claude, nothing stored here.
 
