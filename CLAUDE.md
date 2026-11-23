@@ -230,6 +230,10 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - **APPLIED ~19:45 (his "Yes, apply it")**: the website's `data.js` (roadmap + SA-03's locked card), pushed; the Discord
   text `..\announcements\roadmap 2026-11-23 (v2).md` (~1.9k chars; the morning's `roadmap 2026-11-23.md` kept);
   `Website\export\roadmap (standalone, 2026-11-23 v2).html`. Details in `Website\CLAUDE.md`.
+  **REMINDER (his "ask me this later")**: two roadmap moves were Claude's, not his: the Roblox game "December?" ->
+  "No date", TON 618 Addition 1.2.0 "After that" -> "No date". Ask him later (clickable) whether to keep them.
+  His JuMBO answers in the Fable session are in the prompt: wind from the WEST, ~2 min, a two-parter with a choice
+  where one way lets JuMBO crash into Earth (Fable proposes ways and asks him before building).
 - **The Fable prompt gets JuMBO too** (sent to [SA 2.0.0: Fable previz prompt](#local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af),
   ~19:30): `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md`, one attachment `previz\template.html`, runs on his dad's account.
   Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
