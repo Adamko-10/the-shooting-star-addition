@@ -247,6 +247,13 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   (Fable decides); the CME film **"full trip, all bigger"** (~60 s+); the CME's crater **a huge wide bowl ~20-30 deep**
   (starting point radius ~110, char ~240, scorch ~440); Roche's music **a recut of Luna's theme** (drop on Roche's
   impact). CME music: the Flare's track slower and lower (decided 2026-11-12). Next: his previz back, then Opus builds.
+- **~19:40: 2.0.0 is now THREE skills** (his pick, "In 2.0.0 (3 skills)"): **SA-03B · JuMBO** added to the same prompt
+  (a starless giant bigger than Jupiter brakes Earth's spin: the sun stops, ~2 min of wind, then the day restarts).
+  His picks: the wind blows **from the west** (physically right); JuMBO is **a two-parter** (his words: "i dont want
+  jumbo to just stop the spin ... u get to pick what to do and u can let jumbo crash into the earth but idk how to
+  damage the mc world realistically"): Fable proposes how the pick works (a red follow-up row like SA-05's, looking at
+  it in third person, or in the film) and how to show the crash, and asks him before building JuMBO's reels. JuMBO's
+  IMPACT tick = the moment the sun stops. Fable's order: Roche, JuMBO, CME, showing him each.
 
 ### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
 
