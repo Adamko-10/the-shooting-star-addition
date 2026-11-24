@@ -40,6 +40,44 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   Known for stage 1: borrowed sounds, no film or music, the ring fades at the strike's end (3 days comes in stage 2),
   stars show over the ice world at night. **Next**: his test of it, then stage 2 (Roche's sky story + 55 s film +
   sounds + music).
+- **HIS FIRST REPORT on stage 1 (2026-11-24 ~22:15): "i think the cutscene is broken for the roche"** (no details
+  yet). Stage 1 has no film of its own, so find out what he saw (ask: screenshot/latest.log, what played): maybe a
+  RimuLib film started with an empty/default storyboard, a borrowed film, or the films-on path half-wired. Also check
+  the key: Roche's default **comma** (44) is TON 618 Addition's TA-02 key on the TON 618 item: does it clash?
+  He asked to compact first, then proceed.
+
+## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
+
+The session that started from `..\HANDOFF PROMPT (2026-11-23).md` runs the others and keeps them going. Its linked
+sessions (message them with SendMessage, `to` = the id): **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`
+(this repo, main; its own section above); **TON 618 Addition** `local_e407f702-102d-4d7b-8090-615418b8613d` (TON repo:
+released 1.1.2 and 1.1.3); **Website References page** `local_f35c8ddc-f68a-4525-a6bc-b762f7c9abbb` (done);
+**Fable 2.0.0 prompt** `local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af` (done). Fresh sessions for big jobs (his pick:
+this chat is very long, each step expensive); new sessions can't be started while he is on Remote Control (write a
+brief file instead and give him the one-line prompt).
+- **TON 618 Addition 1.1.2 released 2026-11-24** (all 7, GitHub + CurseForge; Quasar Jets now on every loader; his
+  words "post the update with the uasar jets"), then **1.1.3** the same evening (Codex's six review fixes; his words "i
+  say we ship ton update with the quasar jets and the fixes"): GitHub all 7, CurseForge 5 of 7 public at ~22:00 (2 in
+  review). The six ports are still not tested in a real game (Codex's test got part way into Fabric 26.3: it found the
+  Last Light film NPE and the missing default keys, both fixed in 1.1.2). Details: TON's CLAUDE.md.
+- **Codex**: his Codex project "TON 618 Addition" (made 2026-11-23 on the TON project folder), chat "Follow ports test
+  prompt" (UI test, stopped at Codex's usage limit 13:04 mid 26.3, then given a read-only review instead:
+  `TON 618 Addition\codex tests\REVIEW-ports-1.1.2.md`, 6 findings, all real, all fixed in 1.1.3). The remaining UI
+  test of the six ports was never run. Codex waits for his "Go" before using the mouse/keyboard; its chats' logs are
+  in `C:\Users\adam_\.codex\sessions\<date>\*.jsonl` (read the last `task_complete` to see where it stopped).
+- **His limits that day**: Claude 5-hour limits hit twice (sessions resumed after); "dont use computer use for another 2
+  hours" (~16:45-18:50); Codex out of usage until 16:47, later reset. Usage check: `mcp__ccd_session_mgmt__get_usage`.
+- **Website**: his References page (16 cards, facts checked) pushed `54499d7`; roadmap v2 applied; the site goes live
+  only when **he** connects Cloudflare Pages (steps given 2026-11-23; ask for the `pages.dev` link, then, with his OK,
+  add it to the CurseForge description). Rule: `Documents\Website` is THE site (his personal rules + `Website\CLAUDE.md`).
+- **Still open with him**: the Roche cutscene report (above); the roadmap REMINDER (the Roblox game and TON 1.2.0 moved
+  to "No date" by Claude: ask whether to keep); Gemini 4 Neon (he heard it codes better than GPT-6.2 Astra; offered a
+  side-by-side test prompt, not answered); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
+  post; idea reminders (IDEAS.md: Christmas event boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a
+  fresh Carl-bot DM export now and then.
+- **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
+  sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
+  hard bugs.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
