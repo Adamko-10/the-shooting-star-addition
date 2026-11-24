@@ -28,11 +28,18 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   without a pack: `LevelRendererSkyMixin`), `RocheFxAdapter`, the Ring Shard block, damage type `roche_debris`, the
   card in the settings menu, textures + icon by `art/make_roche_textures.js`. Harness view `rochesky`; test script
   `..\test scripts\autotest35.sh` (results in `..\test builds\2026-11-24 auto test 40 roche stage 1\`).
-- **Where it stopped (2026-11-24 ~17:27, usage limit)**: sky run checked (`sky\sheet.png`: the ice world grows, its
-  cracks glow, the ring band forms); fixed after: it came apart as a hollow shell (now whole patches go and it
-  shrinks; built, not re-run). The land run finished but its screenshots are NOT looked at yet (`land\sheet.png`:
-  fireballs, 13 craters, frost). **Next**: look at `land\sheet.png`, fix, build, the TEST jar into his instance (no
-  javaw; old SA jar `.disabled`; open the jar as a zip), then his "what to test" list.
+- **Stage 1 tested by Claude (2026-11-24, `..\test builds\2026-11-24 auto test 40 roche stage 1\`, each `sheet.png`)**:
+  `sky` (night): the ice world grows, its cracks glow, the ring band forms; it came apart as a hollow shell, fixed
+  (whole patches go, it shrinks; not re-run). `land` + `main2` (camera `CAM=-70,95,70,0,0,0`, mark `at 45 ~ 0`; the
+  harness's `top` view looks UP, don't use it): fireballs with trails, impact rings, the flash and impact frames, the
+  main crater with its icy rubble rim, small blue-ice craters, frost spreading in three jolts. Found: in a flat world
+  the bowls cut through the world's bottom: the floor is now held at the world's bottom + 1 (built, not re-run).
+- **Stage 1 TEST jar in his instance (2026-11-24 ~21:57)**: `The Shooting Star Addition SA Series 2.0.0 Roche stage 1
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (the 1.9.0 release jar there `.disabled`; copy in `..\test
+  builds\2026-11-24 2.0.0 Roche stage 1 (NeoForge 1.21.1)\`; both opened as zips). Version inside still 1.9.0.
+  Known for stage 1: borrowed sounds, no film or music, the ring fades at the strike's end (3 days comes in stage 2),
+  stars show over the ice world at night. **Next**: his test of it, then stage 2 (Roche's sky story + 55 s film +
+  sounds + music).
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
