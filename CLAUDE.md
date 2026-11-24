@@ -258,6 +258,9 @@ place; the dated sections under it are the history (read them by `grep`, not in 
 - **2026-11-24 ~16:50, the TON ports session**: TON 618 Addition **1.1.2 released on GitHub, all 7** (pushed; `v1.1.2`
   Latest), Codex's two 26.3 bugs fixed first; **CurseForge: 2 of 7 uploaded**, the other 5 + the description after
   ~18:50 (no browser until then): `TON 618 Addition\releases\1.1.2\CURSEFORGE-TODO.md`; details in TON's CLAUDE.md.
+- **2026-11-24 ~17:15, the TON ports session**: TON 618 Addition **1.1.2 is on CurseForge too, all 7 files** (Adam:
+  "just use the extension to upload it") + the description; file ids in TON's CLAUDE.md. The 6 ports are still not
+  game-tested; Codex's read-only review (`codex tests\REVIEW-ports-1.1.2.md`) wasn't written yet at 17:15.
 - **2026-11-23 evening: the 2.0.0 Fable previz prompt is written**: `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md` (SA-03A ·
   Roche + SA-04B · Proxima CME, one page, four reels: each film + "seen from the ground"; NOTES.md with key ticks incl.
   each IMPACT tick, shot lists, game build notes, sizes). Self-contained for his dad's Max plan (no access to this PC);
