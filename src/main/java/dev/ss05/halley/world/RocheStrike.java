@@ -206,7 +206,9 @@ public final class RocheStrike {
             return HalleyPlan.UNTOUCHED;
         }
         int ground = ProximaStrike.groundAt(this.level, x, z);
-        return ground <= minY + 1 ? HalleyPlan.UNTOUCHED : ground - (int) Math.round(depth);
+        // never through the bottom of the world (a flat world's land is only four blocks deep)
+        int floor = Math.max(ground - (int) Math.round(depth), minY + 1);
+        return floor >= ground ? HalleyPlan.UNTOUCHED : floor;
     }
 
     /** A bowl's floor: packed ice, blue ice toward the middle, about a quarter dark rock (deepslate, basalt). */
