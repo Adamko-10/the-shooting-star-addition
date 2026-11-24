@@ -1,0 +1,309 @@
+package dev.ss05.halley;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * SA-03A Roche's timeline (ticks at speed 1, 20 a second) and shapes, shared by the server (what happens to the land)
+ * and every client (what is seen and heard), so both follow the same strike. The ticks are the approved previz's
+ * (`..\previz\previz-2.0.0\NOTES.md`, "Key ticks" and "The world version by tick"); change one here and everything
+ * moves with it. See docs/2.0.0-PLAN.md.
+ *
+ * <p>Like the previz, every effect is a function of the clock alone (nothing builds up frame by frame), and the ice
+ * world, its pieces and the ring live in Earth's orbit, measured in Earth radii, hung in the land's sky the previz's
+ * way: Earth's centre {@link #EARTH_RADIUS} blocks under the land, so what anyone on the land sees is what the film
+ * shows from orbit, at the right size and in the right place.
+ */
+public final class RochePlan {
+    /** The remote's button. */
+    public static final int PRESS = 7;
+    /** The ice world shows as a pale point in the sky and grows from here. */
+    public static final int VISIBLE = 20;
+    /** The music comes in (stage 2) and a very low hum starts on the land. */
+    public static final int HUM = 140;
+    /** Its cracks light from inside. */
+    public static final int CRACKS = 360;
+    /** It is pulled long toward Earth: 1.0 to {@link #MAX_STRETCH} times its width. */
+    public static final int STRETCH_FROM = 390;
+    public static final int STRETCH_TO = 570;
+    /** Its centre crosses Earth's Roche limit. */
+    public static final int LIMIT = 420;
+    /** Jets of vapour stand off its near side. */
+    public static final int GEYSERS = 432;
+    /** Pieces let go, the first plates first, the last at {@link #PIECES_TO}. */
+    public static final int PIECES_FROM = 440;
+    public static final int PIECES_TO = 730;
+    /** It unravels: nothing of the world is left whole by {@link #GONE}. */
+    public static final int UNRAVEL = 570;
+    public static final int GONE = 700;
+    /** The stream closes into a ring across the whole sky. */
+    public static final int RING_FROM = 710;
+    public static final int RING_CLOSED = 830;
+    /** The first small fireball lands; one every {@link #FALL_GAP} ticks after it, the farthest first. */
+    public static final int FIRST_FALL = 906;
+    public static final int FALL_GAP = 5;
+    /** Sound and music stop: a breath in. */
+    public static final int HUSH = 968;
+    /** The main piece lands: the main crater. */
+    public static final int IMPACT = 980;
+    /** Frost and snow spread from the mark in three jolts, out to a half, three quarters and all of the frost radius. */
+    public static final int[] FROST = {1000, 1032, 1068};
+    /** The film ends (stage 2). */
+    public static final int FILM_END = 1100;
+    /** The effects end (the steam thins out); the ring stays for days (stage 2). */
+    public static final int DURATION = 1400;
+    /** How long a fireball is seen coming down before it lands. */
+    public static final int FALL_TICKS = 44;
+
+    /** Blocks to one Earth radius in the land's sky (the previz's scale). */
+    public static final double EARTH_RADIUS = 6000.0;
+    /** The ice world's radius, in Earth radii: one and a half Earths wide, and lighter (0.6 of its mass). */
+    public static final double BODY_RADIUS = 1.5;
+    /** Where it is first seen, and where it hovers while it unravels (inside the Roche limit, 4.3 Earth radii for it). */
+    private static final double FAR = 400.0;
+    private static final double HOLD = 4.1;
+    /** How far round from overhead it comes in (at Earth's centre): low at first, climbing as it nears. */
+    private static final double POLAR_FROM = Math.toRadians(58.0);
+    private static final double POLAR_TO = Math.toRadians(28.0);
+    public static final double MAX_STRETCH = 1.5;
+    /** The ring's band, in degrees across. */
+    public static final double RING_WIDTH = 9.0;
+
+    public final Vec3 target;
+    public final long seed;
+    public final RocheParams params;
+    private final List<Impact> impacts;
+    /** Which way round the sky it comes from (radians, the game's east = 0, south = +90). */
+    private final double azimuth;
+    /** The main crater's edge wanders in and out round the circle (its rough edge). */
+    private final float wobbleA;
+    private final float wobbleB;
+
+    /**
+     * One fireball's landing: where (x, z, the ground's height), its crater's radius, depth and raised rim, when it
+     * lands, and whether it is the main piece.
+     */
+    public record Impact(double x, double y, double z, double radius, double depth, double rim, int tick, boolean main, int index) {
+        public Vec3 at() {
+            return new Vec3(this.x, this.y, this.z);
+        }
+    }
+
+    public RochePlan(Vec3 target, long seed, RocheParams params) {
+        this.target = target;
+        this.seed = seed;
+        this.params = params;
+        this.azimuth = (seed >>> 20 & 0xFFFF) / 65535.0 * Math.PI * 2.0;
+        this.wobbleA = (float) ((seed & 0xFFFF) / 65535.0 * Math.PI * 2.0);
+        this.wobbleB = (float) ((seed >>> 40 & 0xFFFF) / 65535.0 * Math.PI * 2.0);
+        List<Impact> list = new ArrayList<>();
+        int n = params.smallCount();
+        // the small ones land from the farthest to the nearest, then the main piece
+        List<int[]> small = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            int[] c = params.craters();
+            small.add(new int[] {c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]});
+        }
+        small.sort((a, b) -> Double.compare(Math.hypot(b[0], b[2]), Math.hypot(a[0], a[2])));
+        for (int i = 0; i < small.size(); i++) {
+            int[] c = small.get(i);
+            double r = c[3] / 10.0;
+            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r, 0.12 * r, FIRST_FALL + i * FALL_GAP, false, i));
+        }
+        double main = params.mainRadius();
+        list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n));
+        this.impacts = List.copyOf(list);
+    }
+
+    /** Every landing, in the order they land (the main piece last). */
+    public List<Impact> impacts() {
+        return this.impacts;
+    }
+
+    public Impact main() {
+        return this.impacts.get(this.impacts.size() - 1);
+    }
+
+    // ---- The small craters' places (the server picks them when it is cast). ------------------------------------
+
+    /**
+     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 6 to 18 (most 6 to 10), 78 to 228
+     * blocks out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
+     * or the main crater; {@code allowed} says whether a spot will do (not in water) and {@code ground} gives its height.
+     */
+    public static int[] pickCraters(Vec3 target, Vec3 spared, long seed, RocheParams params, Predicate<int[]> allowed,
+                                    java.util.function.ToIntBiFunction<Integer, Integer> ground) {
+        RandomSource random = RandomSource.create(seed ^ 0x52_6F_63_68_65L);
+        double p = params.power();
+        double mainReach = params.mainRadius() * 1.45;
+        List<double[]> picked = new ArrayList<>();
+        List<Integer> out = new ArrayList<>();
+        for (int tries = 0; tries < 400 && picked.size() < RocheParams.SMALL; tries++) {
+            double r = (6.0 + 4.0 * random.nextDouble() + (random.nextFloat() < 0.25F ? 8.0 * random.nextDouble() : 0.0)) * p;
+            double d = (78.0 + 150.0 * random.nextDouble()) * p;
+            double a = random.nextDouble() * Math.PI * 2.0;
+            double x = target.x + Math.cos(a) * d;
+            double z = target.z + Math.sin(a) * d;
+            if (Math.hypot(x - spared.x, z - spared.z) < 30.0 * Math.max(1.0, p) + r * 1.45 || d < mainReach + r * 1.45 + 4.0) {
+                continue;
+            }
+            boolean clear = true;
+            for (double[] o : picked) {
+                if (Math.hypot(o[0] - x, o[1] - z) < (o[2] + r) * 1.45 + 6.0) {
+                    clear = false;
+                    break;
+                }
+            }
+            int bx = Mth.floor(x);
+            int bz = Mth.floor(z);
+            if (!clear || !allowed.test(new int[] {bx, bz})) {
+                continue;
+            }
+            picked.add(new double[] {x, z, r});
+            out.add(bx - Mth.floor(target.x));
+            out.add(ground.applyAsInt(bx, bz));
+            out.add(bz - Mth.floor(target.z));
+            out.add((int) Math.round(r * 10.0));
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    // ---- The craters' shapes. -----------------------------------------------------------------------------------
+
+    public double horizontal(Impact c, double x, double z) {
+        return Math.hypot(x - c.x, z - c.z);
+    }
+
+    /** A crater's rough edge: this column's radius is the crater's times this (about ±1.6 blocks on the main one). */
+    public double edge(Impact c, double x, double z) {
+        double a = Math.atan2(z - c.z, x - c.x) + c.index * 1.7;
+        double rough = Math.min(0.08, 1.6 / Math.max(4.0, c.radius));
+        return 1.0 + rough * (0.6 * Math.sin(3.0 * a + this.wobbleA) + 0.4 * Math.sin(7.0 * a + this.wobbleB));
+    }
+
+    /** How deep the bowl is under the ground at this column: the crater's depth in the middle, 0 at its edge. */
+    public double bowlDepth(Impact c, double x, double z) {
+        double k = this.horizontal(c, x, z) / (c.radius * this.edge(c, x, z));
+        return k >= 1.0 ? 0.0 : c.depth * (1.0 - k * k);
+    }
+
+    /** How high the rim is raised at this column: its height at the edge, nothing past 1.45 radii. */
+    public double rimHeight(Impact c, double x, double z) {
+        double edge = c.radius * this.edge(c, x, z);
+        double r = this.horizontal(c, x, z);
+        if (r < edge || r > edge * 1.45) {
+            return 0.0;
+        }
+        double k = 1.0 - (r - edge) / (edge * 0.45);
+        return c.rim * k * k * (0.75 + 0.5 * this.noise(Mth.floor(x), 7, Mth.floor(z)));
+    }
+
+    /** How far frost has spread from the mark by tick {@code t} (frost round each crater comes with its landing). */
+    public double frostReach(double t) {
+        double f = this.params.frostRadius();
+        if (t < FROST[0]) {
+            return 0.0;
+        }
+        return t < FROST[1] ? f * 0.5 : t < FROST[2] ? f * 0.75 : f;
+    }
+
+    // ---- The sky: the ice world and its pieces, in the land's sky. ---------------------------------------------
+
+    private static double smooth(double x) {
+        double k = Mth.clamp(x, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    /** How far its centre is from Earth's, in Earth radii: far off at first, closing faster and faster, then held. */
+    public double distance(double t) {
+        double k = Mth.clamp((t - VISIBLE) / (double) (LIMIT - VISIBLE), 0.0, 1.0);
+        return HOLD + (FAR - HOLD) * Math.pow(1.0 - k, 3.6);
+    }
+
+    /** Where it is from the land, in Earth radii (the land at the origin, Earth's centre one radius below it). */
+    public Vec3 bodyFromLand(double t) {
+        double k = smooth((t - VISIBLE) / (double) (LIMIT - VISIBLE));
+        double polar = Mth.lerp(k, POLAR_FROM, POLAR_TO);
+        double d = this.distance(t);
+        return new Vec3(d * Math.sin(polar) * Math.cos(this.azimuth), d * Math.cos(polar) - 1.0, d * Math.sin(polar) * Math.sin(this.azimuth));
+    }
+
+    /** The way to look from the land to see it. */
+    public Vec3 bodyDirection(double t) {
+        return this.bodyFromLand(t).normalize();
+    }
+
+    /** How wide it looks from the land: its angular radius, in radians. */
+    public double angularRadius(double t) {
+        return Math.asin(Math.min(0.999, BODY_RADIUS / this.bodyFromLand(t).length()));
+    }
+
+    /** From the ice world toward Earth's centre (the way it is pulled long). */
+    public Vec3 earthward(double t) {
+        return new Vec3(0.0, -1.0, 0.0).subtract(this.bodyFromLand(t)).normalize();
+    }
+
+    /** How long it is pulled: 1 (round) to {@link #MAX_STRETCH}. */
+    public double stretch(double t) {
+        return 1.0 + (MAX_STRETCH - 1.0) * smooth((t - STRETCH_FROM) / (double) (STRETCH_TO - STRETCH_FROM));
+    }
+
+    /** How much of it is still whole: 1 until it unravels, 0 once it has all come apart. */
+    public double intact(double t) {
+        return 1.0 - smooth((t - UNRAVEL) / (double) (GONE - UNRAVEL));
+    }
+
+    /** How bright its cracks glow from inside (0 to 1). */
+    public double crackGlow(double t) {
+        return smooth((t - CRACKS) / 80.0) * (0.75 + 0.25 * Math.sin(t * 0.37)) * (1.0 - smooth((t - GONE) / 40.0));
+    }
+
+    /**
+     * A point on the ring's band in the land's sky: {@code along} radians round from the ice world's place (0 at its
+     * highest point, ±π/2 at the horizon), {@code across} radians off the band's middle line. The ring arches from
+     * horizon to horizon through where the world came apart.
+     */
+    public Vec3 ringDirection(double along, double across) {
+        Vec3 b = this.bodyDirection(UNRAVEL);
+        Vec3 side = new Vec3(-Math.sin(this.azimuth), 0.0, Math.cos(this.azimuth));
+        Vec3 normal = b.cross(side).normalize();
+        Vec3 onBand = b.scale(Math.cos(along)).add(side.scale(Math.sin(along)));
+        return onBand.scale(Math.cos(across)).add(normal.scale(Math.sin(across))).normalize();
+    }
+
+    /** Where fireball {@code i} comes down from: up the sky toward the ring near where the world came apart. */
+    public Vec3 fallDirection(Impact c) {
+        double along = (this.noise(c.index, 11, 3) - 0.5) * 0.5;
+        Vec3 d = this.ringDirection(along, (this.noise(c.index, 13, 5) - 0.5) * 0.08);
+        // never straight down nor skimming the land
+        double up = Mth.clamp(d.y, 0.55, 0.85);
+        Vec3 flat = new Vec3(d.x, 0.0, d.z);
+        flat = flat.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : flat.normalize();
+        return flat.scale(Math.sqrt(1.0 - up * up)).add(0.0, up, 0.0);
+    }
+
+    /** Where fireball {@code c} is at tick {@code t} (it lands at its tick), or null while it isn't in the air. */
+    public Vec3 fireball(Impact c, double t) {
+        double left = c.tick - t;
+        if (left < 0.0 || left > FALL_TICKS) {
+            return null;
+        }
+        // fast, and faster as it comes down: about 2,400 blocks out when first seen
+        double k = left / FALL_TICKS;
+        double out = 2400.0 * k * (0.55 + 0.45 * k);
+        return c.at().add(this.fallDirection(c).scale(out));
+    }
+
+    /** A steady random number in [0, 1) for a block or a piece. */
+    public float noise(int x, int y, int z) {
+        long h = Mth.getSeed(x, y, z) ^ this.seed;
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        return (h >>> 40) / (float) (1L << 24);
+    }
+}

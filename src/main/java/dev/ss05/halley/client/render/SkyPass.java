@@ -152,10 +152,17 @@ public final class SkyPass {
         private final VertexConsumer out;
         private final Matrix4f pose;
         private final Vector3f at = new Vector3f();
+        /** Whether colours are given as their square roots (a pack's sky program squares them; without a pack, not). */
+        private final boolean root;
 
         public Sky(VertexConsumer out, Matrix4f pose) {
+            this(out, pose, true);
+        }
+
+        public Sky(VertexConsumer out, Matrix4f pose, boolean root) {
             this.out = out;
             this.pose = pose;
+            this.root = root;
         }
 
         @Override
@@ -167,7 +174,11 @@ public final class SkyPass {
 
         @Override
         public VertexConsumer setColor(int r, int g, int b, int a) {
-            this.out.setColor(root(r), root(g), root(b), a);
+            if (this.root) {
+                this.out.setColor(root(r), root(g), root(b), a);
+            } else {
+                this.out.setColor(r, g, b, a);
+            }
             return this;
         }
 

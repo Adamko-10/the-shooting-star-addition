@@ -78,7 +78,7 @@ public final class AdditionPanel {
     public static final int KEY_0 = 48;
 
     /** Which of our skills is selected in the menu (the caller knows: compat/tss reads RimuLib's selection). */
-    public enum Card { NONE, HALLEY, LUNA, PROXIMA, CONVERGENCE, LOCKED }
+    public enum Card { NONE, HALLEY, LUNA, ROCHE, PROXIMA, CONVERGENCE, LOCKED }
 
     /** Draws Stellar Convergence's card (or a locked skill's: what to install) at {@code top} in the plate's space, {@code width} wide; returns its height. */
     public interface CardBody {
@@ -136,7 +136,7 @@ public final class AdditionPanel {
         if (key == KEY_KEEP_MOON && card == Card.LUNA) {
             return flip("keep_moon", () -> HalleyClientConfig.setKeepMoon(!HalleyClientConfig.keepMoon()), false);
         }
-        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA)) {
+        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE)) {
             HalleyClientConfig.ImpactFrames was = HalleyClientConfig.impactFrames();
             HalleyClientConfig.setImpactFrames(was.next());
             // the switch only slides between on and off (FULL -> SOFT stays on)
@@ -202,7 +202,7 @@ public final class AdditionPanel {
     }
 
     private static boolean hasLessUsed(Card card) {
-        return card == Card.HALLEY || card == Card.LUNA || card == Card.PROXIMA;
+        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.PROXIMA;
     }
 
     /** Tells the server this player's own switches (as they join, and whenever they flip one). */
@@ -252,6 +252,7 @@ public final class AdditionPanel {
             switch (card) {
                 case HALLEY -> halley(g, font, top, w);
                 case LUNA -> luna(g, font, top, w);
+                case ROCHE -> roche(g, font, top, w);
                 case PROXIMA -> proxima(g, font, top, w);
                 case CONVERGENCE, LOCKED -> body.draw(g, font, top, w);
                 default -> {
@@ -368,7 +369,7 @@ public final class AdditionPanel {
     }
 
     private static int lessUsedRows(Card card) {
-        return card == Card.PROXIMA ? 1 : 2;
+        return card == Card.PROXIMA || card == Card.ROCHE ? 1 : 2;
     }
 
     private static void halley(GuiGraphics g, Font font, int top, int w) {
@@ -409,6 +410,21 @@ public final class AdditionPanel {
         footer(g, font, top + h - 14, w);
     }
 
+    /** 2.0.0: SA-03A Roche's card: what it shares with the plate above, its impact frames. */
+    private static void roche(GuiGraphics g, Font font, int top, int w) {
+        boolean less = HalleyClientConfig.lessUsedOpen();
+        int h = 36 + 2 * 11 + 6 + 12 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.roche", 0xA9D8F2);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general"), 11, y, 0xFF000000 | GREY, false);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general2"), 11, y + 11, 0xFF000000 | GREY, false);
+        y += 2 * 11 + 6;
+        y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
+        frames(g, font, y, w);
+        y += LINE + 4;
+        y = lessUsed(g, font, y, w, Card.ROCHE);
+        footer(g, font, top + h - 14, w);
+    }
+
     private static void proxima(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 2 * 11 + 6 + BAR + (less ? LINE : 0) + 18;
@@ -428,7 +444,7 @@ public final class AdditionPanel {
         valueRow(g, font, y, "shader_packs", "6", "gui.shooting_star_addition.shader_packs."
             + HalleyClientConfig.shaderPacks().name().toLowerCase(java.util.Locale.ROOT), w);
         y += LINE;
-        if (card != Card.PROXIMA) {
+        if (card != Card.PROXIMA && card != Card.ROCHE) {
             row(g, font, y, "evac", "E", HalleyClientConfig.evacLift(), true, w, "evac.up", "evac.edge");
             y += LINE;
         }

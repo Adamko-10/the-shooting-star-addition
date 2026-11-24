@@ -60,6 +60,8 @@ public final class StarClientBridge {
                     startMoon(strike);
                 } else if (strike.skill() == SkillApi.index(TssLink.PROXIMA)) {
                     startProxima(strike);
+                } else if (strike.skill() == SkillApi.index(TssLink.ROCHE)) {
+                    startRoche(strike);
                 }
             }));
             NetClientApi.receive(ConvergenceFx.PACKET, (fx, context) -> Minecraft.getInstance().execute(() -> ConvergenceClient.start(fx)));
@@ -108,6 +110,9 @@ public final class StarClientBridge {
             if (selected == TssLink.MOON) {
                 return AdditionPanel.Card.LUNA;
             }
+            if (selected == TssLink.ROCHE) {
+                return AdditionPanel.Card.ROCHE;
+            }
             if (selected == TssLink.PROXIMA) {
                 return AdditionPanel.Card.PROXIMA;
             }
@@ -145,6 +150,11 @@ public final class StarClientBridge {
         if (films(fx.halley().mine, strike)) {
             CutsceneDirector.play(HalleyCutscene.of(fx));
         }
+    }
+
+    /** SA-03A's effects (2.0.0 stage 1: the strike as everyone sees it; its film comes in stage 2). */
+    private static void startRoche(StrikeFx strike) {
+        FxManager.add(new RocheFxAdapter(strike));
     }
 
     /** SA-04's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
@@ -311,7 +321,8 @@ public final class StarClientBridge {
             }
             // our own strikes stay: FilmView keeps them out of the other parts, and they need their effect to draw at all
             // (taken out, Halley's comet and Proxima's gate vanished from their own parts too)
-            boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter;
+            boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter
+                || fx instanceof RocheFxAdapter;
             if (ours || skill == null || skill == keep || !weapons.contains(skill)) {
                 kept.add(fx);
             }

@@ -1,0 +1,260 @@
+package dev.ss05.halley.client.roche;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.FilmView;
+import dev.ss05.halley.client.render.ShaderPacks;
+import dev.ss05.halley.client.render.SkyPass;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * SA-03A Roche in the land's sky, for everyone in range (docs/2.0.0-PLAN.md): the ice world as a pale point that grows
+ * into a world wider than half the sky, lit by the real Sun (by day only its sunlit part shows, as the Moon's does; by
+ * night it is a bright half), its cracks lighting from inside, pulled long toward Earth, then coming apart from its
+ * near side into a stream of bright pieces that arcs across the sky and closes into a ring from horizon to horizon.
+ * Where it is and how big comes from {@link RochePlan} (the previz's orbit hung in the land's sky).
+ *
+ * <p>Drawn inside the game's own sky drawing (compat/mixin/LevelRendererSkyMixin, where the stars are drawn), with the
+ * game's textured sky shader: so it is behind the clouds and the land with or without a shader pack (a pack swaps in
+ * its own sky program and keeps it in its sky). Solid where lit, so packs keep it (one pass, no glow needed).
+ */
+public final class RocheSky {
+    private static final ResourceLocation ICE = HalleyAddon.id("textures/roche/ice.png");
+    private static final ResourceLocation CRACKS = HalleyAddon.id("textures/roche/cracks.png");
+    private static final ResourceLocation PIECE = HalleyAddon.id("textures/roche/piece.png");
+    private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
+    private static final ByteBufferBuilder CRACK_BYTES = new ByteBufferBuilder(1 << 18);
+    private static final ByteBufferBuilder PIECE_BYTES = new ByteBufferBuilder(1 << 18);
+    /** How far off (in blocks) the sky things are drawn: as the game's own sun and moon. */
+    private static final double SKY = 100.0;
+    private static final int LAT = 28;
+    private static final int LON = 56;
+    /** The pieces that make the stream and the ring, and the finer dust between them. */
+    private static final int PIECES = 420;
+    private static final int DUST = 900;
+    private static boolean failed;
+
+    private RocheSky() {
+    }
+
+    /** From inside the game's sky drawing; {@code pose}: the sky's camera turn. */
+    public static void draw(Matrix4f pose, float partial, Camera camera) {
+        if (failed || RocheFx.active().isEmpty() || !FilmView.shows(FilmView.ROCHE)) {
+            return;
+        }
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        float fogStart = RenderSystem.getShaderFogStart();
+        float[] colour = RenderSystem.getShaderColor().clone();
+        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        boolean root = ShaderPacks.active();
+        try {
+            // the Sun's way from the land (the game turns its sky round the x axis with the time of day)
+            double a = level.getTimeOfDay(partial) * Math.PI * 2.0;
+            Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+            // how much of a day sky is behind it: by day its dark side is sky
+            double day = Mth.clamp((sun.y + 0.15) / 0.35, 0.0, 1.0);
+            Vector3f left = camera.getLeftVector();
+            Vector3f up = camera.getUpVector();
+            for (RocheFx fx : RocheFx.active()) {
+                if (fx.finished(partial)) {
+                    continue;
+                }
+                double t = fx.time(partial);
+                BufferBuilder body = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                BufferBuilder cracks = new BufferBuilder(CRACK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                body(fx.plan, t, sun, day, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(cracks, pose, root));
+                pieces(fx.plan, t, sun, day, left, up, new SkyPass.Sky(pieces, pose, root));
+                SkyPass.drawMesh(body, ICE, false);
+                SkyPass.drawMesh(cracks, CRACKS, true);
+                SkyPass.drawMesh(pieces, PIECE, true);
+            }
+        } catch (RuntimeException | LinkageError broken) {
+            failed = true;
+            HalleyAddon.LOG.error("SA-03A Roche's ice world stopped drawing in the sky", broken);
+        } finally {
+            // as the game left it for its stars, drawn next (added light; it writes no depth in its sky)
+            RenderSystem.enableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
+            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
+            RenderSystem.setShaderFogStart(fogStart);
+        }
+    }
+
+    private static double smooth(double x) {
+        double k = Mth.clamp(x, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    // ---- The ice world. ----------------------------------------------------------------------------------------------
+
+    /**
+     * The ice world as a sphere {@link #SKY} blocks off, as wide as it looks: pulled long toward Earth, its patches
+     * going one by one from its near side as it unravels; its cracks glowing blue-white from inside, added on top.
+     */
+    private static void body(RochePlan plan, double t, Vec3 sun, double day, VertexConsumer out, VertexConsumer glow) {
+        double intact = plan.intact(t);
+        if (t < RochePlan.VISIBLE || intact <= 0.001) {
+            return;
+        }
+        Vec3 dir = plan.bodyDirection(t);
+        // it shrinks as it comes apart (what is left is a smaller and smaller clump)
+        double rho = SKY * Math.sin(plan.angularRadius(t)) * (0.5 + 0.5 * intact);
+        Vec3 centre = dir.scale(SKY);
+        Vec3 axis = plan.earthward(t);
+        double stretch = plan.stretch(t);
+        float fade = (float) smooth((t - RochePlan.VISIBLE) / 30.0);
+        float crack = (float) plan.crackGlow(t);
+        // lit by the Sun, a little more from the land's side than the Sun alone would (it never shows as a thin sliver)
+        Vec3 light = sun.add(dir.scale(-0.35)).normalize();
+        // its own frame: a pole across its axis, so it turns slowly
+        Vec3 pole = axis.cross(new Vec3(0.0, 1.0, 0.0));
+        pole = pole.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : pole.normalize();
+        Vec3 east = pole.cross(axis).normalize();
+        double spin = t * 0.0009;
+        for (int i = 0; i < LAT; i++) {
+            double lat0 = Math.PI * ((double) i / LAT - 0.5);
+            double lat1 = Math.PI * ((double) (i + 1) / LAT - 0.5);
+            for (int j = 0; j < LON; j++) {
+                double lon0 = Math.PI * 2.0 * j / LON;
+                double lon1 = Math.PI * 2.0 * (j + 1) / LON;
+                Vec3 mid = unit(pole, axis, east, (lat0 + lat1) * 0.5, (lon0 + lon1) * 0.5);
+                Vec3 midAt = place(centre, mid, axis, rho, stretch);
+                // only the half facing the land (it is drawn over the sky, writing no depth)
+                if (mid.dot(midAt) > rho * 0.02) {
+                    continue;
+                }
+                // it comes apart patch by patch, a little sooner on the side facing Earth (whole patches go: never a hollow shell)
+                float key = (float) ((1.0 - mid.dot(axis)) * 0.5 * 0.25 + plan.noise(i / 2, j / 2, 91) * 0.75);
+                if (key < 1.0 - intact) {
+                    continue;
+                }
+                double[][] corners = {{lat1, lon0}, {lat1, lon1}, {lat0, lon1}, {lat0, lon0}};
+                for (double[] c : corners) {
+                    Vec3 n = unit(pole, axis, east, c[0], c[1]);
+                    Vec3 at = place(centre, n, axis, rho, stretch);
+                    double lit = Math.max(0.0, n.dot(light));
+                    double bright = 0.07 + 0.93 * lit;
+                    float alpha = fade * (float) Mth.lerp(day, 1.0, Mth.clamp(lit * 2.6, 0.0, 1.0));
+                    float u = (float) (c[1] / (Math.PI * 2.0) + spin);
+                    float v = (float) (c[0] / Math.PI + 0.5);
+                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
+                        .setColor(channel(0.93 * bright), channel(0.97 * bright), channel(1.0 * bright), Math.round(alpha * 255.0F));
+                    if (crack > 0.01F) {
+                        float g = crack * fade * (float) (0.55 + 0.45 * lit);
+                        glow.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
+                            .setColor(channel(0.45 * g), channel(0.85 * g), channel(1.0 * g), 255);
+                    }
+                }
+            }
+        }
+    }
+
+    /** A point on the unit sphere in the ice world's own frame (its pole across its axis toward Earth). */
+    private static Vec3 unit(Vec3 pole, Vec3 axis, Vec3 east, double lat, double lon) {
+        double c = Math.cos(lat);
+        return pole.scale(Math.sin(lat)).add(axis.scale(c * Math.cos(lon))).add(east.scale(c * Math.sin(lon)));
+    }
+
+    /** Where a point of its surface is, the sphere pulled {@code stretch} times as long along its axis toward Earth. */
+    private static Vec3 place(Vec3 centre, Vec3 n, Vec3 axis, double rho, double stretch) {
+        return centre.add(n.add(axis.scale(n.dot(axis) * (stretch - 1.0))).scale(rho));
+    }
+
+    private static int channel(double v) {
+        return Mth.clamp((int) Math.round(v * 255.0), 0, 255);
+    }
+
+    // ---- Its pieces: the stream and the ring. ---------------------------------------------------------------------
+
+    /**
+     * Each piece lets go of the ice world's near side at its own tick (the plates first, those going furthest round last),
+     * and is carried along the sky to its place on the ring's band; fine dust fills the band in behind them. By day they
+     * are pale, by night bright; they fade at the end of the strike (stage 2 keeps the ring for days).
+     */
+    private static void pieces(RochePlan plan, double t, Vec3 sun, double day, Vector3f left, Vector3f up, VertexConsumer out) {
+        if (t < RochePlan.PIECES_FROM) {
+            return;
+        }
+        float end = (float) (1.0 - smooth((t - (RochePlan.DURATION - 300.0)) / 300.0));
+        float gain = (float) Mth.lerp(day, 1.0, 0.5) * end;
+        if (gain <= 0.003F) {
+            return;
+        }
+        double span = Math.toRadians(106.0);
+        double width = Math.toRadians(RochePlan.RING_WIDTH) * 0.5;
+        for (int i = 0; i < PIECES + DUST; i++) {
+            boolean dust = i >= PIECES;
+            float u0 = plan.noise(i, 41, 7);
+            float u1 = plan.noise(i, 43, 9);
+            float u2 = plan.noise(i, 47, 11);
+            double along = (u0 * 2.0 - 1.0) * span;
+            double across = (u1 * 2.0 - 1.0) * width * (dust ? 1.0 : 0.8);
+            double far = Math.abs(along) / span;
+            double release = RochePlan.PIECES_FROM + (RochePlan.PIECES_TO - RochePlan.PIECES_FROM) * (0.8 * Math.pow(far, 0.8) + 0.2 * u2);
+            if (dust) {
+                release = Math.max(release, RochePlan.RING_FROM - 120.0 + 200.0 * far);
+            }
+            if (t < release) {
+                continue;
+            }
+            double travel = 70.0 + 150.0 * far;
+            double k = smooth((t - release) / travel);
+            // from a spot on the world's face when it let go to its place on the band
+            Vec3 from = plan.bodyDirection(release);
+            double spread = Math.sin(plan.angularRadius(release)) * 0.8;
+            Vec3 jitter = new Vec3(u1 - 0.5, u2 - 0.5, u0 - 0.5).scale(spread * 2.0);
+            from = from.add(jitter.subtract(from.scale(jitter.dot(from)))).normalize();
+            Vec3 to = plan.ringDirection(along, across);
+            Vec3 dir = from.scale(1.0 - k).add(to.scale(k)).normalize();
+            Vec3 at = dir.scale(SKY);
+            // plates are big, the rest small; dust finer still and fainter
+            double size = SKY * Math.toRadians(dust ? 0.12 + 0.1 * u2 : (release < RochePlan.PIECES_FROM + 40 ? 0.9 : 0.28 + 0.4 * u2));
+            float lit = (float) (0.45 + 0.55 * Math.max(0.0, dir.dot(sun) * -0.5 + 0.5));
+            float strength = gain * lit * (dust ? 0.35F : 0.9F) * (float) smooth((t - release) / 8.0);
+            int c = channel(strength);
+            int g = channel(strength * 0.97);
+            int b = channel(Math.min(1.0, strength * 1.05));
+            quad(out, at, left, up, size, c, g, b);
+        }
+    }
+
+    /** A square facing the camera, {@code half} blocks to each side. */
+    private static void quad(VertexConsumer out, Vec3 at, Vector3f left, Vector3f up, double half, int r, int g, int b) {
+        float lx = (float) (left.x() * half);
+        float ly = (float) (left.y() * half);
+        float lz = (float) (left.z() * half);
+        float ux = (float) (up.x() * half);
+        float uy = (float) (up.y() * half);
+        float uz = (float) (up.z() * half);
+        float x = (float) at.x;
+        float y = (float) at.y;
+        float z = (float) at.z;
+        out.addVertex(x - lx - ux, y - ly - uy, z - lz - uz).setUv(0.0F, 1.0F).setColor(r, g, b, 255);
+        out.addVertex(x + lx - ux, y + ly - uy, z + lz - uz).setUv(1.0F, 1.0F).setColor(r, g, b, 255);
+        out.addVertex(x + lx + ux, y + ly + uy, z + lz + uz).setUv(1.0F, 0.0F).setColor(r, g, b, 255);
+        out.addVertex(x - lx + ux, y - ly + uy, z - lz + uz).setUv(0.0F, 0.0F).setColor(r, g, b, 255);
+    }
+}

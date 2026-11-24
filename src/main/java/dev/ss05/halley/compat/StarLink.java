@@ -52,6 +52,12 @@ public interface StarLink {
 
     void startMoon(ServerPlayer caster, Vec3 target, long seed, MoonParams params, CastTuning tuning);
 
+    /** Starts SA-03A Roche (2.0.0) for {@code caster} at {@code target}. */
+    void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning);
+
+    /** Whether {@code player}'s Roche is still running. */
+    boolean rocheRunning(ServerPlayer player);
+
     void startProxima(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaParams params, CastTuning tuning);
 
     boolean proximaRunning(ServerPlayer player);

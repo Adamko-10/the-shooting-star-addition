@@ -85,6 +85,7 @@ public final class HalleyConfig {
         b.pop();
 
         MoonConfig.define(b);
+        RocheConfig.define(b);
         ProximaConfig.define(b);
 
         b.comment("The Stellar Remote itself.").push("stellar_remote");

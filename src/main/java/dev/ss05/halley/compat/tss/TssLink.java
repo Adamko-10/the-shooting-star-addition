@@ -83,6 +83,8 @@ public final class TssLink implements StarLink {
     public static final HalleySkill SKILL = new HalleySkill();
     /** Luna as The Shooting Star sees it. */
     public static final MoonSkill MOON = new MoonSkill();
+    /** Roche (2.0.0) as The Shooting Star sees it. */
+    public static final RocheSkill ROCHE = new RocheSkill();
     /** Proxima as The Shooting Star sees it. */
     public static final ProximaSkill PROXIMA = new ProximaSkill();
     /** Stellar Convergence (every ticked weapon at once) as The Shooting Star sees it. */
@@ -124,8 +126,9 @@ public final class TssLink implements StarLink {
             // The remote hands every cast a Tuning: the sliders under the skill in its menu (power, damage, speed),
             // clamped to the skill's range. Halley and Luna get theirs as the addon's own CastTuning; Stellar
             // Convergence scales every weapon it fires (each with its own sliders) by its own.
-            SkillApi.extend(set, new Skill[]{SKILL, MOON, PROXIMA, CONVERGENCE}, (player, skill, tuning) -> skill == SKILL
+            SkillApi.extend(set, new Skill[]{SKILL, MOON, ROCHE, PROXIMA, CONVERGENCE}, (player, skill, tuning) -> skill == SKILL
                 ? HalleyCasting.cast(player, tune(tuning)) : skill == MOON ? MoonCasting.cast(player, tune(tuning))
+                : skill == ROCHE ? dev.ss05.halley.world.RocheCasting.cast(player, tune(tuning))
                 : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning));
             // 1.9.0: TON 618 Addition's skills, locked, while it isn't installed (they say what to install)
             List<LockedSkill> locked = LockedSkill.toList();
@@ -136,7 +139,7 @@ public final class TssLink implements StarLink {
                 });
             }
             showInMenu(set);
-            for (Skill ours : List.<Skill>of(SKILL, MOON, PROXIMA, CONVERGENCE)) {
+            for (Skill ours : List.<Skill>of(SKILL, MOON, ROCHE, PROXIMA, CONVERGENCE)) {
                 HalleyAddon.LOG.info("{} joined the Stellar Remote as skill #{} (key slot {}).", ours.title(), set.skills.indexOf(ours) + 1,
                     SkillApi.index(ours));
             }
@@ -259,6 +262,16 @@ public final class TssLink implements StarLink {
     @Override
     public void startMoon(ServerPlayer caster, Vec3 target, long seed, MoonParams params, CastTuning tuning) {
         Spell.start(new MoonSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning) {
+        Spell.start(new RocheSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public boolean rocheRunning(ServerPlayer player) {
+        return Spell.running(ROCHE, player.getUUID());
     }
 
     @Override

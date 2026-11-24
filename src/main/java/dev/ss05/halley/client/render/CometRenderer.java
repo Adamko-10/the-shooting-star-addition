@@ -36,7 +36,7 @@ public final class CometRenderer {
 
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HalleyFx.active().isEmpty() && !ConvergenceView.any()
-            && ProximaFx.active().isEmpty()
+            && ProximaFx.active().isEmpty() && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
             || !HalleyRenderTypes.ready()) {
             return;
         }
@@ -95,6 +95,12 @@ public final class CometRenderer {
         for (ProximaFx fx : ProximaFx.active()) {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA)) {
                 fx.render(worldBatch, glareBatch, partial, level);
+            }
+        }
+        // Roche's burning pieces coming down
+        for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+            if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+                fx.render(worldBatch, glareBatch, partial);
             }
         }
         for (ConvergenceView view : ConvergenceView.active(level.getGameTime())) {

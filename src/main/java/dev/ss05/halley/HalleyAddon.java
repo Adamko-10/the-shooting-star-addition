@@ -97,6 +97,7 @@ public final class HalleyAddon {
             StarBridge.tick(event.getServer());
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.RocheStrike.tickLingering(event.getServer());
             try {
                 dev.ss05.halley.world.SolarFlares.tick(event.getServer());
             } catch (RuntimeException | LinkageError failed) {
@@ -109,6 +110,7 @@ public final class HalleyAddon {
             StarBridge.clear();
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
+            dev.ss05.halley.world.RocheStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {

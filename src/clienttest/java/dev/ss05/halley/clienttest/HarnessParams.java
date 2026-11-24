@@ -94,6 +94,17 @@ final class HarnessParams {
                 net.minecraft.world.phys.Vec3 flat = new net.minecraft.world.phys.Vec3(g.x, 0.0, g.z).normalize();
                 yield new double[] {-flat.x * 150.0 - flat.z * 80.0, 75, -flat.z * 150.0 + flat.x * 80.0, g.x * 0.5, g.y * 0.5, g.z * 0.5};
             }
+            // 2.0.0: a bystander 220 blocks off the mark, looking up where Roche's ice world hangs at the Roche limit
+            case "rochesky" -> {
+                java.util.List<dev.ss05.halley.client.roche.RocheFx> fx = dev.ss05.halley.client.roche.RocheFx.active();
+                if (fx.isEmpty()) {
+                    yield new double[] {-160, 25, 0, 0, 120, 0};
+                }
+                dev.ss05.halley.RochePlan plan = fx.getLast().plan;
+                net.minecraft.world.phys.Vec3 b = plan.bodyDirection(dev.ss05.halley.RochePlan.LIMIT);
+                net.minecraft.world.phys.Vec3 flat = new net.minecraft.world.phys.Vec3(b.x, 0.0, b.z).normalize();
+                yield new double[] {-flat.x * 220.0, 30, -flat.z * 220.0, b.x * 600.0 - flat.x * 220.0, 30 + b.y * 600.0, b.z * 600.0 - flat.z * 220.0};
+            }
             // close up on the moon's side, to see the cheese itself
             case "cheese" -> new double[] {-25, 40, 62, 0, 25, 0};
             default -> null;

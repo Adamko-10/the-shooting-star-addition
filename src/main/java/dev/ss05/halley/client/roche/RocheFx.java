@@ -1,0 +1,283 @@
+package dev.ss05.halley.client.roche;
+
+import dev.ss05.halley.RocheParams;
+import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.HalleyClientConfig;
+import dev.ss05.halley.client.luna.MoonFx;
+import dev.ss05.halley.client.render.GlowBatch;
+import dev.ss05.halley.client.render.Shapes;
+import dev.ss05.halley.content.HalleyContent;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * SA-03A Roche on a client: what is heard and seen on the land (docs/2.0.0-PLAN.md, stage 1). The ice world, its
+ * pieces and the ring are drawn in the sky by {@link RocheSky}; here: the far hum, the cracks like thunder as it is
+ * pulled apart, the rumble as it unravels; the burning pieces coming down with their steam trails (each a tearing
+ * whistle, a crack and a thump, ice and rock thrown up, steam); the hush; the main piece (a white-blue flash, impact
+ * frames, a long roar); frost spreading; steam venting from the bowls. Its sounds are the addon's others, pitched,
+ * until it has its own (stage 2, with its film). It talks to the remote through Luna's {@link MoonFx.Host} and
+ * {@link MoonFx.Screen}, the same for every skill.
+ */
+public final class RocheFx {
+    private static final List<RocheFx> ACTIVE = new ArrayList<>();
+    /** A burning piece's head: white-hot, its edge orange; its trail of steam: blue-white. */
+    private static final int HOT = 0xFFE6C2;
+    private static final int FIRE = 0xFF9A4A;
+    private static final int STEAM = 0xDDEEFF;
+    private static final int ICE = 0xA9D8F2;
+
+    public final RochePlan plan;
+    public final boolean mine;
+    private final MoonFx.Host host;
+    private final RandomSource random;
+    private final float particles;
+
+    public RocheFx(MoonFx.Host host, int casterId, Vec3 target, long seed, int[] data) {
+        this.host = host;
+        this.plan = new RochePlan(target, seed, RocheParams.decode(data));
+        Minecraft minecraft = Minecraft.getInstance();
+        this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
+        this.random = RandomSource.create(seed);
+        ParticleStatus status = minecraft.options.particles().get();
+        this.particles = status == ParticleStatus.ALL ? 1.0F : status == ParticleStatus.DECREASED ? 0.45F : 0.12F;
+        ACTIVE.add(this);
+    }
+
+    public static List<RocheFx> active() {
+        return ACTIVE;
+    }
+
+    /** Leaving the world: every running Roche stops, as Halley's and Luna's do. */
+    public static void clearAll() {
+        for (RocheFx fx : List.copyOf(ACTIVE)) {
+            fx.removed();
+        }
+        ACTIVE.clear();
+    }
+
+    public void removed() {
+        ACTIVE.remove(this);
+    }
+
+    /** The strike's clock (ticks since the cast, at the remote's speed slider). */
+    public float time(float partial) {
+        return this.host.clock(partial);
+    }
+
+    public boolean finished(float partial) {
+        return this.host.clock(partial) > RochePlan.DURATION;
+    }
+
+    // ---- Sounds and particles, tick by tick. ----------------------------------------------------------------------
+
+    public void tick(Minecraft minecraft, ClientLevel level, int t) {
+        Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+        if (t == RochePlan.PRESS && this.mine) {
+            SoundEvent press = this.host.remoteSound(true);
+            if (press != null) {
+                this.play(press, camera, 0.06F, 1.0F);
+            }
+        }
+        // the sky's sounds come from where the ice world hangs (far off, all round: heard by everyone in range)
+        Vec3 sky = camera.add(this.plan.bodyDirection(t).scale(60.0));
+        if (t == RochePlan.HUM || t == RochePlan.HUM + 120 || t == RochePlan.HUM + 240) {
+            this.play(HalleyContent.HUM.get(), sky, 0.5F, 0.5F);
+        }
+        // pulled apart: late cracks, like far thunder
+        if (t >= RochePlan.STRETCH_FROM && t < RochePlan.GONE && t % 23 == 0) {
+            this.play(HalleyContent.MOON_CRACK.get(), sky, 0.35F, 0.55F + this.random.nextFloat() * 0.15F);
+        }
+        if (t == RochePlan.PIECES_FROM + 30 || t == RochePlan.UNRAVEL + 30) {
+            this.play(HalleyContent.MOON_RUMBLE.get(), sky, 0.6F, 0.6F);
+        }
+        if (t == RochePlan.UNRAVEL) {
+            this.play(HalleyContent.MOON_TEAR.get(), sky, 0.7F, 0.55F);
+        }
+        for (RochePlan.Impact c : this.plan.impacts()) {
+            int left = c.tick() - t;
+            // the tearing whistle as it comes down, then the landing
+            if (left == (c.main() ? 40 : 24)) {
+                this.play(HalleyContent.APPROACH.get(), c.at(), c.main() ? 1.0F : 0.45F, c.main() ? 0.8F : 1.3F);
+            }
+            if (left == 0) {
+                this.land(level, c, camera);
+            }
+            if (left < 0 && left > -300 && t % 5 == 0) {
+                this.steam(level, c, -left);
+            }
+        }
+        // the breath in before the main piece (as Luna's)
+        if (t == RochePlan.IMPACT - 13) {
+            this.play(HalleyContent.MOON_INHALE.get(), this.plan.target, 1.0F, 0.85F);
+        }
+        for (int jolt : RochePlan.FROST) {
+            if (t == jolt) {
+                this.play(HalleyContent.FROST.get(), this.plan.target, 0.8F, 0.7F);
+            }
+        }
+    }
+
+    /** A piece lands: its sounds, the ice and rock thrown up, the steam. */
+    private void land(ClientLevel level, RochePlan.Impact c, Vec3 camera) {
+        Vec3 at = c.at();
+        if (c.main()) {
+            this.play(HalleyContent.MOON_IMPACT.get(), at, 1.2F, 0.85F);
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 1.0F, 0.9F);
+        } else {
+            float size = (float) Mth.clamp(c.radius() / 10.0, 0.5, 2.0);
+            this.play(HalleyContent.IMPACT.get(), at, 0.35F + 0.3F * size, 1.35F - 0.25F * size);
+        }
+        this.play(HalleyContent.MOON_DEBRIS.get(), at, c.main() ? 0.9F : 0.4F, 0.9F + this.random.nextFloat() * 0.2F);
+        double r = c.radius();
+        BlockParticleOption ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
+        BlockParticleOption rock = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState());
+        int n = this.count((int) (40 + r * (c.main() ? 6 : 4)));
+        for (int i = 0; i < n; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            double d = this.random.nextDouble() * r;
+            Vec3 p = at.add(Math.cos(a) * d, 1.0, Math.sin(a) * d);
+            double out = 0.3 + this.random.nextDouble() * 0.8;
+            this.particle(level, this.random.nextFloat() < 0.7F ? ice : rock, p, Math.cos(a) * out, 0.6 + this.random.nextDouble() * 1.4,
+                Math.sin(a) * out);
+        }
+        int m = this.count((int) (20 + r * 3));
+        for (int i = 0; i < m; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            double d = this.random.nextDouble() * r * 1.3;
+            Vec3 p = at.add(Math.cos(a) * d, 0.5 + this.random.nextDouble() * 3.0, Math.sin(a) * d);
+            this.particle(level, this.random.nextFloat() < 0.5F ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE, p,
+                Math.cos(a) * 0.15, 0.1 + this.random.nextDouble() * 0.3, Math.sin(a) * 0.15);
+        }
+        if (c.main()) {
+            for (int i = 0; i < this.count(60); i++) {
+                Vec3 p = at.add(this.gauss(r * 0.4), 2.0 + this.random.nextDouble() * 8.0, this.gauss(r * 0.4));
+                this.particle(level, ParticleTypes.EXPLOSION, p, 0.0, 0.0, 0.0);
+            }
+        }
+    }
+
+    /** Steam venting from a bowl for about fifteen seconds after its landing, then thinning out. */
+    private void steam(ClientLevel level, RochePlan.Impact c, int since) {
+        float k = since < 300 ? 1.0F - since / 300.0F : 0.0F;
+        int n = this.count((int) (k * (c.main() ? 6 : 2)));
+        for (int i = 0; i < n; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            double d = Math.sqrt(this.random.nextDouble()) * c.radius() * 0.8;
+            Vec3 p = c.at().add(Math.cos(a) * d, -c.depth() * 0.5, Math.sin(a) * d);
+            this.particle(level, ParticleTypes.CLOUD, p, 0.0, 0.08 + this.random.nextDouble() * 0.12, 0.0);
+        }
+    }
+
+    // ---- The burning pieces coming down (drawn by client/render/CometRenderer). -----------------------------------
+
+    /**
+     * Each piece as it comes down: a white-hot head with an orange edge and a long blue-white trail of steam, then a
+     * flash and a ring of white air where it lands. Far off, things are pulled in along their line of sight (see
+     * GlowBatch), so they are seen at any render distance.
+     */
+    public void render(GlowBatch world, GlowBatch glare, float partial) {
+        float t = this.host.clock(partial);
+        for (RochePlan.Impact c : this.plan.impacts()) {
+            Vec3 head = this.plan.fireball(c, t);
+            double size = c.main() ? 14.0 + c.radius() * 0.3 : 3.0 + c.radius() * 0.45;
+            if (head != null) {
+                Vec3 dir = this.plan.fallDirection(c);
+                double left = c.tick() - t;
+                float in = (float) Mth.clamp((RochePlan.FALL_TICKS - left) / 6.0, 0.0, 1.0);
+                double trail = size * (c.main() ? 14.0 : 18.0);
+                world.ribbon(head, head.add(dir.scale(trail)), Vec3.ZERO, size * 1.6, size * 4.5, 8, Shapes.STREAK, 0, STEAM, 0.75F * in);
+                world.ribbon(head, head.add(dir.scale(trail * 0.35)), Vec3.ZERO, size * 0.9, size * 0.3, 6, Shapes.STREAK, 0, FIRE, 0.9F * in);
+                world.billboard(head, size * 2.2, Shapes.GLOW, 0, FIRE, 0.8F * in, 0.0);
+                glare.billboard(head, size * 1.1, Shapes.GLOW, 0, HOT, in, 0.0);
+            }
+            double since = t - c.tick();
+            if (since >= 0.0 && since < 30.0) {
+                float k = (float) (1.0 - since / 30.0);
+                Vec3 at = c.at().add(0.0, 1.0, 0.0);
+                glare.billboard(at.add(0.0, c.radius() * 0.3, 0.0), c.radius() * (c.main() ? 2.2 : 1.6) * (0.6 + 0.4 * (1.0 - k)),
+                    Shapes.GLOW, 0, HOT, k * k, 0.0);
+                // the ring of white air running out from it
+                double ring = c.radius() * (1.0 + since * (c.main() ? 0.35 : 0.22));
+                world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.7F * k);
+            }
+        }
+    }
+
+    // ---- The screen, frame by frame. ------------------------------------------------------------------------------
+
+    public void screen(MoonFx.Screen screen, float partial) {
+        float t = this.host.clock(partial);
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        // each smaller piece: a jolt, by how near it landed
+        for (RochePlan.Impact c : this.plan.impacts()) {
+            float since = t - c.tick();
+            if (c.main() || since < 0.0F || since > 20.0F) {
+                continue;
+            }
+            float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * 25.0), 0.0, 1.0);
+            screen.shake(0.35F * near * (1.0F - since / 20.0F));
+        }
+        // the hush: the colour drains out
+        if (t >= RochePlan.HUSH && t < RochePlan.IMPACT) {
+            screen.desaturate(0.5F * (t - RochePlan.HUSH) / (RochePlan.IMPACT - RochePlan.HUSH));
+        }
+        if (t >= RochePlan.IMPACT) {
+            RochePlan.Impact main = this.plan.main();
+            float near = (float) Mth.clamp(1.0 - camera.distanceTo(main.at()) / (main.radius() * 12.0), 0.15, 1.0);
+            float since = (t - RochePlan.IMPACT) / 20.0F;
+            screen.flash(0xEAF6FF, Math.max(0.0F, 1.0F - since / 1.1F) * near);
+            screen.zoomBlur(0.45F * (float) Math.exp(-since * 2.0) * near);
+            screen.shake(window(since, 0.0F, 0.05F, 0.8F, 3.0F) * 0.85F * near);
+            // the cold after it, fading over the aftermath
+            screen.vignette(ICE, 0.25F * near * (float) Math.exp(-since / 6.0));
+            float strength = near * HalleyClientConfig.impactFrames().strength;
+            int[] modes = {9, 15, 10, 17, 2};
+            int step = (int) (since / 0.05F);
+            if (strength > 0.0F && step < modes.length) {
+                screen.impact(strength, modes[step], main.at());
+            }
+        }
+    }
+
+    // ---- Helpers. --------------------------------------------------------------------------------------------------
+
+    /** {@code volume} as for the addon's other skills' sounds: heard far off, falling off with distance. */
+    private void play(SoundEvent event, Vec3 at, float volume, float pitch) {
+        float speed = Mth.clamp(this.host.speed(), 0.5F, 2.0F);
+        SoundInstance sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume * 16.0F, Mth.clamp(pitch * speed, 0.5F, 2.0F),
+            SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false);
+        Minecraft.getInstance().getSoundManager().play(sound);
+    }
+
+    private int count(int n) {
+        return n <= 0 ? 0 : Math.max(1, Math.round(n * this.particles));
+    }
+
+    private double gauss(double scale) {
+        return this.random.nextGaussian() * scale;
+    }
+
+    private void particle(ClientLevel level, ParticleOptions options, Vec3 at, double vx, double vy, double vz) {
+        level.addParticle(options, true, at.x, at.y, at.z, vx, vy, vz);
+    }
+
+    private static float window(float t, float in0, float in1, float out0, float out1) {
+        return (float) (Mth.clamp((t - in0) / Math.max(in1 - in0, 0.001), 0.0, 1.0)
+            * (1.0 - Mth.clamp((t - out0) / Math.max(out1 - out0, 0.001), 0.0, 1.0)));
+    }
+}

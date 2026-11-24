@@ -112,6 +112,21 @@ public final class HalleyContent {
             .isValidSpawn((state, level, pos, type) -> false));
     public static final DeferredItem<BlockItem> SOLAR_RESIDUE_ITEM = ITEMS.registerSimpleBlockItem(SOLAR_RESIDUE, new Item.Properties());
 
+    /**
+     * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
+     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     */
+    public static final DeferredBlock<RingShardBlock> RING_SHARD = BLOCKS.registerBlock("ring_shard", RingShardBlock::new,
+        BlockBehaviour.Properties.of()
+            .strength(2.5F, 6.0F)
+            .mapColor(MapColor.ICE)
+            .sound(SoundType.GLASS)
+            .lightLevel(state -> 6)
+            .friction(0.98F)
+            .requiresCorrectToolForDrops()
+            .isValidSpawn((state, level, pos, type) -> false));
+    public static final DeferredItem<BlockItem> RING_SHARD_ITEM = ITEMS.registerSimpleBlockItem(RING_SHARD, new Item.Properties());
+
     /** The thin ash SA-04 Proxima leaves over the land it scorched: a layer like snow that never melts. Drops nothing. */
     public static final DeferredBlock<SnowLayerBlock> PROXIMA_ASH = BLOCKS.registerBlock("proxima_ash", SnowLayerBlock::new,
         BlockBehaviour.Properties.of()
