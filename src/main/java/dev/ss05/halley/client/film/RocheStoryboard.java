@@ -56,11 +56,12 @@ public final class RocheStoryboard {
             Vec3 pos = feet.add(new Vec3(-fw.z, 0.0, fw.x).scale(20.0)).add(0.0, RISE, 0.0);
             return new Pose(x.keep(pos, feet), pos.add(fw.scale(0.05)).add(0.0, -1.0, 0.0), 64.0F, 0.0F);
         }));
-        // 9. From the ground: by the caster, looking up; a slow tilt from the ring across the sky down to the mark.
+        // 9. From the ground: over the caster's shoulder, looking up; a slow tilt from the ring across the sky down to the mark.
         Vec3 ringHigh = plan.ringDirection(0.0, 0.0);
         takes.add(Take.cut(RochePlan.FILM_LAND, RochePlan.FILM_RAIN, (x, p, k) -> {
             Vec3 feet = x.feet(p);
-            Vec3 pos = feet.add(x.forward().scale(-1.3)).add(0.0, 1.8, 0.0);
+            Vec3 fw = x.forward();
+            Vec3 pos = feet.add(fw.scale(-2.6)).add(new Vec3(-fw.z, 0.0, fw.x).scale(1.15)).add(0.0, 2.15, 0.0);
             double e = smooth(k * 1.15 - 0.1);
             Vec3 up = pos.add(ringHigh.scale(200.0));
             Vec3 look = up.lerp(mark.add(0.0, 8.0, 0.0), e);

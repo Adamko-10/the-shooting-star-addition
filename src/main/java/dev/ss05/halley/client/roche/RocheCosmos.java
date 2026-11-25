@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.roche;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -141,29 +142,37 @@ public final class RocheCosmos {
             return new Camera(eye, SPOT.scale(1.0 - smooth(q * 1.25)), NORTH, lerp(62.0, 42.0, smooth(q)), 0.0005 + 0.002 * alt, 400.0);
         }
         if (ct < RochePlan.FILM_WIDE) {
-            // 3. A world of ice: gliding low over its plains, Earth a small blue ball over its horizon
+            // 3. A world of ice: gliding low over its sunlit plains, Earth a small blue ball just over its horizon
             Vec3 w = body(plan, ct);
             Vec3 toEarth = w.scale(-1.0).normalize();
-            Vec3 side = safe(toEarth.cross(n), EAST);
+            Vec3 sun = ProximaCosmos.SUN;
+            Vec3 sunSide = safe(sun.subtract(toEarth.scale(sun.dot(toEarth))), n);
+            Vec3 across = safe(toEarth.cross(sunSide), EAST);
             double glide = (ct - RochePlan.FILM_SURFACE) / (RochePlan.FILM_WIDE - RochePlan.FILM_SURFACE);
-            Vec3 upHere = n.scale(0.99).add(toEarth.scale(0.12)).add(side.scale((glide - 0.5) * 0.35)).normalize();
-            Vec3 eye = w.add(upHere.scale(RochePlan.BODY_RADIUS * 1.035));
+            double turn = Math.toRadians(lerp(-16.0, 16.0, glide));
+            Vec3 side = sunSide.scale(Math.cos(turn)).add(across.scale(Math.sin(turn)));
+            double rise = Math.toRadians(5.0);
+            Vec3 upHere = side.scale(Math.cos(rise)).add(toEarth.scale(Math.sin(rise))).normalize();
+            Vec3 eye = w.add(upHere.scale(RochePlan.BODY_RADIUS * 1.012));
             Vec3 along = toEarth.subtract(upHere.scale(toEarth.dot(upHere))).normalize();
-            double up = Math.toRadians(5.0);
-            Vec3 look = eye.add(along.scale(Math.cos(up)).add(upHere.scale(Math.sin(up))));
-            return new Camera(eye, look, upHere, 60.0, 0.02, 3000.0);
+            return new Camera(eye, eye.add(along), upHere, 38.0, 0.004, 3000.0);
         }
         if (ct < RochePlan.FILM_LINE) {
             // 4. Bigger than Earth: wide and still, Earth on the left, the Moon small behind, the world sliding in from the right
+            // on the Sun's side, so both are seen mostly by day
             Vec3 perp = safe(dirW.cross(n), EAST);
+            if (perp.dot(ProximaCosmos.SUN) < 0.0) {
+                perp = perp.scale(-1.0);
+            }
             Vec3 eye = n.scale(2.5).add(perp.scale(17.0)).add(dirW.scale(-1.5));
             return new Camera(eye, dirW.scale(3.2), n, 42.0, 0.05, 3000.0);
         }
         if (ct < RochePlan.FILM_STRETCH) {
-            // 5. The line: from above the ring's plane, looking down on Earth; the ice world comes in from the right
+            // 5. The line: from above the ring's plane, looking down on Earth and the line round it; the ice world comes
+            //    in from the left (where the next shot keeps it), across the wide frame
             double k = smooth((ct - RochePlan.FILM_LINE) / (RochePlan.FILM_STRETCH - RochePlan.FILM_LINE));
-            Vec3 eye = n.scale(lerp(13.5, 12.5, k)).add(dirW.scale(1.6));
-            return new Camera(eye, dirW.scale(1.4), dirW, 46.0, 0.05, 3000.0);
+            Vec3 eye = n.scale(lerp(12.5, 11.0, k)).add(dirW.scale(2.4));
+            return new Camera(eye, dirW.scale(2.3), safe(dirW.cross(n), EAST), 50.0, 0.05, 3000.0);
         }
         if (ct < RochePlan.UNRAVEL) {
             // 6. Pulled long: side on to the world, close, pushing in slowly; Earth's limb at the left edge
@@ -202,14 +211,14 @@ public final class RocheCosmos {
         // the Moon, small, behind Earth from the wide shot
         Vec3 perp = safe(body(plan, RochePlan.FILM_LINE).normalize().cross(ring.n), EAST);
         Vec3 moon = perp.scale(-26.0).add(ring.n.scale(-3.0)).add(ring.u.scale(-6.0));
-        drawBody(program, p, moon, MOON_RADIUS, null, 1.0, MOON, MOON, 0.0F, 1.0F, 0.0F);
+        drawBody(program, p, moon, MOON_RADIUS, null, 1.0, MOON, MOON, 0.0F, 1.0F, 0.0F, 0.0F);
 
         // the ice world: pulled long toward Earth, its cracks lit, coming apart patch by patch
         double intact = plan.intact(ct);
         if (intact > 0.002 && ct >= RochePlan.VISIBLE) {
             Vec3 w = body(plan, ct);
             drawBody(program, p, w, RochePlan.BODY_RADIUS * (0.55 + 0.45 * intact), w.scale(-1.0).normalize(), plan.stretch(ct),
-                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6), (float) intact, 1.0F);
+                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6), (float) intact, 1.0F, 1.0F);
         }
 
         // Earth's clouds and air over it
@@ -222,13 +231,13 @@ public final class RocheCosmos {
         ProximaCosmos.draw(program, p, ProximaCosmos.airMesh());
 
         // the Roche limit, drawn round Earth while the world comes up to it; red once its edge touches the line
-        if (ct >= RochePlan.FILM_LINE - 10 && ct < RochePlan.FILM_STRETCH + 30) {
-            float a = (float) (smooth((ct - RochePlan.FILM_LINE + 10) / 24.0) * (1.0 - smooth((ct - RochePlan.FILM_STRETCH) / 30.0)));
+        if (ct >= RochePlan.FILM_LINE - 10 && ct < RochePlan.FILM_STRETCH) {
+            float a = (float) smooth((ct - RochePlan.FILM_LINE + 10) / 24.0);
             boolean touched = ct >= RochePlan.CRACKS;
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            ProximaCosmos.band(b, p, ProximaCosmos.circle(Vec3.ZERO, ring.u, ring.v, RochePlan.LIMIT_RADII, 160), 0.035,
+            ProximaCosmos.band(b, p, ProximaCosmos.circle(Vec3.ZERO, ring.u, ring.v, RochePlan.LIMIT_RADII, 160), 0.06,
                 touched ? 0xFF6A6A : 0x9FD8FF, a, 1.0);
-            ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.4F, 0.0F, 1.6F, 0.0F);
+            ProximaCosmos.set(program, p, ProximaCosmos.BAND, 2.6F, 0.0F, 1.6F, 0.0F);
             ProximaCosmos.draw(program, p, b);
         }
 
@@ -243,16 +252,16 @@ public final class RocheCosmos {
                 if (grow <= 0.01) {
                     continue;
                 }
-                double a = (plan.noise(j, 71, 3) - 0.5) * 1.4;
-                double e = (plan.noise(j, 73, 5) - 0.5) * 1.2;
+                double a = (plan.noise(j, 71, 3) - 0.5) * 2.2;
+                double e = (plan.noise(j, 73, 5) - 0.5) * 2.0;
                 Vec3 out = toEarth.scale(Math.cos(a) * Math.cos(e)).add(side.scale(Math.sin(a))).add(ring.n.scale(Math.sin(e) * Math.cos(a))).normalize();
                 Vec3 base = w.add(out.scale(RochePlan.BODY_RADIUS * plan.stretch(ct) * 0.98));
                 Vec3[] line = new Vec3[10];
                 for (int s = 0; s < 10; s++) {
                     double k = s / 9.0 * grow;
-                    line[s] = base.add(out.scale(RochePlan.BODY_RADIUS * 0.9 * k)).add(toEarth.scale(RochePlan.BODY_RADIUS * 0.6 * k * k));
+                    line[s] = base.add(out.scale(RochePlan.BODY_RADIUS * 0.4 * k)).add(toEarth.scale(RochePlan.BODY_RADIUS * 0.22 * k * k));
                 }
-                ProximaCosmos.band(b, p, line, 0.09 * grow, 0xE8F6FF, (float) (0.55 * grow), 0.5);
+                ProximaCosmos.band(b, p, line, 0.16 * grow, 0xDDF3FF, (float) (0.5 * grow), 0.5);
             }
             ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.1F, 2.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, b);
@@ -293,14 +302,14 @@ public final class RocheCosmos {
         if (ct < release) {
             return;
         }
-        double k = smooth((ct - release) / (70.0 + 150.0 * far));
+        double k = smooth((ct - release) / (50.0 + 110.0 * far));
         // from a spot on the world's near face to its place round the ring: round Earth, never through it
         Vec3 from = body(plan, release);
         Vec3 jitter = new Vec3(u1 - 0.5, u2 - 0.5, u0 - 0.5).scale(RochePlan.BODY_RADIUS * 1.4);
         double angle = (u0 * 2.0 - 1.0) * Math.PI * k;
         double radius = Mth.lerp(k, from.length(), ring.radius * (1.0 + (u2 - 0.5) * 0.25));
         Vec3 at = ring.at(angle, radius, (u1 * 2.0 - 1.0) * ring.radius * 0.09 * k).add(jitter.scale(1.0 - k));
-        double size = dust ? 0.018 : release < RochePlan.PIECES_FROM + 40 ? 0.16 : 0.035 + 0.06 * u2;
+        double size = dust ? 0.016 : release < RochePlan.PIECES_FROM + 40 ? 0.07 : 0.025 + 0.04 * u2;
         // lit by the Sun: dim in Earth's shadow
         double lit = 0.35 + 0.65 * smooth((at.normalize().dot(ProximaCosmos.SUN) + 0.25) / 0.4);
         ProximaCosmos.glow(b, p, at, size * 2.0, dust ? 0xBFD4EA : 0xEAF4FF, (float) ((dust ? 0.35 : 0.85) * lit * smooth((ct - release) / 8.0)));
@@ -312,9 +321,10 @@ public final class RocheCosmos {
      * frame, so its lighting and rim are right.
      */
     private static void drawBody(ShaderInstance program, ProximaCosmos.Pass p, Vec3 centre, double radius, @Nullable Vec3 axis,
-                                 double stretch, ResourceLocation surface, ResourceLocation glow, float glowGain, float intact, float rim) {
+                                 double stretch, ResourceLocation surface, ResourceLocation glow, float glowGain, float intact, float rim,
+                                 float seams) {
         if (bodyMesh == null) {
-            bodyMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 48, 96, 0.0));
+            bodyMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 96, 192, 0.0));
         }
         // the stretch along the axis: I + (s - 1) a a^T (no turn, so the body's frame is the scene's and the Sun's way holds)
         Matrix4f model = new Matrix4f().translate((float) centre.x, (float) centre.y, (float) centre.z);
@@ -332,13 +342,22 @@ public final class RocheCosmos {
         model.mul(pull).scale((float) radius);
         ProximaCosmos.Pass here = new ProximaCosmos.Pass(new Matrix4f(p.view()).mul(model), p.proj(), eyeHere, p.right(), p.up(), p.time());
         ProximaCosmos.opaque();
+        smooth(surface);
+        smooth(glow);
         RenderSystem.setShaderTexture(0, surface);
         RenderSystem.setShaderTexture(1, glow);
-        ProximaCosmos.set(program, here, BODY, glowGain, intact, rim, 0.0F);
+        ProximaCosmos.set(program, here, BODY, glowGain, intact, rim, seams);
         ProximaCosmos.draw(program, here, bodyMesh);
     }
 
     // ---- Helpers. ---------------------------------------------------------------------------------------------------
+
+    /** A texture filtered smoothly (seen close up in the film, the small ice maps would show their texels as blocks). */
+    private static void smooth(ResourceLocation image) {
+        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(image).getId());
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+    }
 
     private static Vec3 safe(Vec3 v, Vec3 otherwise) {
         return v.lengthSqr() < 1.0E-8 ? otherwise : v.normalize();

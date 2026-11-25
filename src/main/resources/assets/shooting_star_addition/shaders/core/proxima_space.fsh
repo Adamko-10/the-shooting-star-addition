@@ -237,7 +237,8 @@ void main() {
     } else if (mode == 12) {
         // a lit body that isn't Earth (SA-03A Roche's ice world, the Moon), drawn as a unit sphere on its own origin:
         // Sampler0 its surface, Sampler1's red a glow added in ice blue (Param.x: how bright, more on its night side);
-        // Param.y: how much of it is still whole (patches go by noise above it); Param.z: an icy rim light
+        // Param.y: how much of it is still whole (patches go by noise above it); Param.z: an icy rim light;
+        // Param.w: its crack network drawn dark on the surface, and fine frost detail (0 for the Moon)
         vec3 n = normalize(pos);
         if (Param.y < 0.999) {
             float h = fract(sin(dot(floor(n * 18.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -246,8 +247,12 @@ void main() {
             }
         }
         vec3 albedo = texture(Sampler0, uv).rgb;
+        if (Param.w > 0.0) {
+            float seam = texture(Sampler1, uv).r;
+            albedo *= (1.0 - 0.45 * Param.w * seam) * (1.0 + Param.w * (0.28 * fbm(n * 38.0) - 0.14));
+        }
         float lit = max(dot(n, SunDir), 0.0);
-        vec3 c = albedo * (1.25 * lit + 0.04);
+        vec3 c = albedo * (1.25 * lit + 0.06);
         float mu = max(dot(n, view), 0.0);
         c += vec3(0.55, 0.75, 1.0) * pow(1.0 - mu, 3.0) * 0.35 * smoothstep(-0.2, 0.4, dot(n, SunDir)) * Param.z;
         c += vec3(0.45, 0.85, 1.0) * texture(Sampler1, uv).r * Param.x * (0.5 + 0.5 * (1.0 - lit));
