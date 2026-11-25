@@ -132,6 +132,17 @@ brief file instead and give him the one-line prompt).
   Type 95 1.4.0 TEST in `Fabric 1.21.11 (1)`); the Discord announcement + roadmap v2 text (`..\announcements\`) for
   him to post; Cloudflare Pages for the website (then the `pages.dev` link); idea reminders (IDEAS.md: Christmas event
   boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a fresh Carl-bot DM export now and then.
+- **2026-11-25 late: mod cleanup APPLIED** (his "apply all"; details in `C:\Users\adam_\Documents\Mod cleanup\
+  findings.md` + `notes.md`): new SA-format descriptions on 7 pages (Etched Gate, Type 95, Pet Skills, Server Tweaks
+  Toolbox, Claim Wars, Radio Gate, TON 618 Addition; **the SA Series description untouched**), the Discord side link =
+  the server invite `discord.gg/QHqVJWsbJN` on all 8 (SA's too), Type 95's RimuLib/Fabric API relations, Source links.
+  The 4 server mods' code (it was only in Downloads) is now in `Documents\Server mods\` and public on GitHub
+  (`Adamko-10/pet-skills`, `server-tweaks-toolbox`, `claim-wars`, `radio-gate`, MIT). Not done (each needs code + a
+  release): pixel icons, two jars named "CoTC Tweaks"/"CoTC War"; Type 95's page sits in CurseForge's Addons class
+  (moving it = a message to CurseForge Support, his call). Small open fix for SA: the GitHub repo's description is old
+  ("adds SS-05 Halley ... NeoForge 1.21.1"). Its question to him (start icons + jar names?) is open in that session.
+  **Fabric 1.21.11 (1) now runs RimuLib 1.3.0** (1.2.3 `.disabled`, for Type 95 1.1.0): suspect it if an SA test there
+  acts oddly. Type 95 + Gemini: bullet cam part 1 (shared camera + Gauss) built by Gemini, Claude testing it.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
