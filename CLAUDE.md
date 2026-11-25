@@ -45,6 +45,29 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   RimuLib film started with an empty/default storyboard, a borrowed film, or the films-on path half-wired. Also check
   the key: Roche's default **comma** (44) is TON 618 Addition's TA-02 key on the TON 618 item: does it clash?
   He asked to compact first, then proceed.
+  **Answered (2026-11-25)**: his words "like the cutscene just didnt play for me": expected, stage 1 had no film. The
+  key DID clash (his options.txt: comma = `key.ton618.ton_618.quasar_jets` too): Roche's default is now **V** (86), the
+  only free letter in his setup besides M (the plate's music key). His saved binding stays comma until he resets it in
+  Controls (Key Binds > SA-03A Roche > Reset).
+- **Stage 2 (2026-11-25), built on main**: `ad924d1` = Roche's own sounds (`art/sonniss_sounds.sh` "Roche" section:
+  roche_hum/groan/crack/tear/ring/whistle/hit/impact/steam/frost, LUFS by role), its music `art/make_roche_music.sh`
+  (Luna's full track; a half-speed cold intro, the track from 17.555 s, drop at 42.0 s = IMPACT 980 since it starts at
+  HUM 140; a hush 41.4-42.0 s; players' own `roche.ogg`), the ring stays (`client/roche/RocheRings`, server config
+  `ring_days` 3 / `keep_ring`, thinning from its inner edge), 12 far fireballs (looks only), key V. Then the **55 s
+  film**: `RochePlan.FILM_*` ticks, `client/film/RocheStoryboard` (world shots), `client/roche/RocheCosmos` (the space
+  shots on Proxima's space shader and Earth: `ProximaCosmos` helpers made public, a new lit-body material = mode 12 in
+  `proxima_space.fsh` for the ice world and the Moon), `RocheHud` (letterbox, punches, captions from the previz),
+  `FilmTitle.roche` (SA-03A ROCHE, pulled tall then drifting apart) and `FilmTitle.ring` (A NEW RING),
+  `compat/tss/client/RocheCutscene`. Test script `..\test scripts\autotest36.sh` (filmlog frames by film time,
+  `..\test builds\2026-11-25 auto test 41 roche film\`). Not made: the educational labels, the ring's shade on the
+  land, a film soundtrack (its sounds are world sounds + the music).
+- **WHERE STAGE 2 STOPPED (2026-11-25, his PC shutting down)**: all of stage 2 is built (BUILD SUCCESSFUL, 44
+  references) and committed, **but the film has never been seen**: its first test run (`autotest36.sh NAME=film`) was
+  running when the PC shut down. **Next**: re-run it (`cd "..\test scripts"; NAME=film TIME=6000 bash autotest36.sh`,
+  tell him first, check `Get-Process javaw`), look at the frames (`other_film_*.png`, make a contact sheet with ffmpeg
+  from numbered copies), fix the space shots' cameras and looks, then the TEST jar `The Shooting Star Addition SA Series
+  2.0.0 Roche stage 2 TEST [NeoForge 1.21.1].jar` into his instance (old SA jar `.disabled`, open as zip) and his
+  what-to-test list (the film, the music and drop, the sounds, the ring staying 3 days, key V after a reset).
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
