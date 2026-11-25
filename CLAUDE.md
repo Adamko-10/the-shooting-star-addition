@@ -61,13 +61,20 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   `compat/tss/client/RocheCutscene`. Test script `..\test scripts\autotest36.sh` (filmlog frames by film time,
   `..\test builds\2026-11-25 auto test 41 roche film\`). Not made: the educational labels, the ring's shade on the
   land, a film soundtrack (its sounds are world sounds + the music).
-- **WHERE STAGE 2 STOPPED (2026-11-25, his PC shutting down)**: all of stage 2 is built (BUILD SUCCESSFUL, 44
-  references) and committed, **but the film has never been seen**: its first test run (`autotest36.sh NAME=film`) was
-  running when the PC shut down. **Next**: re-run it (`cd "..\test scripts"; NAME=film TIME=6000 bash autotest36.sh`,
-  tell him first, check `Get-Process javaw`), look at the frames (`other_film_*.png`, make a contact sheet with ffmpeg
-  from numbered copies), fix the space shots' cameras and looks, then the TEST jar `The Shooting Star Addition SA Series
-  2.0.0 Roche stage 2 TEST [NeoForge 1.21.1].jar` into his instance (old SA jar `.disabled`, open as zip) and his
-  what-to-test list (the film, the music and drop, the sounds, the ring staying 3 days, key V after a reset).
+- **Stage 2 film SEEN and fixed (2026-11-25 ~17:40, after his PC came back)**: three harness runs
+  (`..\test builds\2026-11-25 auto test 41 roche film\film`, `film2` = the whole 55 s, `film3` = 0-14 s;
+  `autotest36.sh` now takes `SHOTS=0,1150`: the harness stops recording at its last shot). Every shot draws; fixed
+  after the first look (`4eb726b`): the ice-surface shot was on the world's night side (now sunlit, Earth over its
+  horizon, the 512x256 ice maps filtered smoothly with dark seams and frost detail: mode 12's `Param.w`), the wide shot
+  now from the Sun's side, the Roche limit line brighter and across the wide frame (ends at the cut), shorter vapour
+  jets, smaller pieces, the ground shot over the caster's shoulder (the head blocked it). Seen good: uplink, pull-up,
+  orbit pull-out, title SA-03A ROCHE, the line turning red, the cracked world stretching, unravelling, A NEW RING,
+  the ring from the ground, the fireballs, impact frames, crater + icy rim, frost, small craters, the pull-back.
+- **Stage 2 TEST jar in his instance (2026-11-25 ~17:45)**: `The Shooting Star Addition SA Series 2.0.0 Roche stage 2
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (stage 1 jar `.disabled`; copy + `roche_music.ogg` in `..\test
+  builds\2026-11-25 2.0.0 Roche stage 2 (NeoForge 1.21.1)\`; both opened as zips, 479 entries). **Next**: his test
+  (the film, the music and its drop on the main impact, the sounds, the ring staying 3 days, key V after a reset in
+  Controls), then stage 3 (JuMBO).
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
