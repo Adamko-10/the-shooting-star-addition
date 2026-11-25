@@ -110,6 +110,11 @@ brief file instead and give him the one-line prompt).
   shutdown scheduled (5 min).
 - **Roadmap reminder answered (2026-11-25, clickable)**: the Roblox game and TON 1.2.0 stay under "No date" (his
   "Keep them"); nothing to change on the website or in the Discord text.
+- **2026-11-25 ~17:00**: Roche stage 2 TEST jar in his instance (film checked, `4eb726b`; his test next). Type 95 job 1
+  done (Gemini's 23 fixes, Fabric, 1.4.0 TEST jar in `Fabric 1.21.11 (1)`, RimuLib 1.3.0 there now). **Mod cleanup**
+  (his pick: "Clean up other mods", then "Fresh session"): brief `C:\Users\adam_\Documents\Mod cleanup\BRIEF mod
+  cleanup (2026-11-25).md`, session **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe` (10 CurseForge
+  projects; Claim Wars, Pet Skills, Radio Gate, Server Tweaks aren't on his GitHub).
 - **Still open with him**: Gemini 4 Neon: now the Type 95 session's job
   (the side-by-side test offer is dropped); his Fabric 1.21.11 instance has RimuLib 1.2.3 but Type 95 1.1.0 needs
   1.3.0+ (the Type 95 session's find, 2026-11-25); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
