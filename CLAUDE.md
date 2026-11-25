@@ -101,8 +101,9 @@ brief file instead and give him the one-line prompt).
   `local_1366cd7b-f051-4b7e-847c-79b1826d9854`; jobs: bugs + polish, bullet cam, cryo and gravity rounds. Then he
   said "tell them to finish up and shut down pc as soon as possible": both sessions told to save notes and stop; PC
   shutdown scheduled (5 min).
-- **Still open with him**: the roadmap REMINDER (the Roblox game and TON 1.2.0 moved
-  to "No date" by Claude: ask whether to keep; asked again 2026-11-25); Gemini 4 Neon: now the Type 95 session's job
+- **Roadmap reminder answered (2026-11-25, clickable)**: the Roblox game and TON 1.2.0 stay under "No date" (his
+  "Keep them"); nothing to change on the website or in the Discord text.
+- **Still open with him**: Gemini 4 Neon: now the Type 95 session's job
   (the side-by-side test offer is dropped); his Fabric 1.21.11 instance has RimuLib 1.2.3 but Type 95 1.1.0 needs
   1.3.0+ (the Type 95 session's find, 2026-11-25); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
   post; idea reminders (IDEAS.md: Christmas event boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a
@@ -335,6 +336,7 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   `Website\export\roadmap (standalone, 2026-11-23 v2).html`. Details in `Website\CLAUDE.md`.
   **REMINDER (his "ask me this later")**: two roadmap moves were Claude's, not his: the Roblox game "December?" ->
   "No date", TON 618 Addition 1.2.0 "After that" -> "No date". Ask him later (clickable) whether to keep them.
+  **Answered 2026-11-25: "Keep them".**
   His JuMBO answers in the Fable session are in the prompt: wind from the WEST, ~2 min, a two-parter with a choice
   where one way lets JuMBO crash into Earth (Fable proposes ways and asks him before building).
 - **THE 2.0.0 PREVIZ IS BACK (2026-11-23 ~22:30, Fable 5.2 on his dad's account, in Claude Code)**: the zip's folder
