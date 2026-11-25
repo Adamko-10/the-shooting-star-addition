@@ -90,6 +90,16 @@ public final class RocheFx {
         return this.host.clock(partial);
     }
 
+    /** How much of the screen the caster's film has (0: none). */
+    public float filmWeight() {
+        return this.host.filmWeight();
+    }
+
+    /** The film's clock, or NaN when no film plays. */
+    public float filmTime(float partial) {
+        return this.host.filmTime(partial);
+    }
+
     public boolean finished(float partial) {
         return this.host.clock(partial) > RochePlan.DURATION;
     }

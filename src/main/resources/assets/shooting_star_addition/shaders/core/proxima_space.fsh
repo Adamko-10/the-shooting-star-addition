@@ -14,6 +14,7 @@
 // (the spheres, the star's and Earth's, sit on the scene's origin: their normal is their position)
 //  8 the gate's disc of plasma (uv: -1..1 across it; Param.x: how strong), added
 // 10 plain colour (Color), 11 a lens tile (uv across it; Param.x: its charge)
+// 12 a lit body on its own origin (SA-03A Roche's ice world, the Moon; see the branch below)
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform float Mode;
@@ -233,6 +234,24 @@ void main() {
         float edge = smoothstep(1.0, 0.85, r);
         vec3 c = mix(vec3(0.9, 0.12, 0.25), vec3(1.3, 1.0, 1.15), pow(swirl, 3.0) * 2.0) * swirl * edge * (0.25 + 0.75 * r);
         fragColor = vec4(c * Param.x, 1.0);
+    } else if (mode == 12) {
+        // a lit body that isn't Earth (SA-03A Roche's ice world, the Moon), drawn as a unit sphere on its own origin:
+        // Sampler0 its surface, Sampler1's red a glow added in ice blue (Param.x: how bright, more on its night side);
+        // Param.y: how much of it is still whole (patches go by noise above it); Param.z: an icy rim light
+        vec3 n = normalize(pos);
+        if (Param.y < 0.999) {
+            float h = fract(sin(dot(floor(n * 18.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+            if (fbm(n * 3.5) * 0.85 + 0.15 * h > Param.y) {
+                discard;
+            }
+        }
+        vec3 albedo = texture(Sampler0, uv).rgb;
+        float lit = max(dot(n, SunDir), 0.0);
+        vec3 c = albedo * (1.25 * lit + 0.04);
+        float mu = max(dot(n, view), 0.0);
+        c += vec3(0.55, 0.75, 1.0) * pow(1.0 - mu, 3.0) * 0.35 * smoothstep(-0.2, 0.4, dot(n, SunDir)) * Param.z;
+        c += vec3(0.45, 0.85, 1.0) * texture(Sampler1, uv).r * Param.x * (0.5 + 0.5 * (1.0 - lit));
+        fragColor = vec4(tone(c), 1.0);
     } else if (mode == 11) {
         float r = length(uv * 2.0 - 1.0);
         float rim = smoothstep(0.62, 0.95, r);

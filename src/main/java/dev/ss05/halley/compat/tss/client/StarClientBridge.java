@@ -152,9 +152,13 @@ public final class StarClientBridge {
         }
     }
 
-    /** SA-03A's effects (2.0.0 stage 1: the strike as everyone sees it; its film comes in stage 2). */
+    /** SA-03A's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startRoche(StrikeFx strike) {
-        FxManager.add(new RocheFxAdapter(strike));
+        RocheFxAdapter fx = new RocheFxAdapter(strike);
+        FxManager.add(fx);
+        if (films(fx.roche().mine, strike)) {
+            CutsceneDirector.play(RocheCutscene.of(fx));
+        }
     }
 
     /** SA-04's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
@@ -216,6 +220,18 @@ public final class StarClientBridge {
                 FilmTitle.proxima(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
+        if (!dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
+            dev.ss05.halley.client.roche.RocheFx roche = dev.ss05.halley.client.roche.RocheFx.active().getLast();
+            // its film's space shots: a scene of their own over the world, under the captions
+            dev.ss05.halley.client.roche.RocheCosmos.render(graphics, roche, partial);
+            UiApi.overlay(graphics, () -> {
+                dev.ss05.halley.client.roche.RocheHud.film(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                FilmTitle.caption(graphics, dev.ss05.halley.client.roche.RocheHud.caption(roche, partial), UiApi.width(graphics),
+                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.ICE, dev.ss05.halley.client.roche.RocheHud.PALE);
+                FilmTitle.roche(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+            });
+        }
     }
 
     private static GuiGraphics lastFilmHud;
@@ -238,7 +254,8 @@ public final class StarClientBridge {
      * pack) is drawn here instead, on the same layer.
      */
     public static void hudRescue(GuiGraphics graphics, float partial) {
-        if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()) {
+        if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
+            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
             return;
         }
         try {

@@ -32,8 +32,8 @@ import org.joml.Vector3f;
  * its own sky program and keeps it in its sky). Solid where lit, so packs keep it (one pass, no glow needed).
  */
 public final class RocheSky {
-    private static final ResourceLocation ICE = HalleyAddon.id("textures/roche/ice.png");
-    private static final ResourceLocation CRACKS = HalleyAddon.id("textures/roche/cracks.png");
+    static final ResourceLocation ICE = HalleyAddon.id("textures/roche/ice.png");
+    static final ResourceLocation CRACKS = HalleyAddon.id("textures/roche/cracks.png");
     private static final ResourceLocation PIECE = HalleyAddon.id("textures/roche/piece.png");
     private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder CRACK_BYTES = new ByteBufferBuilder(1 << 18);

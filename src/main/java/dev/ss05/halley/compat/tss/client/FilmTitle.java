@@ -11,6 +11,9 @@ import dev.ss05.halley.client.HalleyHud;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.proxima.ProximaHud;
+import dev.ss05.halley.client.roche.RocheFx;
+import dev.ss05.halley.client.roche.RocheHud;
+import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.world.Codenames;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,15 +36,20 @@ final class FilmTitle {
      * tracked wide, the readout in the fixed-width face, so changing numbers don't make it shuffle.
      */
     static void caption(GuiGraphics g, @Nullable ProximaHud.Caption c, int w, int h) {
+        caption(g, c, w, h, ProximaHud.CRIMSON, ProximaHud.PALE);
+    }
+
+    /** A film's caption and readout in its own colours (2.0.0: Roche's ice blue). */
+    static void caption(GuiGraphics g, @Nullable ProximaHud.Caption c, int w, int h, int ink, int pale) {
         if (c == null || c.alpha() <= 0.01F) {
             return;
         }
         float scale = h * 0.0145F / CAP;
         float y = h * 0.895F;
         TessType.draw(g, TessType.Face.LABEL, c.caption(), w * 0.5F, y, 0.5F, scale, 2.5F,
-            TessType.Paint.flat(0xFF000000 | ProximaHud.CRIMSON), c.alpha(), 1.0F);
+            TessType.Paint.flat(0xFF000000 | ink), c.alpha(), 1.0F);
         TessType.draw(g, TessType.Face.MONO, c.detail(), w * 0.5F, y + h * 0.026F, 0.5F, scale * 0.8F, 1.0F,
-            TessType.Paint.flat(0xFF000000 | ProximaHud.PALE), c.alpha() * 0.8F, 1.0F);
+            TessType.Paint.flat(0xFF000000 | pale), c.alpha() * 0.8F, 1.0F);
     }
 
     // Halley: shot 4 (ticks 64-122), the telephoto of the comet over the horizon.
@@ -370,6 +378,91 @@ final class FilmTitle {
                     alpha * 0.45F * heat, 0.0F);
             }
             letter(g, letter, cx + xs[i], base, big, 0.0F, flare(heat), alpha, 1.0F + heat);
+        }
+    }
+
+    /**
+     * 2.0.0: SA-03A ROCHE as the ice world slides in beside Earth (the previz's shot 4, ticks 232-316): the letters pulled
+     * tall as they come in, let go to their shape, then drifting apart at the end, as the world itself will be.
+     */
+    static void roche(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
+        float ct = fx.filmTime(partial);
+        float fade = fade(fx.filmWeight());
+        float in = RochePlan.TITLE_IN;
+        float out = RochePlan.TITLE_OUT;
+        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
+            return;
+        }
+        float cap = h * 0.12F;
+        float scale = cap / CAP;
+        float cx = w * 0.5F;
+        float base = h * PROXIMA_BASE;
+        String word = "ROCHE";
+        float[] xs = new float[word.length()];
+        float width = layout(g, word, scale, 2.6F, xs);
+        Line line = new Line(g, Codenames.ROCHE, scale, cap, width, cx);
+        float shown = fade * window(ct, in, in + 6.0F, out - 14.0F, out);
+        TessType.veil(g, cx, base - cap * 0.5F, line.total * 0.85F, cap * 1.4F, 0.4F * shown);
+        TessType.draw(g, TessType.Face.LABEL, "ROGUE ICE WORLD \u00B7 NO STAR", cx, base - cap - h * 0.035F, 0.5F, scale * 0.28F, 3.0F,
+            TessType.Paint.flat(0xFF000000 | PALE), 0.85F * shown, 1.0F);
+        float half = w * 0.18F * smooth((ct - in - 5.0F) / 14.0F);
+        TessType.rule(g, line.centre - half, line.centre + half, base + h * 0.02F, Math.max(1.0F, h * 0.003F),
+            (u, v) -> 0xFF000000 | mix(0xFFFFFF, ICE, Math.abs(u - 0.5F) * 2.0F), shown);
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(line.codeLeft, base, 0.0F);
+        TessType.draw(g, TessType.Face.DISPLAY, Codenames.ROCHE, 0.0F, 0.0F, 0.0F, line.codeScale, Line.CODE_TRACKING,
+            TessType.Paint.flat(0xFF000000 | RocheHud.ICE), shown * smooth((ct - in) / 6.0F), 1.2F);
+        pose.popPose();
+        cx = line.wordCentre;
+        float drift = smooth((ct - (out - 22.0F)) / 22.0F);
+        for (int i = 0; i < word.length(); i++) {
+            float q = smooth((ct - in - 1.0F - 1.5F * i) / 9.0F);
+            if (q <= 0.0F) {
+                continue;
+            }
+            // pulled tall coming in (the tide on it), let go to its shape; at the end the letters drift apart
+            float tall = 1.0F + 1.4F * (1.0F - q);
+            float apart = (i - (word.length() - 1) * 0.5F) * drift * cap * 0.6F;
+            float alpha = shown * q * (1.0F - drift * 0.6F);
+            pose.pushPose();
+            pose.translate(cx + xs[i] + apart, base, 0.0F);
+            pose.scale(1.0F, tall, 1.0F);
+            pose.translate(-(cx + xs[i] + apart), -base, 0.0F);
+            letter(g, word.substring(i, i + 1), cx + xs[i] + apart, base - drift * cap * 0.15F * ((i * 37) % 5 - 2),
+                scale, drift * 6.0F * ((i % 2) * 2 - 1), ice(1.0F - q), alpha, 1.0F + (1.0F - q));
+            pose.popPose();
+        }
+    }
+
+    /** 2.0.0: the scene card A NEW RING as the stream closes round Earth (ticks 724-804): small, glowing in out of a blur. */
+    static void ring(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
+        float ct = fx.filmTime(partial);
+        float fade = fade(fx.filmWeight());
+        float in = RochePlan.RING_CARD_IN;
+        float out = RochePlan.RING_CARD_OUT;
+        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
+            return;
+        }
+        float cap = h * 0.065F;
+        float scale = cap / CAP;
+        float cx = w * 0.5F;
+        float base = h * PROXIMA_BASE;
+        String word = "A NEW RING";
+        float[] xs = new float[word.length()];
+        float width = layout(g, word, scale, 3.0F, xs);
+        float shown = fade * window(ct, in, in + 8.0F, out - 12.0F, out);
+        TessType.veil(g, cx, base - cap * 0.5F, width * 0.9F, cap * 1.5F, 0.3F * shown);
+        TessType.draw(g, TessType.Face.LABEL, "EARTH \u00B7 RINGED PLANET", cx, base - cap - h * 0.03F, 0.5F, scale * 0.32F, 3.0F,
+            TessType.Paint.flat(0xFF000000 | PALE), 0.85F * shown, 1.0F);
+        for (int i = 0; i < word.length(); i++) {
+            float q = smooth((ct - in - 0.8F * i) / 9.0F);
+            if (q <= 0.0F || word.charAt(i) == ' ') {
+                continue;
+            }
+            letter(g, word.substring(i, i + 1), cx + xs[i], base + cap * 0.04F, scale * (1.0F + 0.3F * (1.0F - q)), 0.0F,
+                TessType.Paint.flat(0xFF000000 | RocheHud.ICE), shown * 0.5F * (1.0F - q * 0.7F), 0.0F);
+            letter(g, word.substring(i, i + 1), cx + xs[i], base, scale, 0.0F, ice(0.4F * (1.0F - q)), shown * q, 1.0F + (1.0F - q));
         }
     }
 
