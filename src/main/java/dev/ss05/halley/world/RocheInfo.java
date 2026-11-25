@@ -12,10 +12,12 @@ public final class RocheInfo {
     /** Ice blue-white (Halley is ice-cyan, Luna moon-cheese gold, Proxima flare crimson). */
     public static final int COLOR = 0xA9D8F2;
     /**
-     * GLFW key code 44 = comma: free in vanilla, The Shooting Star (H, J, U, I, K, Y) and the addon's plates and other
-     * skills (O, N, Z, B). Players can rebind it in Controls or from the remote's menu.
+     * GLFW key code 86 = V: free in vanilla, The Shooting Star (H, J, U, I, K, Y), the addon's other skills (O, N, Z, B)
+     * and TON 618 Addition's (; , ' .); on Stellar Convergence's card V folds it (the card's keys win while it shows).
+     * Comma (stage 1) was TON 618 Addition's Quasar Jets key in Adam's game. Players can rebind it in Controls or from
+     * the remote's menu.
      */
-    public static final int DEFAULT_KEY = 44;
+    public static final int DEFAULT_KEY = 86;
 
     /** "SA-03A · Roche" (see {@link Codenames}). */
     public static String title() {

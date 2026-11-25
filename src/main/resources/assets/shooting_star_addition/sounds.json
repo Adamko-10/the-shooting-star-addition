@@ -433,5 +433,93 @@
         "name": "shooting_star_addition:luna_epic_rumble"
       }
     ]
+  },
+  "roche_hum": {
+    "subtitle": "subtitles.shooting_star_addition.roche_hum",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_hum"
+      }
+    ]
+  },
+  "roche_groan": {
+    "subtitle": "subtitles.shooting_star_addition.roche_groan",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_groan"
+      }
+    ]
+  },
+  "roche_crack": {
+    "subtitle": "subtitles.shooting_star_addition.roche_crack",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_crack"
+      }
+    ]
+  },
+  "roche_tear": {
+    "subtitle": "subtitles.shooting_star_addition.roche_tear",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_tear"
+      }
+    ]
+  },
+  "roche_ring": {
+    "subtitle": "subtitles.shooting_star_addition.roche_ring",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_ring"
+      }
+    ]
+  },
+  "roche_whistle": {
+    "subtitle": "subtitles.shooting_star_addition.roche_whistle",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_whistle"
+      }
+    ]
+  },
+  "roche_hit": {
+    "subtitle": "subtitles.shooting_star_addition.roche_hit",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_hit"
+      }
+    ]
+  },
+  "roche_impact": {
+    "subtitle": "subtitles.shooting_star_addition.roche_impact",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_impact"
+      }
+    ]
+  },
+  "roche_steam": {
+    "subtitle": "subtitles.shooting_star_addition.roche_steam",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_steam"
+      }
+    ]
+  },
+  "roche_frost": {
+    "subtitle": "subtitles.shooting_star_addition.roche_frost",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_frost"
+      }
+    ]
+  },
+  "roche_music": {
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_music",
+        "stream": true
+      }
+    ]
   }
 }

@@ -52,7 +52,7 @@ public final class RocheSky {
 
     /** From inside the game's sky drawing; {@code pose}: the sky's camera turn. */
     public static void draw(Matrix4f pose, float partial, Camera camera) {
-        if (failed || RocheFx.active().isEmpty() || !FilmView.shows(FilmView.ROCHE)) {
+        if (failed || RocheFx.active().isEmpty() && !RocheRings.any() || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
         ClientLevel level = Minecraft.getInstance().level;
@@ -83,9 +83,21 @@ public final class RocheSky {
                 BufferBuilder cracks = new BufferBuilder(CRACK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 body(fx.plan, t, sun, day, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(cracks, pose, root));
-                pieces(fx.plan, t, sun, day, left, up, new SkyPass.Sky(pieces, pose, root));
+                // once its ring is handed over it is drawn from RocheRings (below)
+                if (!fx.ringKept) {
+                    pieces(fx.plan, t, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), 0.0, 1.0F);
+                }
                 SkyPass.drawMesh(body, ICE, false);
                 SkyPass.drawMesh(cracks, CRACKS, true);
+                SkyPass.drawMesh(pieces, PIECE, true);
+            }
+            // the rings left after their strikes: thinning from the inner edge, fading at the end
+            long now = level.getGameTime();
+            for (RocheRings.Ring ring : RocheRings.active(level)) {
+                double thin = ring.thin(now);
+                float fade = (float) (1.0 - smooth((thin - 0.85) / 0.15));
+                BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                pieces(ring.plan(), RochePlan.DURATION - 2, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), thin * 0.9, fade);
                 SkyPass.drawMesh(pieces, PIECE, true);
             }
         } catch (RuntimeException | LinkageError broken) {
@@ -194,12 +206,12 @@ public final class RocheSky {
      * and is carried along the sky to its place on the ring's band; fine dust fills the band in behind them. By day they
      * are pale, by night bright; they fade at the end of the strike (stage 2 keeps the ring for days).
      */
-    private static void pieces(RochePlan plan, double t, Vec3 sun, double day, Vector3f left, Vector3f up, VertexConsumer out) {
+    private static void pieces(RochePlan plan, double t, Vec3 sun, double day, Vector3f left, Vector3f up, VertexConsumer out,
+                               double thin, float keep) {
         if (t < RochePlan.PIECES_FROM) {
             return;
         }
-        float end = (float) (1.0 - smooth((t - (RochePlan.DURATION - 300.0)) / 300.0));
-        float gain = (float) Mth.lerp(day, 1.0, 0.5) * end;
+        float gain = (float) Mth.lerp(day, 1.0, 0.5) * keep;
         if (gain <= 0.003F) {
             return;
         }
@@ -211,6 +223,10 @@ public final class RocheSky {
             float u1 = plan.noise(i, 43, 9);
             float u2 = plan.noise(i, 47, 11);
             double along = (u0 * 2.0 - 1.0) * span;
+            // thinning: the band empties from its inner edge
+            if (u1 < thin) {
+                continue;
+            }
             double across = (u1 * 2.0 - 1.0) * width * (dust ? 1.0 : 0.8);
             double far = Math.abs(along) / span;
             double release = RochePlan.PIECES_FROM + (RochePlan.PIECES_TO - RochePlan.PIECES_FROM) * (0.8 * Math.pow(far, 0.8) + 0.2 * u2);

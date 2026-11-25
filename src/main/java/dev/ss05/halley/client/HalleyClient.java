@@ -76,7 +76,7 @@ public final class HalleyClient {
         if (ShaderPacks.active() && Minecraft.getInstance().level != null
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
-                || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+                || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty() || dev.ss05.halley.client.roche.RocheRings.any()
                 || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(event.getPartialTick().getGameTimeDeltaPartialTick(true));

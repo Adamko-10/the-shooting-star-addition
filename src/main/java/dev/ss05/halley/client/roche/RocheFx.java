@@ -3,6 +3,7 @@ package dev.ss05.halley.client.roche;
 import dev.ss05.halley.RocheParams;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.HalleyClientConfig;
+import dev.ss05.halley.client.StrikeMusic;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.render.GlowBatch;
 import dev.ss05.halley.client.render.Shapes;
@@ -46,6 +47,11 @@ public final class RocheFx {
     private final MoonFx.Host host;
     private final RandomSource random;
     private final float particles;
+    /** How far from the mark (in blocks) a player outside the film still hears its music (its sky is seen far off). */
+    private static final double MUSIC_RANGE = 1500.0;
+    private StrikeMusic music;
+    /** Whether its ring has been handed over to {@link RocheRings} (it stays in the sky after the strike). */
+    boolean ringKept;
 
     public RocheFx(MoonFx.Host host, int casterId, Vec3 target, long seed, int[] data) {
         this.host = host;
@@ -68,10 +74,15 @@ public final class RocheFx {
             fx.removed();
         }
         ACTIVE.clear();
+        RocheRings.clearAll();
     }
 
     public void removed() {
         ACTIVE.remove(this);
+        if (this.music != null) {
+            Minecraft.getInstance().getSoundManager().stop(this.music);
+            this.music = null;
+        }
     }
 
     /** The strike's clock (ticks since the cast, at the remote's speed slider). */
@@ -87,6 +98,18 @@ public final class RocheFx {
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+        // the ring stays after the strike: handed over just before its end
+        if (!this.ringKept && t >= RochePlan.DURATION - 2) {
+            this.ringKept = true;
+            RocheRings.add(level, this.plan);
+        }
+        // far fireballs out of the ring: a late, far thump each (looks only)
+        for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
+            RochePlan.Impact far = this.plan.far(i);
+            if (far.tick() == t) {
+                this.play(HalleyContent.ROCHE_HIT.get(), far.at(), 0.6F, 0.55F + this.random.nextFloat() * 0.1F);
+            }
+        }
         if (t == RochePlan.PRESS && this.mine) {
             SoundEvent press = this.host.remoteSound(true);
             if (press != null) {
@@ -95,24 +118,32 @@ public final class RocheFx {
         }
         // the sky's sounds come from where the ice world hangs (far off, all round: heard by everyone in range)
         Vec3 sky = camera.add(this.plan.bodyDirection(t).scale(60.0));
+        // its music (a recut of Luna's theme, art/make_roche_music.sh: its drop on the main piece), for the caster and
+        // anyone near, with the Music switch on the remote's plate on
+        if (t == RochePlan.HUM && HalleyClientConfig.lunaMusic() && (this.mine || camera.distanceTo(this.plan.target) <= MUSIC_RANGE)) {
+            this.music = StrikeMusic.play("roche_music", this.host, RochePlan.HUM, () -> this.time(0.0F), () -> !ACTIVE.contains(this));
+        }
         if (t == RochePlan.HUM || t == RochePlan.HUM + 120 || t == RochePlan.HUM + 240) {
-            this.play(HalleyContent.HUM.get(), sky, 0.5F, 0.5F);
+            this.play(HalleyContent.ROCHE_HUM.get(), sky, 0.6F, 1.0F);
+        }
+        if (t == RochePlan.STRETCH_FROM + 20 || t == RochePlan.STRETCH_FROM + 100) {
+            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.6F, 0.9F + this.random.nextFloat() * 0.1F);
+        }
+        if (t == RochePlan.RING_FROM + 20) {
+            this.play(HalleyContent.ROCHE_RING.get(), sky, 0.7F, 1.0F);
         }
         // pulled apart: late cracks, like far thunder
         if (t >= RochePlan.STRETCH_FROM && t < RochePlan.GONE && t % 23 == 0) {
-            this.play(HalleyContent.MOON_CRACK.get(), sky, 0.35F, 0.55F + this.random.nextFloat() * 0.15F);
-        }
-        if (t == RochePlan.PIECES_FROM + 30 || t == RochePlan.UNRAVEL + 30) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), sky, 0.6F, 0.6F);
+            this.play(HalleyContent.ROCHE_CRACK.get(), sky, 0.45F, 0.9F + this.random.nextFloat() * 0.2F);
         }
         if (t == RochePlan.UNRAVEL) {
-            this.play(HalleyContent.MOON_TEAR.get(), sky, 0.7F, 0.55F);
+            this.play(HalleyContent.ROCHE_TEAR.get(), sky, 0.9F, 1.0F);
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
             int left = c.tick() - t;
             // the tearing whistle as it comes down, then the landing
             if (left == (c.main() ? 40 : 24)) {
-                this.play(HalleyContent.APPROACH.get(), c.at(), c.main() ? 1.0F : 0.45F, c.main() ? 0.8F : 1.3F);
+                this.play(HalleyContent.ROCHE_WHISTLE.get(), c.at(), c.main() ? 1.0F : 0.5F, c.main() ? 0.75F : 1.0F + this.random.nextFloat() * 0.25F);
             }
             if (left == 0) {
                 this.land(level, c, camera);
@@ -127,7 +158,7 @@ public final class RocheFx {
         }
         for (int jolt : RochePlan.FROST) {
             if (t == jolt) {
-                this.play(HalleyContent.FROST.get(), this.plan.target, 0.8F, 0.7F);
+                this.play(HalleyContent.ROCHE_FROST.get(), this.plan.target, 0.8F, 1.0F);
             }
         }
     }
@@ -136,13 +167,14 @@ public final class RocheFx {
     private void land(ClientLevel level, RochePlan.Impact c, Vec3 camera) {
         Vec3 at = c.at();
         if (c.main()) {
-            this.play(HalleyContent.MOON_IMPACT.get(), at, 1.2F, 0.85F);
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 1.0F, 0.9F);
+            this.play(HalleyContent.ROCHE_IMPACT.get(), at, 1.3F, 1.0F);
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 0.7F, 1.1F);
         } else {
             float size = (float) Mth.clamp(c.radius() / 10.0, 0.5, 2.0);
-            this.play(HalleyContent.IMPACT.get(), at, 0.35F + 0.3F * size, 1.35F - 0.25F * size);
+            this.play(HalleyContent.ROCHE_HIT.get(), at, 0.5F + 0.3F * size, 1.25F - 0.2F * size);
         }
         this.play(HalleyContent.MOON_DEBRIS.get(), at, c.main() ? 0.9F : 0.4F, 0.9F + this.random.nextFloat() * 0.2F);
+        this.play(HalleyContent.ROCHE_STEAM.get(), at, c.main() ? 0.8F : 0.35F, 0.9F + this.random.nextFloat() * 0.2F);
         double r = c.radius();
         BlockParticleOption ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
         BlockParticleOption rock = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState());
@@ -192,6 +224,17 @@ public final class RocheFx {
      */
     public void render(GlowBatch world, GlowBatch glare, float partial) {
         float t = this.host.clock(partial);
+        // the far ones first: small, with long steam trails, landing out of sight
+        for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
+            RochePlan.Impact far = this.plan.far(i);
+            Vec3 head = this.plan.fireball(far, t);
+            if (head != null) {
+                Vec3 dir = this.plan.fallDirection(far);
+                double size = far.radius();
+                world.ribbon(head, head.add(dir.scale(size * 26.0)), Vec3.ZERO, size * 1.4, size * 4.0, 6, Shapes.STREAK, 0, STEAM, 0.6F);
+                glare.billboard(head, size * 1.4, Shapes.GLOW, 0, HOT, 0.9F, 0.0);
+            }
+        }
         for (RochePlan.Impact c : this.plan.impacts()) {
             Vec3 head = this.plan.fireball(c, t);
             double size = c.main() ? 14.0 + c.radius() * 0.3 : 3.0 + c.radius() * 0.45;

@@ -298,6 +298,21 @@ public final class RochePlan {
         return c.at().add(this.fallDirection(c).scale(out));
     }
 
+    /** How many far fireballs fall out of the ring after it closes (looks only: they land far off). */
+    public static final int FAR_FALLS = 12;
+    /** The first far fireball's landing tick; the rest every {@link #FAR_GAP} ticks or so. */
+    public static final int FAR_FROM = 864 + FALL_TICKS;
+    public static final int FAR_GAP = 18;
+
+    /** Far fireball {@code i}: where it lands (320 to 820 blocks from the mark, at the mark's height) and when. */
+    public Impact far(int i) {
+        double a = this.noise(i, 61, 7) * Math.PI * 2.0;
+        double d = 320.0 + 500.0 * this.noise(i, 63, 9);
+        int tick = FAR_FROM + i * FAR_GAP + (int) (this.noise(i, 65, 11) * 10.0);
+        return new Impact(this.target.x + Math.cos(a) * d, this.target.y, this.target.z + Math.sin(a) * d, 3.0 + 4.0 * this.noise(i, 67, 13),
+            0.0, 0.0, tick, false, 40 + i);
+    }
+
     /** A steady random number in [0, 1) for a block or a piece. */
     public float noise(int x, int y, int z) {
         long h = Mth.getSeed(x, y, z) ^ this.seed;

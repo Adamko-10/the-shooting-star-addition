@@ -208,6 +208,17 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOON_INHALE = sound("luna_inhale");
     /** Proxima's coronal front coming in: its Type II radio burst, a whine drifting down (art/make_proxima_sounds.sh). */
     /** Proxima's lens firing, its flash, ground zero and a shock front passing (art/make_proxima_sounds.sh). */
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HUM = sound("roche_hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_GROAN = sound("roche_groan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_CRACK = sound("roche_crack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_TEAR = sound("roche_tear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_RING = sound("roche_ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_WHISTLE = sound("roche_whistle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HIT = sound("roche_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_IMPACT = sound("roche_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_STEAM = sound("roche_steam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_FROST = sound("roche_frost");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_FLASH = sound("proxima_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_IMPACT = sound("proxima_impact");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_WAVE = sound("proxima_wave");

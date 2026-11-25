@@ -18,6 +18,8 @@ public final class RocheConfig {
     private static ModConfigSpec.BooleanValue ringShards;
     private static ModConfigSpec.DoubleValue playerKnockback;
     private static ModConfigSpec.DoubleValue mobKnockback;
+    private static ModConfigSpec.IntValue ringDays;
+    private static ModConfigSpec.BooleanValue keepRing;
 
     private RocheConfig() {
     }
@@ -52,14 +54,19 @@ public final class RocheConfig {
             .defineInRange("player_knockback", 0.6, 0.0, 4.0);
         mobKnockback = b.comment("How hard an impact throws mobs, as a multiple of the usual. 0 = never.")
             .defineInRange("mob_knockback", 1.0, 0.0, 4.0);
+        ringDays = b.comment("How many game days the new ring stays in the sky after the strike (it thins night by night, then fades).")
+            .defineInRange("ring_days", 3, 1, 100);
+        keepRing = b.comment("Keep the ring in the sky for good (only players who saw it form see it; it is gone after leaving the world).")
+            .define("keep_ring", false);
         b.pop();
     }
 
     /** A snapshot of the config, taken once per cast. Defaults before the config loads. */
     public record Tuning(boolean enabled, int cooldownTicks, int mainRadius, int mainDepth, int frostRadius, boolean smallCraters,
-                         boolean carveTerrain, boolean ringShards, double playerKnockback, double mobKnockback) {
+                         boolean carveTerrain, boolean ringShards, double playerKnockback, double mobKnockback, int ringDays,
+                         boolean keepRing) {
         public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, RocheParams.MAIN, RocheParams.DEPTH, RocheParams.FROST,
-            true, true, true, 0.6, 1.0);
+            true, true, true, 0.6, 1.0, 3, false);
     }
 
     public static Tuning tuning() {
@@ -68,7 +75,8 @@ public final class RocheConfig {
         }
         try {
             return new Tuning(enabled.get(), cooldownSeconds.get() * 20, mainRadius.get(), mainDepth.get(), frostRadius.get(),
-                smallCraters.get(), carveTerrain.get(), ringShards.get(), playerKnockback.get(), mobKnockback.get());
+                smallCraters.get(), carveTerrain.get(), ringShards.get(), playerKnockback.get(), mobKnockback.get(), ringDays.get(),
+                keepRing.get());
         } catch (IllegalStateException notLoadedYet) {
             return Tuning.DEFAULTS;
         }
