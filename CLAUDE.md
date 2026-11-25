@@ -70,7 +70,15 @@ brief file instead and give him the one-line prompt).
 - **Website**: his References page (16 cards, facts checked) pushed `54499d7`; roadmap v2 applied; the site goes live
   only when **he** connects Cloudflare Pages (steps given 2026-11-23; ask for the `pages.dev` link, then, with his OK,
   add it to the CurseForge description). Rule: `Documents\Website` is THE site (his personal rules + `Website\CLAUDE.md`).
-- **Still open with him**: the Roche cutscene report (above); the roadmap REMINDER (the Roblox game and TON 1.2.0 moved
+- **2026-11-25 ~09:30**: his Roche report: "like the cutscene just didnt play for me" = expected (stage 1 has no film);
+  the 2.0.0 session was told to go on with stage 2 (film, sounds, music, the comma key clash). **Type 95 + Gemini 4
+  Neon** (his ask: a sub convo that drives Gemini 4 Neon in Antigravity at xhigh by computer use, Claude in charge):
+  repo cloned to `C:\Users\adam_\Documents\Type 95 Addition\type-95-addition\`, brief in that project folder
+  (`BRIEF Gemini 4 Neon orchestration (2026-11-25).md`), session **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854`; jobs: bugs + polish, bullet cam, cryo and gravity rounds. Then he
+  said "tell them to finish up and shut down pc as soon as possible": both sessions told to save notes and stop; PC
+  shutdown scheduled (5 min).
+- **Still open with him**: the roadmap REMINDER (the Roblox game and TON 1.2.0 moved
   to "No date" by Claude: ask whether to keep); Gemini 4 Neon (he heard it codes better than GPT-6.2 Astra; offered a
   side-by-side test prompt, not answered); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
   post; idea reminders (IDEAS.md: Christmas event boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a
