@@ -115,11 +115,23 @@ brief file instead and give him the one-line prompt).
   (his pick: "Clean up other mods", then "Fresh session"): brief `C:\Users\adam_\Documents\Mod cleanup\BRIEF mod
   cleanup (2026-11-25).md`, session **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe` (10 CurseForge
   projects; Claim Wars, Pet Skills, Radio Gate, Server Tweaks aren't on his GitHub).
-- **Still open with him**: Gemini 4 Neon: now the Type 95 session's job
-  (the side-by-side test offer is dropped); his Fabric 1.21.11 instance has RimuLib 1.2.3 but Type 95 1.1.0 needs
-  1.3.0+ (the Type 95 session's find, 2026-11-25); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
-  post; idea reminders (IDEAS.md: Christmas event boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a
-  fresh Carl-bot DM export now and then.
+- **2026-11-25 ~22:10 (before a compaction; his words "alr write claude md and i will compact")**: all linked
+  sessions run in **auto** mode (his rule now, in his personal rules: sessions Claude starts get
+  `permission_mode: "auto"`; his own default he sets in Settings). Both side sessions hit the 5-hour limit (~19:00) and
+  were resumed after the reset (5-hour 0%, weekly 47% at ~22:00, weekly resets 2026-12-01 15:00 UTC):
+  - **type95-gemini** `local_1366cd7b-f051-4b7e-847c-79b1826d9854`: job 1 done on Fabric (`48abd3f` fixes, `bf4983d`
+    notes; 23 bugs found by Gemini, 2 more by Claude, 4 harness games pass; verdict in `Type 95 Addition\gemini\
+    VERDICT.md`); 1.4.0 TEST jar + Type 95 1.1.0 + RimuLib 1.3.0 in `Fabric 1.21.11 (1)` (RimuLib 1.2.3 `.disabled`);
+    his pick: the fixes ship in **1.4.0** with the bullet cam and new rounds; now **job 2, the bullet cam** (Gemini's
+    design came in; RimuLib's `FilmApi` is the planned base). Forge 1.20.1 waits for his OK on the Fabric jar.
+  - **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`: reviewing his CurseForge projects (list and ids in
+    its brief); findings + drafts first, nothing on CurseForge without his OK.
+  - **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`: idle, waiting for **his test of Roche stage 2**
+    (its section above has the what-to-test list); then stage 3 (JuMBO).
+- **Still open with him**: his tests (Roche stage 2 in `NeoForge 1.21.1 (1)`, reset Roche's key to V in Controls;
+  Type 95 1.4.0 TEST in `Fabric 1.21.11 (1)`); the Discord announcement + roadmap v2 text (`..\announcements\`) for
+  him to post; Cloudflare Pages for the website (then the `pages.dev` link); idea reminders (IDEAS.md: Christmas event
+  boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a fresh Carl-bot DM export now and then.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
