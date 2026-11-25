@@ -102,8 +102,9 @@ brief file instead and give him the one-line prompt).
   said "tell them to finish up and shut down pc as soon as possible": both sessions told to save notes and stop; PC
   shutdown scheduled (5 min).
 - **Still open with him**: the roadmap REMINDER (the Roblox game and TON 1.2.0 moved
-  to "No date" by Claude: ask whether to keep); Gemini 4 Neon (he heard it codes better than GPT-6.2 Astra; offered a
-  side-by-side test prompt, not answered); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
+  to "No date" by Claude: ask whether to keep; asked again 2026-11-25); Gemini 4 Neon: now the Type 95 session's job
+  (the side-by-side test offer is dropped); his Fabric 1.21.11 instance has RimuLib 1.2.3 but Type 95 1.1.0 needs
+  1.3.0+ (the Type 95 session's find, 2026-11-25); the Discord announcement + roadmap v2 text (`..\announcements\`) for him to
   post; idea reminders (IDEAS.md: Christmas event boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a
   fresh Carl-bot DM export now and then.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
