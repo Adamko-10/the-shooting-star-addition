@@ -143,6 +143,11 @@ brief file instead and give him the one-line prompt).
   ("adds SS-05 Halley ... NeoForge 1.21.1"). Its question to him (start icons + jar names?) is open in that session.
   **Fabric 1.21.11 (1) now runs RimuLib 1.3.0** (1.2.3 `.disabled`, for Type 95 1.1.0): suspect it if an SA test there
   acts oddly. Type 95 + Gemini: bullet cam part 1 (shared camera + Gauss) built by Gemini, Claude testing it.
+- **2026-11-26 ~00:30: THE WEBSITE IS LIVE at https://adamko-website.pages.dev** (his "i made the account u do the
+  rest pls": Claude connected GitHub in his Chrome, Cloudflare's app limited to `adamko-website`, his passkey; every
+  push to that repo's `main` now goes live). Not yet: the link on the CurseForge descriptions (needs his OK). Type 95 +
+  Gemini: job 2 done on Fabric (follow cams for Gauss, Homing, Lightning; TEST 2 jar in `Fabric 1.21.11 (1)`, not
+  tested in game by him); Gemini rated **8.5/10** by the orchestrating Claude (`Type 95 Addition\gemini\VERDICT.md`).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
