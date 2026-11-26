@@ -79,7 +79,7 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   Roche feedback on main when it comes)**. His answers (clickable, 2026-11-26): **compact this chat first, then build**
   (the chat was 575k tokens; usage then: weekly 67%, 5-hour 56%; Claude's guess ~10% of his week for stage 3 after a
   compaction); the choices = **two extra rows** on the remote. Budget: keep harness runs few (tell him before each),
-  say the cost before costly steps, commit locally, push nothing. Nothing of JuMBO is written yet. The design worked
+  say the cost before costly steps, commit locally, push nothing. **BUILT, see the next bullets.** The design worked
   out (from `docs/2.0.0-PLAN.md` "SA-03B" and the previz `NOTES.md` lines 103-148, 341-366, 594-625, 671-756, 798-816):
   - **Server**: `JumboPlan` (ticks: visible 20, music 140, brake 440-580, the sky lurch 544-580 = `setDayTime` forward
     ~600 day ticks, slowing; **IMPACT 580** = `doDaylightCycle` off for the whole world; wind front from the west at
@@ -105,6 +105,39 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     (a banded sphere in the sky pass like `RocheSky`; texture by a new `art/make_jumbo_textures.js`; four small moons;
     night side dull red with lightning; frozen = colour drains to blue-grey, bands and moons stop); the card in the
     settings menu; icon. Storm Glass, the crash, the after-world sky: stage 4. Films, sounds, music: stage 5.
+- **Stage 3 BUILT (2026-11-26 evening, `323ccda`, after a usage-limit pause; weekly usage 73% then)**: as the design
+  above, with these choices made while building: JuMBO is skill **#10, key M** (`JumboInfo.DEFAULT_KEY` 77; M is also
+  the plate's music key inside the menu, where the plate wins: change it if he minds); the rows `JumboChoice`
+  (`jumbo_unpause`, `jumbo_pass`) have no key (`SkillKeysMixin` skips them, so UNPAUSE?'s warning page can't be skipped
+  by a key), are left out of Convergence and `/ssa strike`; JuMBO's power slider = how far the wind strips (wind reach
+  160 x power). Code: `JumboPlan` (ticks, sky geometry: it rises **a little south of west**, wind front + strength),
+  `JumboConfig` (`[jumbo]`: enabled, cooldown_seconds, unpause_for_all, wind_reach, strip_plants, player_push,
+  mob_push, time_out_seconds 600, keep_in_sky), `JumboState` (common plain fields the rows read: phase, count),
+  `world/JumboStrike` (lurch = overworld `setDayTime`, `doDaylightCycle` off at 580 with its old value in the
+  overworld's saved data `shooting_star_addition_jumbo`, put back on the first server tick after a stop/crash; gusts
+  push players every second, mobs every 2 ticks, only out in the open; jolts strip natural leaves only, `persistent`
+  ones never, ~10 ms a tick; let it pass = day slides 240 day ticks over 400 ticks, rule back, wind dies over 200),
+  `world/JumboCasting` (one JuMBO per server; refuses in a world with a roof or a fixed time; the rows; UNPAUSE says
+  the crash comes next build), `compat/tss/JumboSkill`, `JumboChoice`, `JumboSpell` (held until `strike.done()`),
+  `JumboStateFx` (s2c state packet, also sent to players who join), `client/jumbo/JumboFx` (borrowed sounds: Roche's
+  hum/groan/impact/ring/crack pitched down, Luna's rumble/shockwave/debris/settle, the game's elytra wind; leaf and dust
+  particles flying east; lurch shake, pale flash at the lock), `client/jumbo/JumboSky` (banded sphere in the sky pass,
+  lit mostly from the land's side so it shows at noon; bands at their own speeds; four moons; night-side red glow +
+  lightning; frozen = `frozen.png`; passing = thaws in 20 ticks, drifts up overhead and shrinks over 400),
+  `JumboFxAdapter` (duration `Integer.MAX_VALUE` while held/passing), the card (`AdditionPanel.Card.JUMBO`, its row
+  lines red while held), lang, textures + 3 icons by `art/make_jumbo_textures.js`, `/ssa jumbo pass|unpause`.
+- **Stage 3 tested by Claude (one run, `..\test scripts\autotest37.sh`, `..\test builds\2026-11-26 auto test 42 jumbo
+  stage 3\sky\sheet.png`; normal world, noon, camera looking west and up, time-out set to 30 s)**: no errors or lag
+  warnings; the disc rises behind the clouds and grows (300, 560, 600, 700), huge and blue-grey once locked (900,
+  1000), thawed and drifting up and away after the time-out (1500-1700); leaves and dust flying; jolts stripped 18,142
+  / 18,477 / 16,030 blocks; lock and time-out on time. Fixed after: the moons were too dark by day (not re-run). Not
+  seen: the rows turning red in the menu (the harness's menu shot comes after the time-out), the night look, the
+  sounds (borrowed), the day cycle coming back after a restart, a multiplayer join while held.
+- **Stage 3 TEST jar in his instance (2026-11-26 ~20:45)**: `The Shooting Star Addition SA Series 2.0.0 JuMBO stage 3
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (Roche stage 2 jar `.disabled`; copy in `..\test builds\
+  2026-11-26 2.0.0 JuMBO stage 3 (NeoForge 1.21.1)\`; both opened as zips, 506 entries). It holds Roche stage 2 too.
+  **Next**: his test of Roche stage 2 + JuMBO stage 3 (fixes on main), then stage 4 (the crash, Storm Glass, the
+  after-world sky).
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
