@@ -1,0 +1,266 @@
+package dev.ss05.halley.client.jumbo;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.JumboPlan;
+import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.FilmView;
+import dev.ss05.halley.client.render.ShaderPacks;
+import dev.ss05.halley.client.render.SkyPass;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * SA-03B JuMBO in the land's sky, for everyone in the world (docs/2.0.0-PLAN.md; the previz's "JuMBO, part 1" table):
+ * a small banded disc low in the west that climbs and grows until it is 49 degrees wide, its bands sliding at their own
+ * speeds, four small moons going round it, its night side glowing dull red with lightning. At the TIME LOCK it stops:
+ * bands, moons and bolts held, its colour drained to blue-grey. When it is let pass it thaws and drifts away overhead,
+ * shrinking to a point. Where it is comes from {@link JumboPlan} alone, so players who join while it is held see it too.
+ *
+ * <p>Drawn inside the game's own sky drawing, as Roche's ice world is (compat/mixin/LevelRendererSkyMixin): behind the
+ * clouds and the land with or without a shader pack.
+ */
+public final class JumboSky {
+    private static final ResourceLocation BODY = HalleyAddon.id("textures/jumbo/body.png");
+    private static final ResourceLocation FROZEN = HalleyAddon.id("textures/jumbo/frozen.png");
+    private static final ResourceLocation STORMS = HalleyAddon.id("textures/jumbo/storms.png");
+    private static final ResourceLocation MOON = HalleyAddon.id("textures/jumbo/moon.png");
+    private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
+    private static final ByteBufferBuilder GLOW_BYTES = new ByteBufferBuilder(1 << 18);
+    private static final ByteBufferBuilder MOON_BYTES = new ByteBufferBuilder(1 << 14);
+    private static final double SKY = 100.0;
+    private static final int LAT = 32;
+    private static final int LON = 64;
+    private static boolean failed;
+
+    private JumboSky() {
+    }
+
+    /** Where JuMBO stands in the sky this frame, or null when there is none to draw. */
+    private record Look(double t, Vec3 dir, double width, boolean frozen, float fade) {
+    }
+
+    private static Look look(float partial) {
+        int phase = JumboState.phase();
+        if (phase == JumboState.HELD) {
+            return new Look(JumboPlan.LOCK, JumboPlan.direction(JumboPlan.LOCK), JumboPlan.width(JumboPlan.LOCK), true, 1.0F);
+        }
+        if (phase == JumboState.PASSING) {
+            double since = JumboState.sincePass();
+            double d = Mth.clamp(since / JumboPlan.DRIFT, 0.0, 1.0);
+            if (d >= 1.0) {
+                return null;
+            }
+            // it drifts on along its way, up over the sky and away, shrinking to a point
+            double ease = d * d * (3.0 - 2.0 * d);
+            double alt = Math.toRadians(Mth.lerp(ease, JumboPlan.altitude(JumboPlan.LOCK), 84.0));
+            Vec3 lock = JumboPlan.direction(JumboPlan.LOCK);
+            double flat = Math.hypot(lock.x, lock.z);
+            Vec3 dir = new Vec3(lock.x / flat * Math.cos(alt), Math.sin(alt), lock.z / flat * Math.cos(alt));
+            double width = JumboPlan.width(JumboPlan.LOCK) * Math.pow(1.0 - d, 2.2) + 0.4;
+            float fade = (float) (1.0 - Mth.clamp((d - 0.8) / 0.2, 0.0, 1.0));
+            return new Look(JumboPlan.LOCK + since, dir, width, since < JumboPlan.THAW, fade);
+        }
+        JumboFx fx = JumboFx.current();
+        if (fx == null || fx.finished(partial)) {
+            return null;
+        }
+        double t = fx.time(partial);
+        if (t < JumboPlan.VISIBLE) {
+            return null;
+        }
+        // past the lock, before the server says so: hold it as it stopped
+        double at = Math.min(t, JumboPlan.LOCK);
+        float fade = (float) Mth.clamp((t - JumboPlan.VISIBLE) / 30.0, 0.0, 1.0);
+        return new Look(at, JumboPlan.direction(at), JumboPlan.width(at), t >= JumboPlan.LOCK, fade);
+    }
+
+    /** From inside the game's sky drawing; {@code pose}: the sky's camera turn. */
+    public static void draw(Matrix4f pose, float partial, Camera camera) {
+        if (failed || !FilmView.shows(FilmView.JUMBO)) {
+            return;
+        }
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || level.dimensionType().hasCeiling() || level.dimensionType().hasFixedTime()) {
+            return;
+        }
+        Look look = look(partial);
+        if (look == null) {
+            return;
+        }
+        float fogStart = RenderSystem.getShaderFogStart();
+        float[] colour = RenderSystem.getShaderColor().clone();
+        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        boolean root = ShaderPacks.active();
+        try {
+            double a = level.getTimeOfDay(partial) * Math.PI * 2.0;
+            Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+            double day = Mth.clamp((sun.y + 0.15) / 0.35, 0.0, 1.0);
+            BufferBuilder body = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder glow = new BufferBuilder(GLOW_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder moons = new BufferBuilder(MOON_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            body(look, sun, day, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(glow, pose, root));
+            moons(look, sun, day, camera.getLeftVector(), camera.getUpVector(), new SkyPass.Sky(moons, pose, root));
+            SkyPass.drawMesh(body, look.frozen() ? FROZEN : BODY, false);
+            SkyPass.drawMesh(glow, STORMS, true);
+            SkyPass.drawMesh(moons, MOON, false);
+        } catch (RuntimeException | LinkageError broken) {
+            failed = true;
+            HalleyAddon.LOG.error("SA-03B JuMBO stopped drawing in the sky", broken);
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
+            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
+            RenderSystem.setShaderFogStart(fogStart);
+        }
+    }
+
+    /** Its frame on the sky: the pole tilted a little off the sky's up, so its bands lie at a slant. */
+    private static Vec3[] frame(Vec3 dir) {
+        Vec3 up = new Vec3(0.25, 1.0, 0.1).normalize();
+        Vec3 pole = up.subtract(dir.scale(up.dot(dir)));
+        pole = pole.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : pole.normalize();
+        Vec3 east = pole.cross(dir).normalize();
+        return new Vec3[]{pole, dir, east};
+    }
+
+    /**
+     * The giant as a sphere {@link #SKY} blocks off, as wide as it looks: lit by the real Sun (by day only its sunlit
+     * part shows, as the Moon's does), its bands turning at their own speeds; its night side glowing dull red, with
+     * lightning flickering in its storms (held white once it is frozen), added on top.
+     */
+    private static void body(Look look, Vec3 sun, double day, VertexConsumer out, VertexConsumer glow) {
+        double rho = SKY * Math.sin(Math.toRadians(look.width() * 0.5));
+        Vec3 centre = look.dir().scale(SKY);
+        Vec3[] f = frame(look.dir());
+        // lit mostly from the land's side, the Sun pulling the terminator its way (a giant over the land by day must show)
+        Vec3 light = sun.scale(0.55).add(look.dir().scale(-1.0)).normalize();
+        double t = look.t();
+        for (int i = 0; i < LAT; i++) {
+            double lat0 = Math.PI * ((double) i / LAT - 0.5);
+            double lat1 = Math.PI * ((double) (i + 1) / LAT - 0.5);
+            // each band at its own speed (the giant's winds), stopped when it is frozen (its clock is held at the lock)
+            double spin = t * 0.00045 * (1.0 + 0.35 * Math.sin((lat0 + lat1) * 3.0));
+            for (int j = 0; j < LON; j++) {
+                double lon0 = Math.PI * 2.0 * j / LON;
+                double lon1 = Math.PI * 2.0 * (j + 1) / LON;
+                Vec3 mid = unit(f, (lat0 + lat1) * 0.5, (lon0 + lon1) * 0.5);
+                // only the half facing the land
+                if (mid.dot(look.dir()) > 0.02) {
+                    continue;
+                }
+                // lightning in this patch: flickering, or held as it was at the lock
+                double bolt = flash(i, j, look.frozen() ? JumboPlan.LOCK : t);
+                double[][] corners = {{lat1, lon0}, {lat1, lon1}, {lat0, lon1}, {lat0, lon0}};
+                for (double[] c : corners) {
+                    Vec3 n = unit(f, c[0], c[1]);
+                    Vec3 at = centre.add(n.scale(rho));
+                    double lit = Math.max(0.0, n.dot(light));
+                    double bright = 0.08 + 0.92 * lit;
+                    float alpha = look.fade() * (float) Mth.lerp(day, 1.0, Mth.clamp(lit * 2.6, 0.0, 1.0));
+                    float u = (float) (c[1] / (Math.PI * 2.0) + spin);
+                    float v = (float) (c[0] / Math.PI + 0.5);
+                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
+                        .setColor(channel(bright), channel(bright), channel(bright), Math.round(alpha * 255.0F));
+                    // the night side's dull red glow and the bolts (none by day: they'd only wash out)
+                    double night = Math.pow(1.0 - lit, 2.0) * (1.0 - day * 0.85);
+                    double g = look.fade() * (0.28 * night + bolt * (0.4 + 0.6 * night));
+                    if (g > 0.004) {
+                        glow.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
+                            .setColor(channel(g * (0.85 + bolt * 0.15)), channel(g * (0.22 + bolt * 0.7)), channel(g * (0.12 + bolt * 0.85)), 255);
+                    } else {
+                        glow.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(0, 0, 0, 255);
+                    }
+                }
+            }
+        }
+    }
+
+    /** 0 to 1: a bolt in this patch now (a few patches light up at a time, each for a moment). */
+    private static double flash(int i, int j, double t) {
+        int slot = (int) Math.floor(t / 7.0);
+        double n = hash(i / 3, j / 3, slot);
+        if (n < 0.965) {
+            return 0.0;
+        }
+        double k = (t / 7.0) - slot;
+        return (1.0 - k) * (0.6 + 0.4 * hash(i, j, slot + 31));
+    }
+
+    /** Four small moons on tilted rings round it, behind it when on their far side; held still once it is frozen. */
+    private static void moons(Look look, Vec3 sun, double day, Vector3f left, Vector3f up, VertexConsumer out) {
+        double rho = SKY * Math.sin(Math.toRadians(look.width() * 0.5));
+        Vec3 centre = look.dir().scale(SKY);
+        Vec3[] f = frame(look.dir());
+        double t = look.t();
+        double[] ring = {1.35, 1.6, 1.95, 2.4};
+        double[] speed = {0.0042, 0.0031, 0.0022, 0.0014};
+        double[] size = {0.045, 0.06, 0.04, 0.07};
+        for (int m = 0; m < 4; m++) {
+            double ang = m * 1.7 + t * speed[m];
+            double c = Math.cos(ang);
+            double s = Math.sin(ang);
+            // the rings lie near JuMBO's equator, seen almost edge on: sideways on the sky, a little toward or away
+            Vec3 offset = f[2].scale(c * ring[m] * rho).add(f[0].scale(s * 0.18 * ring[m] * rho)).add(f[1].scale(s * ring[m] * rho));
+            // on the far side, behind the disc
+            if (s > 0.0 && Math.abs(c) * ring[m] < 1.0) {
+                continue;
+            }
+            Vec3 at = centre.add(offset).normalize().scale(SKY);
+            double half = Math.max(0.12, rho * size[m]);
+            // fuller the further it stands from the Sun in the sky
+            double lit = 0.6 + 0.4 * (0.5 - 0.5 * at.normalize().dot(sun));
+            int k = channel(Math.min(1.0, lit) * look.fade());
+            int alpha = Math.round(look.fade() * (float) Mth.lerp(day, 1.0, 0.85) * 255.0F);
+            quad(out, at, left, up, half, k, k, k, alpha);
+        }
+    }
+
+    private static Vec3 unit(Vec3[] f, double lat, double lon) {
+        double c = Math.cos(lat);
+        return f[0].scale(Math.sin(lat)).add(f[1].scale(c * Math.cos(lon))).add(f[2].scale(c * Math.sin(lon)));
+    }
+
+    private static double hash(int x, int y, int z) {
+        int h = x * 374761393 + y * 668265263 + z * 1274126177;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) >>> 1) / (double) Integer.MAX_VALUE;
+    }
+
+    private static int channel(double v) {
+        return Mth.clamp((int) Math.round(v * 255.0), 0, 255);
+    }
+
+    private static void quad(VertexConsumer out, Vec3 at, Vector3f left, Vector3f up, double half, int r, int g, int b, int a) {
+        float lx = (float) (left.x() * half);
+        float ly = (float) (left.y() * half);
+        float lz = (float) (left.z() * half);
+        float ux = (float) (up.x() * half);
+        float uy = (float) (up.y() * half);
+        float uz = (float) (up.z() * half);
+        float x = (float) at.x;
+        float y = (float) at.y;
+        float z = (float) at.z;
+        out.addVertex(x - lx - ux, y - ly - uy, z - lz - uz).setUv(0.0F, 1.0F).setColor(r, g, b, a);
+        out.addVertex(x + lx - ux, y + ly - uy, z + lz - uz).setUv(1.0F, 1.0F).setColor(r, g, b, a);
+        out.addVertex(x + lx + ux, y + ly + uy, z + lz + uz).setUv(1.0F, 0.0F).setColor(r, g, b, a);
+        out.addVertex(x - lx + ux, y - ly + uy, z - lz + uz).setUv(0.0F, 0.0F).setColor(r, g, b, a);
+    }
+}

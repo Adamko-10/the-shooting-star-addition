@@ -91,6 +91,7 @@ public final class HalleyAddon {
             if (event.getEntity() instanceof ServerPlayer player) {
                 AddonNetwork.sendSettings(player);
                 NoCooldown.greet(player);
+                dev.ss05.halley.world.JumboStrike.joined(player);
             }
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
@@ -98,6 +99,7 @@ public final class HalleyAddon {
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(event.getServer());
             dev.ss05.halley.world.RocheStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.JumboStrike.tickLingering(event.getServer());
             try {
                 dev.ss05.halley.world.SolarFlares.tick(event.getServer());
             } catch (RuntimeException | LinkageError failed) {
@@ -111,6 +113,7 @@ public final class HalleyAddon {
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
             dev.ss05.halley.world.RocheStrike.clearLingering();
+            dev.ss05.halley.world.JumboStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {

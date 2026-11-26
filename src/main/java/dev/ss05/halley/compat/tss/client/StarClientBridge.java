@@ -62,8 +62,12 @@ public final class StarClientBridge {
                     startProxima(strike);
                 } else if (strike.skill() == SkillApi.index(TssLink.ROCHE)) {
                     startRoche(strike);
+                } else if (strike.skill() == SkillApi.index(TssLink.JUMBO)) {
+                    FxManager.add(new JumboFxAdapter(strike));
                 }
             }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.JumboState.received(state.phase(), state.ticksLeft(), state.timeOut())));
             NetClientApi.receive(ConvergenceFx.PACKET, (fx, context) -> Minecraft.getInstance().execute(() -> ConvergenceClient.start(fx)));
             // the addon's plates in the remote's menu (H) and their keys (the menu holds the mouse: things in it are picked
             // by looking at them), through RimuLib's public API; never a key the remote uses or one being rebound
@@ -112,6 +116,9 @@ public final class StarClientBridge {
             }
             if (selected == TssLink.ROCHE) {
                 return AdditionPanel.Card.ROCHE;
+            }
+            if (selected == TssLink.JUMBO || selected == TssLink.JUMBO_UNPAUSE || selected == TssLink.JUMBO_PASS) {
+                return AdditionPanel.Card.JUMBO;
             }
             if (selected == TssLink.PROXIMA) {
                 return AdditionPanel.Card.PROXIMA;
@@ -339,7 +346,7 @@ public final class StarClientBridge {
             // our own strikes stay: FilmView keeps them out of the other parts, and they need their effect to draw at all
             // (taken out, Halley's comet and Proxima's gate vanished from their own parts too)
             boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter
-                || fx instanceof RocheFxAdapter;
+                || fx instanceof RocheFxAdapter || fx instanceof JumboFxAdapter;
             if (ours || skill == null || skill == keep || !weapons.contains(skill)) {
                 kept.add(fx);
             }

@@ -40,7 +40,8 @@ abstract class SkillKeysMixin {
             String category = "key.category." + set.id.getNamespace() + "." + set.id.getPath();
             for (Skill skill : set.skills) {
                 // not TON 618 Addition's locked skills (1.9.0): they only say what to install
-                if (skill.selectWarning() != null && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill) && !KEYS.containsKey(skill)) {
+                if (skill.selectWarning() != null && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill)
+                    && !(skill instanceof dev.ss05.halley.compat.tss.JumboChoice) && !KEYS.containsKey(skill)) {
                     KeyMapping key = ClientPlatform.get().registerKey(new KeyMapping(set.keyName(skill), InputConstants.Type.KEYSYM,
                         InputConstants.UNKNOWN.getValue(), category));
                     KEYS.put(skill, key);

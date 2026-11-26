@@ -22,6 +22,8 @@ abstract class LevelRendererSkyMixin {
                                     boolean foggy, Runnable fogSetup, CallbackInfo ci) {
         // 2.0.0: Roche's ice world, its pieces and the ring, with or without a pack (behind the clouds and the land)
         dev.ss05.halley.client.roche.RocheSky.draw(frustum, partial, camera);
+        // SA-03B: the giant, frozen or not
+        dev.ss05.halley.client.jumbo.JumboSky.draw(frustum, partial, camera);
         SkyPass.draw(frustum, partial, camera);
     }
 }

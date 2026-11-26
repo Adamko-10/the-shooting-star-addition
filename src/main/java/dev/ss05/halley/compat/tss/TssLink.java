@@ -85,6 +85,10 @@ public final class TssLink implements StarLink {
     public static final MoonSkill MOON = new MoonSkill();
     /** Roche (2.0.0) as The Shooting Star sees it. */
     public static final RocheSkill ROCHE = new RocheSkill();
+    /** JuMBO (2.0.0) and its two rows, shown right after it. */
+    public static final JumboSkill JUMBO = new JumboSkill();
+    public static final JumboChoice JUMBO_UNPAUSE = new JumboChoice(true);
+    public static final JumboChoice JUMBO_PASS = new JumboChoice(false);
     /** Proxima as The Shooting Star sees it. */
     public static final ProximaSkill PROXIMA = new ProximaSkill();
     /** Stellar Convergence (every ticked weapon at once) as The Shooting Star sees it. */
@@ -113,6 +117,7 @@ public final class TssLink implements StarLink {
         NetApi.toClient(StrikeFx.PACKET);
         NetApi.toServer(Convergence.Picks.PACKET);
         NetApi.toClient(ConvergenceFx.PACKET);
+        NetApi.toClient(JumboStateFx.PACKET);
         NetApi.receive(Convergence.Picks.PACKET, (picks, context) -> context.server().execute(() -> {
             if (context.player() != null) {
                 Convergence.received(context.player(), picks);
@@ -126,9 +131,12 @@ public final class TssLink implements StarLink {
             // The remote hands every cast a Tuning: the sliders under the skill in its menu (power, damage, speed),
             // clamped to the skill's range. Halley and Luna get theirs as the addon's own CastTuning; Stellar
             // Convergence scales every weapon it fires (each with its own sliders) by its own.
-            SkillApi.extend(set, new Skill[]{SKILL, MOON, ROCHE, PROXIMA, CONVERGENCE}, (player, skill, tuning) -> skill == SKILL
+            SkillApi.extend(set, new Skill[]{SKILL, MOON, ROCHE, JUMBO, JUMBO_UNPAUSE, JUMBO_PASS, PROXIMA, CONVERGENCE}, (player, skill, tuning) -> skill == SKILL
                 ? HalleyCasting.cast(player, tune(tuning)) : skill == MOON ? MoonCasting.cast(player, tune(tuning))
                 : skill == ROCHE ? dev.ss05.halley.world.RocheCasting.cast(player, tune(tuning))
+                : skill == JUMBO ? dev.ss05.halley.world.JumboCasting.cast(player, tune(tuning))
+                : skill == JUMBO_UNPAUSE ? dev.ss05.halley.world.JumboCasting.unpause(player)
+                : skill == JUMBO_PASS ? dev.ss05.halley.world.JumboCasting.pass(player)
                 : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning));
             // 1.9.0: TON 618 Addition's skills, locked, while it isn't installed (they say what to install)
             List<LockedSkill> locked = LockedSkill.toList();
@@ -139,7 +147,7 @@ public final class TssLink implements StarLink {
                 });
             }
             showInMenu(set);
-            for (Skill ours : List.<Skill>of(SKILL, MOON, ROCHE, PROXIMA, CONVERGENCE)) {
+            for (Skill ours : List.<Skill>of(SKILL, MOON, ROCHE, JUMBO, PROXIMA, CONVERGENCE)) {
                 HalleyAddon.LOG.info("{} joined the Stellar Remote as skill #{} (key slot {}).", ours.title(), set.skills.indexOf(ours) + 1,
                     SkillApi.index(ours));
             }
@@ -267,6 +275,18 @@ public final class TssLink implements StarLink {
     @Override
     public void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning) {
         Spell.start(new RocheSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public void startJumbo(ServerPlayer caster, long seed, CastTuning tuning) {
+        Spell.start(new JumboSpell(caster, seed, tuning));
+    }
+
+    @Override
+    public void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut) {
+        if (NetApi.canSend(player, JumboStateFx.PACKET)) {
+            NetApi.send(player, new JumboStateFx(phase, ticksLeft, timeOut));
+        }
     }
 
     @Override

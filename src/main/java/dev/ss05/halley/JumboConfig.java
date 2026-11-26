@@ -1,0 +1,68 @@
+package dev.ss05.halley;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * SA-03B JuMBO's settings, in the common config ({@code config/shooting_star_addition-common.toml}) in the section
+ * {@code jumbo}; {@link HalleyConfig} builds that file and calls {@link #define}. The server's values decide.
+ */
+public final class JumboConfig {
+    private static ModConfigSpec.BooleanValue enabled;
+    private static ModConfigSpec.IntValue cooldownSeconds;
+    private static ModConfigSpec.BooleanValue unpauseForAll;
+    private static ModConfigSpec.IntValue windReach;
+    private static ModConfigSpec.BooleanValue stripPlants;
+    private static ModConfigSpec.DoubleValue playerPush;
+    private static ModConfigSpec.DoubleValue mobPush;
+    private static ModConfigSpec.IntValue timeOutSeconds;
+    private static ModConfigSpec.BooleanValue keepInSky;
+
+    private JumboConfig() {
+    }
+
+    static void define(ModConfigSpec.Builder b) {
+        b.comment("SA-03B JuMBO: a starless giant bigger than Jupiter brakes Earth's spin. The sun stops for the whole world (the",
+                "day cycle is switched off), a wind from the west strips the land round the caster, and the remote freezes JuMBO in",
+                "time until someone picks UNPAUSE? (the crash) or LET IT PASS? on the remote, or the time-out passes.").push("jumbo");
+        enabled = b.comment("Allow JuMBO at all. If false the remote refuses it.")
+            .define("enabled", true);
+        cooldownSeconds = b.comment("Seconds before JuMBO can be called again (only one JuMBO can be in a world at a time).")
+            .defineInRange("cooldown_seconds", 60, 1, 3600);
+        unpauseForAll = b.comment("Let every player pick UNPAUSE? (the crash: every survival player in the world dies and respawns",
+                "and a huge crater is dug). If false only operators can.")
+            .define("unpause_for_all", false);
+        windReach = b.comment("Out to here from the caster the wind strips leaves, flowers, grass and snow, and pushes creatures east.")
+            .defineInRange("wind_reach", 160, 0, 1000);
+        stripPlants = b.comment("Let the wind strip the land (natural leaves, flowers, grass, snow layers; never placed leaves).",
+                "If false it only blows.")
+            .define("strip_plants", true);
+        playerPush = b.comment("The most a gust pushes a player east (survival and adventure only; never the caster), in blocks per",
+                "tick. 0 = never.")
+            .defineInRange("player_push", 0.35, 0.0, 2.0);
+        mobPush = b.comment("How hard the wind pushes mobs, as a multiple of the usual. 0 = never.")
+            .defineInRange("mob_push", 1.0, 0.0, 4.0);
+        timeOutSeconds = b.comment("With no choice made, JuMBO lets itself pass this many seconds after it is frozen in time.")
+            .defineInRange("time_out_seconds", 600, 30, 36000);
+        keepInSky = b.comment("After the crash, keep JuMBO in the sky for good (else it fades after 3 game days).")
+            .define("keep_in_sky", false);
+        b.pop();
+    }
+
+    /** A snapshot of the config, taken when it's needed. Defaults before the config loads. */
+    public record Tuning(boolean enabled, int cooldownTicks, boolean unpauseForAll, int windReach, boolean stripPlants,
+                         double playerPush, double mobPush, int timeOutTicks, boolean keepInSky) {
+        public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 160, true, 0.35, 1.0, JumboPlan.TIME_OUT, false);
+    }
+
+    public static Tuning tuning() {
+        if (!HalleyConfig.SPEC.isLoaded() || enabled == null) {
+            return Tuning.DEFAULTS;
+        }
+        try {
+            return new Tuning(enabled.get(), cooldownSeconds.get() * 20, unpauseForAll.get(), windReach.get(), stripPlants.get(),
+                playerPush.get(), mobPush.get(), timeOutSeconds.get() * 20, keepInSky.get());
+        } catch (IllegalStateException notLoadedYet) {
+            return Tuning.DEFAULTS;
+        }
+    }
+}

@@ -69,7 +69,8 @@ public final class ConvergencePlate {
             return weapons;
         }
         for (Skill skill : set.skills) {
-            if (skill != TssLink.CONVERGENCE && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill)) {
+            if (skill != TssLink.CONVERGENCE && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill)
+                && !(skill instanceof dev.ss05.halley.compat.tss.JumboChoice)) {
                 weapons.add(skill);
             }
         }

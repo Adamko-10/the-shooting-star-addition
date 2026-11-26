@@ -55,6 +55,12 @@ public interface StarLink {
     /** Starts SA-03A Roche (2.0.0) for {@code caster} at {@code target}. */
     void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning);
 
+    /** Starts SA-03B JuMBO (2.0.0) for {@code caster}. */
+    void startJumbo(ServerPlayer caster, long seed, CastTuning tuning);
+
+    /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
+    void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut);
+
     /** Whether {@code player}'s Roche is still running. */
     boolean rocheRunning(ServerPlayer player);
 

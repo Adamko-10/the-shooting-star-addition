@@ -15,6 +15,8 @@ public final class Codenames {
     public static final String PROXIMA = "SA-04";
     /** Roche, the ice world torn apart at Earth's Roche limit (2.0.0: SA-03 became two skills, SA-03A and SA-03B, Adam, 2026-11-15). */
     public static final String ROCHE = "SA-03A";
+    /** JuMBO, the starless giant that brakes Earth's spin (2.0.0, SA-03's second half). */
+    public static final String JUMBO = "SA-03B";
     /** Stellar Convergence: every ticked weapon at once (not a weapon of its own, so before the others). */
     public static final String CONVERGENCE = "SA-00";
 

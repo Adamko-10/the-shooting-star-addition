@@ -440,7 +440,7 @@ public final class Convergence {
         SkillSet set = remote();
         if (set != null) {
             for (Skill skill : set.skills) {
-                if (skill.id().equals(id) && !(skill instanceof LockedSkill)) {
+                if (skill.id().equals(id) && !(skill instanceof LockedSkill) && !(skill instanceof JumboChoice)) {
                     return skill;
                 }
             }

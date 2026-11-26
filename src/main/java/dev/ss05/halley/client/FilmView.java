@@ -15,6 +15,8 @@ public final class FilmView {
     public static final int PROXIMA = 4;
     /** 2.0.0: Roche's sky and its pieces. */
     public static final int ROCHE = 16;
+    /** 2.0.0: JuMBO in the sky. */
+    public static final int JUMBO = 32;
     /** Stellar Convergence's own effect (its sigil and shock ring): never in a part. */
     public static final int CONVERGENCE = 8;
 

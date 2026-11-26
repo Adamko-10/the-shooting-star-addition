@@ -154,6 +154,14 @@ public final class StarBridge {
         link().startRoche(caster, target, seed, params, tuning);
     }
 
+    public static void startJumbo(ServerPlayer caster, long seed, CastTuning tuning) {
+        link().startJumbo(caster, seed, tuning);
+    }
+
+    public static void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut) {
+        link().jumboState(player, phase, ticksLeft, timeOut);
+    }
+
     public static boolean rocheRunning(ServerPlayer player) {
         return link().rocheRunning(player);
     }

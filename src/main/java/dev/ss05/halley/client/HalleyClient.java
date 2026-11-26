@@ -57,6 +57,7 @@ public final class HalleyClient {
             MoonFx.clearAll();
             dev.ss05.halley.client.proxima.ProximaFx.clearAll();
             dev.ss05.halley.client.roche.RocheFx.clearAll();
+            dev.ss05.halley.client.jumbo.JumboFx.clearAll();
             ConvergenceView.clearAll();
             ServerSettings.forget();
         });
