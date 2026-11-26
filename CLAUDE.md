@@ -182,6 +182,12 @@ brief file instead and give him the one-line prompt).
   website link onto all 8 CurseForge pages (his "Yes, all pages"; sent to mod-cleanup, then **icons + jar names** there);
   **Type 95 job 3** (cryo + gravity rounds; his news: "from now on we need to use a new antigravity account", he signs
   in himself); **2.0.0 stage 3 JuMBO** started now, Roche stage 2 feedback fixed whenever his test comes.
+- **BUG TO FIX LATER (his report 2026-11-26, at 99% usage): Luna's resting moon still twitches, ONLY with a shader
+  pack** (his words: "the twitching texture is still here but only with shaders, just letting u know so we can fix it
+  later"; screenshot `..\test builds\2026-11-26 his report luna flicker with shaders\screenshot.webp`: the moon at rest
+  in its magma crater, crack network on it, Complementary-style sky). Polish 11's fix (cracks' flicker fading out as it
+  settles, `MoonSphere.placement`) holds without a pack (autotest34); suspect the pack path (`SkyPass` /
+  `MoonSphere.renderSky`, colours square-rooted, or the crack layer drawn twice with a pack). Fix on main, then ports.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
