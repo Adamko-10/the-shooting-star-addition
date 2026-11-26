@@ -188,6 +188,12 @@ brief file instead and give him the one-line prompt).
   in its magma crater, crack network on it, Complementary-style sky). Polish 11's fix (cracks' flicker fading out as it
   settles, `MoonSphere.placement`) holds without a pack (autotest34); suspect the pack path (`SkyPass` /
   `MoonSphere.renderSky`, colours square-rooted, or the crack layer drawn twice with a pack). Fix on main, then ports.
+- **Social links fixed (2026-11-26 ~20:30, his report "some social links dont work ... tiktok and instagram")**: the
+  `the_game_explainer` handles no longer exist on Instagram or TikTok. Now **Instagram `instagram.com/adamko_10i`**
+  (his pick) and **TikTok `tiktok.com/@adamko_10`** ("The Game Explainer", his mod videos; YouTube stays
+  `@The_Game_Explainer`). Done: website `data.js` (pushed `7c1a7c1`, live, checked), SA repo description copy
+  (`8d5afe2`) + the rework file; the 8 CurseForge pages handed to mod-cleanup. Both side sessions resumed after the
+  5-hour limit (weekly 73% then).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
