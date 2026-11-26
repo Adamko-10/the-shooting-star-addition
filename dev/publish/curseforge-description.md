@@ -4,7 +4,7 @@
 
 🎬 **[See it in action](https://www.youtube.com/shorts/dQIcFB531t8)** (a short on YouTube)
 
-💬 **[Discord](https://discord.gg/QHqVJWsbJN)** · ▶️ **[YouTube](https://www.youtube.com/@The_Game_Explainer/?sub_confirmation=1)** · 📸 **[Instagram](https://www.instagram.com/the_game_explainer/)** · 🎵 **[TikTok](https://www.tiktok.com/@the_game_explainer)** · 🛠️ **[Source](https://github.com/Adamko-10/the-shooting-star-addition)** · 🌐 **[Website](https://adamko-website.pages.dev)**
+💬 **[Discord](https://discord.gg/QHqVJWsbJN)** · ▶️ **[YouTube](https://www.youtube.com/@The_Game_Explainer/?sub_confirmation=1)** · 📸 **[Instagram](https://www.instagram.com/adamko_10i/)** · 🎵 **[TikTok](https://www.tiktok.com/@adamko_10)** · 🛠️ **[Source](https://github.com/Adamko-10/the-shooting-star-addition)** · 🌐 **[Website](https://adamko-website.pages.dev)**
 
 🧩 **My other mods:** **[TON 618 Addition](https://www.curseforge.com/minecraft/mc-mods/ton-618-addition)** (skills for rimuru's TON 618) · **[Type 95 Sniper Rifle Addition](https://www.curseforge.com/minecraft/mc-addons/type-95-sniper-rifle-addition)**
 
