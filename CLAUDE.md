@@ -75,6 +75,36 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   builds\2026-11-25 2.0.0 Roche stage 2 (NeoForge 1.21.1)\`; both opened as zips, 479 entries). **Next**: his test
   (the film, the music and its drop on the main impact, the sounds, the ring staying 3 days, key V after a reset in
   Controls), then stage 3 (JuMBO).
+- **Stage 3 = JuMBO part 1, STARTED 2026-11-26 (his pick "JuMBO (2.0.0 stage 3)", before testing Roche stage 2: fix his
+  Roche feedback on main when it comes)**. His answers (clickable, 2026-11-26): **compact this chat first, then build**
+  (the chat was 575k tokens; usage then: weekly 67%, 5-hour 56%; Claude's guess ~10% of his week for stage 3 after a
+  compaction); the choices = **two extra rows** on the remote. Budget: keep harness runs few (tell him before each),
+  say the cost before costly steps, commit locally, push nothing. Nothing of JuMBO is written yet. The design worked
+  out (from `docs/2.0.0-PLAN.md` "SA-03B" and the previz `NOTES.md` lines 103-148, 341-366, 594-625, 671-756, 798-816):
+  - **Server**: `JumboPlan` (ticks: visible 20, music 140, brake 440-580, the sky lurch 544-580 = `setDayTime` forward
+    ~600 day ticks, slowing; **IMPACT 580** = `doDaylightCycle` off for the whole world; wind front from the west at
+    140 blocks/s, at the caster ~641, full wind 624-2980 then 0.45 while held; jolts 650/680/720 within 160 blocks of the
+    caster: about a third of the leaves each, flowers, tall grass, snow layers, through `TssLink.paint`; capped pushes
+    east like Proxima's; overload 740-880; **TIME LOCK 880**; the two rows red from 932; time-out 12,000 ticks after
+    the lock = let it pass). Sky geometry: JuMBO 12.5 Earth radii wide, frozen at 31 R from Earth's centre = 56° up,
+    49° wide from the land; 11° up and small at 20, 6° wide by 240, 10° by 440, 14° at 580, 26° at 720. `JumboParams`,
+    `JumboConfig` (`[jumbo]`: enabled, cooldown, `unpause_for_all` false = operators only, wind reach 160, pushes,
+    time-out, `keep_in_sky` false), `world/JumboInfo` (SA-03B, id `jumbo`), `JumboCasting` (one JuMBO per world),
+    `JumboSpell` (held past its normal end until a choice). The game rule's old value + JuMBO's state in the world's
+    saved data (like Proxima's zones) so a crash or restart mid-hold puts the rule back. **Let it pass**: JuMBO thaws,
+    drifts off over ~400 ticks, the day slides on a little and the rule goes back on, the wind dies over 200 ticks,
+    leaves stay stripped.
+  - **The two rows**: extra skills `jumbo_unpause` ("SA-03B · UNPAUSE?") and `jumbo_pass` ("SA-03B · LET IT PASS?")
+    right after SA-03B, grey and refusing unless a JuMBO is held, red with the 10:00 count while held (`title()`/
+    `color()` are read live), no default key, left out of Stellar Convergence and `/ssa strike`; UNPAUSE operators-only
+    by default with a warning page (`selectWarning`, the previz's text); in stage 3 UNPAUSE says the crash comes in the
+    next test build (stage 4 builds it). Also `/ssa jumbo pass|unpause` for operators.
+  - **Client**: a small JuMBO state packet (held / passing + server tick: its state changes after the cast), the FX
+    adapter's duration `Integer.MAX_VALUE` while held; `client/jumbo/JumboFx` (borrowed sounds for now: drone from 140,
+    thud at 580, the wind's roar; shake at the lurch; wind dust/leaf particles; the pale flash at 880), `JumboSky`
+    (a banded sphere in the sky pass like `RocheSky`; texture by a new `art/make_jumbo_textures.js`; four small moons;
+    night side dull red with lightning; frozen = colour drains to blue-grey, bands and moons stop); the card in the
+    settings menu; icon. Storm Glass, the crash, the after-world sky: stage 4. Films, sounds, music: stage 5.
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
