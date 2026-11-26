@@ -148,6 +148,10 @@ brief file instead and give him the one-line prompt).
   push to that repo's `main` now goes live). Not yet: the link on the CurseForge descriptions (needs his OK). Type 95 +
   Gemini: job 2 done on Fabric (follow cams for Gauss, Homing, Lightning; TEST 2 jar in `Fabric 1.21.11 (1)`, not
   tested in game by him); Gemini rated **8.5/10** by the orchestrating Claude (`Type 95 Addition\gemini\VERDICT.md`).
+- **~00:45, his picks (clickable; usage then 5-hour 24%, weekly 63%, weekly resets 2026-12-01 15:00 UTC)**: the
+  website link onto all 8 CurseForge pages (his "Yes, all pages"; sent to mod-cleanup, then **icons + jar names** there);
+  **Type 95 job 3** (cryo + gravity rounds; his news: "from now on we need to use a new antigravity account", he signs
+  in himself); **2.0.0 stage 3 JuMBO** started now, Roche stage 2 feedback fixed whenever his test comes.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
