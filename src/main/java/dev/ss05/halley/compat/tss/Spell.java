@@ -82,6 +82,16 @@ abstract class Spell {
     /** How far from the mark the strike hurts anything (its effect is sent at least this far, so nobody is hit unseen). */
     protected abstract double reach();
 
+    /** The row its effect is sent as (a family's variant: the family's row). */
+    protected Skill fxSkill() {
+        return this.skill;
+    }
+
+    /** Extra effect flags (a family's second variant: {@link StrikeFx#FLAG_VARIANT_B}). */
+    protected int fxFlags() {
+        return 0;
+    }
+
     /** The plan's tick at this clock tick (Luna's Epic mode slows part of its plan; see MoonPlan.warp). */
     protected double planClock(double clock) {
         return clock;
@@ -103,8 +113,8 @@ abstract class Spell {
 
     static void start(Spell spell) {
         ACTIVE.add(spell);
-        StrikeFx fx = new StrikeFx(SkillSet.indexOf(spell.skill), spell.fxCaster, spell.origin, spell.target, spell.yaw,
-            spell.seed, spell.fxTargets(), everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0,
+        StrikeFx fx = new StrikeFx(SkillSet.indexOf(spell.fxSkill()), spell.fxCaster, spell.origin, spell.target, spell.yaw,
+            spell.seed, spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags(),
             spell.tuning.power(), spell.tuning.speed());
         // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
         double range = Math.max(512.0, spell.reach() + 64.0);

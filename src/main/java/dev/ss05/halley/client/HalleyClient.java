@@ -32,6 +32,7 @@ public final class HalleyClient {
 
     /** During mod construction. */
     public static void init(IEventBus modBus) {
+        dev.ss05.halley.Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
         modBus.addListener(RegisterShadersEvent.class, HalleyClient::registerShaders);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, CometRenderer::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonRenderer::render);

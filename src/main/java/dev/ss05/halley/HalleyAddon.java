@@ -121,6 +121,7 @@ public final class HalleyAddon {
                 NoCooldown.forget(player);
                 Evac.forget(player);
                 EpicMode.forget(player);
+                dev.ss05.halley.Families.forget(player);
                 StellarQuartet.forget(player);
             }
         });

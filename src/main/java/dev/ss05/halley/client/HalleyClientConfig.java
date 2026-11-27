@@ -32,6 +32,9 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue EVAC_LIFT;
     private static final ModConfigSpec.BooleanValue KEEP_MOON;
     private static final ModConfigSpec.BooleanValue GIGANTOPHOBIA;
+    private static final ModConfigSpec.BooleanValue SA03_JUMBO;
+    private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
+    private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
     private static final ModConfigSpec.BooleanValue CLOSE_ON_PICK;
@@ -127,6 +130,12 @@ public final class HalleyClientConfig {
         GIGANTOPHOBIA = b.comment("Gigantophobia mode: SA-03A Roche's ice world and SA-03B JuMBO never look wider than about 10 degrees",
                 "in the land's sky (their films stay as they are). 9 on their cards in the remote's menu.")
             .define("gigantophobia", false);
+        SA03_JUMBO = b.comment("SA-03's row on the remote: false fires SA-03A Roche, true SA-03B JuMBO. G on its card switches it.")
+            .define("sa03_jumbo", false);
+        SA03_SLIDERS_ROCHE = b.comment("SA-03's sliders kept for Roche while the row is set to JuMBO (written by the game).")
+            .define("sa03_sliders_roche", "");
+        SA03_SLIDERS_JUMBO = b.comment("SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).")
+            .define("sa03_sliders_jumbo", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -324,6 +333,24 @@ public final class HalleyClientConfig {
 
     public static void setGigantophobia(boolean on) {
         set(GIGANTOPHOBIA, on);
+    }
+
+    /** SA-03's row: JuMBO (true) or Roche (false). */
+    public static boolean sa03Jumbo() {
+        return get(SA03_JUMBO);
+    }
+
+    public static void setSa03Jumbo(boolean jumbo) {
+        set(SA03_JUMBO, jumbo);
+    }
+
+    /** The sliders kept for one of SA-03's two (comma-separated numbers; empty: its defaults). */
+    public static String sa03Sliders(boolean jumbo) {
+        return get(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE);
+    }
+
+    public static void setSa03Sliders(boolean jumbo, String values) {
+        set(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE, values);
     }
 
     public static ImpactFrames impactFrames() {

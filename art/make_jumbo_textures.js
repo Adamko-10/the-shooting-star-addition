@@ -165,3 +165,22 @@ icon('jumbo_pass.png', put => {
   for (let i = 0; i < 12; i++) put(8 + i, 24 - i * 0.5, 0xFF3B3B);
   put(18, 18, 0xFF3B3B); put(17, 17, 0xFF3B3B); put(19, 20, 0xFF3B3B); put(16, 19, 0xFF3B3B);
 });
+
+// SA-03's row (2.0.0, one row for both): Roche's cracked ice world on the left, JuMBO's bands on the right
+icon('sa03.png', put => {
+  const CX = 17, CY = 16, R = 11;
+  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) {
+    const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const lit = clamp(0.55 - (dx + dy) / (2.2 * R));
+    let c = lit > 0.7 ? 0xFFFFFF : lit > 0.45 ? 0xDDEFFB : lit > 0.25 ? 0xA9D2F0 : lit > 0.1 ? 0x6E95BD : 0x3B557A;
+    if (d > R - 1) c = lit > 0.3 ? 0xC8E4F7 : 0x2E4466;
+    put(x, y, c);
+  }
+  for (const [x0, y0, x1, y1] of [[11, 10, 19, 19], [19, 19, 22, 25], [15, 22, 25, 13]]) {
+    for (let s = 0; s <= 1; s += 0.08) put(x0 + (x1 - x0) * s, y0 + (y1 - y0) * s, 0x2E4466);
+  }
+  put(12, 11, 0x7FD8FF); put(14, 9, 0x7FD8FF);
+  giant(put, 47, 16, 12, WARM, 0x3A2418);
+  for (let y = 5; y < 28; y += 3) put(32, y, 0x8C9AAD);
+});

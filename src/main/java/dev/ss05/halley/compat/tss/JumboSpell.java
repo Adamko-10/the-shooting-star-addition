@@ -31,6 +31,16 @@ final class JumboSpell extends Spell {
         return new int[0];
     }
 
+    @Override
+    protected cyou.rimuru.rimulib.mc1211.skill.Skill fxSkill() {
+        return TssLink.SA03;
+    }
+
+    @Override
+    protected int fxFlags() {
+        return StrikeFx.FLAG_VARIANT_B;
+    }
+
     /** It carves nothing (the stripped leaves go as they are painted). */
     @Override
     protected boolean worldDone() {

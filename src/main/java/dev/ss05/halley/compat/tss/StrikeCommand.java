@@ -58,7 +58,7 @@ final class StrikeCommand {
                 .executes(StrikeCommand::help)
                 .then(Commands.argument("skill", StringArgumentType.word())
                     .suggests((c, builder) -> SharedSuggestionProvider.suggest(SkillSet.all().stream().filter(set -> !set.hidden)
-                        .flatMap(set -> set.skills.stream()).filter(skill -> !(skill instanceof LockedSkill) && !(skill instanceof JumboChoice))
+                        .flatMap(set -> set.skills.stream()).flatMap(TssLink::opened).filter(skill -> !(skill instanceof LockedSkill))
                         .map(Skill::id), builder))
                     .executes(c -> strike(c, false, 0))
                     .then(tuned(false))
@@ -135,8 +135,8 @@ final class StrikeCommand {
     private static int strike(CommandContext<CommandSourceStack> c, boolean at, int given) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         String id = StringArgumentType.getString(c, "skill");
-        Skill skill = SkillSet.all().stream().filter(set -> !set.hidden).flatMap(set -> set.skills.stream())
-            .filter(s -> s.id().equalsIgnoreCase(id) && !(s instanceof LockedSkill) && !(s instanceof JumboChoice)).findFirst()
+        Skill skill = SkillSet.all().stream().filter(set -> !set.hidden).flatMap(set -> set.skills.stream()).flatMap(TssLink::opened)
+            .filter(s -> s.id().equalsIgnoreCase(id) && !(s instanceof LockedSkill)).findFirst()
             .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No remote skill called " + id)).create());
         Tuning base = Tuning.initial(skill);
         float power = given >= 1 ? FloatArgumentType.getFloat(c, "power") : base.power();
@@ -154,7 +154,7 @@ final class StrikeCommand {
         StrikeAim.set(at ? Vec3Argument.getVec3(c, "pos") : null);
         NoCooldown.forced(true);
         try {
-            cast = SkillSet.of(skill).cast(player, skill, tuning);
+            cast = TssLink.castAny(SkillSet.of(TssLink.SKILL), player, skill, tuning);
         } finally {
             NoCooldown.forced(false);
             StrikeAim.set(null);

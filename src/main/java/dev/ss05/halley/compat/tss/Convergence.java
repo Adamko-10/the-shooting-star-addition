@@ -252,7 +252,7 @@ public final class Convergence {
             StrikeAim.set(pending.at());
             NoCooldown.forced(true);
             try {
-                set.cast(player, pending.skill(), pending.tuning());
+                TssLink.castAny(set, player, pending.skill(), pending.tuning());
             } catch (RuntimeException | LinkageError failed) {
                 HalleyAddon.LOG.warn("Stellar Convergence couldn't fire {}", pending.skill().id(), failed);
             } finally {
@@ -439,8 +439,8 @@ public final class Convergence {
         // mod's own RimuLib skill set, which the player may not even hold the item for (Fable's review, A5)
         SkillSet set = remote();
         if (set != null) {
-            for (Skill skill : set.skills) {
-                if (skill.id().equals(id) && !(skill instanceof LockedSkill) && !(skill instanceof JumboChoice)) {
+            for (Skill skill : set.skills.stream().flatMap(TssLink::opened).toList()) {
+                if (skill.id().equals(id) && !(skill instanceof LockedSkill)) {
                     return skill;
                 }
             }

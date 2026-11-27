@@ -51,6 +51,11 @@ final class RocheSpell extends Spell {
     }
 
     @Override
+    protected cyou.rimuru.rimulib.mc1211.skill.Skill fxSkill() {
+        return TssLink.SA03;
+    }
+
+    @Override
     protected boolean worldDone() {
         return this.strike.worldDone();
     }

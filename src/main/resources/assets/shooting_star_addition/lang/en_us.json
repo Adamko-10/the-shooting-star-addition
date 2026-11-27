@@ -11,9 +11,9 @@
   "gui.shooting_star_addition.card.jumbo": "SA-03B · JuMBO",
   "gui.shooting_star_addition.card.jumbo.general": "Its music and its units are on the",
   "gui.shooting_star_addition.card.jumbo.general2": "plate above.",
-  "gui.shooting_star_addition.card.jumbo.rows": "While JuMBO is held in time, the two",
-  "gui.shooting_star_addition.card.jumbo.rows2": "rows under it turn red: UNPAUSE? or",
-  "gui.shooting_star_addition.card.jumbo.rows3": "LET IT PASS? (10 minutes, then it goes).",
+  "gui.shooting_star_addition.card.jumbo.rows": "While JuMBO is frozen in time:",
+  "gui.shooting_star_addition.card.jumbo.rows2": "L lets it pass, U unpauses it",
+  "gui.shooting_star_addition.card.jumbo.rows3": "(U twice to confirm; operators only).",
   "key.shooting_star_demo.stellar_remote.halley": "The Shooting Star: Halley",
   "skill.shooting_star_demo.stellar_remote.halley.desc": "Flip the cover and press the button. Your crosshair is marked in ice-blue and an approach corridor is projected out across the land beyond it, and Halley — a comet called down out of its orbit — rises over the horizon with its tails stretched across the sky. Fifteen seconds later it comes down as a fireball at the far end of the corridor, ploughs a frozen trench back toward you and detonates on the mark: a crater of blue ice with the comet's heart left standing in it and rays of frost thrown out over the land round it. Everything in the trench and the crater dies, you too if you stand there (in creative you are lifted clear), and past the crater the shock wave still throws, hurts and freezes whatever it meets. The power slider under it makes the whole strike, comet, trench and crater, from 0.1× to 10× as big; the damage slider sets each of its hits from 2 up to ∞, and at ∞ nothing it hits survives; its speed slider plays the whole skill, film and all, from 0.3× to 3× as fast.",
   "key.shooting_star_demo.stellar_remote.luna": "The Shooting Star: Luna",
@@ -211,5 +211,13 @@
   "gui.shooting_star_addition.locked.ton618_last_light": "Fast-forward time until TON618 evaporates:",
   "gui.shooting_star_addition.locked.ton618_last_light.2": "its last light brings the world back.",
   "gui.shooting_star_addition.locked.ton618_quasar_jets": "Feed a named star to TON618: it blazes as a",
-  "gui.shooting_star_addition.locked.ton618_quasar_jets.2": "quasar, and its jet strikes where you aim."
+  "gui.shooting_star_addition.locked.ton618_quasar_jets.2": "quasar, and its jet strikes where you aim.",
+  "key.shooting_star_demo.stellar_remote.sa03": "The Shooting Star: SA-03 (Roche / JuMBO)",
+  "skill.shooting_star_demo.stellar_remote.sa03.desc": "Two strikes on one row: G on its card in this menu switches between SA-03A Roche and SA-03B JuMBO, each with its own sliders. ROCHE: Call in a rogue ice world: flip the cover and press the button, and a pale point appears in the sky. It grows into a world of ice as big as Earth (and lighter), crosses Earth's Roche limit, is pulled long and blows apart, its pieces caught into a ring. Then the burning pieces rain down round your crosshair: about twenty smaller ones, a hush, and the main piece on the mark. It leaves a crater of ice and dark rock with smaller ones round it, frost spreading over the land, and Ring Shards in the bowls. JuMBO: Call in JuMBO, a starless giant bigger than Jupiter: flip the cover and press the button, and a banded disc rises low in the west. It climbs and grows as it passes Earth and brakes its spin: the whole sky lurches and the sun stops dead, for everyone in the world. A wind from the west tears across the land, stripping leaves, flowers and snow round you in three jolts. Then the remote locks JuMBO alone in time, frozen in the sky, until someone lets it pass (L on its card) or unpauses it (U twice) (ten minutes, then it lets itself pass). Power widens the stripped land.",
+  "gui.shooting_star_demo.tune.sa03": "power %1$s, %2$s blocks across",
+  "gui.shooting_star_addition.variant": "Strike",
+  "gui.shooting_star_addition.variant.hint": "G switches SA-03 between Roche and JuMBO.",
+  "gui.shooting_star_addition.variant.roche": "Roche",
+  "gui.shooting_star_addition.variant.jumbo": "JuMBO",
+  "gui.shooting_star_addition.card.jumbo.confirm": "Press U again to unpause it!"
 }

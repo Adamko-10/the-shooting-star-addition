@@ -66,6 +66,14 @@ public final class AdditionPanel {
     public static final int KEY_FRAMES = 70;
     /** 2.0.0: gigantophobia mode, on Roche's and JuMBO's cards. */
     public static final int KEY_GIANT = 57;
+    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L lets it pass. */
+    public static final int KEY_UNPAUSE = 85;
+    /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
+    public static Runnable onVariant = () -> {
+    };
+    public static java.util.function.Consumer<Boolean> onJumboChoice = unpause -> {
+    };
+    private static long unpauseArmed;
     public static final int KEY_EPIC = 71;
     /** - and =: every free letter is taken in the menu (WASD move, Q drops, P is Stellar Quartet's, the rest skills). */
     public static final int KEY_UNITS = 45;
@@ -134,6 +142,23 @@ public final class AdditionPanel {
         // keys, so each acts only while its row is shown (G on another card still picks Quasar)
         if (key == KEY_EPIC && card == Card.LUNA) {
             return flip("epic", () -> HalleyClientConfig.setEpicMode(!HalleyClientConfig.epicMode()), true);
+        }
+        if (key == KEY_EPIC && (card == Card.ROCHE || card == Card.JUMBO)) {
+            return flip("variant", onVariant, true);
+        }
+        if (card == Card.JUMBO && dev.ss05.halley.JumboState.held() && (key == KEY_KEEP_MOON || key == KEY_UNPAUSE)) {
+            if (key == KEY_KEEP_MOON) {
+                onJumboChoice.accept(false);
+                return true;
+            }
+            long now = Util.getMillis();
+            if (now - unpauseArmed < 3000L) {
+                unpauseArmed = 0L;
+                onJumboChoice.accept(true);
+            } else {
+                unpauseArmed = now;
+            }
+            return true;
         }
         if (key == KEY_GIANT && (card == Card.ROCHE || card == Card.JUMBO)) {
             return flip("gigantophobia", () -> HalleyClientConfig.setGigantophobia(!HalleyClientConfig.gigantophobia()), false);
@@ -215,7 +240,7 @@ public final class AdditionPanel {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection != null && connection.hasChannel(ChoicePayload.TYPE)) {
             PacketDistributor.sendToServer(new ChoicePayload(HalleyClientConfig.noCooldown(), HalleyClientConfig.evacLift(),
-                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere()));
+                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere(), HalleyClientConfig.sa03Jumbo()));
         }
     }
 
@@ -419,11 +444,13 @@ public final class AdditionPanel {
     /** 2.0.0: SA-03A Roche's card: what it shares with the plate above, its impact frames. */
     private static void roche(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
-        int h = 36 + 2 * 11 + 6 + 12 + 2 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int h = 36 + 2 * 11 + 6 + 12 + 3 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.roche", 0xA9D8F2);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general"), 11, y, 0xFF000000 | GREY, false);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general2"), 11, y + 11, 0xFF000000 | GREY, false);
         y += 2 * 11 + 6;
+        row(g, font, y, "variant", "G", false, true, w, "variant.jumbo", "variant.roche");
+        y += LINE;
         y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
         frames(g, font, y, w);
         y += LINE;
@@ -436,14 +463,16 @@ public final class AdditionPanel {
     /** 2.0.0: SA-03B JuMBO's card (its rows too): the plate above, and what the two rows do while it is held. */
     private static void jumbo(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
-        int h = 36 + 5 * 11 + 6 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int h = 36 + 5 * 11 + 6 + 2 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.jumbo", 0xE0A060);
         String[] lines = {"general", "general2", "rows", "rows2", "rows3"};
         for (int i = 0; i < lines.length; i++) {
             int ink = i < 2 ? GREY : dev.ss05.halley.JumboState.held() ? 0xFF3B3B : GREY;
-            g.drawString(font, Component.translatable("gui.shooting_star_addition.card.jumbo." + lines[i]), 11, y + i * 11, 0xFF000000 | ink, false);
+            g.drawString(font, Component.translatable("gui.shooting_star_addition.card.jumbo." + (i == 4 && Util.getMillis() - unpauseArmed < 3000L ? "confirm" : lines[i])), 11, y + i * 11, 0xFF000000 | ink, false);
         }
         y += 5 * 11 + 6;
+        row(g, font, y, "variant", "G", true, true, w, "variant.jumbo", "variant.roche");
+        y += LINE;
         row(g, font, y, "gigantophobia", "9", HalleyClientConfig.gigantophobia(), true, w);
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.JUMBO);
