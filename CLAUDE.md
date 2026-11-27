@@ -317,6 +317,18 @@ brief file instead and give him the one-line prompt).
   port still waits). The 5 mods' icon jars go in when Minecraft closes (mod-cleanup told, waiting on javaw). Codex
   ran out again; he moved it to Astra, max effort, no speed boost, and resumes the SA review (17 findings, C1-C17, at
   ~14:30). The Type 95 Codex review is still not started.
+- **~15:00: HE USED A CLAUDE RESET: weekly 1%** (5-hour 5%; both building sessions told to work at a normal pace).
+  His picks (clickable, "we can do all of that"): Luna's shader flicker -> the 2.0.0 session (after the Roche batch;
+  its fix is written: crack/glow/fire layers lifted off the rock with a pack); TON 618 Addition 1.1.3's six ports
+  game-tested -> the TON session; the Christmas event planned with him -> new session **christmas-plan**
+  `local_1d9b9641-0a96-4464-8160-b2d7a3e1325a` (plan to `..planschristmas eventPLAN.md`, no repo edits);
+  **roadmap 2026-11-27 pushed live** (website `e85d055`: TON 1.1.2/1.1.3 + website done, Type 95 1.4.0 "Early Dec",
+  2.0.0 kept "Early Dec" (his pick), SA-05 "Mid Dec" (his "probably mid december")); Discord text
+  `..announcementsoadmap 2026-11-27 (v3).md` for him to post. **Hypervoid is its own skill** + a locked Great
+  Attractor self-destruct under SA-06 (`docs/NEXT-SKILLS.md`, `f99b0fe`). **Sub-skills grouped** (his pick "Group
+  them"): one H-menu row per family (SA-03 Roche/JuMBO, SA-04 Flare/CME), the card switches the variant by a key,
+  JuMBO's UNPAUSE?/LET IT PASS? move onto its card (UNPAUSE keeps operators-only + a confirm): sent to the 2.0.0
+  session for after the Roche + Luna batch.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
