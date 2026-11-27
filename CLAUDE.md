@@ -138,6 +138,41 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   2026-11-26 2.0.0 JuMBO stage 3 (NeoForge 1.21.1)\`; both opened as zips, 506 entries). It holds Roche stage 2 too.
   **Next**: his test of Roche stage 2 + JuMBO stage 3 (fixes on main), then stage 4 (the crash, Storm Glass, the
   after-world sky).
+- **HIS FIRST FEEDBACK on Roche stage 2 + JuMBO part 1 (2026-11-27 ~13:30, relayed by the coordinating session; his
+  pick "Start now", main only)**, his words: "roche needs more impacts and a significantly more cinematic cutscene";
+  "jumbo needs a lot of work btw is this like a prototype" (told: stage 3 of 5, borrowed sounds, no film, no crash);
+  after rewatching Fable's previz: "ok so the quality is actually worse so i was mostly wrong but it does look
+  different, i think roche stretching out like that looks low quality, i reckon it should stretch less and explode then
+  all the debris get caught in a ring but it should still stretch tho to make sense with educational mode"; "also i
+  kinda want a setting for these 2 called gigantophobia mode that limits how big they get in the sky (cutscene stays
+  about the same)"; "also can u make roche smaller in the cutscene"; "also lowk how do we handle the crater, a 100
+  block one doesnt really cut it imo..."; "there might be more i will say later". **Not built yet.** The design
+  questions (clickable, asked 2026-11-27 ~13:45) were NOT answered: he sent another message instead. The plan with
+  Claude's recommended picks (go ahead with these unless he picks otherwise):
+  1. **Crater "Both"**: main bowl 200 across, 30 deep (`RocheParams.MAIN` 100 / `DEPTH` 30 at power 1), plus ~30
+     pieces leaving craters 10-40 across over ~400 blocks (`RocheParams.SMALL` 30, `RochePlan.pickCraters` spread);
+     about 4-5x today's land work, still only loaded land. Other options offered: a huge main bowl (300 across, 40
+     deep), or a crater field (main 100, ~50 pieces over ~600 blocks). More impacts in the film too.
+  2. **Break-up "stretch a little, explode"**: `RochePlan.stretch` max ~1.3x (enough for educational mode), cracks
+     blaze, a bright explosion throws the pieces out, then they are pulled round into the ring (`RocheSky.body/pieces`,
+     `RocheCosmos` space shots). Other option: stretch ~1.7x first.
+  3. **Roche smaller in the film** (his direct ask): `RochePlan.BODY_RADIUS` / the space shots' scale in `RocheCosmos`.
+  4. **Gigantophobia mode** (client setting on the settings plate, off by default, caps Roche and JuMBO at ~10° wide
+     in the land's sky; films unchanged): `RocheSky` (`angularRadius`) and `JumboSky` (`Look.width`). Other options:
+     a Moon-ish cap (~1.5°), or on by default.
+  5. **JuMBO**: what "a lot of work" means is unknown: ask him which parts look off (the giant, the wind/stripping,
+     the sounds, no film) before changing anything; the crash (stage 4) and film/sounds (stage 5) are still to come.
+  6. **"Significantly more cinematic" Roche film**: a big job (more shots, camera moves, the explosion); after 1-4.
+  Codex's 2.0.0 review (`..\reviews\codex-2.0.0\REVIEW.md`, still running then): don't work through it until it's
+  done; when rewriting code a finding is about, fix it on the way and note its id (C1 Roche frost skips chunk-edge
+  columns, C3 a finished Roche blocks the next cast for 5 more minutes, C5 a Roche cast allocates millions of chunks on
+  the server thread, C2 LET IT PASS works from tick 900 before the rows turn red at 932).
+- **Proxima CME idea (his, 2026-11-27)**: "a little implosion effect with a shockwave when proxima is about to fire"
+  (SA-04B, stages 6-7; also for `docs/NEXT-SKILLS.md` SA-04B when the CME is built).
+- **Stopped cleanly 2026-11-27 ~14:00**: weekly usage 94% (resets 2026-12-01 15:00 UTC), 5-hour 46%, this chat
+  ~800k tokens. Nothing of the feedback is built; main is at `5ebc4d8` + this note. Next: his picks (or the
+  recommended ones above), ideally in a compacted or fresh session, then build 1-4 on main, one harness run, the TEST
+  jar into `NeoForge 1.21.1 (1)`.
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
