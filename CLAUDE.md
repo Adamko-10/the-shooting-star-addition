@@ -233,6 +233,25 @@ brief file instead and give him the one-line prompt).
   wheel, 10 Sonniss sounds by Gemini; then: fixes or Forge 1.20.1 port, his pick), the 5 other mods' icon/name test
   jars (`Documents\Server mods\test builds\`, mod-cleanup installs them when Minecraft is closed). Billy 1.1.0 passed
   his test (release on hexium.gg/GitHub on hold). Next after the reset: JuMBO part 2 (crash, Storm Glass), then CME.
+- **BEFORE A COMPACTION (2026-11-27, his words "ok write claude md i will compact and we can resume")**: he said
+  "Done for tonight" at ~01:25; nothing running, nothing pushed except the website link fix. **Linked sessions** (all
+  idle, auto mode; message with SendMessage `to` = id): **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`
+  (JuMBO part 1 done, `323ccda`; next: his Roche + JuMBO test, then stage 4); **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854` (all three jobs done on Fabric: fixes, follow cams, Cryo + Gravity +
+  hold-R wheel + 10 Sonniss sounds by Gemini; TEST 3 in `Fabric 1.21.11 (1)`; then his pick: fixes first or the Forge
+  1.20.1 port; Gemini runs on the **new Antigravity account**; Gemini's safety filter blocks prompts with "rounds" or
+  "bullet cam": the session words tasks as "formulas"); **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`
+  (all 8 CurseForge pages done incl. website + fixed social links; 5 mods' icon/name test jars in `Documents\Server
+  mods\test builds\` wait for Minecraft to be closed, then it installs them; releases of those 5 only on his word);
+  **billy-repo-mod** `local_19d21737-6a10-46e2-b3eb-20313849f434` (Lantern Keeper folder, branch `billy-model`: Billy
+  1.1.0 passed his test; release on hexium.gg + GitHub on hold); TON 618 `local_e407f702-102d-4d7b-8090-615418b8613d`,
+  website refs `local_f35c8ddc-f68a-4525-a6bc-b762f7c9abbb`, Fable prompt `local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af`
+  (all done). **Sounds rule for every project**: the Sonniss GDC 2026 library (`..\sound library\sonniss gdc 2026\`,
+  `envelope.js`, `art/sonniss_sounds.sh` recipes) rather than synthesizing (players called synthesized ones AI-made).
+  **Social handles**: Instagram `adamko_10i`, TikTok `@adamko_10`, YouTube `@The_Game_Explainer`, Discord
+  `discord.gg/QHqVJWsbJN`, website `adamko-website.pages.dev`. **Still open with him**: the three tests above; Luna's
+  shader flicker (fix later); the Discord announcement + roadmap v2 to post; CurseForge Support message to move Type
+  95's page (his call); idea reminders (IDEAS.md). This chat was ~740k tokens: compacting saves usage.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
