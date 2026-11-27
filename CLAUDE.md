@@ -252,6 +252,15 @@ brief file instead and give him the one-line prompt).
   `discord.gg/QHqVJWsbJN`, website `adamko-website.pages.dev`. **Still open with him**: the three tests above; Luna's
   shader flicker (fix later); the Discord announcement + roadmap v2 to post; CurseForge Support message to move Type
   95's page (his call); idea reminders (IDEAS.md). This chat was ~740k tokens: compacting saves usage.
+- **Codex reviews (2026-11-27, his pick "Code reviews" + "set it to highest effort ... speed boost and ultracode and
+  maybe evn subagents"; he has lots of Codex usage, Claude's weekly is 88%)**: two read-only review prompts written,
+  he pastes them in Codex (GPT-6.2 Astra, highest effort, his settings): `..\prompts\CODEX-REVIEW-2.0.0.md` (project
+  "Shooting Star Addition"; `git diff v1.9.0 main -- src`, Roche + JuMBO; findings to
+  `..\reviews\codex-2.0.0\REVIEW.md`) and `C:\Users\adam_\Documents\Type 95 Addition\codex\CODEX-REVIEW-1.4.0.md` (new
+  Codex project on the Type 95 folder; `git diff v1.3.0 main`, Fabric only; findings to `Type 95 Addition\codex\
+  REVIEW-1.4.0.md`). Both: no edits/commits, no game runs, findings written as it goes. **Next**: when the reports land,
+  send each to its session (2.0.0 build / type95-gemini) to verify and fix (after the weekly reset unless he says).
+  Other Codex jobs offered, not picked yet: TON ports game test, Luna shader flicker, Type 95 Forge port.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
