@@ -227,6 +227,12 @@ brief file instead and give him the one-line prompt).
   `@The_Game_Explainer`). Done: website `data.js` (pushed `7c1a7c1`, live, checked), SA repo description copy
   (`8d5afe2`) + the rework file; the 8 CurseForge pages handed to mod-cleanup. Both side sessions resumed after the
   5-hour limit (weekly 73% then).
+- **2026-11-27 ~01:20: WEEKLY USAGE 88%** (resets 2026-12-01 15:00 UTC; 5-hour 13%): no new Claude jobs until the
+  reset unless he says so. Waiting on HIS tests: **JuMBO part 1 + Roche stage 2** in `NeoForge 1.21.1 (1)` (main
+  `323ccda`; key M; test list in the 2.0.0 session), **Type 95 TEST 3** in `Fabric 1.21.11 (1)` (Cryo, Gravity, hold-R
+  wheel, 10 Sonniss sounds by Gemini; then: fixes or Forge 1.20.1 port, his pick), the 5 other mods' icon/name test
+  jars (`Documents\Server mods\test builds\`, mod-cleanup installs them when Minecraft is closed). Billy 1.1.0 passed
+  his test (release on hexium.gg/GitHub on hold). Next after the reset: JuMBO part 2 (crash, Storm Glass), then CME.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
