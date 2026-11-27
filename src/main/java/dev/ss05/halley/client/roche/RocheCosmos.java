@@ -174,14 +174,18 @@ public final class RocheCosmos {
             Vec3 eye = n.scale(lerp(12.5, 11.0, k)).add(dirW.scale(2.4));
             return new Camera(eye, dirW.scale(2.3), safe(dirW.cross(n), EAST), 50.0, 0.05, 3000.0);
         }
-        if (ct < RochePlan.UNRAVEL) {
-            // 6. Pulled long: side on to the world, close, pushing in slowly; Earth's limb at the left edge
+        if (ct < RochePlan.UNRAVEL + 18) {
+            // 6. Pulled long: side on to the world, close, pushing in slowly; Earth's limb at the left edge. Then it blows
+            //    apart in front of the camera (2.0.0, Adam): a shake, a jolt back with the blast, the lens widening
             double k = smooth((ct - RochePlan.FILM_STRETCH) / (RochePlan.UNRAVEL - RochePlan.FILM_STRETCH));
-            Vec3 w = body(plan, ct);
+            double blast = smooth((ct - RochePlan.UNRAVEL + 2.0) / 14.0);
+            Vec3 w = body(plan, Math.min(ct, RochePlan.UNRAVEL));
             Vec3 toEarth = w.scale(-1.0).normalize();
             Vec3 side = safe(toEarth.cross(n), EAST);
-            Vec3 eye = w.add(side.scale(RochePlan.BODY_RADIUS * lerp(4.4, 3.5, k))).add(n.scale(0.5));
-            return new Camera(eye, w.add(toEarth.scale(RochePlan.BODY_RADIUS * 0.45)), n, 50.0, 0.05, 3000.0);
+            Vec3 eye = w.add(side.scale(RochePlan.BODY_RADIUS * (lerp(4.4, 3.5, k) + 2.5 * blast))).add(n.scale(0.5));
+            double shake = plan.explosion(ct) * 0.12 * RochePlan.BODY_RADIUS;
+            eye = eye.add(n.scale(Math.sin(ct * 2.9) * shake)).add(toEarth.scale(Math.cos(ct * 3.7) * shake));
+            return new Camera(eye, w.add(toEarth.scale(RochePlan.BODY_RADIUS * 0.45)), n, 50.0 + 10.0 * blast, 0.05, 3000.0);
         }
         if (ct < RochePlan.FILM_RING) {
             // 7. Unravelling: wide from above, pulling back slowly as the stream grows round Earth
@@ -287,6 +291,24 @@ public final class RocheCosmos {
             ProximaCosmos.set(program, p, ProximaCosmos.GLOW, 1.3F, 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, b);
         }
+
+        // the explosion (2.0.0, Adam: "explode then all the debris get caught in a ring"): a white-blue flash where it was
+        // and a shock ring racing out through the pieces
+        double boom = plan.explosion(ct);
+        if (boom > 0.003) {
+            Vec3 w = body(plan, RochePlan.UNRAVEL);
+            double s = Math.max(0.0, ct - RochePlan.UNRAVEL);
+            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (2.0 + s * 0.12), 0xEAF6FF, (float) boom);
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (5.0 + s * 0.25), 0x9FD8FF, (float) (0.45 * boom));
+            ProximaCosmos.set(program, p, ProximaCosmos.GLOW, 1.3F, 0.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(program, p, b);
+            BufferBuilder r = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            ProximaCosmos.band(r, p, ProximaCosmos.circle(w, ring.u, ring.v, RochePlan.BODY_RADIUS * (1.2 + s * 0.22), 128),
+                0.05 + 0.004 * s, 0xDCEBFA, (float) (0.8 * boom), 1.0);
+            ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.6F, 1.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(program, p, r);
+        }
     }
 
     /** One piece (or a grain of dust) where it is at film tick {@code ct}: the same piece as {@link RocheSky} draws. */
@@ -309,6 +331,11 @@ public final class RocheCosmos {
         double angle = (u0 * 2.0 - 1.0) * Math.PI * k;
         double radius = Mth.lerp(k, from.length(), ring.radius * (1.0 + (u2 - 0.5) * 0.25));
         Vec3 at = ring.at(angle, radius, (u1 * 2.0 - 1.0) * ring.radius * 0.09 * k).add(jitter.scale(1.0 - k));
+        // the explosion throws the pieces let go near it out first; then they are pulled round into the ring
+        double burst = (release >= RochePlan.UNRAVEL - 30 ? 2.2 : 0.5) * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
+        if (jitter.lengthSqr() > 1.0E-9) {
+            at = at.add(jitter.normalize().scale(RochePlan.BODY_RADIUS * burst));
+        }
         double size = dust ? 0.016 : release < RochePlan.PIECES_FROM + 40 ? 0.07 : 0.025 + 0.04 * u2;
         // lit by the Sun: dim in Earth's shadow
         double lit = 0.35 + 0.65 * smooth((at.normalize().dot(ProximaCosmos.SUN) + 0.25) / 0.4);

@@ -31,6 +31,7 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue NO_COOLDOWN;
     private static final ModConfigSpec.BooleanValue EVAC_LIFT;
     private static final ModConfigSpec.BooleanValue KEEP_MOON;
+    private static final ModConfigSpec.BooleanValue GIGANTOPHOBIA;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
     private static final ModConfigSpec.BooleanValue CLOSE_ON_PICK;
@@ -123,6 +124,9 @@ public final class HalleyClientConfig {
         KEEP_MOON = b.comment("Luna's moon model stays where it landed instead of crumbling into the block moon, until you switch",
                 "this off or leave the world (for filming). L in the remote's menu.")
             .define("keep_moon", false);
+        GIGANTOPHOBIA = b.comment("Gigantophobia mode: SA-03A Roche's ice world and SA-03B JuMBO never look wider than about 10 degrees",
+                "in the land's sky (their films stay as they are). 9 on their cards in the remote's menu.")
+            .define("gigantophobia", false);
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -311,6 +315,15 @@ public final class HalleyClientConfig {
 
     public static void setKeepMoon(boolean on) {
         set(KEEP_MOON, on);
+    }
+
+    /** Gigantophobia mode (2.0.0): Roche and JuMBO stay small in the land's sky. */
+    public static boolean gigantophobia() {
+        return get(GIGANTOPHOBIA);
+    }
+
+    public static void setGigantophobia(boolean on) {
+        set(GIGANTOPHOBIA, on);
     }
 
     public static ImpactFrames impactFrames() {

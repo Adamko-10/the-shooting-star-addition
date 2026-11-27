@@ -88,14 +88,14 @@ public final class RochePlan {
     /** Blocks to one Earth radius in the land's sky (the previz's scale). */
     public static final double EARTH_RADIUS = 6000.0;
     /** The ice world's radius, in Earth radii: one and a half Earths wide, and lighter (0.6 of its mass). */
-    public static final double BODY_RADIUS = 1.5;
+    public static final double BODY_RADIUS = 1.0;
     /** Where it is first seen, and where it hovers while it unravels (inside the Roche limit, 4.3 Earth radii for it). */
     private static final double FAR = 400.0;
     private static final double HOLD = 4.1;
     /** How far round from overhead it comes in (at Earth's centre): low at first, climbing as it nears. */
     private static final double POLAR_FROM = Math.toRadians(58.0);
     private static final double POLAR_TO = Math.toRadians(28.0);
-    public static final double MAX_STRETCH = 1.5;
+    public static final double MAX_STRETCH = 1.25;
     /** The ring's band, in degrees across. */
     public static final double RING_WIDTH = 9.0;
 
@@ -138,11 +138,16 @@ public final class RochePlan {
         for (int i = 0; i < small.size(); i++) {
             int[] c = small.get(i);
             double r = c[3] / 10.0;
-            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r, 0.12 * r, FIRST_FALL + i * FALL_GAP, false, i));
+            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r, 0.12 * r, fallTick(i, small.size()), false, i));
         }
         double main = params.mainRadius();
         list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n));
         this.impacts = List.copyOf(list);
+    }
+
+    /** When the {@code i}th of {@code n} smaller pieces lands: all of them between FIRST_FALL and the hush. */
+    static int fallTick(int i, int n) {
+        return FIRST_FALL + (n <= 1 ? 0 : (int) Math.round(i * (HUSH - 6.0 - FIRST_FALL) / (n - 1)));
     }
 
     /** Every landing, in the order they land (the main piece last). */
@@ -169,8 +174,8 @@ public final class RochePlan {
         List<double[]> picked = new ArrayList<>();
         List<Integer> out = new ArrayList<>();
         for (int tries = 0; tries < 400 && picked.size() < RocheParams.SMALL; tries++) {
-            double r = (6.0 + 4.0 * random.nextDouble() + (random.nextFloat() < 0.25F ? 8.0 * random.nextDouble() : 0.0)) * p;
-            double d = (78.0 + 150.0 * random.nextDouble()) * p;
+            double r = (8.0 + 5.0 * random.nextDouble() + (random.nextFloat() < 0.3F ? 10.0 * random.nextDouble() : 0.0)) * p;
+            double d = (95.0 + 190.0 * random.nextDouble()) * p;
             double a = random.nextDouble() * Math.PI * 2.0;
             double x = target.x + Math.cos(a) * d;
             double z = target.z + Math.sin(a) * d;
@@ -280,7 +285,13 @@ public final class RochePlan {
 
     /** How much of it is still whole: 1 until it unravels, 0 once it has all come apart. */
     public double intact(double t) {
-        return 1.0 - smooth((t - UNRAVEL) / (double) (GONE - UNRAVEL));
+        return 1.0 - smooth((t - UNRAVEL + 4.0) / 28.0);
+    }
+
+    /** The explosion as it comes apart: 0 to 1, flashing up at {@link #UNRAVEL} and fading over two seconds. */
+    public double explosion(double t) {
+        double s = t - UNRAVEL;
+        return s < -3.0 || s > 44.0 ? 0.0 : s < 0.0 ? (s + 3.0) / 3.0 : Math.pow(1.0 - s / 44.0, 1.6);
     }
 
     /** How bright its cracks glow from inside (0 to 1). */

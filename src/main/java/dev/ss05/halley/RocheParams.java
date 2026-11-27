@@ -18,12 +18,12 @@ import net.minecraft.util.Mth;
  *                    times 10
  */
 public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int power100, int ringTicks, int[] craters) {
-    /** At power 1: the main crater (radius 50, 17 deep: a bowl, about 67,000 blocks) and the frost's reach. */
-    public static final int MAIN = 50;
-    public static final int DEPTH = 17;
+    /** At power 1: the main crater (radius 60, 20 deep; 2.0.0 after his first test: was 50 and 17) and the frost's reach. */
+    public static final int MAIN = 60;
+    public static final int DEPTH = 20;
     public static final int FROST = 180;
     /** How many small craters at most (the previz's twelve). */
-    public static final int SMALL = 12;
+    public static final int SMALL = 22;
     private static final int MAGIC = 0x524F4348;
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */

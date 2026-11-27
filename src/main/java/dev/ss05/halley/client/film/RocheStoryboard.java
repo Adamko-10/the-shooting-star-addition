@@ -67,9 +67,37 @@ public final class RocheStoryboard {
             Vec3 look = up.lerp(mark.add(0.0, 8.0, 0.0), e);
             return new Pose(x.keep(pos, feet), look, (float) l(k, 74.0, 62.0), 0.0F);
         }));
+        // 10a. (2.0.0, Adam: "a significantly more cinematic cutscene") One piece coming in: low beside where it lands,
+        //      looking up its burning trail as it comes down, then down onto the spot as it slams in, a jolt and a punch
+        RochePlan.Impact pick = null;
+        for (RochePlan.Impact c : plan.impacts()) {
+            if (!c.main() && (pick == null || Math.abs(c.tick() - 928) < Math.abs(pick.tick() - 928))) {
+                pick = c;
+            }
+        }
+        final RochePlan.Impact near = pick;
+        int split = near == null ? RochePlan.FILM_RAIN : RochePlan.FILM_RAIN + 40;
+        if (near != null) {
+            takes.add(Take.cut(RochePlan.FILM_RAIN, split, (x, p, k) -> {
+                Vec3 at = near.at();
+                Vec3 back = plan.fallDirection(near);
+                Vec3 flat = new Vec3(back.x, 0.0, back.z);
+                flat = flat.lengthSqr() < 1.0E-6 ? x.forward() : flat.normalize();
+                Vec3 side = new Vec3(-flat.z, 0.0, flat.x);
+                double r = Math.max(6.0, near.radius());
+                Vec3 pos = at.add(side.scale(r * 3.2)).add(flat.scale(-r * 1.2)).add(0.0, r * 0.5 + 2.0, 0.0);
+                double t = x.time(p);
+                double left = Math.max(0.0, near.tick() - t);
+                Vec3 look = at.add(back.scale(Math.min(left, 30.0) * r * 0.6)).add(0.0, 2.0, 0.0);
+                double since = t - near.tick();
+                float roll = since >= 0.0 && since < 12.0 ? (float) (2.2 * Math.sin(since * 2.4) * (1.0 - since / 12.0)) : 0.0F;
+                float fov = (float) (since >= 0.0 && since < 8.0 ? 70.0 + 10.0 * Math.exp(-since / 3.0) : 70.0);
+                return new Pose(x.keep(pos, x.feet(p)), look, fov, roll);
+            }));
+        }
         // 10. Debris rain: low on the land, 95 blocks from the mark (on the caster's side), looking at it; a jolt at each
-        //     landing. The hush, then the main piece.
-        takes.add(Take.cut(RochePlan.FILM_RAIN, RochePlan.FILM_AFTER, (x, p, k) -> {
+        //     landing. The hush (the lens slowly closing in), then the main piece (it punches back out).
+        takes.add(Take.cut(split, RochePlan.FILM_AFTER, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 back = feet.subtract(mark);
             back = new Vec3(back.x, 0.0, back.z);
@@ -84,7 +112,10 @@ public final class RocheStoryboard {
                     roll += (float) ((c.main() ? 3.0 : 0.8) * Math.sin(since * 2.6) * (1.0 - since / 10.0));
                 }
             }
-            return new Pose(x.keep(pos, feet), mark.add(0.0, 10.0 + 14.0 * (1.0 - k), 0.0), (float) l(k, 68.0, 74.0), roll);
+            double hush = smooth((t - RochePlan.HUSH) / 10.0) * (1.0 - smooth((t - RochePlan.IMPACT) / 3.0));
+            double punch = t >= RochePlan.IMPACT ? Math.exp(-(t - RochePlan.IMPACT) / 8.0) : 0.0;
+            float fov = (float) (l(k, 68.0, 74.0) - 12.0 * hush + 14.0 * punch);
+            return new Pose(x.keep(pos, feet), mark.add(0.0, 10.0 + 14.0 * (1.0 - k), 0.0), fov, roll);
         }));
         // 11. Afterwards: a slow rise and pull back over the land; the craters, the frost, the ring overhead.
         takes.add(Take.sweep(RochePlan.FILM_AFTER, END, 8, (x, p, k) -> {

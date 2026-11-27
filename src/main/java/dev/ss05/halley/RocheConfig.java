@@ -26,7 +26,7 @@ public final class RocheConfig {
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("SA-03A Roche: a rogue ice world bigger than Earth crosses Earth's Roche limit and is torn apart; a new ring",
-                "forms and burning ice-rock rains on your crosshair: one big crater and up to twelve small ones, with frost.").push("roche");
+                "forms and burning ice-rock rains on your crosshair: one big crater and up to twenty-two small ones, with frost.").push("roche");
         enabled = b.comment("Allow Roche at all. If false the remote refuses it.")
             .define("enabled", true);
         cooldownSeconds = b.comment("Seconds before Roche can be called again. Creative mode always uses 1 second, like the other skills.")
@@ -35,9 +35,9 @@ public final class RocheConfig {
         b.comment("How big it is at power 1 (the remote's power slider scales every radius and distance, and the depths by",
                 "its square root). Only loaded land is changed; the rest as it loads.").push("roche_size");
         mainRadius = b.comment("Radius of the main crater at the crosshair, in blocks.")
-            .defineInRange("main_radius", RocheParams.MAIN, 4, 400);
+            .defineInRange("main_crater_radius", RocheParams.MAIN, 4, 400);
         mainDepth = b.comment("How deep the main crater is in its middle, in blocks.")
-            .defineInRange("main_depth", RocheParams.DEPTH, 2, 80);
+            .defineInRange("main_crater_depth", RocheParams.DEPTH, 2, 80);
         frostRadius = b.comment("Out to here frost and snow spread from the mark (in three jolts).")
             .defineInRange("frost_radius", RocheParams.FROST, 16, 2000);
         smallCraters = b.comment("Let the twelve smaller pieces land round the main one (each leaves a small crater).")

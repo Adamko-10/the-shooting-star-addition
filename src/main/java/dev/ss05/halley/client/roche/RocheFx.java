@@ -243,11 +243,12 @@ public final class RocheFx {
                 double size = far.radius();
                 world.ribbon(head, head.add(dir.scale(size * 26.0)), Vec3.ZERO, size * 1.4, size * 4.0, 6, Shapes.STREAK, 0, STEAM, 0.6F);
                 glare.billboard(head, size * 1.4, Shapes.GLOW, 0, HOT, 0.9F, 0.0);
+                glare.billboard(head, size * 4.0, Shapes.GLOW, 0, FIRE, 0.2F, 0.0);
             }
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
             Vec3 head = this.plan.fireball(c, t);
-            double size = c.main() ? 14.0 + c.radius() * 0.3 : 3.0 + c.radius() * 0.45;
+            double size = c.main() ? 14.0 + c.radius() * 0.3 : 4.0 + c.radius() * 0.55;
             if (head != null) {
                 Vec3 dir = this.plan.fallDirection(c);
                 double left = c.tick() - t;
@@ -257,6 +258,9 @@ public final class RocheFx {
                 world.ribbon(head, head.add(dir.scale(trail * 0.35)), Vec3.ZERO, size * 0.9, size * 0.3, 6, Shapes.STREAK, 0, FIRE, 0.9F * in);
                 world.billboard(head, size * 2.2, Shapes.GLOW, 0, FIRE, 0.8F * in, 0.0);
                 glare.billboard(head, size * 1.1, Shapes.GLOW, 0, HOT, in, 0.0);
+                // a soft halo round each burning piece, like Halley's coma but dimmer, and a longer tongue of fire
+                glare.billboard(head, size * 4.5, Shapes.GLOW, 0, FIRE, 0.22F * in, 0.0);
+                world.ribbon(head, head.add(dir.scale(trail * 0.6)), Vec3.ZERO, size * 1.3, size * 0.5, 6, Shapes.STREAK, 0, FIRE, 0.35F * in);
             }
             double since = t - c.tick();
             if (since >= 0.0 && since < 30.0) {
@@ -267,6 +271,11 @@ public final class RocheFx {
                 // the ring of white air running out from it
                 double ring = c.radius() * (1.0 + since * (c.main() ? 0.35 : 0.22));
                 world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.7F * k);
+                // a column of white-hot rock and steam thrown up, and a second, slower ring of burning dust
+                double rise = c.radius() * (c.main() ? 3.5 : 2.6) * Math.min(1.0, since / 6.0);
+                world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, c.radius() * 0.5, c.radius() * 0.9, 6, Shapes.STREAK, 0, HOT, 0.8F * k);
+                double ring2 = c.radius() * (0.8 + since * (c.main() ? 0.2 : 0.12));
+                world.flat(at.add(0.0, 0.5, 0.0), new Vec3(1.0, 0.0, 0.0), ring2, ring2, Shapes.SHOCK, 0, FIRE, 0.45F * k);
             }
         }
     }
@@ -284,6 +293,13 @@ public final class RocheFx {
             }
             float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * 25.0), 0.0, 1.0);
             screen.shake(0.35F * near * (1.0F - since / 20.0F));
+            // the bigger pieces landing near: two short impact frames each (not too many)
+            if (c.radius() >= 14.0 * this.plan.params.power() && since < 2.0F && near > 0.3F) {
+                float strength = near * HalleyClientConfig.impactFrames().strength * 0.6F;
+                if (strength > 0.0F) {
+                    screen.impact(strength, since < 1.0F ? 9 : 2, c.at());
+                }
+            }
         }
         // the hush: the colour drains out
         if (t >= RochePlan.HUSH && t < RochePlan.IMPACT) {

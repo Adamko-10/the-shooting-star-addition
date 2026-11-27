@@ -10,6 +10,7 @@ import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.client.FilmView;
+import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.SkyPass;
 import net.minecraft.client.Camera;
@@ -98,6 +99,10 @@ public final class JumboSky {
         Look look = look(partial);
         if (look == null) {
             return;
+        }
+        // gigantophobia mode: never wider than about 10 degrees in the land's sky
+        if (HalleyClientConfig.gigantophobia() && look.width() > 10.0) {
+            look = new Look(look.t(), look.dir(), 10.0, look.frozen(), look.fade());
         }
         float fogStart = RenderSystem.getShaderFogStart();
         float[] colour = RenderSystem.getShaderColor().clone();

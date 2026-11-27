@@ -297,6 +297,12 @@ public final class MoonSphere {
         final Vec3 view;
         final double cos;
         final double sin;
+        /**
+         * 2.0.0 (Adam: the resting moon still "twitching" with a shader pack): how far the crack, glow and fire layers
+         * stand off the rock. They share its vertices, and a pack draws them in other programs, so they z-fought with
+         * it; lifted a hair along the normal they always win. 0 without a pack (unchanged there).
+         */
+        final float lift;
 
         Frame(Placement placement, Vec3 camera, Vec3 view) {
             this.placement = placement;
@@ -304,6 +310,7 @@ public final class MoonSphere {
             this.view = view;
             this.cos = Math.cos(placement.spin());
             this.sin = Math.sin(placement.spin());
+            this.lift = dev.ss05.halley.client.render.ShaderPacks.active() ? (float) Math.max(0.02, placement.radius() * 0.002) : 0.0F;
         }
 
         /** The unit direction from the centre of a sphere point, spun with it. */
@@ -413,7 +420,10 @@ public final class MoonSphere {
         // pick, 2026-11-04); otherwise it crumbles away long before
         float embers = MoonFx.kept() ? 1.0F - CometVisuals.smooth((time - (MoonPlan.DURATION - 300.0)) / 300.0) : 1.0F;
         float soot = 0.25F + 0.75F * embers;
-        out.seam().addVertex(v.x(), v.y(), v.z())
+        float lx = (float) n.x * frame.lift;
+        float ly = (float) n.y * frame.lift;
+        float lz = (float) n.z * frame.lift;
+        out.seam().addVertex(v.x() + lx, v.y() + ly, v.z() + lz)
             .setColor(soot, soot, soot, crack * left)
             .setUv(su, sv)
             .setOverlay(OverlayTexture.NO_OVERLAY)
@@ -422,7 +432,7 @@ public final class MoonSphere {
         float throb = 0.85F + 0.15F * (float) Math.sin(time * 0.9 + v.lon() * 3.0);
         float seamGlow = Mth.clamp(crack * (0.3F + 0.25F * approach + 0.7F * burn * (0.5F + 0.5F * lead) * throb) + cooling * 0.6F,
             0.0F, 1.0F) * left * embers;
-        out.seamGlow().addVertex(v.x(), v.y(), v.z())
+        out.seamGlow().addVertex(v.x() + lx * 1.5F, v.y() + ly * 1.5F, v.z() + lz * 1.5F)
             .setColor(seamGlow, seamGlow * 0.72F, seamGlow * 0.38F, 1.0F)
             .setUv(su, sv)
             .setOverlay(OverlayTexture.NO_OVERLAY)
@@ -438,7 +448,7 @@ public final class MoonSphere {
         float shell = Mth.clamp(fire + air + cooling * 0.35F * (0.4F + edge), 0.0F, 1.0F) * left;
         float white = Math.max(0.0F, burn - 0.6F) * 1.8F * lead;
         float cool = 1.0F - burn;
-        out.heat().addVertex(v.x(), v.y(), v.z())
+        out.heat().addVertex(v.x() + lx * 2.0F, v.y() + ly * 2.0F, v.z() + lz * 2.0F)
             .setColor(shell, shell * Math.min(1.0F, 0.5F + 0.35F * white + 0.4F * cool),
                 shell * Math.min(1.0F, 0.18F + 0.5F * white * white + 0.5F * cool), 1.0F)
             .setUv(0.5F, 0.5F)

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.FilmView;
+import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.SkyPass;
 import net.minecraft.client.Camera;
@@ -46,6 +47,8 @@ public final class RocheSky {
     private static final int PIECES = 420;
     private static final int DUST = 900;
     private static boolean failed;
+    /** Gigantophobia mode: the widest it is drawn in the land's sky, as an angular radius (radians). */
+    private static double cap = Math.PI;
 
     private RocheSky() {
     }
@@ -79,6 +82,7 @@ public final class RocheSky {
                     continue;
                 }
                 double t = fx.time(partial);
+                cap = HalleyClientConfig.gigantophobia() && fx.filmWeight() < 0.5F ? Math.toRadians(5.0) : Math.PI;
                 BufferBuilder body = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 BufferBuilder cracks = new BufferBuilder(CRACK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -133,7 +137,7 @@ public final class RocheSky {
         }
         Vec3 dir = plan.bodyDirection(t);
         // it shrinks as it comes apart (what is left is a smaller and smaller clump)
-        double rho = SKY * Math.sin(plan.angularRadius(t)) * (0.5 + 0.5 * intact);
+        double rho = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (0.5 + 0.5 * intact);
         Vec3 centre = dir.scale(SKY);
         Vec3 axis = plan.earthward(t);
         double stretch = plan.stretch(t);
@@ -215,6 +219,13 @@ public final class RocheSky {
         if (gain <= 0.003F) {
             return;
         }
+        // the explosion's flash where it was, swelling and fading over two seconds
+        double boom = plan.explosion(t);
+        if (boom > 0.003) {
+            double r = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (1.4 + 2.2 * smooth((t - RochePlan.UNRAVEL) / 40.0));
+            int c = channel(boom * keep);
+            quad(out, plan.bodyDirection(t).scale(SKY), left, up, r, c, c, channel(Math.min(1.0, boom * keep * 1.1)));
+        }
         double span = Math.toRadians(106.0);
         double width = Math.toRadians(RochePlan.RING_WIDTH) * 0.5;
         for (int i = 0; i < PIECES + DUST; i++) {
@@ -240,11 +251,15 @@ public final class RocheSky {
             double k = smooth((t - release) / travel);
             // from a spot on the world's face when it let go to its place on the band
             Vec3 from = plan.bodyDirection(release);
-            double spread = Math.sin(plan.angularRadius(release)) * 0.8;
+            double spread = Math.sin(Math.min(plan.angularRadius(release), cap)) * 0.8;
             Vec3 jitter = new Vec3(u1 - 0.5, u2 - 0.5, u0 - 0.5).scale(spread * 2.0);
-            from = from.add(jitter.subtract(from.scale(jitter.dot(from)))).normalize();
+            Vec3 off = jitter.subtract(from.scale(jitter.dot(from)));
+            from = from.add(off).normalize();
             Vec3 to = plan.ringDirection(along, across);
-            Vec3 dir = from.scale(1.0 - k).add(to.scale(k)).normalize();
+            // the explosion: pieces let go near it are first thrown out, then pulled round into the ring
+            double burst = (release >= RochePlan.UNRAVEL - 30 ? 0.5 : 0.15) * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
+            Vec3 outward = off.lengthSqr() < 1.0E-9 ? Vec3.ZERO : off.normalize();
+            Vec3 dir = from.scale(1.0 - k).add(to.scale(k)).add(outward.scale(burst)).normalize();
             Vec3 at = dir.scale(SKY);
             // plates are big, the rest small; dust finer still and fainter
             double size = SKY * Math.toRadians(dust ? 0.12 + 0.1 * u2 : (release < RochePlan.PIECES_FROM + 40 ? 0.9 : 0.28 + 0.4 * u2));
