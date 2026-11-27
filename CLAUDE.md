@@ -213,7 +213,7 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   name/code/icon, which variant a fresh player starts on, Convergence (fires the selected variant, or the plate picks),
   `/ssa strike` keeps each variant's id, old saved keys and sliders, each variant's own sliders (RimuLib keys sliders
   by skill id: `powerKey()` may help). Main only.
-- **GROUPING BUILT, committed (2026-11-27 evening), NOT yet in his instance**: one remote row **SA-03** (`TssLink.SA03`,
+- **GROUPING BUILT, committed (2026-11-27 evening; in his instance since ~22:10, see below)**: one remote row **SA-03** (`TssLink.SA03`,
   `compat/tss/FamilySkill`: title, colour, sliders and key follow the shown variant; default key V), **G** on the Roche or
   JuMBO card switches it (client config `sa03_jumbo`, each variant keeps its own sliders: `sa03_sliders_roche/_jumbo`,
   `StarClientBridge.switchSa03`), the server learns the pick through `ChoicePayload` (network version 5, `Families`).
@@ -228,6 +228,44 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   likely the ocean spawn plus the wind pushes, maybe the harness; check before trusting it. **Next**: re-run on
   `WORLD=flat` (tell him first; check javaw), look at the final menu shot (the SA-03 row, the card, G), then the TEST jar
   into `NeoForge 1.21.1 (1)` and his test list (switch with G, sliders kept per variant, L and U on JuMBO card, key V).
+- **Codex's 2.0.0 review worked through (2026-11-27 evening, `2b2926b` + follow-ups; `..\reviews\codex-2.0.0\REVIEW.md`,
+  27 findings C1-C27 on `bf2e89b`)**. **Fixed (23)**: C22 protected block entities keep their data in every strike's
+  crater (`TssLink.keepProtectedData`: each column's floor stays at or above its highest protected block entity); C11
+  JuMBO's old day-cycle value is now a game rule of ours, `shootingStarAdditionJumboDay` (0 none, 1 was off, 2 was on),
+  saved in level.dat with the day cycle itself (the stage 3 saved-data marker is still read once and cleared); C5 + C1 +
+  C3 Roche's frost walks out ring by ring (`RocheLand.walk`), tracks how far each loaded chunk is frosted, never lists
+  the whole area, and no `RocheLand` at all when terrain is off; C3 a finished Roche no longer refuses the next cast
+  (`Spell.onItsWay`, only within `RochePlan.DURATION`); C18 JuMBO's jolts walk their chunks ring by ring; C21 jolts and
+  wind at the cast spot (not the caster's new position); C17 + C20 `Spell.onServerTick` (once a server tick whatever
+  the speed: JuMBO's wind and strip, Roche's bowls and land; Roche's land shares one 12 ms budget a tick); C2 the
+  choices open at 932 (`JumboStrike.choosable`, `JumboState.choosable`; "the choice opens in a moment" before); C4 the
+  held time on the client's world clock (`JumboState.clock`, pauses with the game); C7 the effect retires after the end
+  (`JumboState.ends`); C25 the sky only in JuMBO's own dimension (`JumboState.skyPhase`, the packet carries the world);
+  C9 Convergence times JuMBO (IMPACT 580); C10 JuMBO's card 0/6 keys; C8 Convergence panels show Roche/JuMBO; C19 pets
+  and armour stands spared after the caster leaves; C24 small bowls' depth/rim from power 1 times root of power; C13
+  small pieces only on loaded dry land; C27 the film counts to the real first landing ("FRAGMENT INBOUND" when none);
+  C23 the filmed Roche's space shots (not the newest cast's); C14 at most 3 rings in the sky (the oldest goes); C16 no
+  glow-atlas repaint for settled rings. **Left (4)**: C6 joining mid-JuMBO misses the approach and wind particles (needs
+  the cast resent to joiners); C12 one unloaded chunk holds a whole crater's rim and the frost (needs RimuLib to say
+  which chunks are cut); C15 the Roche limit crossed ~2.4 s early in the film (film timing: his eye first); C26 the
+  remote's width hint uses the client's config on a server (needs the radii in the settings packet). None are crashes
+  or world damage.
+- **Re-run on a flat world (2026-11-27 ~22:00, his "Run it now" while he played 26.3; `..\test builds\2026-11-26 auto
+  test 42 jumbo stage 3\review\`, `sheet.png`, `other_final_menu-sa03.png`)**: Roche and JuMBO cast together by
+  command, no errors, nobody died (the earlier death was the ocean spawn: the player was in water at the mark), the
+  jolts stripped a village's plants (31/46/17), the main bowl, the small ones and the frost round them all drawn; the
+  H menu shows the row as **SA-03B · JuMBO** (JuMBO's icon, key V, its sliders), the remote's screen "SA-03", the card
+  with "Strike JuMBO [G]" and the L/U lines red while it is held.
+- **TEST jar in his instance (2026-11-27 ~22:10)**: `The Shooting Star Addition SA Series 2.0.0 SA-03 row + review
+  fixes TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (the Roche fixes + Luna jar `.disabled`; copy in `..\test
+  builds\2026-11-27 2.0.0 SA-03 row, review fixes (NeoForge 1.21.1)\`; zip OK, 509 entries). Main `42eff2c`. It holds
+  Roche stage 2 + his first fixes, JuMBO part 1, gigantophobia, Luna's shader fix, the SA-03 row and the review fixes.
+  **His keys to reset**: Roche/JuMBO share SA-03's key now (V by default).
+- **Luna report (Rouxls Kaard, Discord 2026-11-21, "the moon fails to generate and theres an undamaged circle in the
+  middle of the crater")**: not chased (waiting for their versions and log). What fits: the middle of the crater and the
+  moon are both MoonBuild's (RimuLib's internal `SectionSink`), the rest a normal carving, so a failing MoonBuild leaves
+  exactly that; look for "luna failed and was stopped" (a RimuLib version clash, LinkageError) or "the crater and moon
+  in chunk ... failed". Notes for the coordinating session in its shared notes folder.
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
