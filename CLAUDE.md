@@ -261,6 +261,11 @@ brief file instead and give him the one-line prompt).
   REVIEW-1.4.0.md`). Both: no edits/commits, no game runs, findings written as it goes. **Next**: when the reports land,
   send each to its session (2.0.0 build / type95-gemini) to verify and fix (after the weekly reset unless he says).
   Other Codex jobs offered, not picked yet: TON ports game test, Luna shader flicker, Type 95 Forge port.
+- **2026-11-27 ~13:10 (his pick, clickable: "Test JuMBO + Roche")**: he tests JuMBO part 1 + Roche stage 2 now
+  (`NeoForge 1.21.1 (1)`: only the JuMBO stage 3 TEST jar enabled, TSS 1.6.0, RimuLib 1.3.0; checked). The SA Codex
+  review is running (2 findings at ~13:10: C1 Roche frost skips chunk-edge columns, C2 LET IT PASS works from tick 900
+  before the rows turn red at 932); the Type 95 review was not started then (no `REVIEW-1.4.0.md`). Weekly usage 92%
+  (resets 2026-12-01 15:00 UTC), 5-hour 26%: note his feedback, fix after the reset unless he says otherwise.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
