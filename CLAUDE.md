@@ -173,6 +173,46 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   ~800k tokens. Nothing of the feedback is built; main is at `5ebc4d8` + this note. Next: his picks (or the
   recommended ones above), ideally in a compacted or fresh session, then build 1-4 on main, one harness run, the TEST
   jar into `NeoForge 1.21.1 (1)`.
+- **His answers came after all (2026-11-27 ~14:45, relayed), and Claude's weekly usage reset (~14:15 UTC, 1%)**: his
+  words "i just want roche to have more and slightly bigger impacs with cooler vfx more impact frames (not too many) and
+  maybe each one is like glowingkinda like halley but maybe dimmer"; gigantophobia: Claude's pick (he didn't object).
+  **BUILT, `078fba8`** (main): Roche ~22 smaller pieces (`RocheParams.SMALL` 22, radius 8-23 x power, 95-285 out),
+  main bowl 120 across / 20 deep (`MAIN` 60, `DEPTH` 20; config keys renamed `main_crater_radius`/`main_crater_depth`
+  so the old test configs take the new sizes), all small pieces land between FIRST_FALL and the hush
+  (`RochePlan.fallTick`); each piece a dim halo like Halley's coma + a longer fire tongue (`RocheFx.render`); landings a
+  white-hot column + a second ring; 2 short impact frames for each bigger piece (radius >= 14 x power) landing near;
+  `BODY_RADIUS` 1.0 (was 1.5), `MAX_STRETCH` 1.25 (was 1.5), `intact` falls over ~1.4 s from UNRAVEL (an explosion,
+  `RochePlan.explosion(t)`), the land's sky gets its flash and the pieces thrown out before they curve into the ring
+  (`RocheSky.pieces`); the film: shot 6 runs on to UNRAVEL + 18 into the blast (shake, jolt back, lens widening),
+  `RocheCosmos.scene` draws the flash + a shock ring, `piece()` bursts outward; a new close ground shot 10a
+  (FILM_RAIN..+40) beside one landing piece looking up its trail, then the rain shot's lens closes on the hush and
+  punches out at IMPACT (`RocheStoryboard`). **Gigantophobia mode**: client config `gigantophobia` (off), **9** on
+  Roche's and JuMBO's cards (`AdditionPanel.KEY_GIANT`), caps both at ~10° wide in the land's sky (`RocheSky.cap`,
+  only while its film isn't on screen; `JumboSky` Look width). **Luna's shader flicker**: with a pack the crack, glow
+  and fire layers are lifted a hair off the rock along the normal (`MoonSphere.Frame.lift`, 0.2% of the radius, 0
+  without a pack): they shared the rock's vertices and z-fought in the pack's programs.
+- **Tested by Claude (2026-11-27)**: Roche film `..\test builds\2026-11-25 auto test 41 roche film\fix1\` (impacts,
+  glow, columns, crater: `sheetA.png`, `sheetB.png`) and `fix2\sheet.png` (the blast's shock ring and flash, pieces
+  bursting then the ring, the close shot of the burning pieces, impact frames). Luna with Iris + Complementary, kept
+  moon at rest, close up (`..\test scripts\autotest38.sh`, `..\test builds\2026-11-27 auto test 43 luna flicker with
+  shaders\close\`, `pair.png`): steady, frame-to-frame mean change ~0.15/255. Not reproduced before the fix in this
+  setup (the old aerial test hadn't shown it either), so his eye is the real check.
+- **TEST jar in his instance (2026-11-27 ~15:45)**: `The Shooting Star Addition SA Series 2.0.0 Roche fixes + Luna
+  shader fix TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (JuMBO stage 3 jar `.disabled`; copy in `..\test
+  builds\2026-11-27 2.0.0 Roche fixes, Luna shader fix (NeoForge 1.21.1)\`; zip OK, 506 entries).
+- **JuMBO's crash (stage 4), his new idea (2026-11-27)**: instead of a crater, "make jumbo teleport u to a world": the
+  crash sends everyone to a new dimension, roughly what Earth would be like as a giant planet's moon (it replaces the
+  plan's scaled-up Luna crater). Ask him the design choices when stage 4 starts. What "a lot of work" means for JuMBO
+  is still unasked.
+- **NEXT JOB (his pick "Group them", 2026-11-27, relayed)**: one H-menu row per skill family, the card beside it
+  switching the variant by a key (like Luna's Epic G), one skill key per family: **SA-03** = Roche / JuMBO; **SA-04** =
+  Flare / CME (plan the row for the CME, not built); JuMBO's **UNPAUSE? / LET IT PASS?** leave the list and become card
+  keys while a JuMBO is held (UNPAUSE keeps operators-only and needs its own confirm on the card; `/ssa jumbo
+  pass|unpause` stays); later SA-05/06 the same (Hypervoid its own skill + a locked "Great Attractor self-destruct"
+  under SA-06: `docs/NEXT-SKILLS.md`, `f99b0fe`). To work out (ask him what changes what he sees, clickable): the row's
+  name/code/icon, which variant a fresh player starts on, Convergence (fires the selected variant, or the plate picks),
+  `/ssa strike` keeps each variant's id, old saved keys and sliders, each variant's own sliders (RimuLib keys sliders
+  by skill id: `powerKey()` may help). Main only.
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
