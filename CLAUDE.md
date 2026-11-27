@@ -213,6 +213,21 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   name/code/icon, which variant a fresh player starts on, Convergence (fires the selected variant, or the plate picks),
   `/ssa strike` keeps each variant's id, old saved keys and sliders, each variant's own sliders (RimuLib keys sliders
   by skill id: `powerKey()` may help). Main only.
+- **GROUPING BUILT, committed (2026-11-27 evening), NOT yet in his instance**: one remote row **SA-03** (`TssLink.SA03`,
+  `compat/tss/FamilySkill`: title, colour, sliders and key follow the shown variant; default key V), **G** on the Roche or
+  JuMBO card switches it (client config `sa03_jumbo`, each variant keeps its own sliders: `sa03_sliders_roche/_jumbo`,
+  `StarClientBridge.switchSa03`), the server learns the pick through `ChoicePayload` (network version 5, `Families`).
+  JuMBO's effect goes out under SA03's index with `StrikeFx.FLAG_VARIANT_B`. The two rows are gone (`JumboChoice`
+  deleted): while JuMBO is held its card takes **L** (let it pass) and **U** twice within 3 s (unpause, operators only),
+  sent as `JumboChoiceFx`; `/ssa jumbo pass|unpause` stays. Convergence and `/ssa strike` still list Roche and JuMBO
+  apart (his pick). His answers: row shows the picked one; keys G/L/U; Convergence its own pick. SA-04 (Flare/CME) gets
+  the same when the CME exists. **One harness run** (`..\test scripts\autotest39.sh`, `..\test builds\2026-11-26 auto
+  test 42 jumbo stage 3\family\`): JuMBO cast by command, its sky and the gigantophobia cap drew; but the random world
+  spawned in an OCEAN (block at the mark: water), so the jolts stripped 0 blocks, and the player "fell out of the world"
+  about 10 s after the lock, while the harness opened the final `menu:sa03` shot (death screen). Cause not found yet:
+  likely the ocean spawn plus the wind pushes, maybe the harness; check before trusting it. **Next**: re-run on
+  `WORLD=flat` (tell him first; check javaw), look at the final menu shot (the SA-03 row, the card, G), then the TEST jar
+  into `NeoForge 1.21.1 (1)` and his test list (switch with G, sliders kept per variant, L and U on JuMBO card, key V).
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
