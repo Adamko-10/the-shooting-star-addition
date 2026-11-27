@@ -384,6 +384,17 @@ brief file instead and give him the one-line prompt).
   them"): one H-menu row per family (SA-03 Roche/JuMBO, SA-04 Flare/CME), the card switches the variant by a key,
   JuMBO's UNPAUSE?/LET IT PASS? move onto its card (UNPAUSE keeps operators-only + a confirm): sent to the 2.0.0
   session for after the Roche + Luna batch.
+- **~20:10 UTC**: **the Codex 2.0.0 review is DONE** (`..eviewscodex-2.0.0REVIEW.md`: 27 findings on `bf2e89b`, 3 world
+  damage, 20 wrong behaviour, 4 minor, no crashes; first five C22, C11, C5, C18, C21) -> sent to the 2.0.0 session to
+  verify and fix after its current step (SA-03 family row `d0daeeb`; a harness run spawned in an ocean, no TEST jar
+  yet). Type 95 job 4 part 1 built and tested (scopes for all 5, Gauss overcharge/burnout, Cryo frost aura and domino
+  shatter; not committed when it stopped on the 5-hour limit), told to continue. **Billy (R.E.P.O.) 1.1.0: his word to
+  publish** ("i wanna publish the repo mod so help me do it"), sent to billy-repo-mod. **Two player reports (Discord
+  DMs)**: Savini Jason (2026-11-20, TON 618 dark: H menu, Quasar) = already handled on 2026-11-20, fixed in TON 618
+  Addition 1.1.2/1.1.3 (reply updated for 1.1.3); **Rouxls Kaard (2026-11-21, likely SA 1.8.3): "when i use SA-02 the
+  moon fails to generate and theres an undamaged circle in the middle of the crater"** = MoonBuild's part (the
+  crater round the moon + the moon) not done, the outer RimuLib crater cut: asked for versions, latest.log, power,
+  mods (Distant Horizons?); not investigated yet.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
