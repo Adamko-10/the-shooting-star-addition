@@ -311,6 +311,12 @@ brief file instead and give him the one-line prompt).
   him the design choices (clickable) before building, to work main only, and to save notes and stop cleanly near the
   limit. **Type 95 can't join `NeoForge 1.21.1 (1)`**: Type 95 itself only exists for Fabric 1.21.11 and Forge/NeoForge
   1.20.1 (CurseForge 1759670, 1.1.0). He tests it in `Fabric 1.21.11 (1)` on its own ("nevermind then").
+- **~14:30**: his TEST 3 verdict: "i like gravity a lot so improve gauss cryo and homing and get them to the level of
+  gravity and lightning (so add a scope a better chargeup better vfx etc" = **Type 95 job 4**, sent to type95-gemini
+  (Fabric only, Gemini does the bulk, his design picks clickable first, TEST 4 into `Fabric 1.21.11 (1)`; the Forge
+  port still waits). The 5 mods' icon jars go in when Minecraft closes (mod-cleanup told, waiting on javaw). Codex
+  ran out again; he moved it to Astra, max effort, no speed boost, and resumes the SA review (17 findings, C1-C17, at
+  ~14:30). The Type 95 Codex review is still not started.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
