@@ -116,6 +116,16 @@ decided. If it becomes its own ability: no "locked until SA-05 has stopped time"
 own film that doesn't need SA-05's to have played first, and the two can still share the Great Attractor and the
 space scene (`docs/SA-05-06-BUILD-PLAN.md` stage 5 changes with it).
 
+**Decided: Hypervoid is its own skill (Adam, 2026-11-27)**, his words: "hypervoid will also be a standalone skill, we
+will see how to go about it but maybe we can just make the great attractor self destruct itself with a custom new
+animation/cutscene for it that is only unlocked after you play SA-05 and SA-06 and it will be visible at all times
+explaining how u unlock it and also it will be a sub thing of the SA-06 which is the hypervoid i believe?" (yes:
+SA-06 = Hypervoid). So, not designed yet: SA-06 · Hypervoid stands alone; **a third piece under SA-06**: the Great
+Attractor destroys itself, with its own new film; locked until the player has played SA-05 and SA-06, listed on the
+remote all the time with how to unlock it (like the locked TON skills: `compat/tss/LockedSkill`). How the SA-05/06
+skills sit on the remote may follow his 2026-11-27 question about grouping sub-skills under one row (SA-03A/B,
+SA-04/04B, JuMBO's two choice rows): see the SA CLAUDE.md coordinating section.
+
 - **Rules (decided)**: locked until SA-05 has stopped time (config to drop that); **operators only** on servers; turns
   the world into a void by default, **config to keep the world** (then only the film and the deaths); "flip the cover":
   the first press shows EXTEND THE ULTIMATE FREEZE TO ALL OF SPACE?, the second fires; no sliders, like Gravitia.
