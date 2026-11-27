@@ -395,6 +395,9 @@ brief file instead and give him the one-line prompt).
   moon fails to generate and theres an undamaged circle in the middle of the crater"** = MoonBuild's part (the
   crater round the moon + the moon) not done, the outer RimuLib crater cut: asked for versions, latest.log, power,
   mods (Distant Horizons?); not investigated yet.
+- **Billy (R.E.P.O.) done**: he deleted that session ("i also deleted the repo convo cuz its all done"); its notes stay
+  in the Lantern Keeper folder's CLAUDE.md (`8663d00` on `billy-model`). Type 95: he interrupted its Antigravity send of
+  job 4 part 2 (Homing) by accident; told to check the box and send it once.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
