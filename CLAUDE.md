@@ -266,6 +266,16 @@ brief file instead and give him the one-line prompt).
   review is running (2 findings at ~13:10: C1 Roche frost skips chunk-edge columns, C2 LET IT PASS works from tick 900
   before the rows turn red at 932); the Type 95 review was not started then (no `REVIEW-1.4.0.md`). Weekly usage 92%
   (resets 2026-12-01 15:00 UTC), 5-hour 26%: note his feedback, fix after the reset unless he says otherwise.
+- **~13:30, HIS FIRST 2.0.0 FEEDBACK, sent to the 2.0.0 session (his pick "Start now", despite weekly 92%)**: "roche
+  needs more impacts and a significantly more cinematic cutscene"; "jumbo needs a lot of work" (told: stage 3 of 5 is
+  a prototype: borrowed sounds, no film, no crash). After re-watching the previz (opened from `..previzpreviz-2.0.0`):
+  "the quality is actually worse so i was mostly wrong but it does look different"; Roche should **stretch less, then
+  explode, the debris caught in a ring** (still some stretch for educational mode); **"gigantophobia mode"**, a setting
+  for Roche and JuMBO that limits how big they get in the sky (the film stays about the same); **Roche smaller in the
+  film**; **the crater: "a 100 block one doesnt really cut it"**; "there might be more". The session was told to ask
+  him the design choices (clickable) before building, to work main only, and to save notes and stop cleanly near the
+  limit. **Type 95 can't join `NeoForge 1.21.1 (1)`**: Type 95 itself only exists for Fabric 1.21.11 and Forge/NeoForge
+  1.20.1 (CurseForge 1759670, 1.1.0). He tests it in `Fabric 1.21.11 (1)` on its own ("nevermind then").
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
