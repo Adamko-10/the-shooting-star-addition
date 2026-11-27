@@ -56,6 +56,7 @@ public final class HalleyAddon {
 
     public HalleyAddon(IEventBus modBus, ModContainer container, Dist dist) {
         container.registerConfig(ModConfig.Type.COMMON, HalleyConfig.SPEC);
+        dev.ss05.halley.world.JumboStrike.registerRule();
         HalleyContent.register(modBus);
         AddonNetwork.register(modBus);
         // 1.9.0's bigger Halley for files that still hold 1.8's sizes untouched

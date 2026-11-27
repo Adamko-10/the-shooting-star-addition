@@ -5,7 +5,6 @@ import dev.ss05.halley.JumboConfig;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.compat.StarBridge;
-import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -21,7 +20,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -38,12 +36,21 @@ import net.minecraft.world.phys.Vec3;
  * the west pushes creatures east and strips the land round the caster in three jolts, and at the TIME LOCK JuMBO is
  * held, frozen, until someone picks LET IT PASS? (or UNPAUSE?: the crash, stage 4) or the time-out passes.
  *
- * <p>Only one JuMBO is in a server at a time ({@link #live()}). The day cycle's old value is kept in the overworld's
- * saved data from the moment it is switched off, so if the server stops or crashes while JuMBO is held, it is put back
+ * <p>Only one JuMBO is in a server at a time ({@link #live()}). The day cycle's old value is kept in a game rule of
+ * ours, {@link #DAY_WAS}, which is saved in level.dat together with the day cycle's own rule (Codex C11: a separate
+ * file could reach the disk at another moment), so if the server stops or crashes while JuMBO is held, it is put back
  * the next time the server runs.
+ *
+ * <p>The jolts and the wind keep to where JuMBO was called (Codex C21: a caster who respawned far off took them along),
+ * the wind works once a server tick whatever the speed slider (C17), and each jolt goes through the land ring by ring
+ * as it works, never listing it all first (C18).
  */
 public final class JumboStrike {
     private enum Phase { RUNNING, HELD, PASSING, DONE }
+
+    /** The day cycle's value before JuMBO stopped it: 0 none held, 1 it was off, 2 it was on. */
+    @Nullable
+    private static GameRules.Key<GameRules.IntegerValue> DAY_WAS;
 
     @Nullable
     private static JumboStrike live;
@@ -61,11 +68,16 @@ public final class JumboStrike {
     private long lockedAt;
     private long passAt;
     private long dayAtPass;
-    /** The land round the caster still to be stripped by the jolt under way, nearest first. */
-    private final ArrayDeque<ChunkPos> stripping = new ArrayDeque<>();
+    /** The jolt under way works ring by ring out from where JuMBO was called: the ring, the place in it, the last ring. */
+    private int ring = -1;
+    private int ringStep;
+    private int rings;
     private int jolt = -1;
     private int stripped;
-    private Vec3 joltCentre = Vec3.ZERO;
+    /** A jolt this server tick (its gust pushes harder). */
+    private boolean joltPush;
+    /** The plan's tick last run (the wind works from it). */
+    private int planTick;
 
     public JumboStrike(ServerLevel level, ServerPlayer caster, long seed, float power) {
         this.level = level;
@@ -87,6 +99,18 @@ public final class JumboStrike {
         return this.phase == Phase.HELD;
     }
 
+    /** Whether its two choices are open (from {@link JumboPlan#ROWS}, a little after the freeze; Codex C2). */
+    public boolean choosable() {
+        return this.phase == Phase.HELD && this.level.getGameTime() - this.lockedAt >= JumboPlan.ROWS - JumboPlan.LOCK;
+    }
+
+    /** Called once as the mod is made: our game rule. */
+    public static void registerRule() {
+        if (DAY_WAS == null) {
+            DAY_WAS = GameRules.register("shootingStarAdditionJumboDay", GameRules.Category.MISC, GameRules.IntegerValue.create(0));
+        }
+    }
+
     public boolean done() {
         return this.phase == Phase.DONE;
     }
@@ -99,7 +123,9 @@ public final class JumboStrike {
 
     // ---- The clock. ------------------------------------------------------------------------------------------------
 
+    /** The plan's events, at the remote's speed slider. */
     public void tick(int t, @Nullable ServerPlayer caster) {
+        this.planTick = t;
         ServerLevel overworld = this.level.getServer().overworld();
         if (this.phase == Phase.RUNNING) {
             if (t == JumboPlan.LURCH) {
@@ -114,7 +140,8 @@ public final class JumboStrike {
             }
             for (int i = 0; i < JumboPlan.JOLTS.length; i++) {
                 if (t == JumboPlan.JOLTS[i]) {
-                    this.startJolt(i, caster);
+                    this.joltPush = true;
+                    this.startJolt(i);
                 }
             }
             if (t == JumboPlan.LOCK) {
@@ -140,7 +167,12 @@ public final class JumboStrike {
                 this.end();
             }
         }
-        this.wind(t, caster);
+    }
+
+    /** Once every server tick: the wind and the jolt under way. */
+    public void serverTick() {
+        this.wind(this.planTick);
+        this.joltPush = false;
         this.strip();
     }
 
@@ -152,6 +184,7 @@ public final class JumboStrike {
         if (this.phase == Phase.RUNNING) {
             // let it pass before the lock (the command): the day is stopped at once if it hadn't been
             stopDay(this.level.getServer());
+            this.lockedAt = this.level.getGameTime();
         }
         this.phase = Phase.PASSING;
         this.passAt = this.level.getGameTime();
@@ -186,7 +219,11 @@ public final class JumboStrike {
     }
 
     private void tell(ServerPlayer player) {
-        StarBridge.jumboState(player, this.statePhase(), this.ticksLeft(), this.config.timeOutTicks());
+        long now = this.level.getGameTime();
+        int sinceLock = this.phase == Phase.HELD || this.phase == Phase.PASSING ? (int) Math.min(Integer.MAX_VALUE, now - this.lockedAt) : 0;
+        int sincePass = this.phase == Phase.PASSING ? (int) Math.min(Integer.MAX_VALUE, now - this.passAt) : 0;
+        StarBridge.jumboState(player, this.statePhase(), this.level.dimension().location().toString(), sinceLock, sincePass,
+            this.config.timeOutTicks());
     }
 
     /** A player joins (or changes world): if JuMBO is held or passing, they are told. */
@@ -196,25 +233,27 @@ public final class JumboStrike {
         }
     }
 
-    // ---- The day cycle (the game rule, kept in the saved data). ----------------------------------------------------
+    // ---- The day cycle (the game rule, its old value in our own rule: both saved in level.dat together). ----------
 
     private static void stopDay(MinecraftServer server) {
-        Saved saved = Saved.of(server.overworld());
         GameRules.BooleanValue rule = server.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
-        if (!saved.active) {
-            saved.active = true;
-            saved.ruleWas = rule.get();
-            saved.setDirty();
+        if (DAY_WAS != null) {
+            GameRules.IntegerValue was = server.getGameRules().getRule(DAY_WAS);
+            if (was.get() == 0) {
+                was.set(rule.get() ? 2 : 1, server);
+            }
         }
         rule.set(false, server);
     }
 
     private static void restoreDay(MinecraftServer server) {
-        Saved saved = Saved.of(server.overworld());
-        if (saved.active) {
-            server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(saved.ruleWas, server);
-            saved.active = false;
-            saved.setDirty();
+        if (DAY_WAS == null) {
+            return;
+        }
+        GameRules.IntegerValue was = server.getGameRules().getRule(DAY_WAS);
+        if (was.get() != 0) {
+            server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(was.get() == 2, server);
+            was.set(0, server);
         }
     }
 
@@ -222,9 +261,22 @@ public final class JumboStrike {
     public static void tickLingering(MinecraftServer server) {
         if (!checked) {
             checked = true;
-            if (live == null && Saved.of(server.overworld()).active) {
+            if (live == null) {
+                boolean held = DAY_WAS != null && server.getGameRules().getRule(DAY_WAS).get() != 0;
+                // the 2.0.0 stage 3 test builds kept it in the overworld's saved data instead
+                Saved legacy = Saved.of(server.overworld());
+                if (legacy.active) {
+                    if (!held) {
+                        server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(legacy.ruleWas, server);
+                    }
+                    legacy.active = false;
+                    legacy.setDirty();
+                    held = true;
+                }
                 restoreDay(server);
-                HalleyAddon.LOG.info("SA-03B JuMBO was still held when the server last stopped: the day cycle is back as it was.");
+                if (held) {
+                    HalleyAddon.LOG.info("SA-03B JuMBO was still held when the server last stopped: the day cycle is back as it was.");
+                }
             }
         }
     }
@@ -278,14 +330,14 @@ public final class JumboStrike {
     }
 
     /** Pushes creatures out in the open east, capped; players in gusts (never the caster, nor creative or spectators). */
-    private void wind(int t, @Nullable ServerPlayer caster) {
-        if (this.reach <= 0.0 || t < JumboPlan.IMPACT) {
+    private void wind(int t) {
+        if (this.reach <= 0.0 || t < JumboPlan.IMPACT || this.phase == Phase.DONE) {
             return;
         }
-        Vec3 centre = caster != null ? caster.position() : this.origin;
+        Vec3 centre = this.origin;
         long now = this.level.getGameTime();
         boolean gust = now % 20 == 0;
-        boolean joltNow = this.phase == Phase.RUNNING && (t == JumboPlan.JOLTS[0] || t == JumboPlan.JOLTS[1] || t == JumboPlan.JOLTS[2]);
+        boolean joltNow = this.joltPush;
         if (now % 2 != 0 && !gust && !joltNow) {
             return;
         }
@@ -322,41 +374,49 @@ public final class JumboStrike {
         }
     }
 
-    // ---- The three jolts: the land stripped round the caster. ------------------------------------------------------
+    // ---- The three jolts: the land stripped round where JuMBO was called. ------------------------------------------
 
-    private void startJolt(int i, @Nullable ServerPlayer caster) {
+    private void startJolt(int i) {
         if (!this.config.stripPlants() || this.reach <= 0.0) {
             return;
         }
         this.jolt = i;
-        this.joltCentre = caster != null ? caster.position() : this.origin;
-        this.stripping.clear();
-        int r = (int) Math.ceil(this.reach / 16.0);
-        int cx = Mth.floor(this.joltCentre.x) >> 4;
-        int cz = Mth.floor(this.joltCentre.z) >> 4;
-        java.util.List<ChunkPos> all = new java.util.ArrayList<>();
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                if ((dx * dx + dz * dz) * 256.0 <= (this.reach + 24.0) * (this.reach + 24.0)) {
-                    all.add(new ChunkPos(cx + dx, cz + dz));
-                }
-            }
-        }
-        all.sort(java.util.Comparator.comparingInt(p -> (p.x - cx) * (p.x - cx) + (p.z - cz) * (p.z - cz)));
-        this.stripping.addAll(all);
+        this.ring = 0;
+        this.ringStep = 0;
+        this.rings = (int) Math.ceil((this.reach + 24.0) / 16.0);
         this.stripped = 0;
     }
 
-    /** Works through the jolt under way, about 10 ms a tick, the stripped blocks of a tick painted together. */
+    /**
+     * Works through the jolt under way, about 10 ms a tick, the stripped blocks of a tick painted together: the chunks
+     * round the middle one, square ring by square ring, only the loaded ones read.
+     */
     private void strip() {
-        if (this.stripping.isEmpty()) {
+        if (this.ring < 0) {
             return;
         }
         long deadline = System.nanoTime() + 10_000_000L;
         Map<BlockPos, BlockState> blocks = new HashMap<>();
-        while (!this.stripping.isEmpty() && System.nanoTime() < deadline) {
-            ChunkPos pos = this.stripping.poll();
-            LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos.x, pos.z);
+        int cx = Mth.floor(this.origin.x) >> 4;
+        int cz = Mth.floor(this.origin.z) >> 4;
+        double within = (this.reach + 24.0) * (this.reach + 24.0);
+        int looked = 0;
+        while (this.ring >= 0 && ((++looked & 63) != 0 || System.nanoTime() < deadline)) {
+            int d = this.ring;
+            int side = d == 0 ? 0 : this.ringStep / (2 * d);
+            int off = d == 0 ? 0 : this.ringStep % (2 * d);
+            int dx = side == 0 ? -d + off : side == 1 ? d : side == 2 ? d - off : -d;
+            int dz = side == 0 ? -d : side == 1 ? -d + off : side == 2 ? d : d - off;
+            if (++this.ringStep >= Math.max(1, 8 * d)) {
+                this.ringStep = 0;
+                if (++this.ring > this.rings) {
+                    this.ring = -1;
+                }
+            }
+            if ((dx * dx + dz * dz) * 256.0 > within) {
+                continue;
+            }
+            LevelChunk chunk = this.level.getChunkSource().getChunkNow(cx + dx, cz + dz);
             if (chunk != null) {
                 this.stripChunk(chunk, blocks);
             }
@@ -365,8 +425,8 @@ public final class JumboStrike {
             this.stripped += blocks.size();
             StarBridge.paint(this.level, blocks);
         }
-        if (this.stripping.isEmpty()) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of the caster.", this.jolt + 1, this.stripped, Math.round(this.reach));
+        if (this.ring < 0) {
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called.", this.jolt + 1, this.stripped, Math.round(this.reach));
         }
     }
 
@@ -376,7 +436,7 @@ public final class JumboStrike {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
             for (int z = chunk.getPos().getMinBlockZ(); z <= chunk.getPos().getMaxBlockZ(); z++) {
-                if (Math.hypot(x + 0.5 - this.joltCentre.x, z + 0.5 - this.joltCentre.z) > this.reach) {
+                if (Math.hypot(x + 0.5 - this.origin.x, z + 0.5 - this.origin.z) > this.reach) {
                     continue;
                 }
                 int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);

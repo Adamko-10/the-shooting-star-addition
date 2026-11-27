@@ -146,7 +146,7 @@ public final class AdditionPanel {
         if (key == KEY_EPIC && (card == Card.ROCHE || card == Card.JUMBO)) {
             return flip("variant", onVariant, true);
         }
-        if (card == Card.JUMBO && dev.ss05.halley.JumboState.held() && (key == KEY_KEEP_MOON || key == KEY_UNPAUSE)) {
+        if (card == Card.JUMBO && dev.ss05.halley.JumboState.choosable() && (key == KEY_KEEP_MOON || key == KEY_UNPAUSE)) {
             if (key == KEY_KEEP_MOON) {
                 onJumboChoice.accept(false);
                 return true;
@@ -232,7 +232,7 @@ public final class AdditionPanel {
     }
 
     private static boolean hasLessUsed(Card card) {
-        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.PROXIMA;
+        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.JUMBO || card == Card.PROXIMA;
     }
 
     /** Tells the server this player's own switches (as they join, and whenever they flip one). */
@@ -467,7 +467,7 @@ public final class AdditionPanel {
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.jumbo", 0xE0A060);
         String[] lines = {"general", "general2", "rows", "rows2", "rows3"};
         for (int i = 0; i < lines.length; i++) {
-            int ink = i < 2 ? GREY : dev.ss05.halley.JumboState.held() ? 0xFF3B3B : GREY;
+            int ink = i < 2 ? GREY : dev.ss05.halley.JumboState.choosable() ? 0xFF3B3B : GREY;
             g.drawString(font, Component.translatable("gui.shooting_star_addition.card.jumbo." + (i == 4 && Util.getMillis() - unpauseArmed < 3000L ? "confirm" : lines[i])), 11, y + i * 11, 0xFF000000 | ink, false);
         }
         y += 5 * 11 + 6;

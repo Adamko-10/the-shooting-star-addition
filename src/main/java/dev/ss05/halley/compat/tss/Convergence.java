@@ -376,6 +376,9 @@ public final class Convergence {
             base = MoonPlan.contactClock(EpicMode.on(caster));
         } else if (skill == TssLink.ROCHE) {
             base = dev.ss05.halley.RochePlan.IMPACT;
+        } else if (skill == TssLink.JUMBO) {
+            // part one's hit: the moment the sun stops (Codex C9)
+            base = dev.ss05.halley.JumboPlan.IMPACT;
         } else if (skill == TssLink.PROXIMA) {
             base = ProximaPlan.IMPACT;
         } else if (SkillSet.of(skill) == SkillSet.of(TssLink.SKILL) && TSS_IMPACT.containsKey(skill.id())) {

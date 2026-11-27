@@ -25,6 +25,11 @@ final class RocheSpell extends Spell {
     }
 
     @Override
+    protected void onServerTick(int t) {
+        this.strike.serverTick(t);
+    }
+
+    @Override
     protected boolean finished() {
         int extra = this.age - RochePlan.DURATION;
         return extra > 0 && (this.strike.worldDone() || extra > MAX_EXTRA);

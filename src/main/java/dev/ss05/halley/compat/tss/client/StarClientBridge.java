@@ -69,7 +69,7 @@ public final class StarClientBridge {
                 }
             }));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
-                () -> dev.ss05.halley.JumboState.received(state.phase(), state.ticksLeft(), state.timeOut())));
+                () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
             AdditionPanel.onJumboChoice = unpause -> {
@@ -278,7 +278,14 @@ public final class StarClientBridge {
             });
         }
         if (!dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
-            dev.ss05.halley.client.roche.RocheFx roche = dev.ss05.halley.client.roche.RocheFx.active().getLast();
+            // the one whose film is playing (Codex C23: a second caster's Roche took the first one's space shots away)
+            dev.ss05.halley.client.roche.RocheFx filmed = dev.ss05.halley.client.roche.RocheFx.active().getLast();
+            for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+                if (!Float.isNaN(fx.filmTime(partial))) {
+                    filmed = fx;
+                }
+            }
+            dev.ss05.halley.client.roche.RocheFx roche = filmed;
             // its film's space shots: a scene of their own over the world, under the captions
             dev.ss05.halley.client.roche.RocheCosmos.render(graphics, roche, partial);
             UiApi.overlay(graphics, () -> {

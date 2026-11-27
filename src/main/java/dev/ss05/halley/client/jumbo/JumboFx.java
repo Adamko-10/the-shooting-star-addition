@@ -39,6 +39,8 @@ public final class JumboFx {
     /** Where the caster stood: the wind front is measured from here. */
     public final Vec3 origin;
     private final MoonFx.Host host;
+    /** JuMBOs ended before this one began (see keep). */
+    private final int endsAtStart = JumboState.ends();
     private final RandomSource random;
     private final float particles;
     private int lastWindSound = -1000;
@@ -80,6 +82,10 @@ public final class JumboFx {
 
     /** Whether The Shooting Star should keep it: while JuMBO is held or passing, or its timeline isn't over. */
     public boolean keep() {
+        // retired once the server says a JuMBO ended after this one began (Codex C7: it came back after LET IT PASS)
+        if (JumboState.ends() != this.endsAtStart) {
+            return false;
+        }
         return JumboState.phase() != JumboState.NONE || this.time(0.0F) <= JumboPlan.DURATION;
     }
 
@@ -89,7 +95,7 @@ public final class JumboFx {
 
     /** The wind's strength here now (0 to 1), as the server works it out. */
     public double wind(double t, double x) {
-        int phase = JumboState.phase();
+        int phase = JumboState.skyPhase();
         if (phase == JumboState.HELD) {
             return JumboPlan.wind(JumboPlan.LOCK + JumboState.sinceLock(), Double.NEGATIVE_INFINITY);
         }

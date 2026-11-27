@@ -33,6 +33,15 @@ public final class HalleyClient {
     /** During mod construction. */
     public static void init(IEventBus modBus) {
         dev.ss05.halley.Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
+        // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
+        dev.ss05.halley.JumboState.clock = () -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc.level == null ? 0.0 : mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+        };
+        dev.ss05.halley.JumboState.here = () -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc.level == null ? "" : mc.level.dimension().location().toString();
+        };
         modBus.addListener(RegisterShadersEvent.class, HalleyClient::registerShaders);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, CometRenderer::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonRenderer::render);
@@ -78,7 +87,7 @@ public final class HalleyClient {
         if (ShaderPacks.active() && Minecraft.getInstance().level != null
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
-                || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty() || dev.ss05.halley.client.roche.RocheRings.any()
+                || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
                 || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(event.getPartialTick().getGameTimeDeltaPartialTick(true));

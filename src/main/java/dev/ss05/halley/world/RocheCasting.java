@@ -43,11 +43,11 @@ public final class RocheCasting {
         long seed = player.getRandom().nextLong();
         RocheParams params = RocheParams.of(cast.power());
         if (config.smallCraters()) {
-            // the small craters' places: never in water (a piece falling into a lake digs nothing worth seeing), on the
-            // ground as it is now (unloaded land: where the mark is)
+            // the small craters' places: on loaded land only, never in water (a piece falling into a lake digs nothing
+            // worth seeing; Codex C13: unloaded land could hide a lake under the mark's height), on the ground as it is now
             int fallback = (int) Math.floor(target.y);
             params = params.withCraters(RochePlan.pickCraters(target, player.position(), seed, params,
-                at -> !level.hasChunk(at[0] >> 4, at[1] >> 4) || dry(level, at[0], at[1]),
+                at -> level.hasChunk(at[0] >> 4, at[1] >> 4) && dry(level, at[0], at[1]),
                 (x, z) -> level.hasChunk(x >> 4, z >> 4) ? ProximaStrike.groundAt(level, x, z) : fallback));
         }
         StarBridge.startRoche(player, target, seed, params, cast);

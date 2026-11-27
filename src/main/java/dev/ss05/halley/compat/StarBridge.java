@@ -158,8 +158,8 @@ public final class StarBridge {
         link().startJumbo(caster, seed, tuning);
     }
 
-    public static void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut) {
-        link().jumboState(player, phase, ticksLeft, timeOut);
+    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
+        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
     }
 
     public static boolean rocheRunning(ServerPlayer player) {

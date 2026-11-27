@@ -53,7 +53,7 @@ public final class JumboSky {
     }
 
     private static Look look(float partial) {
-        int phase = JumboState.phase();
+        int phase = JumboState.skyPhase();
         if (phase == JumboState.HELD) {
             return new Look(JumboPlan.LOCK, JumboPlan.direction(JumboPlan.LOCK), JumboPlan.width(JumboPlan.LOCK), true, 1.0F);
         }
@@ -72,6 +72,10 @@ public final class JumboSky {
             double width = JumboPlan.width(JumboPlan.LOCK) * Math.pow(1.0 - d, 2.2) + 0.4;
             float fade = (float) (1.0 - Mth.clamp((d - 0.8) / 0.2, 0.0, 1.0));
             return new Look(JumboPlan.LOCK + since, dir, width, since < JumboPlan.THAW, fade);
+        }
+        if (JumboState.phase() != JumboState.NONE) {
+            // held or passing in another world: not in this sky (Codex C25)
+            return null;
         }
         JumboFx fx = JumboFx.current();
         if (fx == null || fx.finished(partial)) {

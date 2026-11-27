@@ -24,6 +24,15 @@ public final class RocheHud {
     private RocheHud() {
     }
 
+    /** The tick the first piece lands, small or main (the main fragment's, at IMPACT, when there are no small ones). */
+    private static int firstFall(RochePlan p) {
+        int first = RochePlan.IMPACT;
+        for (RochePlan.Impact c : p.impacts()) {
+            first = Math.min(first, c.tick());
+        }
+        return first;
+    }
+
     public static void film(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         if (Float.isNaN(ct)) {
@@ -102,9 +111,12 @@ public final class RocheHud {
             caption = "THE STREAM WRAPS ROUND EARTH";
             double closed = Mth.clamp((ct - RochePlan.RING_FROM) / (double) (RochePlan.RING_CLOSED - RochePlan.RING_FROM), 0.0, 1.0);
             detail = String.format(Locale.ROOT, "RING  %d%% CLOSED", Math.round(100.0 * closed));
-        } else if (ct < RochePlan.FIRST_FALL) {
-            caption = "DEBRIS INBOUND";
-            detail = String.format(Locale.ROOT, "FIRST IMPACT IN  %.1f s", Math.max(0.0, (RochePlan.FIRST_FALL - ct) / 20.0));
+        } else if (ct < (firstFall(p) < RochePlan.IMPACT ? firstFall(p) : RochePlan.HUSH)) {
+            // counted down to the strike's own first landing (Codex C27: with no small pieces it counted to one that never came)
+            boolean rain = firstFall(p) < RochePlan.IMPACT;
+            caption = rain ? "DEBRIS INBOUND" : "FRAGMENT INBOUND";
+            detail = String.format(Locale.ROOT, rain ? "FIRST IMPACT IN  %.1f s" : "IMPACT IN  %.1f s",
+                Math.max(0.0, ((rain ? firstFall(p) : RochePlan.IMPACT) - ct) / 20.0));
         } else if (ct < RochePlan.HUSH) {
             caption = "DEBRIS RAIN";
             int landed = 0;

@@ -92,6 +92,13 @@ abstract class Spell {
         return 0;
     }
 
+    /**
+     * Once every server tick, after the plan's ticks due (whatever the speed slider: work kept to a budget a tick, or
+     * done every so many world ticks, goes here; Codex C17, C20). {@code t} is the plan's last tick run.
+     */
+    protected void onServerTick(int t) {
+    }
+
     /** The plan's tick at this clock tick (Luna's Epic mode slows part of its plan; see MoonPlan.warp). */
     protected double planClock(double clock) {
         return clock;
@@ -106,6 +113,9 @@ abstract class Spell {
         while (this.age <= due && !this.finished()) {
             this.onTick(this.age);
             this.age++;
+        }
+        if (!this.finished()) {
+            this.onServerTick(this.age - 1);
         }
         this.clock += this.tuning.speed();
         return this.finished();
@@ -138,6 +148,16 @@ abstract class Spell {
     static boolean busy(Skill skill, UUID caster) {
         for (Spell spell : ACTIVE) {
             if (spell.skill == skill && spell.casterId.equals(caster) && !spell.worldDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a strike of this skill by this caster is still within its first {@code ticks} (on its way, not finishing its land). */
+    static boolean onItsWay(Skill skill, UUID caster, int ticks) {
+        for (Spell spell : ACTIVE) {
+            if (spell.skill == skill && spell.casterId.equals(caster) && spell.age <= ticks) {
                 return true;
             }
         }

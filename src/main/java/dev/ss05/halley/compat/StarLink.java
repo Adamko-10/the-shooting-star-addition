@@ -59,7 +59,7 @@ public interface StarLink {
     void startJumbo(ServerPlayer caster, long seed, CastTuning tuning);
 
     /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
-    void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut);
+    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut);
 
     /** Whether {@code player}'s Roche is still running. */
     boolean rocheRunning(ServerPlayer player);

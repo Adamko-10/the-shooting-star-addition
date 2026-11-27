@@ -22,6 +22,11 @@ final class JumboSpell extends Spell {
     }
 
     @Override
+    protected void onServerTick(int t) {
+        this.strike.serverTick();
+    }
+
+    @Override
     protected boolean finished() {
         return this.strike.done();
     }

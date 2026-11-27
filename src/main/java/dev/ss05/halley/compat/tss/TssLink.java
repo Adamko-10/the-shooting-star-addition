@@ -313,15 +313,16 @@ public final class TssLink implements StarLink {
     }
 
     @Override
-    public void jumboState(ServerPlayer player, int phase, int ticksLeft, int timeOut) {
+    public void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
         if (NetApi.canSend(player, JumboStateFx.PACKET)) {
-            NetApi.send(player, new JumboStateFx(phase, ticksLeft, timeOut));
+            NetApi.send(player, new JumboStateFx(phase, world, sinceLock, sincePass, timeOut));
         }
     }
 
     @Override
     public boolean rocheRunning(ServerPlayer player) {
-        return Spell.running(ROCHE, player.getUUID());
+        // only while it is on its way: finishing its land after the strike (unloaded chunks) never holds the next cast (Codex C3)
+        return Spell.onItsWay(ROCHE, player.getUUID(), dev.ss05.halley.RochePlan.DURATION);
     }
 
     @Override
@@ -514,6 +515,40 @@ public final class TssLink implements StarLink {
         Carving.relightAll(level, loaded);
     }
 
+    /**
+     * Codex C22: RimuLib keeps a protected block where it stands but removes the block entity of everything above a
+     * column's new floor, so a command block lost its command (a chest in the tag, its things). Each column's floor stays
+     * at or above its highest protected block entity, which keeps it whole.
+     */
+    private static Excavation.Floor keepProtectedData(ServerLevel level, Excavation.Floor floor) {
+        it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.ints.Int2IntMap> byChunk =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        return (x, z) -> {
+            int f = floor.floor(x, z);
+            if (f == dev.ss05.halley.HalleyPlan.UNTOUCHED) {
+                return f;
+            }
+            long key = ChunkPos.asLong(x >> 4, z >> 4);
+            it.unimi.dsi.fastutil.ints.Int2IntMap columns = byChunk.get(key);
+            if (columns == null) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                if (chunk == null) {
+                    return f;
+                }
+                columns = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+                for (net.minecraft.world.level.block.entity.BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (dev.ss05.halley.world.Protected.is(entity.getBlockState())) {
+                        BlockPos at = entity.getBlockPos();
+                        columns.merge((at.getX() & 15) | (at.getZ() & 15) << 4, at.getY(), Math::max);
+                    }
+                }
+                byChunk.put(key, columns);
+            }
+            int column = (x & 15) | (z & 15) << 4;
+            return columns.containsKey(column) ? Math.max(f, columns.get(column)) : f;
+        };
+    }
+
     @Override
     public boolean spares(ServerLevel level, int x, int z) {
         return Bulwark.spares(level, x, z);
@@ -523,8 +558,9 @@ public final class TssLink implements StarLink {
     public Excavation excavate(ServerLevel level, Vec3 centre, double radius, Excavation.Floor floor,
                                Excavation.Surface surface, BlockPos spared, String name, int chunksPerTick,
                                Excavation.Loader loader) {
-        // keepsCores: the protected blocks (a "core", see install) stay where they are
-        Carving base = Carving.flatten(level, centre, radius, floor::floor, surface::at, spared)
+        // keepsCores: the protected blocks (a "core", see install) stay where they are, and what they hold too
+        Excavation.Floor kept = keepProtectedData(level, floor);
+        Carving base = Carving.flatten(level, centre, radius, kept::floor, surface::at, spared)
             .perTick(chunksPerTick)
             .keepsCores()
             .named(name);

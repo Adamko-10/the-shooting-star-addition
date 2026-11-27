@@ -135,10 +135,13 @@ public final class RochePlan {
             small.add(new int[] {c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]});
         }
         small.sort((a, b) -> Double.compare(Math.hypot(b[0], b[2]), Math.hypot(a[0], a[2])));
+        // a small bowl's depth and rim from its size at power 1, times the square root of the power, as the main one's
+        // (Codex C24: at 0.1x they were too shallow to dig a block, at 10x three times too deep)
+        double root = Math.sqrt(Math.max(0.01, params.power()));
         for (int i = 0; i < small.size(); i++) {
             int[] c = small.get(i);
             double r = c[3] / 10.0;
-            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r, 0.12 * r, fallTick(i, small.size()), false, i));
+            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r / root, 0.12 * r / root, fallTick(i, small.size()), false, i));
         }
         double main = params.mainRadius();
         list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n));

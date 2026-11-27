@@ -47,7 +47,10 @@ public final class RocheStrike {
     private final RocheConfig.Tuning config = RocheConfig.tuning();
     private final BlockPos spared;
     private final List<Excavation> craters = new ArrayList<>();
+    /** Its land's work (none when the server's config leaves the terrain alone; Codex C5). */
+    @Nullable
     private final RocheLand land;
+    private final java.util.UUID casterId;
     private int last = -1;
 
     public RocheStrike(ServerLevel level, RochePlan plan, @Nullable ServerPlayer caster, CastTuning cast) {
@@ -55,7 +58,8 @@ public final class RocheStrike {
         this.plan = plan;
         this.cast = cast;
         this.spared = caster != null ? caster.blockPosition() : BlockPos.containing(plan.target.add(plan.params.frostRadius() + 64.0, 0.0, 0.0));
-        this.land = new RocheLand(level, plan, this.spared, this.config.ringShards());
+        this.land = this.config.carveTerrain() ? new RocheLand(level, plan, this.spared, this.config.ringShards()) : null;
+        this.casterId = caster != null ? caster.getUUID() : new java.util.UUID(0L, 0L);
     }
 
     public RochePlan plan() {
@@ -72,12 +76,16 @@ public final class RocheStrike {
             }
         }
         this.last = t;
+    }
+
+    /** Once every server tick, whatever the speed slider (Codex C20): the bowls being cut and the land round them. */
+    public void serverTick(int t) {
         for (Excavation crater : this.craters) {
             if (!crater.done()) {
                 crater.tick();
             }
         }
-        if (this.config.carveTerrain()) {
+        if (this.land != null) {
             this.land.tick(t);
         }
     }
@@ -92,7 +100,7 @@ public final class RocheStrike {
                 return false;
             }
         }
-        return !this.config.carveTerrain() || this.land.loadedDone();
+        return this.land == null || this.land.loadedDone();
     }
 
     /** The spell is over: what is left is done as its land loads. */
@@ -102,7 +110,7 @@ public final class RocheStrike {
                 crater.linger();
             }
         }
-        if (this.config.carveTerrain() && !this.land.finished()) {
+        if (this.land != null && !this.land.finished()) {
             LINGERING.add(this.land);
         }
     }
@@ -133,7 +141,7 @@ public final class RocheStrike {
             if (d > reach || !(entity instanceof LivingEntity living)) {
                 continue;
             }
-            boolean safe = immune(living, caster);
+            boolean safe = this.immune(living, caster);
             if (d < c.radius()) {
                 if (!safe) {
                     if (c.main()) {
@@ -153,7 +161,7 @@ public final class RocheStrike {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (60 + 80 * k), 1));
             }
         }
-        if (!this.config.carveTerrain()) {
+        if (this.land == null) {
             return;
         }
         int minY = this.level.getMinBuildHeight();
@@ -182,11 +190,16 @@ public final class RocheStrike {
         entity.hurtMarked = true;
     }
 
-    private static boolean immune(LivingEntity living, @Nullable ServerPlayer caster) {
+    private boolean immune(LivingEntity living, @Nullable ServerPlayer caster) {
         if (living instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return true;
         }
-        return living != caster && caster != null && !StarBridge.affects(living, caster);
+        if (caster == null) {
+            // the caster left or went through a portal: their pets and the armour stands are still spared (Codex C19)
+            return living instanceof net.minecraft.world.entity.decoration.ArmorStand
+                || living instanceof net.minecraft.world.entity.OwnableEntity pet && this.casterId.equals(pet.getOwnerUUID());
+        }
+        return living != caster && !StarBridge.affects(living, caster);
     }
 
     private static AABB around(RochePlan.Impact c, double reach) {

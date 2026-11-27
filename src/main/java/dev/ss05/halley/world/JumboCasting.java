@@ -38,11 +38,10 @@ public final class JumboCasting {
         return true;
     }
 
-    /** The row SA-03B · LET IT PASS?: only while a JuMBO is held. */
+    /** LET IT PASS (L on JuMBO's card, or the command): only while a JuMBO is held, from the moment the choice opens. */
     public static boolean pass(ServerPlayer player) {
         JumboStrike strike = JumboStrike.live();
-        if (strike == null || !strike.held()) {
-            StarBridge.deny(player, PASS_TITLE + " no JuMBO is held in time");
+        if (!open(player, strike, PASS_TITLE)) {
             return false;
         }
         strike.letPass();
@@ -51,11 +50,10 @@ public final class JumboCasting {
         return true;
     }
 
-    /** The row SA-03B · UNPAUSE?: the crash (operators only unless the server's config opens it). */
+    /** UNPAUSE (U twice on JuMBO's card, or the command): the crash (operators only unless the server's config opens it). */
     public static boolean unpause(ServerPlayer player) {
         JumboStrike strike = JumboStrike.live();
-        if (strike == null || !strike.held()) {
-            StarBridge.deny(player, UNPAUSE_TITLE + " no JuMBO is held in time");
+        if (!open(player, strike, UNPAUSE_TITLE)) {
             return false;
         }
         if (!JumboConfig.tuning().unpauseForAll() && !player.hasPermissions(2)) {
@@ -65,5 +63,17 @@ public final class JumboCasting {
         // 2.0.0 stage 3: the crash itself is built next (stage 4)
         StarBridge.deny(player, UNPAUSE_TITLE + " the crash comes in the next test build; pick LET IT PASS? for now");
         return false;
+    }
+
+    private static boolean open(ServerPlayer player, JumboStrike strike, String title) {
+        if (strike == null || !strike.held()) {
+            StarBridge.deny(player, title + " no JuMBO is held in time");
+            return false;
+        }
+        if (!strike.choosable()) {
+            StarBridge.deny(player, title + " the choice opens in a moment");
+            return false;
+        }
+        return true;
     }
 }

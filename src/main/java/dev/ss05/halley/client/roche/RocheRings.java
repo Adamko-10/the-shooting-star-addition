@@ -31,7 +31,14 @@ public final class RocheRings {
         long now = level.getGameTime();
         int ticks = plan.params.ringTicks();
         RINGS.add(new Ring(level, plan, now, ticks == RocheParams.FOREVER ? Long.MAX_VALUE : now + Math.max(20, ticks)));
+        // the newest few only (Codex C14: every kept ring was drawn every frame, so the cost grew with each cast)
+        while (RINGS.size() > MAX_RINGS) {
+            RINGS.remove(0);
+        }
     }
+
+    /** At most this many rings in the sky at once (the oldest goes). */
+    private static final int MAX_RINGS = 3;
 
     /** The rings still in this world's sky. */
     public static List<Ring> active(ClientLevel level) {
