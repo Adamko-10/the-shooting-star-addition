@@ -102,6 +102,11 @@ final class RocheLand {
         this.middleZ = middle.z;
         this.rings = (int) Math.ceil(plan.params.frostRadius() / 16.0) + 1;
         this.frosted.defaultReturnValue(-1.0);
+        if (plan.params.frostRadius() <= 0) {
+            // no frost from the mark: nothing to walk
+            this.cleanReach = 0.0;
+            this.frostTotal = 0;
+        }
     }
 
     /** This server tick's end for all of Roche's land work. */
