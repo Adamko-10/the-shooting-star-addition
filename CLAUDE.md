@@ -14,6 +14,41 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
+- **>>> RESUME HERE (2026-11-28 ~17:30, before a compaction; the coordinating session asked, Adam: "write your notes so i
+  can compact") <<<** This session (2.0.0 build) keeps **only 1.9.1 and 2.0.0**; everything else (Discord, other mods,
+  icons) goes to the coordinating session **`local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition
+  handoff"), which now also oversees the **discord-setup** session (`local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256`; it
+  stopped on the 5-hour limit, resets ~19:50 Berlin).
+  - **1.9.1 READY TO RELEASE, waiting for his word** (nothing pushed but `wip/*`): CI round 2 **all green**, #288-294
+    (main 16 ok, forge-1.21.1 11, forge-1.20.1 11, fabric-1.21.1 17, fabric-1.20.1 17, fabric-1.21.11 16, fabric-26.3
+    16). Heads: main `release/1.9.1` = `fc22910` in `..\ports\main-1.9.1` (+ `1730ed3` release texts before it),
+    forge-1.21.1 `11f3483`, forge-1.20.1 `4cceb20`, fabric-1.21.1 `c457dc2`, fabric-1.20.1 `9e9cae8`, fabric-1.21.11
+    `15f9006`, fabric-26.3 `2014581` (each `release/1.9.1-<branch>` in `..\ports\<branch>-1.9.1`). Round 1 (#281-287)
+    failed only in the test harness (`src/clienttest` Harness called the old 7-arg cast request; fixed on all eight).
+    **`..\releases\1.9.1\RELEASE-PROMPT.md` has A0 filled**: give it to Codex on his "release it" (it pushes
+    `release/1.9.1:main` and `release/1.9.1-<b>:<b>`, never local main). Changelogs: `..\releases\1.9.1\changelogs\`.
+    Not done: a game test of 1.9.1 by him (his main-first rule; it's a compat-only patch, CI ran every game test).
+  - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built, NOT game-tested, no TEST jar yet)**:
+    `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
+    `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
+    switches; `family_tips_seen`) and row mark "SA-03A · Roche · G: JuMBO"; `bd4533d` Roche smaller in its film
+    (BODY_RADIUS 0.72), the stretch shot arcing from behind the world + rush-in, more sounds into the break, the Moon
+    bigger/nearer; `0ef3d21` JuMBO: whole trees uprooted / tops ripped / pieces flung (FallingBlockEntity, disableDrop,
+    160 a jolt), crops back 2 stages, torches/lanterns off as items, campfires out, items/boats/minecarts pushed,
+    stronger pushes, the freeze sign (END_ROD stream from the remote at the lock, ring of 60 clock marks `mark.png`,
+    `client/jumbo/JumboHud` line "JuMBO · FROZEN IN TIME · 9:41" + hint, "THE DAY TURNS AGAIN"), LET IT PASS sets it
+    in the west over 45 s (DRIFT 900), dust haze (fog colour + distance), spray off water, grass/snow/sand particles;
+    `9928825` Luna: pole starburst smoothed (`art/luna_poles.js` on surface/seams.png), a light char at rest without a
+    pack. Uncommitted: nothing (only the untracked `aurora-theme.json`, not ours).
+  - **Next**: (1) one harness run of the batch when his game is closed (ask; javaw): flat world for JuMBO + Roche
+    (`..\test scripts\autotest39.sh` with `WORLD=flat CMD="ssa strike roche at 45 ~ 0;ssa strike jumbo"`), a normal
+    forest world for the trees (watch the server tick: tree BFS ≤ 520 blocks each), the Roche film frames
+    (`autotest36.sh`), Luna at rest without a pack (before/after shots for him); check the SA-03 row mark and first-pick
+    page render (the menu font), the HUD line, the ring; (2) TEST jar into `NeoForge 1.21.1 (1)` (old one `.disabled`,
+    zip check) + his test list; (3) later: Sable support (optional, NeoForge only), SA-04 Flare/CME family the same
+    way when the CME exists, JuMBO stage 4 (the crash = a teleport to a new world, ask him the design), stage 5 films.
+  - Codex left 4 review findings (C6, C12, C15, C26; above). The Luna "undamaged circle" report waits for the player's
+    log (notes in the coordinating session's shared folder).
 - **The plan**: `docs/2.0.0-PLAN.md` (stages, code map per skill, budgets, risks, **Adam's answers**). Design = Fable's
   approved previz `..\previz\previz-2.0.0\` (`NOTES.md`: ticks, sizes, shot lists). Main only (NeoForge 1.21.1);
   ports only after his OK. **His answers (2026-11-24, clickable)**: order Roche, JuMBO, CME; both blocks (Ring Shard,
@@ -307,7 +342,7 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
-The session that started from `..\HANDOFF PROMPT (2026-11-23).md` runs the others and keeps them going. Its linked
+The session that started from `..\HANDOFF PROMPT (2026-11-23).md` runs the others and keeps them going. **Its own id: `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition handoff"; since 2026-11-28 everything that isn't 2.0.0/1.9.1 goes to it, the Discord setup too). Its linked
 sessions (message them with SendMessage, `to` = the id): **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`
 (this repo, main; its own section above); **TON 618 Addition** `local_e407f702-102d-4d7b-8090-615418b8613d` (TON repo:
 released 1.1.2 and 1.1.3); **Website References page** `local_f35c8ddc-f68a-4525-a6bc-b762f7c9abbb` (done);
