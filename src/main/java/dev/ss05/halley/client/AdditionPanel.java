@@ -80,6 +80,8 @@ public final class AdditionPanel {
     public static final int KEY_STACK = 61;
     /** [ : close the menu when a skill is picked. */
     public static final int KEY_CLOSE = 91;
+    /** ] : hold right-click to cast (2.0.0). */
+    public static final int KEY_HOLD = 93;
     /** . : the films' title cards. */
     public static final int KEY_TITLES = 46;
     /** Backspace folds the plates (RimuLib uses it only while a key is being rebound, when ours stand aside). */
@@ -129,6 +131,9 @@ public final class AdditionPanel {
         }
         if (key == KEY_CLOSE) {
             return flip("close_on_pick", () -> HalleyClientConfig.setCloseMenuOnPick(!HalleyClientConfig.closeMenuOnPick()), false);
+        }
+        if (key == KEY_HOLD) {
+            return flip("hold_to_cast", () -> HalleyClientConfig.setHoldToCast(!HalleyClientConfig.holdToCast()), false);
         }
         if (key == KEY_COOLDOWN) {
             if (!allowedHere()) {
@@ -333,7 +338,7 @@ public final class AdditionPanel {
                 ? "gui.shooting_star_addition.no_cooldown.everyone" : "gui.shooting_star_addition.no_cooldown.creative"));
             statusColor = INK;
         }
-        int h = 26 + 6 * LINE + 14 + 13;
+        int h = 26 + 7 * LINE + 14 + 13 + 12;
         plate(g, 2, 3, w + 2, h + 3, 0x26000000);
         plate(g, 0, 0, w, h, 0xF4000000 | PLATE);
         g.fill(0, 2, 3, h - 2, 0xFF000000 | GOLD);
@@ -356,6 +361,8 @@ public final class AdditionPanel {
         y += LINE;
         row(g, font, y, "close_on_pick", keyName(KEY_CLOSE), HalleyClientConfig.closeMenuOnPick(), true, w);
         y += LINE;
+        row(g, font, y, "hold_to_cast", keyName(KEY_HOLD), HalleyClientConfig.holdToCast(), true, w);
+        y += LINE;
         row(g, font, y, "no_cooldown", "C", cooldownOff, allowed, w);
         y += LINE;
         g.drawString(font, status, 11, y, 0xFF000000 | statusColor, false);
@@ -363,6 +370,8 @@ public final class AdditionPanel {
         // RimuLib's menu shows a skill's description on a right click, which its own hint bar only mentions in passing
         g.fill(11, y + 11, w - 10, y + 12, 0xFF000000 | RULE);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.right_click"), 11, y + 15, 0xFF000000 | GOLD, false);
+        // 2.0.0 (Adam: "a text somewhere on the ui saying that all of the shooting star additions are shader compatible")
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.shaders_ok"), 11, y + 27, 0xFF000000 | GREY, false);
         return h;
     }
 

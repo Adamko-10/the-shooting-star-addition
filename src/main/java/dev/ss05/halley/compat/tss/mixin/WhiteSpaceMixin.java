@@ -25,6 +25,10 @@ abstract class WhiteSpaceMixin {
 
     @Inject(method = "commit(Lcyou/rimuru/rimulib/mc1211/skill/Skill;Ljava/lang/String;)V", at = @At("TAIL"), require = 0, remap = false)
     private static void ss05halley$closeOnPick(Skill skill, String id, CallbackInfo ci) {
+        // 2.0.0: a family row's "two skills in one" page has been seen once it was picked
+        if (skill instanceof dev.ss05.halley.compat.tss.FamilySkill family) {
+            HalleyClientConfig.setFamilyTipSeen(family.id());
+        }
         if (HalleyClientConfig.closeMenuOnPick()) {
             leave();
         }

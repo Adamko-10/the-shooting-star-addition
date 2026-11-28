@@ -35,9 +35,11 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue SA03_JUMBO;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
+    private static final ModConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
     private static final ModConfigSpec.BooleanValue CLOSE_ON_PICK;
+    private static final ModConfigSpec.BooleanValue HOLD_TO_CAST;
     private static final ModConfigSpec.BooleanValue STACK_MUSIC;
     private static final ModConfigSpec.EnumValue<ImpactFrames> IMPACT_FRAMES;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> CONVERGENCE;
@@ -136,6 +138,8 @@ public final class HalleyClientConfig {
             .define("sa03_sliders_roche", "");
         SA03_SLIDERS_JUMBO = b.comment("SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).")
             .define("sa03_sliders_jumbo", "");
+        FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
+            .define("family_tips_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -148,6 +152,9 @@ public final class HalleyClientConfig {
         CLOSE_ON_PICK = b.comment("Clicking a skill in the remote's menu picks it and closes the menu (true), or the menu stays open",
                 "(false, as before). The [ key in the remote's menu.")
             .define("close_menu_on_pick", false);
+        HOLD_TO_CAST = b.comment("Holding right-click with the Stellar Remote casts again and again (true), or once per click (false,",
+                "so a held click doesn't fire a skill many times; clicking again still casts again). The ] key in the remote's menu.")
+            .define("hold_to_cast", false);
         IMPACT_FRAMES = b.comment("Halley's and Luna's impact frames (the screen flashing to negative at an impact): FULL, SOFT",
                 "(fainter) or OFF. F in the remote's menu.")
             .defineEnum("impact_frames", ImpactFrames.FULL);
@@ -317,6 +324,15 @@ public final class HalleyClientConfig {
         set(CLOSE_ON_PICK, on);
     }
 
+    /** Whether holding right-click with the remote casts again and again (off: once per click). */
+    public static boolean holdToCast() {
+        return get(HOLD_TO_CAST);
+    }
+
+    public static void setHoldToCast(boolean on) {
+        set(HOLD_TO_CAST, on);
+    }
+
     /** Your keep-the-moon switch: Luna's moon model stays after it lands. */
     public static boolean keepMoon() {
         return get(KEEP_MOON);
@@ -419,6 +435,18 @@ public final class HalleyClientConfig {
     }
 
     /** Sets and saves a switch (kept for this session if the config isn't loaded). */
+    /** Whether the page of this family row (e.g. "sa03") has been seen. */
+    public static boolean familyTipSeen(String id) {
+        return java.util.Arrays.asList(get(FAMILY_TIPS_SEEN).split(",")).contains(id);
+    }
+
+    public static void setFamilyTipSeen(String id) {
+        if (!familyTipSeen(id)) {
+            String was = get(FAMILY_TIPS_SEEN);
+            set(FAMILY_TIPS_SEEN, was.isEmpty() ? id : was + "," + id);
+        }
+    }
+
     private static <T> void set(ModConfigSpec.ConfigValue<T> value, T on) {
         if (!SPEC.isLoaded()) {
             return;

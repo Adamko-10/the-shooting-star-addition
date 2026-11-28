@@ -15,6 +15,10 @@ public final class Families {
     private static final Map<UUID, Boolean> SA03_JUMBO = new ConcurrentHashMap<>();
     /** On a client: whether SA-03's card is set to JuMBO. */
     public static volatile BooleanSupplier clientSa03Jumbo = () -> false;
+    /** On a client: the page shown the first time a family's row is picked in the menu (by its id), or null. */
+    public static volatile java.util.function.Function<String, String> clientTip = id -> null;
+    /** On a client: what follows the row's name in the menu (by its id): what its card's G switches to. */
+    public static volatile java.util.function.Function<String, String> clientMark = id -> "";
 
     private Families() {
     }

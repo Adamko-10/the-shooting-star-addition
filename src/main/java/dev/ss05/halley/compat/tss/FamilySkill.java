@@ -52,7 +52,13 @@ public final class FamilySkill implements Skill {
 
     @Override
     public String title() {
-        return this.shown().title();
+        return this.shown().title() + dev.ss05.halley.Families.clientMark.apply(this.id);
+    }
+
+    /** The first time its row is picked in the menu: a page saying G on its card switches the two (then never again). */
+    @Override
+    public String selectWarning() {
+        return dev.ss05.halley.Families.clientTip.apply(this.id);
     }
 
     @Override
@@ -87,6 +93,6 @@ public final class FamilySkill implements Skill {
 
     @Override
     public String toString() {
-        return this.title();
+        return this.shown().title();
     }
 }
