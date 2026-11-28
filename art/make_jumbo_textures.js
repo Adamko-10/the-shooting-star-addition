@@ -4,6 +4,7 @@
 //   textures/jumbo/frozen.png  512x256  the same, drained to blue-grey (how it looks locked in time)
 //   textures/jumbo/storms.png  512x256  where its night side glows and its lightning flashes (a glow mask, added on top)
 //   textures/jumbo/moon.png    16x16    one of its small moons: a soft grey disc
+//   textures/jumbo/mark.png    16x16    a soft white glow (the frozen ring's clock marks, drawn stretched)
 //   shooting_star_demo .../skill/stellar_remote/jumbo.png, jumbo_unpause.png, jumbo_pass.png 64x32: the icons in the SA
 //   pixel style (a dithered night sky, stars; the banded giant; the two rows: frozen with a red play sign, and drifting off)
 // Run: node art/make_jumbo_textures.js   (Node 22+, no npm packages)
@@ -104,6 +105,12 @@ png(path.join(OURS, 'jumbo', 'moon.png'), 16, 16, (x, y) => {
   if (d > 1) return [0, 0, 0, 0];
   const v = 0.75 + 0.25 * hash3(x, y, 7) - (d > 0.8 ? 0.15 : 0);
   return [220 * v, 222 * v, 226 * v, 255 * clamp((1 - d) * 6)];
+});
+
+// ---- the frozen ring's clock mark: a soft white glow ----
+png(path.join(OURS, 'jumbo', 'mark.png'), 16, 16, (x, y) => {
+  const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8) / 8;
+  return [255, 255, 255, 255 * clamp(Math.exp(-d * d * 3.2) * 1.15 - 0.08)];
 });
 
 // ---- the icons (64x32, pixel art, the SA style) ----

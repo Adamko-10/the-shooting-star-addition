@@ -44,10 +44,12 @@ public final class JumboFx {
     private final RandomSource random;
     private final float particles;
     private int lastWindSound = -1000;
+    private final int casterId;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
         this.origin = origin;
+        this.casterId = casterId;
         Minecraft minecraft = Minecraft.getInstance();
         this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
         this.random = RandomSource.create(seed);
@@ -149,6 +151,22 @@ public final class JumboFx {
             this.play(HalleyContent.MOON_SETTLE.get(), camera, 0.8F, 0.7F);
             this.play(HalleyContent.ROCHE_RING.get(), sky, 0.9F, 0.6F);
         }
+        // 2.0.0 (Adam: "an indicator that the remote froze jumbo"): a stream of pale light from the caster's remote up to
+        // the giant as the lock takes hold
+        if (t >= JumboPlan.LOCK - 6 && t < JumboPlan.LOCK + 26) {
+            net.minecraft.world.entity.Entity caster = level.getEntity(this.casterId);
+            Vec3 from = caster != null ? caster.getEyePosition().add(caster.getLookAngle().scale(0.6)).add(0.0, -0.3, 0.0) : this.origin.add(0.0, 1.4, 0.0);
+            Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
+            int n = this.count(t < JumboPlan.LOCK ? 2 : 7);
+            for (int i = 0; i < n; i++) {
+                double s = 2.2 + this.random.nextDouble() * 0.8;
+                Vec3 jitter = new Vec3(this.random.nextGaussian(), this.random.nextGaussian(), this.random.nextGaussian()).scale(0.04);
+                level.addParticle(ParticleTypes.END_ROD, true, from.x, from.y, from.z, up.x * s + jitter.x, up.y * s + jitter.y, up.z * s + jitter.z);
+            }
+            if (t == JumboPlan.LOCK) {
+                level.addParticle(ParticleTypes.FLASH, true, from.x, from.y, from.z, 0.0, 0.0, 0.0);
+            }
+        }
         this.windTick(minecraft, level, camera, t);
     }
 
@@ -165,18 +183,85 @@ public final class JumboFx {
         if (!level.canSeeSky(BlockPos.containing(camera))) {
             return;
         }
+        // 2.0.0 (Adam: the wind "more powerful and stronger"): more of it, faster, and what it carries depends on the land:
+        // torn leaves and grass everywhere, snow where it is cold, sand where there's sand, spray off water
+        BlockPos at = BlockPos.containing(camera);
+        boolean cold = level.getBiome(at).value().coldEnoughToSnow(at);
         BlockParticleOption leaf = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState());
-        int n = this.count((int) Math.round(8.0 * w));
+        BlockParticleOption grass = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SHORT_GRASS.defaultBlockState());
+        BlockParticleOption sand = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState());
+        int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
+        boolean sandy = level.getBlockState(new BlockPos(at.getX(), ground, at.getZ())).is(net.minecraft.tags.BlockTags.SAND);
+        int n = this.count((int) Math.round(16.0 * w));
         for (int i = 0; i < n; i++) {
-            Vec3 p = camera.add(-18.0 + this.random.nextDouble() * 22.0, -3.0 + this.random.nextDouble() * 9.0,
-                -14.0 + this.random.nextDouble() * 28.0);
-            double speed = (0.5 + this.random.nextDouble() * 0.6) * w;
-            if (this.random.nextFloat() < 0.35F) {
-                level.addParticle(leaf, true, p.x, p.y, p.z, speed * 1.4, 0.05 + this.random.nextDouble() * 0.1, (this.random.nextDouble() - 0.5) * 0.2);
+            Vec3 p = camera.add(-22.0 + this.random.nextDouble() * 26.0, -3.0 + this.random.nextDouble() * 10.0,
+                -16.0 + this.random.nextDouble() * 32.0);
+            double speed = (0.8 + this.random.nextDouble() * 0.9) * w;
+            float roll = this.random.nextFloat();
+            double vz = (this.random.nextDouble() - 0.5) * 0.2;
+            if (roll < 0.25F) {
+                level.addParticle(leaf, true, p.x, p.y, p.z, speed * 1.4, 0.05 + this.random.nextDouble() * 0.15, vz);
+            } else if (roll < 0.38F) {
+                level.addParticle(grass, true, p.x, p.y, p.z, speed * 1.3, 0.08 + this.random.nextDouble() * 0.1, vz);
+            } else if (roll < 0.55F && cold) {
+                level.addParticle(ParticleTypes.SNOWFLAKE, true, p.x, p.y, p.z, speed * 1.2, -0.02, vz);
+            } else if (roll < 0.6F && sandy) {
+                level.addParticle(sand, true, p.x, p.y, p.z, speed * 1.2, 0.02, vz);
             } else {
-                level.addParticle(ParticleTypes.CLOUD, true, p.x, p.y, p.z, speed, 0.0, (this.random.nextDouble() - 0.5) * 0.05);
+                level.addParticle(ParticleTypes.CLOUD, true, p.x, p.y, p.z, speed, 0.0, vz * 0.25);
             }
         }
+        // spray and foam blown off water near the camera
+        for (int i = 0; i < this.count((int) Math.round(6.0 * w)); i++) {
+            int x = at.getX() - 20 + this.random.nextInt(32);
+            int z = at.getZ() - 16 + this.random.nextInt(32);
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            if (!level.getFluidState(new BlockPos(x, top, z)).is(net.minecraft.tags.FluidTags.WATER)) {
+                continue;
+            }
+            double px = x + this.random.nextDouble();
+            double pz = z + this.random.nextDouble();
+            level.addParticle(ParticleTypes.SPLASH, true, px, top + 1.05, pz, 0.6 * w, 0.25, 0.0);
+            level.addParticle(ParticleTypes.CLOUD, true, px, top + 1.3, pz, 0.7 * w, 0.03, 0.0);
+        }
+    }
+
+    // ---- The dust storm (2.0.0, Adam's pick): the air thick and brown while the wind is full. ----------------------
+
+    private static final Vec3 DUST = new Vec3(0.62, 0.53, 0.42);
+
+    /** How thick the dust is here now (0 to 1), from the newest JuMBO in this world. */
+    public static double haze() {
+        JumboFx fx = current();
+        Minecraft mc = Minecraft.getInstance();
+        if (fx == null || mc.level == null || fx.finished(0.0F)) {
+            return 0.0;
+        }
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        double w = fx.wind(fx.time(0.0F), camera.x);
+        return Mth.clamp((w - 0.25) / 0.6, 0.0, 1.0) * 0.7;
+    }
+
+    public static void fogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) {
+        double h = haze();
+        if (h <= 0.0 || event.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
+            return;
+        }
+        event.setRed((float) Mth.lerp(h, event.getRed(), DUST.x));
+        event.setGreen((float) Mth.lerp(h, event.getGreen(), DUST.y));
+        event.setBlue((float) Mth.lerp(h, event.getBlue(), DUST.z));
+    }
+
+    public static void fogDistance(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
+        double h = haze();
+        if (h <= 0.0 || event.getType() != net.minecraft.world.level.material.FogType.NONE) {
+            return;
+        }
+        float far = event.getFarPlaneDistance();
+        float near = (float) Mth.lerp(h, event.getNearPlaneDistance(), 0.0F);
+        event.setFarPlaneDistance((float) Mth.lerp(h, far, Math.max(40.0F, far * 0.3F)));
+        event.setNearPlaneDistance(near);
+        event.setCanceled(true);
     }
 
     // ---- The screen, frame by frame. ------------------------------------------------------------------------------

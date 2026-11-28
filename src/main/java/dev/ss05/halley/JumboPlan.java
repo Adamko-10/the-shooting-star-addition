@@ -51,7 +51,7 @@ public final class JumboPlan {
     public static final int TIME_OUT = 12000;
     /** Letting it pass: JuMBO thaws, then drifts off along its path, shrinking to a point (in world ticks). */
     public static final int THAW = 20;
-    public static final int DRIFT = 400;
+    public static final int DRIFT = 900;
     /** As it goes, the day slides on a little (in day ticks) and the day cycle is switched back on. */
     public static final int PASS_DAY_TICKS = 240;
     /** The wind dies over this many world ticks once it passes. */

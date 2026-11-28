@@ -37,6 +37,7 @@ public final class JumboSky {
     private static final ResourceLocation FROZEN = HalleyAddon.id("textures/jumbo/frozen.png");
     private static final ResourceLocation STORMS = HalleyAddon.id("textures/jumbo/storms.png");
     private static final ResourceLocation MOON = HalleyAddon.id("textures/jumbo/moon.png");
+    private static final ResourceLocation MARK = HalleyAddon.id("textures/jumbo/mark.png");
     private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder GLOW_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder MOON_BYTES = new ByteBufferBuilder(1 << 14);
@@ -63,14 +64,19 @@ public final class JumboSky {
             if (d >= 1.0) {
                 return null;
             }
-            // it drifts on along its way, up over the sky and away, shrinking to a point
+            // 2.0.0 (Adam: "letting jumbo pass should make it slowly go around the earth"): it goes on round the Earth,
+            // sliding down the sky to the west and setting below the horizon, a little smaller as it pulls away
             double ease = d * d * (3.0 - 2.0 * d);
-            double alt = Math.toRadians(Mth.lerp(ease, JumboPlan.altitude(JumboPlan.LOCK), 84.0));
+            double alt = Math.toRadians(Mth.lerp(ease, JumboPlan.altitude(JumboPlan.LOCK), -14.0));
             Vec3 lock = JumboPlan.direction(JumboPlan.LOCK);
             double flat = Math.hypot(lock.x, lock.z);
-            Vec3 dir = new Vec3(lock.x / flat * Math.cos(alt), Math.sin(alt), lock.z / flat * Math.cos(alt));
-            double width = JumboPlan.width(JumboPlan.LOCK) * Math.pow(1.0 - d, 2.2) + 0.4;
-            float fade = (float) (1.0 - Mth.clamp((d - 0.8) / 0.2, 0.0, 1.0));
+            double turn = Math.toRadians(10.0 * ease);
+            double ax = lock.x / flat * Math.cos(turn) - lock.z / flat * Math.sin(turn);
+            double az = lock.x / flat * Math.sin(turn) + lock.z / flat * Math.cos(turn);
+            Vec3 dir = new Vec3(ax * Math.cos(alt), Math.sin(alt), az * Math.cos(alt));
+            double width = JumboPlan.width(JumboPlan.LOCK) * (1.0 - 0.3 * ease);
+            // gone once it is under the horizon
+            float fade = (float) Mth.clamp((Math.toDegrees(alt) + 6.0) / 8.0, 0.0, 1.0);
             return new Look(JumboPlan.LOCK + since, dir, width, since < JumboPlan.THAW, fade);
         }
         if (JumboState.phase() != JumboState.NONE) {
@@ -127,6 +133,15 @@ public final class JumboSky {
             SkyPass.drawMesh(body, look.frozen() ? FROZEN : BODY, false);
             SkyPass.drawMesh(glow, STORMS, true);
             SkyPass.drawMesh(moons, MOON, false);
+            // 2.0.0 (Adam: "there should be an indicator that the remote froze jumbo"): a ring of frozen clock marks round
+            // it while it is held, breaking up as it thaws
+            float held = JumboState.skyPhase() == JumboState.HELD ? 1.0F
+                : JumboState.skyPhase() == JumboState.PASSING ? (float) Math.max(0.0, 1.0 - JumboState.sincePass() / JumboPlan.THAW) : 0.0F;
+            if (held > 0.01F) {
+                BufferBuilder marks = new BufferBuilder(MARK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                ring(look, held, partial, new SkyPass.Sky(marks, pose, root));
+                SkyPass.drawMesh(marks, MARK, true);
+            }
         } catch (RuntimeException | LinkageError broken) {
             failed = true;
             HalleyAddon.LOG.error("SA-03B JuMBO stopped drawing in the sky", broken);
@@ -139,6 +154,58 @@ public final class JumboSky {
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
             RenderSystem.setShaderFogStart(fogStart);
         }
+    }
+
+    private static final ByteBufferBuilder MARK_BYTES = new ByteBufferBuilder(1 << 15);
+
+    /**
+     * The time lock's ring: 60 clock marks round its rim (every fifth a long one), a thin pale circle, the marks breathing
+     * slowly; scattering outward as it thaws ({@code held} 1 to 0).
+     */
+    private static void ring(Look look, float held, float partial, VertexConsumer out) {
+        double rho = SKY * Math.sin(Math.toRadians(look.width() * 0.5));
+        Vec3 centre = look.dir().scale(SKY);
+        Vec3[] f = frame(look.dir());
+        double now = (Minecraft.getInstance().level == null ? 0.0 : Minecraft.getInstance().level.getGameTime()) + partial;
+        double breathe = 0.75 + 0.25 * Math.sin(now * 0.08);
+        double scatter = 1.0 + (1.0 - held) * 0.35;
+        for (int i = 0; i < 60; i++) {
+            double a = Math.PI * 2.0 * i / 60.0;
+            Vec3 radial = f[0].scale(Math.cos(a)).add(f[2].scale(Math.sin(a)));
+            Vec3 tangent = f[0].scale(-Math.sin(a)).add(f[2].scale(Math.cos(a)));
+            boolean hour = i % 5 == 0;
+            double len = rho * (hour ? 0.11 : 0.05);
+            double wide = rho * (hour ? 0.016 : 0.01);
+            Vec3 mid = centre.add(radial.scale(rho * (1.14 * scatter + (hour ? 0.0 : 0.03))));
+            float alpha = (float) (held * look.fade() * breathe * (hour ? 0.95 : 0.6));
+            strip(out, mid, radial, tangent, len, wide, 0xD8ECFF, alpha);
+        }
+        // the circle: short pieces round the rim
+        for (int i = 0; i < 120; i++) {
+            double a = Math.PI * 2.0 * (i + 0.5) / 120.0;
+            Vec3 radial = f[0].scale(Math.cos(a)).add(f[2].scale(Math.sin(a)));
+            Vec3 tangent = f[0].scale(-Math.sin(a)).add(f[2].scale(Math.cos(a)));
+            Vec3 mid = centre.add(radial.scale(rho * 1.06 * scatter));
+            strip(out, mid, tangent, radial, rho * Math.PI * 2.0 * 1.06 / 120.0 * 0.6, rho * 0.006, 0xBFDFFF, held * look.fade() * 0.5F);
+        }
+    }
+
+    /** A glowing strip: {@code len} along {@code along}, {@code wide} across. */
+    private static void strip(VertexConsumer out, Vec3 mid, Vec3 along, Vec3 across, double len, double wide, int rgb, float alpha) {
+        Vec3 l = along.scale(len);
+        Vec3 w = across.scale(wide * 2.5);
+        int r = rgb >> 16 & 255;
+        int g = rgb >> 8 & 255;
+        int b = rgb & 255;
+        int a = Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F);
+        Vec3 p0 = mid.subtract(l).subtract(w);
+        Vec3 p1 = mid.add(l).subtract(w);
+        Vec3 p2 = mid.add(l).add(w);
+        Vec3 p3 = mid.subtract(l).add(w);
+        out.addVertex((float) p0.x, (float) p0.y, (float) p0.z).setUv(0.0F, 0.0F).setColor(r, g, b, a);
+        out.addVertex((float) p1.x, (float) p1.y, (float) p1.z).setUv(1.0F, 0.0F).setColor(r, g, b, a);
+        out.addVertex((float) p2.x, (float) p2.y, (float) p2.z).setUv(1.0F, 1.0F).setColor(r, g, b, a);
+        out.addVertex((float) p3.x, (float) p3.y, (float) p3.z).setUv(0.0F, 1.0F).setColor(r, g, b, a);
     }
 
     /** Its frame on the sky: the pole tilted a little off the sky's up, so its bands lie at a slant. */

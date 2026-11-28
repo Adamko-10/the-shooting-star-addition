@@ -74,6 +74,9 @@ public final class JumboStrike {
     private int rings;
     private int jolt = -1;
     private int stripped;
+    /** Blocks flung as falling blocks in the jolt under way, and trees heard breaking (each capped a jolt). */
+    private int flung;
+    private int cracked;
     /** A jolt this server tick (its gust pushes harder). */
     private boolean joltPush;
     /** The plan's tick last run (the wind works from it). */
@@ -343,6 +346,9 @@ public final class JumboStrike {
         }
         AABB box = new AABB(centre.x - this.reach, centre.y - 48.0, centre.z - this.reach, centre.x + this.reach, centre.y + 64.0,
             centre.z + this.reach);
+        if (now % 2 == 0) {
+            this.blowLoose(centre, t, box);
+        }
         for (LivingEntity living : this.level.getEntitiesOfClass(LivingEntity.class, box)) {
             if (Math.hypot(living.getX() - centre.x, living.getZ() - centre.z) > this.reach
                 || !this.level.canSeeSky(BlockPos.containing(living.getX(), living.getEyeY(), living.getZ()))) {
@@ -356,21 +362,40 @@ public final class JumboStrike {
                 if (player.isCreative() || player.isSpectator() || player.getUUID().equals(this.caster) || !(gust || joltNow)) {
                     continue;
                 }
-                double push = this.config.playerPush() * w * (joltNow ? 1.0 : 0.45);
+                // 2.0.0 (Adam: "more powerful and stronger"): about half as strong again as stage 3's
+                double push = this.config.playerPush() * w * (joltNow ? 1.6 : 0.75);
                 this.push(living, push, this.config.playerPush());
                 living.hurtMarked = true;
             } else if (living instanceof Mob && this.config.mobPush() > 0.0) {
-                this.push(living, 0.05 * w * this.config.mobPush() * (joltNow ? 6.0 : 1.0), 0.6 * this.config.mobPush());
+                this.push(living, 0.09 * w * this.config.mobPush() * (joltNow ? 6.0 : 1.0), 0.9 * this.config.mobPush());
             }
         }
     }
 
-    /** Adds {@code amount} east, with the creature's speed east held to {@code cap}. */
-    private void push(LivingEntity living, double amount, double cap) {
+    /** Adds {@code amount} east, with the thing's speed east held to {@code cap}. */
+    private void push(net.minecraft.world.entity.Entity living, double amount, double cap) {
         Vec3 v = living.getDeltaMovement();
         double east = Math.min(cap, v.x + amount);
         if (east > v.x) {
             living.setDeltaMovement(east, v.y + (living.onGround() ? 0.04 * amount : 0.0), v.z);
+            living.hurtMarked = true;
+        }
+    }
+
+    /** Loose things out in the open (his pick "Loose things blown away"): dropped items, boats and minecarts slide east. */
+    private void blowLoose(Vec3 centre, int t, AABB box) {
+        for (net.minecraft.world.entity.Entity loose : this.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+            e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.vehicle.Boat
+                || e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)) {
+            if (Math.hypot(loose.getX() - centre.x, loose.getZ() - centre.z) > this.reach
+                || !this.level.canSeeSky(BlockPos.containing(loose.getX(), loose.getY() + 1.0, loose.getZ()))) {
+                continue;
+            }
+            double w = this.windAt(t, loose.getX() - this.origin.x);
+            if (w > 0.05) {
+                boolean item = loose instanceof net.minecraft.world.entity.item.ItemEntity;
+                this.push(loose, (item ? 0.12 : 0.05) * w, item ? 0.9 : 0.45);
+            }
         }
     }
 
@@ -385,6 +410,8 @@ public final class JumboStrike {
         this.ringStep = 0;
         this.rings = (int) Math.ceil((this.reach + 24.0) / 16.0);
         this.stripped = 0;
+        this.flung = 0;
+        this.cracked = 0;
     }
 
     /**
@@ -400,8 +427,10 @@ public final class JumboStrike {
         int cx = Mth.floor(this.origin.x) >> 4;
         int cz = Mth.floor(this.origin.z) >> 4;
         double within = (this.reach + 24.0) * (this.reach + 24.0);
-        int looked = 0;
-        while (this.ring >= 0 && ((++looked & 63) != 0 || System.nanoTime() < deadline)) {
+        // the clock is read after every loaded chunk (real work) and every 64 skipped ones (cheap)
+        int cheap = 0;
+        while (this.ring >= 0 && (cheap != 0 || System.nanoTime() < deadline)) {
+            cheap = (cheap + 1) & 63;
             int d = this.ring;
             int side = d == 0 ? 0 : this.ringStep / (2 * d);
             int off = d == 0 ? 0 : this.ringStep % (2 * d);
@@ -419,6 +448,7 @@ public final class JumboStrike {
             LevelChunk chunk = this.level.getChunkSource().getChunkNow(cx + dx, cz + dz);
             if (chunk != null) {
                 this.stripChunk(chunk, blocks);
+                cheap = 0;
             }
         }
         if (!blocks.isEmpty()) {
@@ -434,12 +464,15 @@ public final class JumboStrike {
         BlockState air = Blocks.AIR.defaultBlockState();
         int bottom = this.level.getMinBuildHeight();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        // the highest log of each column under natural leaves: a tree's crown, to tear apart below
+        java.util.List<BlockPos> crowns = new java.util.ArrayList<>();
         for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
             for (int z = chunk.getPos().getMinBlockZ(); z <= chunk.getPos().getMaxBlockZ(); z++) {
                 if (Math.hypot(x + 0.5 - this.origin.x, z + 0.5 - this.origin.z) > this.reach) {
                     continue;
                 }
                 int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                boolean leafy = false;
                 for (int y = top; y >= Math.max(bottom, top - 48); y--) {
                     at.set(x, y, z);
                     BlockState state = chunk.getBlockState(at);
@@ -449,13 +482,39 @@ public final class JumboStrike {
                     if (state.is(BlockTags.LEAVES)) {
                         // natural leaves only (never placed ones), a third more each jolt
                         boolean natural = !state.hasProperty(LeavesBlock.PERSISTENT) || !state.getValue(LeavesBlock.PERSISTENT);
+                        leafy |= natural;
                         if (natural && this.noise(x, y, z, 1) < (this.jolt + 1) / 3.0) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
                     }
                     if (state.is(BlockTags.LOGS)) {
+                        if (leafy) {
+                            crowns.add(at.immutable());
+                            leafy = false;
+                        }
                         continue;
+                    }
+                    // crops flattened back a stage or two (from the second jolt)
+                    if (state.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && this.jolt >= 1) {
+                        int age = crop.getAge(state);
+                        if (age > 0 && this.noise(x, y, z, 5) < 0.7) {
+                            blocks.put(at.immutable(), crop.getStateForAge(Math.max(0, age - 2)));
+                        }
+                        break;
+                    }
+                    // torches and lanterns standing in the open are blown off (dropped, carried east); campfires go out
+                    if (state.is(Blocks.TORCH) || state.is(Blocks.SOUL_TORCH) || state.is(Blocks.LANTERN) || state.is(Blocks.SOUL_LANTERN)) {
+                        if (this.noise(x, y, z, 6) < 0.4 * (this.jolt + 1)) {
+                            blocks.put(at.immutable(), air);
+                            this.drop(state, at);
+                        }
+                        continue;
+                    }
+                    if (state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock
+                        && state.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) {
+                        blocks.put(at.immutable(), state.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false));
+                        break;
                     }
                     if (plant(state)) {
                         if (this.noise(x, y, z, 2) < (this.jolt + 1) / 2.0) {
@@ -473,6 +532,155 @@ public final class JumboStrike {
                     break;
                 }
             }
+        }
+        if (!crowns.isEmpty()) {
+            this.tearTrees(crowns, blocks);
+        }
+    }
+
+    /** A torch or lantern blown off: its item, thrown east. */
+    private void drop(BlockState state, BlockPos at) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(state.getBlock().asItem());
+        if (stack.isEmpty()) {
+            return;
+        }
+        net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(this.level, at.getX() + 0.5,
+            at.getY() + 0.5, at.getZ() + 0.5, stack, 0.5, 0.2, 0.0);
+        this.level.addFreshEntity(item);
+    }
+
+    // ---- Trees torn apart (2.0.0, Adam: "whole trees and tops and leaves ... blocks getting flung"). ------------------
+
+    /** Most a jolt flings as falling blocks, and most trees heard breaking. */
+    private static final int MAX_FLUNG = 160;
+    private static final int MAX_CRACKS = 14;
+    /** A tree bigger than this (in logs) is left alone: it may well be someone's build. */
+    private static final int MAX_LOGS = 48;
+    private static final int MAX_TREE = 520;
+
+    /**
+     * Each crown found in the chunk: some trees are torn out whole (more each jolt), others lose their tops; what goes is
+     * set to air with the other stripped blocks, a few pieces of each flung east as falling blocks (they vanish where
+     * they land), with a crack of wood and a burst of splinters.
+     */
+    private void tearTrees(java.util.List<BlockPos> crowns, Map<BlockPos, BlockState> blocks) {
+        java.util.Set<BlockPos> taken = new java.util.HashSet<>();
+        double whole = new double[]{0.05, 0.1, 0.17}[Math.max(0, Math.min(2, this.jolt))];
+        double tops = new double[]{0.12, 0.2, 0.28}[Math.max(0, Math.min(2, this.jolt))];
+        for (BlockPos crown : crowns) {
+            if (taken.contains(crown) || blocks.containsKey(crown)) {
+                continue;
+            }
+            double roll = this.noise(crown.getX(), crown.getY(), crown.getZ(), 9);
+            java.util.List<BlockPos> parts;
+            if (roll < whole) {
+                parts = this.tree(crown);
+            } else if (roll < whole + tops) {
+                parts = this.top(crown);
+            } else {
+                continue;
+            }
+            if (parts.isEmpty()) {
+                continue;
+            }
+            taken.addAll(parts);
+            this.fling(parts, blocks, roll < whole ? 9 : 4);
+        }
+    }
+
+    /** The whole tree a crown belongs to: its logs and natural leaves joined to them, or nothing if it is too big. */
+    private java.util.List<BlockPos> tree(BlockPos crown) {
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        open.add(crown);
+        seen.add(crown);
+        int logs = 0;
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            if (!this.level.isLoaded(p)) {
+                return java.util.List.of();
+            }
+            BlockState s = this.level.getBlockState(p);
+            boolean log = s.is(BlockTags.LOGS);
+            boolean leaf = s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.PERSISTENT) || !s.getValue(LeavesBlock.PERSISTENT));
+            if (!log && !leaf || Protected.is(s)) {
+                continue;
+            }
+            out.add(p);
+            if (log && ++logs > MAX_LOGS || out.size() > MAX_TREE) {
+                return java.util.List.of();
+            }
+            // logs reach their neighbours all round (branches); leaves only spread from logs and from leaves nearby
+            int r = log ? 1 : 1;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dy = -r; dy <= r; dy++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (!log && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) {
+                            continue;
+                        }
+                        BlockPos n = p.offset(dx, dy, dz);
+                        if (Math.hypot(n.getX() - crown.getX(), n.getZ() - crown.getZ()) <= 8.0 && seen.add(n)) {
+                            open.add(n);
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A tree's top: its highest one to three logs and the leaves round them. */
+    private java.util.List<BlockPos> top(BlockPos crown) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        int logs = 1 + (int) (this.noise(crown.getX(), crown.getY(), crown.getZ(), 10) * 3.0);
+        for (int i = 0; i < logs; i++) {
+            BlockPos p = crown.below(i);
+            if (this.level.getBlockState(p).is(BlockTags.LOGS) && !Protected.is(this.level.getBlockState(p))) {
+                out.add(p);
+            }
+        }
+        for (BlockPos p : BlockPos.betweenClosed(crown.offset(-2, -1, -2), crown.offset(2, 3, 2))) {
+            BlockState s = this.level.getBlockState(p);
+            if (s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.PERSISTENT) || !s.getValue(LeavesBlock.PERSISTENT))) {
+                out.add(p.immutable());
+            }
+        }
+        return out;
+    }
+
+    /** Clears a torn tree (or top); up to {@code most} of its pieces, logs first, fly east as falling blocks. */
+    private void fling(java.util.List<BlockPos> parts, Map<BlockPos, BlockState> blocks, int most) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        java.util.List<BlockPos> order = new java.util.ArrayList<>(parts);
+        order.sort(java.util.Comparator.comparingInt(p -> this.level.getBlockState(p).is(BlockTags.LOGS) ? 0 : 1));
+        int thrown = 0;
+        BlockPos crown = parts.get(0);
+        BlockState wood = this.level.getBlockState(crown);
+        for (BlockPos p : order) {
+            BlockState s = this.level.getBlockState(p);
+            boolean throwIt = thrown < most && this.flung < MAX_FLUNG && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.25);
+            if (throwIt) {
+                net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
+                block.disableDrop();
+                double east = 0.6 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 0.9;
+                double lift = 0.25 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.5;
+                double side = (this.noise(p.getX(), p.getY(), p.getZ(), 14) - 0.5) * 0.4;
+                block.setDeltaMovement(east, lift, side);
+                block.hurtMarked = true;
+                thrown++;
+                this.flung++;
+                blocks.remove(p);
+            } else {
+                blocks.put(p, air);
+            }
+        }
+        if (this.cracked < MAX_CRACKS) {
+            this.cracked++;
+            this.level.playSound(null, crown, net.minecraft.sounds.SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, net.minecraft.sounds.SoundSource.BLOCKS,
+                2.0F, 0.55F + (float) this.noise(crown.getX(), 0, crown.getZ(), 15) * 0.2F);
+            this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, wood),
+                crown.getX() + 0.5, crown.getY() + 0.5, crown.getZ() + 0.5, 30, 1.2, 1.6, 1.2, 0.2);
         }
     }
 

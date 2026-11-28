@@ -219,8 +219,10 @@ final class RocheLand {
             this.walkCount = 0;
         }
         int lastRing = Math.min(this.rings, (int) Math.ceil(this.walkReach / 16.0) + 1);
-        int looked = 0;
-        while ((++looked & 31) != 0 || System.nanoTime() < deadline) {
+        // the clock is read after every chunk frosted (real work) and every 32 skipped ones (cheap)
+        int cheap = 0;
+        while (cheap != 0 || System.nanoTime() < deadline) {
+            cheap = (cheap + 1) & 31;
             if (this.walkRing > lastRing) {
                 // the pass is over
                 if (!this.walkWorked) {
@@ -258,6 +260,7 @@ final class RocheLand {
                 continue;
             }
             this.frostChunk(pos, done, this.walkReach);
+            cheap = 0;
             this.frosted.put(key, this.walkReach);
             this.walkWorked = true;
             if (this.walkReach >= whole) {

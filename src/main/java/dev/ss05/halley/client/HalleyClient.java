@@ -62,6 +62,11 @@ public final class HalleyClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class,
             event -> ProximaCosmos.renderSkyLate());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, HalleySky::fog);
+        // 2.0.0: JuMBO's dust storm while its wind is full, and its line on screen while it is frozen
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, dev.ss05.halley.client.jumbo.JumboFx::fogColor);
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, dev.ss05.halley.client.jumbo.JumboFx::fogDistance);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Post.class,
+            event -> dev.ss05.halley.client.jumbo.JumboHud.draw(event.getGuiGraphics()));
         // Proxima's Earth images (two 4096 maps, mipmapped) loaded as the world is joined, not mid-film (that stall made the
         // film's music and soundtrack stutter)
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn.class, event -> ProximaCosmos.preload());
