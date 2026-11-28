@@ -266,6 +266,44 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   moon are both MoonBuild's (RimuLib's internal `SectionSink`), the rest a normal carving, so a failing MoonBuild leaves
   exactly that; look for "luna failed and was stopped" (a RimuLib version clash, LinkageError) or "the crater and moon
   in chunk ... failed". Notes for the coordinating session in its shared notes folder.
+- **1.9.1 = 1.9.0 for The Shooting Star 1.6.1 + RimuLib 1.3.1 (2026-11-28, his pick "1.9.1 patch first")**: both came
+  out 2026-11-27 ~23:11 UTC (TSS 1.6.1 NeoForge 9857895, Forge 9857903, Fabric 9857953; RimuLib 1.3.1 NeoForge 9857970,
+  Forge 9857965, Fabric 9857943); 1.9.0 declares TSS `[1.6.0,1.6.1)`, so it stopped loading for anyone who updated.
+  1.6.1's only breaks: the cast request `Casting.liiillli1l(ServerPlayer, int, float x4, boolean)` gained a last int (a
+  per-player choice TSS keeps in a map: `CastingMixin` passes it through) and the effect packet record (`ll1i111l11` on
+  NeoForge, `SpellFxPayload`/`il11ill1iil` elsewhere) a 16th field, an int (0 in ours). RimuLib 1.3.1 only dropped
+  `WhiteSpace.skillOf` (unused). `tss_min_version=1.6.1` (players on 1.6.0 keep 1.9.0), RimuLib `[1.3.1,2.0)`. Built
+  from the 1.9.0 release heads in worktrees `..\ports\main-1.9.1` (local branch `release/1.9.1`) and
+  `..\ports\<branch>-1.9.1` (`release/1.9.1-<branch>`); libs in main's checkout: TSS 1.6.1 NeoForge + its mapping,
+  RimuLib 1.3.1 (1.3.0 moved to `..\old versions\rimulib\`). CI round #281-287 started ~15:20. Release texts:
+  `dev/publish/changelog_191.js` + `github_191.sh` on `release/1.9.1`; changelogs in `..\releases\1.9.1\changelogs\`;
+  **`..\releases\1.9.1\RELEASE-PROMPT.md`** for Codex (pushes `release/1.9.1:main` etc., never local `main`; A0 to fill
+  from the CI results). **Main (2.0.0) moved to 1.6.1 too: `1bdb6c9`.** When 2.0.0 ships, local `main` must be merged
+  onto the new origin/main (it was branched from 1.9.0's release head, so a plain merge).
+- **His new asks (2026-11-28, after watching Roche + JuMBO in the SA-03 jar), the 2.0.0 batch after 1.9.1, his picks
+  clickable**: Roche **smaller in the film**, its **stretch more cinematic with more sounds**; **Luna a little more
+  visible in Roche's film** (he noticed her there and liked it); JuMBO: the wind **much stronger**, **whole trees
+  uprooted, tops ripped, leaves stripped, blocks flung** (our own flung blocks first; **Sable support later** as an
+  optional extra: Sable = NeoForge 1.21.1 physics sub-levels library by cakeGit, intrusive), plus all four extras he
+  picked: **dust storm haze**, **loose things blown away** (items, boats, minecarts east; torches/lanterns off as
+  items; campfires out), **water whipped up** (spray, foam), **crops and grass flattened** (crops back a stage, grass
+  and flowers as flying particles, snow blown into drifts); **LET IT PASS: JuMBO slowly goes round the Earth** (across
+  the sky and down, not up and away); **a sign the remote froze it**: a pale beam from the caster's remote up to JuMBO
+  at the lock, a ring of frozen clock marks round JuMBO while held, a small "JuMBO FROZEN IN TIME 9:41" line on
+  screen for everyone; **SA-03's two variants made clear**: the first time SA-03 is picked, a page saying G on its card
+  switches Roche/JuMBO (like Last Light's page), and a sign in the UI near its key; **the same for SA-04 Proxima
+  (Flare/CME)** when the CME exists; **a setting "hold right-click to cast", off by default** (holding right-click with
+  the remote casts once; clicking again still casts again; on = hold repeats as now; the remote is
+  `shooting_star_demo:stellar_remote`: `Minecraft.handleKeybinds`' second `startUseItem` call is the hold repeat);
+  **a line on the settings plate that every SA skill works with shader packs (Complementary for now)**; **Luna without
+  shaders**: fix the starburst where the texture pinches at its pole + a light char once it's down (screenshots
+  before/after for him). "luna is fixed i believe" (the shader flicker). Also asked: was Codex helpful (yes: 27
+  findings, all real, 3 world damage), "what command block" (C22: a protected command block in a crater kept its
+  block but lost its command).
+- **Side jobs started 2026-11-28**: the 5 other mods' pixel icons go into his instances when Minecraft closes (his
+  pick; mod-cleanup `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe` told); **Discord server setup** (categories,
+  moderation, onboarding, roles in his format): new session **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256`
+  (plan in `C:\Users\adam_\Documents\Discord server\`, his OK before every change).
 
 ## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
 
