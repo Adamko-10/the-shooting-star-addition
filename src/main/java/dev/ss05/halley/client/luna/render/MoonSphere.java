@@ -303,6 +303,11 @@ public final class MoonSphere {
          * it; lifted a hair along the normal they always win. 0 without a pack (unchanged there).
          */
         final float lift;
+        /**
+         * 2.0.0 (Adam: Luna without shaders "looks kinda ugly ... maybe make it look more charred"): 0 to 1, how charred
+         * it is once it has come down; without a shader pack only (a pack's own lighting is left as it was).
+         */
+        final float charred;
 
         Frame(Placement placement, Vec3 camera, Vec3 view) {
             this.placement = placement;
@@ -311,6 +316,7 @@ public final class MoonSphere {
             this.cos = Math.cos(placement.spin());
             this.sin = Math.sin(placement.spin());
             this.lift = dev.ss05.halley.client.render.ShaderPacks.active() ? (float) Math.max(0.02, placement.radius() * 0.002) : 0.0F;
+            this.charred = dev.ss05.halley.client.render.ShaderPacks.active() ? 0.0F : 1.0F - placement.relief();
         }
 
         /** The unit direction from the centre of a sphere point, spun with it. */
@@ -404,6 +410,17 @@ public final class MoonSphere {
         float red = Math.min(1.0F, Mth.lerp(glowing, light, 1.0F));
         float green = Math.min(1.0F, Mth.lerp(glowing, light * 0.98F, 0.5F + 0.25F * glowing));
         float blue = Mth.lerp(glowing, light * 0.95F, 0.18F + 0.1F * glowing);
+        // once down (no shader pack): charred, sooty toward the ground it lies in, in blotches, browner than grey
+        if (frame.charred > 0.0F) {
+            float low = (float) Mth.clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
+            double tau = Math.PI * 2.0;
+            float blotch = (float) (0.5 + 0.5 * Math.sin(v.u() * tau * 7.0 + 2.0 * Math.sin(v.v() * Math.PI * 5.0))
+                * Math.cos(v.v() * Math.PI * 9.0 + Math.sin(v.u() * tau * 3.0)));
+            float k = frame.charred * (0.18F + 0.3F * low + 0.22F * blotch) * (1.0F - glowing);
+            red = Math.max(0.0F, red * (1.0F - k));
+            green = Math.max(0.0F, green * (1.0F - 1.12F * k));
+            blue = Math.max(0.0F, blue * (1.0F - 1.3F * k));
+        }
         out.base().addVertex(v.x(), v.y(), v.z())
             .setColor(red, green, blue, left)
             .setUv(v.u(), v.v())
