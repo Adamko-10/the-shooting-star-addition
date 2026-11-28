@@ -87,8 +87,8 @@ public final class RochePlan {
 
     /** Blocks to one Earth radius in the land's sky (the previz's scale). */
     public static final double EARTH_RADIUS = 6000.0;
-    /** The ice world's radius, in Earth radii: one and a half Earths wide, and lighter (0.6 of its mass). */
-    public static final double BODY_RADIUS = 1.0;
+    /** The ice world's radius, in Earth radii (2.0.0 after his tests: 1.5, then 1.0, now a little smaller than Earth). */
+    public static final double BODY_RADIUS = 0.72;
     /** Where it is first seen, and where it hovers while it unravels (inside the Roche limit, 4.3 Earth radii for it). */
     private static final double FAR = 400.0;
     private static final double HOLD = 4.1;

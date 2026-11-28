@@ -139,6 +139,30 @@ public final class RocheFx {
         if (t == RochePlan.STRETCH_FROM + 20 || t == RochePlan.STRETCH_FROM + 100) {
             this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.6F, 0.9F + this.random.nextFloat() * 0.1F);
         }
+        // 2.0.0 (Adam: the stretch "more cinematic with more sfx"): deeper groans between, a rumble under it all, the
+        // roar of it giving way building to the break, and a breath in just before it blows
+        if (t == RochePlan.STRETCH_FROM + 60 || t == RochePlan.STRETCH_FROM + 140) {
+            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.75F, t == RochePlan.STRETCH_FROM + 60 ? 0.7F : 0.8F);
+        }
+        if (t == RochePlan.STRETCH_FROM + 40) {
+            this.play(HalleyContent.MOON_RUMBLE.get(), sky, 0.7F, 0.75F);
+        }
+        if (t == RochePlan.UNRAVEL - 50) {
+            this.play(HalleyContent.MOON_BUILDUP.get(), sky, 0.9F, 0.8F);
+        }
+        if (t == RochePlan.UNRAVEL - 13) {
+            this.play(HalleyContent.MOON_INHALE.get(), sky, 0.9F, 0.8F);
+        }
+        if (t >= RochePlan.UNRAVEL - 70 && t < RochePlan.UNRAVEL && t % 7 == 0) {
+            float near = (t - (RochePlan.UNRAVEL - 70)) / 70.0F;
+            this.play(HalleyContent.ROCHE_CRACK.get(), sky, 0.4F + 0.4F * near, 0.85F + 0.3F * near + this.random.nextFloat() * 0.1F);
+        }
+        if (t == RochePlan.UNRAVEL) {
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), sky, 0.9F, 0.8F);
+        }
+        if (t == RochePlan.UNRAVEL + 10) {
+            this.play(HalleyContent.MOON_DEBRIS.get(), sky, 0.8F, 0.8F);
+        }
         if (t == RochePlan.RING_FROM + 20) {
             this.play(HalleyContent.ROCHE_RING.get(), sky, 0.7F, 1.0F);
         }

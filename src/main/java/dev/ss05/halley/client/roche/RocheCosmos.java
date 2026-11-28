@@ -45,7 +45,8 @@ public final class RocheCosmos {
     private static final Vec3 SPOT = new Vec3(-0.62, 0.62, 0.48).normalize();
     private static final Vec3 EAST = new Vec3(0.0, 1.0, 0.0).cross(SPOT).normalize();
     private static final Vec3 NORTH = SPOT.cross(EAST).normalize();
-    private static final double MOON_RADIUS = 0.27;
+    /** The Moon, a little bigger than true and nearer, so it reads in the wide shots (Adam: "make luna a little more visible"). */
+    private static final double MOON_RADIUS = 0.38;
     /** The film's pieces, and the dust between them (the previz: 2,600 pieces and 14,000 dust points; fewer here). */
     private static final int PIECES = 700;
     private static final int DUST = 1400;
@@ -175,17 +176,25 @@ public final class RocheCosmos {
             return new Camera(eye, dirW.scale(2.3), safe(dirW.cross(n), EAST), 50.0, 0.05, 3000.0);
         }
         if (ct < RochePlan.UNRAVEL + 18) {
-            // 6. Pulled long: side on to the world, close, pushing in slowly; Earth's limb at the left edge. Then it blows
-            //    apart in front of the camera (2.0.0, Adam): a shake, a jolt back with the blast, the lens widening
+            // 6. Pulled long (2.0.0, Adam: "stretch should be more cinematic"): from behind the world, Earth beyond it, the
+            //    camera arcs round to side on while it pushes in, rolling a little; a slow tremor grows as it is pulled;
+            //    the last two seconds rush in on its blazing cracks. Then it blows apart in front of the camera: a shake,
+            //    a jolt back with the blast, the lens widening
             double k = smooth((ct - RochePlan.FILM_STRETCH) / (RochePlan.UNRAVEL - RochePlan.FILM_STRETCH));
+            double rush = smooth((ct - RochePlan.UNRAVEL + 40.0) / 38.0) * (1.0 - smooth((ct - RochePlan.UNRAVEL) / 4.0));
             double blast = smooth((ct - RochePlan.UNRAVEL + 2.0) / 14.0);
             Vec3 w = body(plan, Math.min(ct, RochePlan.UNRAVEL));
             Vec3 toEarth = w.scale(-1.0).normalize();
             Vec3 side = safe(toEarth.cross(n), EAST);
-            Vec3 eye = w.add(side.scale(RochePlan.BODY_RADIUS * (lerp(4.4, 3.5, k) + 2.5 * blast))).add(n.scale(0.5));
-            double shake = plan.explosion(ct) * 0.12 * RochePlan.BODY_RADIUS;
-            eye = eye.add(n.scale(Math.sin(ct * 2.9) * shake)).add(toEarth.scale(Math.cos(ct * 3.7) * shake));
-            return new Camera(eye, w.add(toEarth.scale(RochePlan.BODY_RADIUS * 0.45)), n, 50.0 + 10.0 * blast, 0.05, 3000.0);
+            double arc = Math.toRadians(lerp(-62.0, 4.0, k));
+            Vec3 from = side.scale(Math.cos(arc)).add(toEarth.scale(Math.sin(arc))).normalize();
+            double dist = lerp(5.6, 3.4, k) - 0.9 * rush + 2.8 * blast;
+            Vec3 eye = w.add(from.scale(RochePlan.BODY_RADIUS * dist)).add(n.scale(RochePlan.BODY_RADIUS * lerp(0.9, 0.45, k)));
+            double tremor = (0.01 + 0.05 * k * k) * RochePlan.BODY_RADIUS + plan.explosion(ct) * 0.12 * RochePlan.BODY_RADIUS;
+            eye = eye.add(n.scale(Math.sin(ct * 2.9) * tremor)).add(toEarth.scale(Math.cos(ct * 3.7) * tremor));
+            double roll = Math.toRadians(lerp(-9.0, 3.0, k));
+            Vec3 up = n.scale(Math.cos(roll)).add(from.cross(n).scale(Math.sin(roll)));
+            return new Camera(eye, w.add(toEarth.scale(RochePlan.BODY_RADIUS * 0.45)), up, 50.0 - 8.0 * rush + 12.0 * blast, 0.03, 3000.0);
         }
         if (ct < RochePlan.FILM_RING) {
             // 7. Unravelling: wide from above, pulling back slowly as the stream grows round Earth
@@ -214,15 +223,18 @@ public final class RocheCosmos {
 
         // the Moon, small, behind Earth from the wide shot
         Vec3 perp = safe(body(plan, RochePlan.FILM_LINE).normalize().cross(ring.n), EAST);
-        Vec3 moon = perp.scale(-26.0).add(ring.n.scale(-3.0)).add(ring.u.scale(-6.0));
+        Vec3 moon = perp.scale(-18.0).add(ring.n.scale(-2.2)).add(ring.u.scale(-4.5));
         drawBody(program, p, moon, MOON_RADIUS, null, 1.0, MOON, MOON, 0.0F, 1.0F, 0.0F, 0.0F);
 
         // the ice world: pulled long toward Earth, its cracks lit, coming apart patch by patch
         double intact = plan.intact(ct);
         if (intact > 0.002 && ct >= RochePlan.VISIBLE) {
             Vec3 w = body(plan, ct);
+            // its cracks throb harder as it is pulled toward the break
+            double throb = 1.0 + 0.45 * smooth((ct - RochePlan.STRETCH_FROM) / (double) (RochePlan.UNRAVEL - RochePlan.STRETCH_FROM))
+                * (0.5 + 0.5 * Math.sin(ct * 0.75));
             drawBody(program, p, w, RochePlan.BODY_RADIUS * (0.55 + 0.45 * intact), w.scale(-1.0).normalize(), plan.stretch(ct),
-                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6), (float) intact, 1.0F, 1.0F);
+                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6 * throb), (float) intact, 1.0F, 1.0F);
         }
 
         // Earth's clouds and air over it
