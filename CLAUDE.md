@@ -474,6 +474,18 @@ brief file instead and give him the one-line prompt).
 - **Billy (R.E.P.O.) done**: he deleted that session ("i also deleted the repo convo cuz its all done"); its notes stay
   in the Lantern Keeper folder's CLAUDE.md (`8663d00` on `billy-model`). Type 95: he interrupted its Antigravity send of
   job 4 part 2 (Homing) by accident; told to check the box and send it once.
+- **2026-11-28 ~14:30**: **this coordinating session is `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star
+  Addition handoff"). His words: "i want you to be the one coworking with me and running and managing stuff". He
+  sent the 2.0.0 session things meant for here by accident (1.9.1, the new 2.0.0 asks, the icons, the Discord server
+  setup: all in the 2.0.0 section above); the 2.0.0 session keeps 1.9.1 + 2.0.0, everything else comes here, incl.
+  **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256` (started by the 2.0.0 session, overseen here).
+  Contexts then: type95-gemini 96% (told to write notes, then compact), 2.0.0 82% (the same at its next stop),
+  mod-cleanup 58%, discord-setup 28%, this one ~37%. Usage: 5-hour 68%, weekly 37%.
+  **Christmas event (merged from INBOX, the christmas-plan session)**: Adam: "leave christmas for now thats after 2.0
+  and prolly 2.1 which will be SA-05 and SA-06": **2.1 = SA-05 + SA-06** (probably); the event comes after both, on
+  hold, no idea picked; it lives inside the SA Series (on by date, config to force on/off), NeoForge 1.21.1 first;
+  plan + options + sizes in `..planschristmas eventPLAN.md`. The roadmap's "Christmas & New Year" line stays
+  (his pick, 2026-11-27: "Keep it as is").
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
