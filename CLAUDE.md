@@ -19,7 +19,30 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   icons) goes to the coordinating session **`local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition
   handoff"), which now also oversees the **discord-setup** session (`local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256`; it
   stopped on the 5-hour limit, resets ~19:50 Berlin).
-  - **1.9.1 READY TO RELEASE, waiting for his word** (nothing pushed but `wip/*`): CI round 2 **all green**, #288-294
+  - **1.9.1 RELEASED 2026-11-28 ~21:00 Berlin, by Claude itself** (his "Yes, release it"; Codex had run out of usage,
+    his words: "just either do it yourself or run a subagent"). The release prompt's A1 checks passed on all seven, then:
+    pushed (all fast-forwards; origin main `fba5c44..fc22910`, the six others to the heads below), seven GitHub
+    releases `v1.9.1*` (`v1.9.1` Latest; one jar each, SHA-256 = the CI jars; jars in `..\releases\1.9.1\jars\`),
+    `wip/*` branches and the 13 `ci-*` drafts deleted. **CurseForge files** (Release, Client + Server, auto-publish once
+    approved, Markdown changelogs `changelogType` 5, TSS [Demo] + RimuLib required, + Fabric API on Fabric only, all
+    checked through `/_api/project-files/1725916/files/<id>` and each file's edit page): Fabric 26.3 `9876160`, Fabric
+    1.21.11 `9876195`, Fabric 1.21.1 `9876210`, Fabric 1.20.1 `9876222`, Forge 1.20.1 (+ NeoForge) `9876240`, Forge
+    1.21.1 `9876256`, NeoForge 1.21.1 `9876270` (all "processing" at ~21:05). **Description**: only its version line
+    changed (line 16: "Version **1.9.1** works with ... 1.6.1 ... RimuLib 1.3.1 ... On The Shooting Star 1.6.0, keep
+    version 1.9.0 ...; on 1.5.2, use version 1.8.1"); the "This is version" sentence isn't on the live page any more.
+    **How the upload worked (Claude in Chrome, his Chrome)**: the jars are 23.7 MB and the extension's `file_upload`
+    takes < 10 MB a call, so each jar was split (`split -b 8000000`) in the scratchpad, the parts put one by one into a
+    hidden `<input type=file>` added to the page, joined there into one `File` (SHA-256 checked in the page), then
+    dropped (dragenter/dragover/drop with a DataTransfer) on `div.css-1x73roo`; the visible `input[type=file]` on the
+    form is the changelog editor's image input, not the jar's. The form copies fields **and relations** from other
+    files (Fabric API came back on every non-Fabric form: remove it each time; "Project removed from relations. Click
+    to undo" means it is removed). MUI chips set by removing `.MuiChip-deleteIcon` and typing into the input + clicking
+    the `[role=option]`; the changelog select's text carries a zero-width space. Found while checking the jars (not
+    changed, no harm): the Fabric jars' `fabric.mod.json` still say `"rimulib": ">=1.2.2"` (main/Forge say 1.3.1);
+    TSS 1.6.1 needs RimuLib 1.3.1 itself, so players get the right one anyway; fix it in 2.0.0's ports. **His
+    `main` (2.0.0) must be merged onto the new origin/main** before 2.0.0 ships (a plain merge: it branched from
+    1.9.0's release head; origin/main now has the 1.9.1 commits `1730ed3`, `fc22910` on top of that).
+  - (was) **1.9.1 READY TO RELEASE, waiting for his word** (nothing pushed but `wip/*`): CI round 2 **all green**, #288-294
     (main 16 ok, forge-1.21.1 11, forge-1.20.1 11, fabric-1.21.1 17, fabric-1.20.1 17, fabric-1.21.11 16, fabric-26.3
     16). Heads: main `release/1.9.1` = `fc22910` in `..\ports\main-1.9.1` (+ `1730ed3` release texts before it),
     forge-1.21.1 `11f3483`, forge-1.20.1 `4cceb20`, fabric-1.21.1 `c457dc2`, fabric-1.20.1 `9e9cae8`, fabric-1.21.11
