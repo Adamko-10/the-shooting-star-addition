@@ -294,7 +294,7 @@ final class Harness {
                 slider("speed", initial.speed())).clampFor(skill);
             log("tuning: power " + tuning.power() + ", damage " + tuning.damage() + ", speed " + tuning.speed());
             // The Shooting Star 1.5.0's cast request (obfuscated, unmapped): player, index, power, damage, speed, width, for everyone
-            Casting.liiillli1l(player, index, tuning.power(), tuning.damage(), tuning.speed(), tuning.width(), false);
+            Casting.liiillli1l(player, index, tuning.power(), tuning.damage(), tuning.speed(), tuning.width(), false, 0);
             // Filmed from a camera of its own: the caster is lifted high and clear, flying, so the ground Luna heaves up
             // never closes over their head (the overlay for a view blocked by a block is drawn from the player's eyes,
             // not the camera's)
