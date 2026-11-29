@@ -115,6 +115,32 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     through the thicker haze (the camera looked down). **In his instance**: `The Shooting Star Addition SA Series 2.0.0
     JuMBO storm TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-11-29 2.0.0 JuMBO storm (NeoForge
     1.21.1)\`), the confirm-fix jar `.disabled`.
+  - **JuMBO round 2: the epic shockwave (2026-11-29 ~20:35, `1def901`)**. His words (relayed): "the wind should be
+    limited somewhat it shouldnt go on for too long maybe but it should also be more explosive and do even more damage and
+    there should be a bit more visibility over time", then (after a usage-limit pause) "like it still isnt cool enouhg i
+    need something epic with a shockwave and stuff". His picks (clickable): wind **~20 s burst**, **light breeze** while
+    frozen, **5 blasts**, shockwave **full cinematic**. Built: `JumboPlan` JOLTS = **{642, 664, 690, 722, 760}** (the
+    first as the front reaches the caster), `FULL_WIND_END` = LOCK (was IMPACT + 2400), BREEZE 0.45 -> **0.15** (dies
+    over 200 ticks after the lock; no lightning then); `JumboStrike` blasts queue (`waiting`) instead of cutting the walk
+    before short, leaves a quarter more each blast, whole trees 30/30/40/50/60%, tops 35/30/30/30/25%, ground torn
+    5/4/5/6/8% (`MAX_TORN` 220), peel 12-40%, `MAX_FLUNG` 420, the first blast thrown x1.35-1.4 harder; `JumboFx`: a
+    boom (ROCHE_IMPACT) with each later blast; **the shockwave** = the sky ring (`skyRing`: a ring of light bursting
+    from JuMBO's direction across 150 degrees of sky over 2.5 s, drawn by `CometRenderer` through a new
+    `JumboFx.render`) + the sky darkening in a flash at IMPACT (`screen.flash` 0x0A0C14) + **the pressure wall** (`wall`:
+    150 high, 1,440 wide along z, pale white at the foot to blue, a flickering bright skin 4 blocks ahead, a churned-dust
+    band behind, from the IMPACT until 420 past the camera) + at the camera: an inhale 13 ticks before, the hush
+    (desaturate, zoom blur, aberration rising), then `stoppedWorld` ~0.85 s at 9 fps, impact frames (3,1,3,1,0,3 at
+    0.05 s, the F switch), a white flash, boom + MOON_IMPACT under it, kick 1.1 and screen shake 1.8; the front's dust
+    wall 70 + ground 30 particles a tick; the haze thickest as the wave passes and clearing by 45% over 12 s, then gone
+    as the wind dies. GlowAtlas paints for JuMBO too (shader packs). **One harness run** (`..\test builds\2026-11-29 auto
+    test 44 2.0.0 batch\shockwave\sheet.png`, flat world + 24 planted trees, camera looking west): no lag warnings, no
+    errors; blasts done in ~1 s each; blast 1 flung 380 tree pieces (nearly all 24 trees) + 220 ground, each later one 220
+    ground; seen: the sky ring arcing across (590), the wall as a bright white front rising over the western horizon
+    (605-645), impact frames (652), the dust storm with logs and leaf blocks flying (668-700), thinning at the lock (880),
+    clear blue sky and stripped land by 960-1060. The wall reads as a glowing front rather than a hard solid wall
+    (additive glow); his eyes decide. **In his instance**: `The Shooting Star Addition SA Series 2.0.0 JuMBO shockwave
+    TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-11-29 2.0.0 JuMBO shockwave (NeoForge
+    1.21.1)\`), the storm jar `.disabled`.
   - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built; tested 2026-11-29, see above)**:
     `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
     `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
