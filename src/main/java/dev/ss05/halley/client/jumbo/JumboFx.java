@@ -45,6 +45,9 @@ public final class JumboFx {
     private final float particles;
     private int lastWindSound = -1000;
     private final int casterId;
+    /** The next gust's kick, and whether the wind front has passed the camera yet. */
+    private int nextGust;
+    private boolean frontPassed;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -129,15 +132,22 @@ public final class JumboFx {
         if (t == JumboPlan.LURCH) {
             this.play(HalleyContent.MOON_RUMBLE.get(), camera, 0.9F, 0.6F);
         }
+        // the hard hits (2.0.0, Adam: "kinda too little screenshake"; his pick "Hard hits + steady rumble"): The Shooting
+        // Star's own camera kick at the sky stopping, each jolt and the lock, on top of the screen shake in screen()
         if (t == JumboPlan.IMPACT) {
             this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(0.0, 30.0, 0.0), 1.2F, 0.55F);
             this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 0.6F, 0.6F);
+            this.host.shake(camera, 0.6F, 1.0E9);
         }
         for (int jolt : JumboPlan.JOLTS) {
             if (t == jolt) {
                 this.play(HalleyContent.MOON_DEBRIS.get(), camera.add(-12.0, 2.0, 0.0), 0.7F, 0.7F + this.random.nextFloat() * 0.1F);
                 this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.5F, 0.7F);
+                this.host.shake(camera, 0.45F, 1.0E9);
             }
+        }
+        if (t == JumboPlan.LOCK) {
+            this.host.shake(camera, 0.5F, 1.0E9);
         }
         // the remote at its limit (for the caster): crackles coming faster
         if (this.mine && t >= JumboPlan.OVERLOAD && t < JumboPlan.LOCK) {
@@ -170,52 +180,101 @@ public final class JumboFx {
         this.windTick(minecraft, level, camera, t);
     }
 
-    /** The wind: its roar now and then, dust and torn leaves flying east past the camera when it is out in the open. */
+    /**
+     * The wind: its roar, and what it carries east past the camera when it is out in the open. 2.0.0 (Adam, 2026-11-29:
+     * "the wind should visibly be powerful and the particles are too simple", his picks "Debris sheets in the sky" and
+     * "Shockwave on the front"): four layers, each faster than the last: near (leaves, grass, snow or sand, dust), debris
+     * (chunks of wood, ground and stone), far haze (big slow-fading dust clouds racing across), and sheets (tight streams
+     * of leaves and dirt shooting across the sky together, read as streaks); plus the wall of the wind front itself.
+     */
     private void windTick(Minecraft minecraft, ClientLevel level, Vec3 camera, int t) {
+        this.frontTick(minecraft, level, camera, t);
         double w = this.wind(t, camera.x);
         if (w <= 0.03) {
             return;
         }
-        if (t - this.lastWindSound >= 150) {
+        if (t - this.lastWindSound >= 90) {
             this.lastWindSound = t;
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-14.0, 3.0, 0.0), (float) (0.7 * w), 0.7F);
+            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-14.0, 3.0, 0.0), (float) (1.0 * w), 0.6F);
+            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-30.0, 8.0, 6.0), (float) (0.8 * w), 0.45F);
         }
+        // gusts: a kick of the camera and a howl now and then while the wind is strong (his pick "Hard hits + steady rumble")
+        if (w > 0.4 && t >= this.nextGust) {
+            this.nextGust = t + 22 + this.random.nextInt(50);
+            this.host.shake(camera, (float) (0.22 * w), 1.0E9);
+            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.8F + this.random.nextFloat() * 0.2F);
+        }
+        // the steady rumble of it, felt through the ground
+        this.host.shake(camera, (float) (0.035 * w), 1.0E9);
         if (!level.canSeeSky(BlockPos.containing(camera))) {
             return;
         }
-        // 2.0.0 (Adam: the wind "more powerful and stronger"): more of it, faster, and what it carries depends on the land:
-        // torn leaves and grass everywhere, snow where it is cold, sand where there's sand, spray off water
+        // what it carries depends on the land: torn leaves and grass everywhere, snow where it is cold, sand where there's
+        // sand, the ground's own blocks, spray off water
         BlockPos at = BlockPos.containing(camera);
         boolean cold = level.getBiome(at).value().coldEnoughToSnow(at);
         BlockParticleOption leaf = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState());
         BlockParticleOption grass = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SHORT_GRASS.defaultBlockState());
         BlockParticleOption sand = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState());
         int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
-        boolean sandy = level.getBlockState(new BlockPos(at.getX(), ground, at.getZ())).is(net.minecraft.tags.BlockTags.SAND);
-        int n = this.count((int) Math.round(16.0 * w));
+        net.minecraft.world.level.block.state.BlockState under = level.getBlockState(new BlockPos(at.getX(), ground, at.getZ()));
+        boolean sandy = under.is(net.minecraft.tags.BlockTags.SAND);
+        BlockParticleOption soil = new BlockParticleOption(ParticleTypes.BLOCK,
+            under.isAir() || !under.getFluidState().isEmpty() ? Blocks.DIRT.defaultBlockState() : under);
+        BlockParticleOption[] debris = {
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()),
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_LOG.defaultBlockState()),
+            soil, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()),
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()),
+            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRAVEL.defaultBlockState()), leaf};
+        // 1. near: leaves, grass, snow or sand, dust, all round the camera and fast
+        int n = this.count((int) Math.round(28.0 * w));
         for (int i = 0; i < n; i++) {
-            Vec3 p = camera.add(-22.0 + this.random.nextDouble() * 26.0, -3.0 + this.random.nextDouble() * 10.0,
-                -16.0 + this.random.nextDouble() * 32.0);
-            double speed = (0.8 + this.random.nextDouble() * 0.9) * w;
+            Vec3 p = camera.add(-26.0 + this.random.nextDouble() * 30.0, -3.0 + this.random.nextDouble() * 12.0,
+                -18.0 + this.random.nextDouble() * 36.0);
+            double speed = (1.2 + this.random.nextDouble() * 1.4) * w;
             float roll = this.random.nextFloat();
-            double vz = (this.random.nextDouble() - 0.5) * 0.2;
+            double vz = (this.random.nextDouble() - 0.5) * 0.25;
             // (test 44: the game slows most particles it makes down to a crawl, so each one's speed is set after it is
-            // made, or they hang in the air; and the rest is tan dust now, not the game's white cloud puffs, which read
-            // as snow drifting past the camera)
+            // made, or they hang in the air; and the rest is tan dust, not the game's white cloud puffs, which read as snow)
             if (roll < 0.25F) {
-                this.blow(minecraft, leaf, p, speed * 1.4, 0.05 + this.random.nextDouble() * 0.15, vz);
+                this.blow(minecraft, leaf, p, speed * 1.3, 0.05 + this.random.nextDouble() * 0.2, vz);
             } else if (roll < 0.38F) {
-                this.blow(minecraft, grass, p, speed * 1.3, 0.08 + this.random.nextDouble() * 0.1, vz);
+                this.blow(minecraft, grass, p, speed * 1.2, 0.08 + this.random.nextDouble() * 0.12, vz);
             } else if (roll < 0.55F && cold) {
                 this.blow(minecraft, ParticleTypes.SNOWFLAKE, p, speed * 1.2, -0.02, vz);
             } else if (roll < 0.6F && sandy) {
                 this.blow(minecraft, sand, p, speed * 1.2, 0.02, vz);
             } else {
-                float tone = 0.85F + this.random.nextFloat() * 0.3F;
-                net.minecraft.core.particles.DustParticleOptions dust = new net.minecraft.core.particles.DustParticleOptions(
-                    new org.joml.Vector3f(Math.min(1.0F, 0.66F * tone), Math.min(1.0F, 0.56F * tone), Math.min(1.0F, 0.43F * tone)),
-                    1.2F + this.random.nextFloat() * 1.6F);
-                this.blow(minecraft, dust, p, speed, (this.random.nextDouble() - 0.4) * 0.04, vz * 0.25);
+                this.blow(minecraft, this.dust(1.0F + this.random.nextFloat() * 1.8F), p, speed, (this.random.nextDouble() - 0.4) * 0.05, vz * 0.25);
+            }
+        }
+        // 2. debris: chunks of wood, ground and stone thrown past, lifted and tumbling
+        for (int i = 0; i < this.count((int) Math.round(7.0 * w)); i++) {
+            Vec3 p = camera.add(-30.0 + this.random.nextDouble() * 26.0, -2.0 + this.random.nextDouble() * 9.0,
+                -20.0 + this.random.nextDouble() * 40.0);
+            this.blow(minecraft, debris[this.random.nextInt(debris.length)], p, (1.8 + this.random.nextDouble() * 1.6) * w,
+                0.15 + this.random.nextDouble() * 0.35, (this.random.nextDouble() - 0.5) * 0.3);
+        }
+        // 3. far haze: big dust clouds racing across further out and higher up
+        for (int i = 0; i < this.count((int) Math.round(10.0 * w)); i++) {
+            double side = (this.random.nextBoolean() ? 1.0 : -1.0) * (26.0 + this.random.nextDouble() * 44.0); // (test 44: closer ones showed as big blocky splats)
+            Vec3 p = camera.add(-60.0 + this.random.nextDouble() * 50.0, -4.0 + this.random.nextDouble() * 40.0, side);
+            this.blow(minecraft, this.dust(2.4F + this.random.nextFloat()), p, (2.4 + this.random.nextDouble() * 1.6) * w,
+                (this.random.nextDouble() - 0.5) * 0.08, 0.0);
+        }
+        // 4. sheets: a tight stream of leaves, dirt and dust shooting across the sky together (reads as a streak)
+        if (this.random.nextFloat() < 0.45F * w * this.particles + 0.05F) {
+            Vec3 base = camera.add(-70.0 + this.random.nextDouble() * 40.0, 4.0 + this.random.nextDouble() * 42.0,
+                -55.0 + this.random.nextDouble() * 110.0);
+            double v = (2.8 + this.random.nextDouble() * 1.2) * w;
+            double vy = (this.random.nextDouble() - 0.35) * 0.12;
+            BlockParticleOption what = this.random.nextFloat() < 0.5F ? leaf : debris[this.random.nextInt(debris.length)];
+            int pieces = this.count(14 + this.random.nextInt(14));
+            for (int i = 0; i < pieces; i++) {
+                Vec3 p = base.add(-this.random.nextDouble() * 12.0, (this.random.nextDouble() - 0.5) * 2.0, (this.random.nextDouble() - 0.5) * 4.0);
+                double jitter = 0.85 + this.random.nextDouble() * 0.3;
+                this.blow(minecraft, i % 3 == 0 ? this.dust(2.0F + this.random.nextFloat() * 1.5F) : what, p, v * jitter, vy + 0.06, 0.0);
             }
         }
         // spray and foam blown off water near the camera
@@ -233,6 +292,59 @@ public final class JumboFx {
         }
     }
 
+    /** A tan dust particle of this size (0.01 to 4), its shade varying a little. */
+    private net.minecraft.core.particles.DustParticleOptions dust(float size) {
+        float tone = 0.85F + this.random.nextFloat() * 0.3F;
+        return new net.minecraft.core.particles.DustParticleOptions(
+            new org.joml.Vector3f(Math.min(1.0F, 0.66F * tone), Math.min(1.0F, 0.56F * tone), Math.min(1.0F, 0.43F * tone)), Math.min(4.0F, size));
+    }
+
+    /** The plan's tick the wind front reaches this x (the clock at speed 1). */
+    private double frontReaches(double x) {
+        return JumboPlan.IMPACT + (x - this.origin.x + JumboPlan.FRONT_START) / JumboPlan.FRONT_SPEED;
+    }
+
+    /**
+     * The wind front (his pick "Shockwave on the front"): a wall of dust racing in from the west with the ground's own
+     * blocks thrown up along its foot, a boom and a hard jolt as it reaches the camera.
+     */
+    private void frontTick(Minecraft minecraft, ClientLevel level, Vec3 camera, int t) {
+        if (JumboState.skyPhase() != JumboState.NONE || t < JumboPlan.IMPACT || t > JumboPlan.LOCK) {
+            return;
+        }
+        double front = this.origin.x + JumboPlan.front(t);
+        double ahead = camera.x - front;
+        if (!this.frontPassed && ahead <= 0.0) {
+            this.frontPassed = true;
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 1.0F, 0.55F);
+            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-20.0, 2.0, 0.0), 0.8F, 0.5F);
+            this.host.shake(camera, 0.75F, 1.0E9);
+        }
+        if (ahead < -40.0 || ahead > 180.0) {
+            return;
+        }
+        // the wall: dust thick at the foot, thinning upwards, moving with the front
+        for (int i = 0; i < this.count(40); i++) {
+            double z = camera.z - 60.0 + this.random.nextDouble() * 120.0;
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
+            double up = this.random.nextDouble();
+            Vec3 p = new Vec3(front - this.random.nextDouble() * 8.0, gy + up * up * 30.0, z);
+            this.blow(minecraft, this.dust(2.5F + this.random.nextFloat() * 1.5F), p, JumboPlan.FRONT_SPEED * (0.75 + this.random.nextDouble() * 0.25),
+                0.05 + this.random.nextDouble() * 0.2, 0.0);
+        }
+        // its foot: the ground's own blocks thrown up, a ripple running across the land
+        for (int i = 0; i < this.count(16); i++) {
+            double z = camera.z - 50.0 + this.random.nextDouble() * 100.0;
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new BlockPos(Mth.floor(front), gy - 1, Mth.floor(z)));
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                continue;
+            }
+            this.blow(minecraft, new BlockParticleOption(ParticleTypes.BLOCK, state), new Vec3(front, gy + 0.2, z),
+                2.0 + this.random.nextDouble() * 2.0, 0.45 + this.random.nextDouble() * 0.5, (this.random.nextDouble() - 0.5) * 0.3);
+        }
+    }
+
     // ---- The dust storm (2.0.0, Adam's pick): the air thick and brown while the wind is full. ----------------------
 
     private static final Vec3 DUST = new Vec3(0.62, 0.53, 0.42);
@@ -246,7 +358,8 @@ public final class JumboFx {
         }
         Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         double w = fx.wind(fx.time(0.0F), camera.x);
-        return Mth.clamp((w - 0.25) / 0.6, 0.0, 1.0) * 0.7;
+        // 2.0.0 (Adam, 2026-11-29: thicker): up to 0.85 (was 0.7), the far fog drawn in closer
+        return Mth.clamp((w - 0.2) / 0.55, 0.0, 1.0) * 0.85;
     }
 
     public static void fogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) {
@@ -266,7 +379,7 @@ public final class JumboFx {
         }
         float far = event.getFarPlaneDistance();
         float near = (float) Mth.lerp(h, event.getNearPlaneDistance(), 0.0F);
-        event.setFarPlaneDistance((float) Mth.lerp(h, far, Math.max(40.0F, far * 0.3F)));
+        event.setFarPlaneDistance((float) Mth.lerp(h, far, Math.max(28.0F, far * 0.22F)));
         event.setNearPlaneDistance(near);
         event.setCanceled(true);
     }
@@ -275,25 +388,49 @@ public final class JumboFx {
 
     public void screen(MoonFx.Screen screen, float partial) {
         float t = this.host.clock(partial);
+        // 2.0.0 (Adam, 2026-11-29: "kinda too little screenshake", his pick "Hard hits + steady rumble"): about half as
+        // strong again at every moment, plus the front's hit, the jolts', the lock's, and a steady rumble while the wind is
+        // full (the camera kicks are in tick())
+        float shake = 0.0F;
         // the lurch: the whole sky slides; a deep shake as it stops dead
         if (t >= JumboPlan.LURCH && t < JumboPlan.IMPACT + 40) {
-            float k = window(t, JumboPlan.LURCH, JumboPlan.LURCH + 20, JumboPlan.IMPACT, JumboPlan.IMPACT + 40);
-            screen.shake(0.45F * k);
+            shake = Math.max(shake, 0.7F * window(t, JumboPlan.LURCH, JumboPlan.LURCH + 20, JumboPlan.IMPACT, JumboPlan.IMPACT + 40));
         }
         if (t >= JumboPlan.IMPACT && t < JumboPlan.IMPACT + 40) {
             float since = (t - JumboPlan.IMPACT) / 40.0F;
-            screen.shake(0.8F * (1.0F - since));
+            shake = Math.max(shake, 1.3F * (1.0F - since));
             screen.vignette(0x302018, 0.3F * (1.0F - since));
+        }
+        // the wind front reaching the camera
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        float sinceFront = (float) (t - this.frontReaches(camera.x)) / 30.0F;
+        if (JumboState.skyPhase() == JumboState.NONE && sinceFront >= 0.0F && sinceFront < 1.0F) {
+            shake = Math.max(shake, 1.4F * (1.0F - sinceFront) * (1.0F - sinceFront));
+        }
+        for (int jolt : JumboPlan.JOLTS) {
+            float since = (t - jolt) / 20.0F;
+            if (since >= 0.0F && since < 1.0F) {
+                shake = Math.max(shake, 1.0F * (1.0F - since) * (1.0F - since));
+            }
         }
         // the remote at its limit, for the caster
         if (this.mine && t >= JumboPlan.OVERLOAD && t < JumboPlan.LOCK) {
-            screen.shake(0.05F + 0.2F * (t - JumboPlan.OVERLOAD) / (JumboPlan.LOCK - JumboPlan.OVERLOAD));
+            shake = Math.max(shake, 0.08F + 0.3F * (t - JumboPlan.OVERLOAD) / (JumboPlan.LOCK - JumboPlan.OVERLOAD));
         }
-        // the lock: a pale flash, the colour drained for a moment
+        // the lock: a hard stop, a pale flash, the colour drained for a moment
         if (t >= JumboPlan.LOCK && t < JumboPlan.LOCK + 30) {
             float since = (t - JumboPlan.LOCK) / 30.0F;
+            shake = Math.max(shake, 1.0F * (1.0F - since) * (1.0F - since));
             screen.flash(PALE, (this.mine ? 0.85F : 0.5F) * (1.0F - since) * (1.0F - since));
             screen.desaturate(0.45F * (1.0F - since));
+        }
+        // the steady rumble while the wind blows here
+        double w = this.wind(t, camera.x);
+        if (w > 0.05) {
+            shake = Math.max(shake, (float) (0.12 + 0.18 * w));
+        }
+        if (shake > 0.0F) {
+            screen.shake(shake);
         }
     }
 

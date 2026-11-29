@@ -180,7 +180,7 @@ public final class HalleyClientConfig {
         MENU_PLATES = b.comment("The addon's plates in the remote's menu (its settings, and Stellar Convergence's): false hides them and",
                 "their keys. The settings above still apply; change them in this file.")
             .define("menu_plates", true);
-        PLATES_FOLDED = b.comment("The plates folded away to a small tag in the remote's menu (Backspace there folds and unfolds them).")
+        PLATES_FOLDED = b.comment("The plates collapsed to a small tag in the remote's menu (Backspace there collapses and expands them).")
             .define("plates_folded", false);
         LESS_USED_OPEN = b.comment("The \"Less used\" group of the selected skill's settings open (0 in the remote's menu).")
             .define("less_used_open", false);

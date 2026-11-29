@@ -77,6 +77,10 @@ public final class JumboStrike {
     /** Blocks flung as falling blocks in the jolt under way, and trees heard breaking (each capped a jolt). */
     private int flung;
     private int cracked;
+    /** Ground blocks torn up and flung in the jolt under way (2.0.0, his pick "Ground torn up"). */
+    private int torn;
+    /** The next dry lightning bolt in the storm, in world ticks (his pick "Lightning in the storm"). */
+    private long nextBolt;
     /** A jolt this server tick (its gust pushes harder). */
     private boolean joltPush;
     /** The plan's tick last run (the wind works from it). */
@@ -175,8 +179,41 @@ public final class JumboStrike {
     /** Once every server tick: the wind and the jolt under way. */
     public void serverTick() {
         this.wind(this.planTick);
+        this.lightning(this.planTick);
         this.joltPush = false;
         this.strip();
+    }
+
+    /**
+     * Dry lightning inside the dust storm (2.0.0, his pick "Lightning in the storm"): bolts that only look and sound
+     * (visual-only: no fire, no damage, nothing struck), now and then where the wind is full, 40 blocks out or further.
+     */
+    private void lightning(int t) {
+        if (this.reach <= 0.0 || this.phase == Phase.DONE || this.phase == Phase.PASSING || t < JumboPlan.IMPACT) {
+            return;
+        }
+        long now = this.level.getGameTime();
+        if (now < this.nextBolt) {
+            return;
+        }
+        // about one every two seconds in the full storm, one every five while it is held (the hard breeze)
+        boolean held = this.phase == Phase.HELD;
+        this.nextBolt = now + (held ? 60 : 24) + this.level.random.nextInt(held ? 80 : 30);
+        double out = Math.min(this.reach, 220.0);
+        double r = 40.0 + this.level.random.nextDouble() * Math.max(1.0, out - 40.0);
+        double a = this.level.random.nextDouble() * Math.PI * 2.0;
+        double x = this.origin.x + Math.cos(a) * r;
+        double z = this.origin.z + Math.sin(a) * r;
+        if (this.windAt(t, x - this.origin.x) < (held ? 0.3 : 0.6) || !this.level.isLoaded(BlockPos.containing(x, this.origin.y, z))) {
+            return;
+        }
+        int y = this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+        net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(this.level);
+        if (bolt != null) {
+            bolt.moveTo(x, y, z);
+            bolt.setVisualOnly(true);
+            this.level.addFreshEntity(bolt);
+        }
     }
 
     /** LET IT PASS (a row on the remote, the command, or the time-out): it thaws and drifts away; the day comes back. */
@@ -412,6 +449,7 @@ public final class JumboStrike {
         this.stripped = 0;
         this.flung = 0;
         this.cracked = 0;
+        this.torn = 0;
     }
 
     /**
@@ -456,7 +494,8 @@ public final class JumboStrike {
             StarBridge.paint(this.level, blocks);
         }
         if (this.ring < 0) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called.", this.jolt + 1, this.stripped, Math.round(this.reach));
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up).",
+                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn);
         }
     }
 
@@ -473,6 +512,8 @@ public final class JumboStrike {
                 }
                 int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
                 boolean leafy = false;
+                // under leaves or wood: the ground there is sheltered (never torn up)
+                boolean covered = false;
                 for (int y = top; y >= Math.max(bottom, top - 48); y--) {
                     at.set(x, y, z);
                     BlockState state = chunk.getBlockState(at);
@@ -483,12 +524,14 @@ public final class JumboStrike {
                         // natural leaves only (never placed ones), a third more each jolt
                         boolean natural = !state.hasProperty(LeavesBlock.PERSISTENT) || !state.getValue(LeavesBlock.PERSISTENT);
                         leafy |= natural;
+                        covered = true;
                         if (natural && this.noise(x, y, z, 1) < (this.jolt + 1) / 3.0) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
                     }
                     if (state.is(BlockTags.LOGS)) {
+                        covered = true;
                         if (leafy) {
                             crowns.add(at.immutable());
                             leafy = false;
@@ -528,13 +571,56 @@ public final class JumboStrike {
                         }
                         continue;
                     }
-                    // the ground (or a roof): nothing under it is in the wind
+                    // the ground (or a roof): nothing under it is in the wind; open ground is torn up or peeled
+                    if (!covered) {
+                        this.ground(state, at, blocks);
+                    }
                     break;
                 }
             }
         }
         if (!crowns.isEmpty()) {
             this.tearTrees(crowns, blocks);
+        }
+    }
+
+    /** Most ground blocks a jolt tears up and flings. */
+    private static final int MAX_TORN = 160;
+
+    /**
+     * Open ground in the storm (2.0.0, his pick "Ground torn up"): natural ground blocks (the dirt and sand families,
+     * gravel; a placed one can't be told from a natural one, but only the top block open to the sky is touched) are torn
+     * up and flung east, the nearest first, and grass is peeled to bare dirt in patches, more each jolt.
+     */
+    private void ground(BlockState state, BlockPos.MutableBlockPos at, Map<BlockPos, BlockState> blocks) {
+        boolean dirt = state.is(BlockTags.DIRT);
+        if (!dirt && !state.is(BlockTags.SAND) && !state.is(Blocks.GRAVEL) || Protected.is(state)) {
+            return;
+        }
+        int x = at.getX();
+        int y = at.getY();
+        int z = at.getZ();
+        int j = Math.max(0, Math.min(2, this.jolt));
+        if (this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.02, 0.04, 0.07}[j]) {
+            BlockPos p = at.immutable();
+            net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, state);
+            block.disableDrop();
+            block.setDeltaMovement(0.9 + this.noise(x, y, z, 17) * 1.1, 0.35 + this.noise(x, y, z, 18) * 0.6,
+                (this.noise(x, y, z, 19) - 0.5) * 0.5);
+            block.hurtMarked = true;
+            blocks.remove(p);
+            if (this.torn++ % 10 == 0) {
+                this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state),
+                    x + 0.5, y + 1.0, z + 0.5, 14, 0.6, 0.3, 0.6, 0.25);
+            }
+            return;
+        }
+        // grass peeled to bare dirt in patches (a coarse noise for the patches, a fine one for their ragged edges)
+        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL) || state.is(Blocks.MYCELIUM)) {
+            double patch = this.noise(x >> 3, 0, z >> 3, 20) * 0.7 + this.noise(x, 0, z, 21) * 0.3;
+            if (patch < new double[]{0.1, 0.22, 0.36}[j]) {
+                blocks.put(at.immutable(), (state.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT : Blocks.COARSE_DIRT).defaultBlockState());
+            }
         }
     }
 
@@ -552,8 +638,9 @@ public final class JumboStrike {
     // ---- Trees torn apart (2.0.0, Adam: "whole trees and tops and leaves ... blocks getting flung"). ------------------
 
     /** Most a jolt flings as falling blocks, and most trees heard breaking. */
-    private static final int MAX_FLUNG = 160;
-    private static final int MAX_CRACKS = 14;
+    // 2.0.0 (Adam, 2026-11-29, his pick "Huge"): 160 -> 360 flung, 14 -> 30 heard
+    private static final int MAX_FLUNG = 360;
+    private static final int MAX_CRACKS = 30;
     /** A tree bigger than this (in logs) is left alone: it may well be someone's build. */
     private static final int MAX_LOGS = 48;
     private static final int MAX_TREE = 520;
@@ -565,8 +652,9 @@ public final class JumboStrike {
      */
     private void tearTrees(java.util.List<BlockPos> crowns, Map<BlockPos, BlockState> blocks) {
         java.util.Set<BlockPos> taken = new java.util.HashSet<>();
-        double whole = new double[]{0.05, 0.1, 0.17}[Math.max(0, Math.min(2, this.jolt))];
-        double tops = new double[]{0.12, 0.2, 0.28}[Math.max(0, Math.min(2, this.jolt))];
+        // about three times as many trees torn out whole as at first (his pick "Huge"), most of the rest losing their tops
+        double whole = new double[]{0.15, 0.3, 0.5}[Math.max(0, Math.min(2, this.jolt))];
+        double tops = new double[]{0.25, 0.32, 0.35}[Math.max(0, Math.min(2, this.jolt))];
         for (BlockPos crown : crowns) {
             if (taken.contains(crown) || blocks.containsKey(crown)) {
                 continue;
@@ -584,7 +672,7 @@ public final class JumboStrike {
                 continue;
             }
             taken.addAll(parts);
-            this.fling(parts, blocks, roll < whole ? 9 : 4);
+            this.fling(parts, blocks, roll < whole ? 24 : 9);
         }
     }
 
@@ -659,13 +747,14 @@ public final class JumboStrike {
         BlockState wood = this.level.getBlockState(crown);
         for (BlockPos p : order) {
             BlockState s = this.level.getBlockState(p);
-            boolean throwIt = thrown < most && this.flung < MAX_FLUNG && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.25);
+            boolean throwIt = thrown < most && this.flung < MAX_FLUNG && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.4);
             if (throwIt) {
                 net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
                 block.disableDrop();
-                double east = 0.6 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 0.9;
-                double lift = 0.25 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.5;
-                double side = (this.noise(p.getX(), p.getY(), p.getZ(), 14) - 0.5) * 0.4;
+                // thrown harder and further (Adam: "the destruction isnt powerful enough"): the crown flies as a loose cloud
+                double east = 1.2 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 1.4;
+                double lift = 0.45 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.65;
+                double side = (this.noise(p.getX(), p.getY(), p.getZ(), 14) - 0.5) * 0.5;
                 block.setDeltaMovement(east, lift, side);
                 block.hurtMarked = true;
                 thrown++;
