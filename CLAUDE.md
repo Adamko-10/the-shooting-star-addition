@@ -86,6 +86,35 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     entries; copy in `..\test builds\2026-11-29 2.0.0 SA-03 confirm fix (NeoForge 1.21.1)\`), the Nov 28 batch jar
     `.disabled`; his client config's `family_tips_seen` reset from "sa03" to "" (the crash had saved it) so he can see
     the page and press Confirm again.
+  - **JuMBO's storm much stronger + "collapse" (2026-11-29 ~14:05, `5e82cee`)**. His words (relayed, after the confirm-fix
+    jar): "jumbo still doesnt feel powerful enough, the wind should visibly be powerful and the particles are too simple and
+    the destruction isnt powerful enough and theres kinda too little screenshake / also make it say collapse instead of
+    fold in the ui where ot says backspace". His picks (clickable): destruction **Huge**; new effects **all four** (ground
+    torn up, debris sheets in the sky, lightning in the storm, shockwave on the front); shake **hard hits + steady
+    rumble**. He also asked (his Luna screenshot at night, no shaders) whether he was on the updated jar: yes, his game
+    at 13:24 loaded the SA-03 confirm fix jar (it has Luna's pole fix and char). Built: **server** (`JumboStrike`)
+    reach 160 -> **300** (config key renamed `wind_reach` -> `storm_reach` so old saved values don't hold it back),
+    whole trees per jolt 5/10/17% -> **15/30/50%**, tops 12/20/28 -> 25/32/35%, pieces per tree 9/4 -> 24/9, thrown
+    harder (east 1.2-2.6, lift 0.45-1.1), `MAX_FLUNG` 160 -> **360**, cracks 14 -> 30; **ground torn up** (`ground()`:
+    open natural ground, dirt/sand families + gravel, never under leaves or wood: 2/4/7% flung as falling blocks, at most
+    `MAX_TORN` 160 a jolt, nearest first; grass/podzol/mycelium peeled to dirt/coarse dirt in patches 10/22/36%);
+    **dry lightning** (`lightning()`: visual-only `LightningBolt`s 40-220 out where the wind is full, ~every 1.2-2.7 s,
+    every 3-7 s while held). **Client** (`JumboFx`): wind in four layers (near 28/tick, debris chunks of wood/ground/stone,
+    far haze clouds 26-70 out, sheets = tight streams of 14-28 pieces shooting across the sky), all speeds set after the
+    particle is made; **the front** (`frontTick`): a wall of dust racing in at 7 blocks/tick with the ground's blocks
+    thrown up at its foot, a boom and a kick as it reaches the camera; haze thicker (0.85, far fog to 22%); **shake**:
+    The Shooting Star's camera kicks (`host.shake`) at IMPACT 0.6, each jolt 0.45, the front 0.75, the lock 0.5, gusts
+    0.22w every 1-3.6 s, a steady 0.035w a tick; screen shake max of lurch 0.7, IMPACT 1.3, front 1.4, jolts 1.0, lock
+    1.0, rumble 0.12+0.18w. **Plate**: "fold" -> "collapse", "settings folded:" -> "settings collapsed:" (lang), the
+    config comment too. **One harness run** (`..\test builds\2026-11-29 auto test 44 2.0.0 batch\forest\`, flat world
+    with 24 trees planted by `place feature` east of the caster, `CAM=-55,24,-50,30,6,0`): no lag warnings; jolts done
+    in 0.9 / 0.25 / 0.2 s; jolt 1 flung 360 tree pieces and tore up 160 ground blocks (both caps), jolt 3 stripped 38,220
+    blocks (most of it grass peeled on the flat world); shots: thick brown haze, leaf/dirt/wood bits everywhere, torn tree
+    pieces streaming east, bare dirt patches. Fixed after: far haze clouds spawned too close showed as big blocky splats
+    (now 26+ blocks out, size 2.4-3.4). Not seen: lightning and the sheets in a still, the shake (feel), JuMBO in the sky
+    through the thicker haze (the camera looked down). **In his instance**: `The Shooting Star Addition SA Series 2.0.0
+    JuMBO storm TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-11-29 2.0.0 JuMBO storm (NeoForge
+    1.21.1)\`), the confirm-fix jar `.disabled`.
   - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built; tested 2026-11-29, see above)**:
     `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
     `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
