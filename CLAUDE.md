@@ -619,6 +619,24 @@ brief file instead and give him the one-line prompt).
   project 1761216, was `mc-addons`): every link swap (CurseForge descriptions, website, repo copies) sent to mod-cleanup
   (new URL to be found on CurseForge; the duplicate 1802671 is never deleted without him). Weekly usage 80%, 5-hour
   26% at ~19:10 UTC; this chat ~850k tokens: compact soon.
+- **BEFORE A COMPACTION (2026-11-29 ~20:20 Berlin, his "write claude md and i will compact")**. This session =
+  `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. **Linked sessions** (SendMessage `to` = id; all auto mode):
+  **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` (keeps 1.9.1 + 2.0.0 only; WORKING on JuMBO round 2:
+  the epic shockwave at the sky stopping, short violent wind, more damage, haze clearing; then a test run + a TEST jar
+  into `NeoForge 1.21.1 (1)` + his list; current jar there "JuMBO storm TEST" `5e82cee`); **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854` (job 4 done `a420ca0`, TEST 4 in `Fabric 1.21.11 (1)`; waits for his test
+  and his pick: more polish or the Forge 1.20.1 port); **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`
+  (WORKING: Type 95 moved to Java mods, swap every link: CurseForge descriptions, website push, repo copies; then report the
+  new URL); **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256` (stopped on a usage limit; waits for him to log
+  in to Discord in Chrome's "Claude" tab group and say "done" there; plan before any change); **ton-fixes-ports**
+  `local_e407f702-102d-4d7b-8090-615418b8613d` (asked 2026-11-27 to game-test TON 1.1.3's six ports: read its last report);
+  **christmas-plan** `local_1d9b9641-0a96-4464-8160-b2d7a3e1325a` (on hold: after 2.0 and 2.1; `..planschristmas
+  eventPLAN.md`); website-references, fable-prompt: done; billy: deleted by him (done). **Open with him**: test
+  Type 95 TEST 4 (scopes, Gauss overcharge, Cryo aura, Homing lock-on, 42 sounds); test JuMBO's next jar; the Discord
+  login; post `..announcementsoadmap 2026-11-27 (v3).md`; send the two player replies (Savini Jason: TON fixed in
+  1.1.3; Rouxls Kaard: asked for versions/log/power/Distant Horizons; the Luna "undamaged circle" waits for that); his
+  Codex is on a new account (chats stay on his PC); the Type 95 Codex review prompt (`Type 95 Addition
+  codex/CODEX-REVIEW-1.4.0.md`) never run. Usage at ~19:10 UTC: weekly 80% (resets 2026-12-01 15:00 UTC), 5-hour 26%.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
