@@ -51,7 +51,26 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     **`..\releases\1.9.1\RELEASE-PROMPT.md` has A0 filled**: give it to Codex on his "release it" (it pushes
     `release/1.9.1:main` and `release/1.9.1-<b>:<b>`, never local main). Changelogs: `..\releases\1.9.1\changelogs\`.
     Not done: a game test of 1.9.1 by him (his main-first rule; it's a compat-only patch, CI ran every game test).
-  - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built, NOT game-tested, no TEST jar yet)**:
+  - **2.0.0 batch TESTED + TEST JAR IN HIS INSTANCE (2026-11-29 ~02:10 Berlin; his pick "2.0.0 test run + jar", relayed
+    by the coordinating session)**. One harness run (`..\test scripts\autotest40.sh`, flat world, Roche + JuMBO by
+    command, HUD on, finals `menu:sa03` and `menu:halley+86` = V pressed in the menu with Halley selected, which opens
+    SA-03's first-pick page like a player's key; `..\test builds\2026-11-29 auto test 44 2.0.0 batch\batch\sheet.png`):
+    no errors; JuMBO locks at 880 with the ring of clock marks and "JuMBO · FROZEN IN TIME · 0:30" counting down, the
+    "L lets it pass" hint from 932, the frozen grey-blue giant, Roche's pieces and impact flash, the dust-coloured
+    horizon, "JuMBO PASSES · THE DAY TURNS AGAIN", JuMBO thawing and setting below the western horizon (gone by 2300);
+    the plate's Hold to cast row (]) and the shader-packs line; SA-03's first-pick page (both icons, the G text).
+    **Fixed after it (`dcca871`, re-run `...\fix\`)**: the row mark "· G: JuMBO" was cut off in the list
+    ("SA-03A · Roche · G: J...") -> now "SA-03A · Roche [G]"; the wind's white cloud puffs read as snow -> tan dust,
+    and every wind particle's speed is set after it is made (`JumboFx.blow`: addParticle slows them to a crawl).
+    Not covered by the run: trees torn (flat world: the jolts stripped 0 blocks), the beam from the remote (too faint
+    to tell in a still), Luna's no-pack char, the Roche film frames, sounds. **In `NeoForge 1.21.1 (1)`**: `The Shooting
+    Star Addition SA Series 2.0.0 Nov 28 batch TEST [NeoForge 1.21.1].jar` (copy in `..\test builds\2026-11-29 2.0.0
+    Nov 28 batch (NeoForge 1.21.1)\`), plus **TSS 1.6.1 + RimuLib 1.3.1 from `libs/`** (main needs them now); renamed
+    `.disabled`: the SA-03 row jar, TSS 1.6.0, RimuLib 1.3.0. All three zips open (512 / 754 / 680 entries). Also
+    enabled there: TON 618 Addition 1.1.3 (no TSS class references: fine on 1.6.1), SS-21 Quasar 1.8.0, Stellar Quartet
+    1.4.0, TON 618 1.1.0 (their ranges accept 1.6.1/1.3.1; not run together with them). **For the 2.0.0 ports**: the
+    Fabric branches' `fabric.mod.json` RimuLib range (still `>=1.2.2`) -> `>=1.3.1`.
+  - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built; tested 2026-11-29, see above)**:
     `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
     `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
     switches; `family_tips_seen`) and row mark "SA-03A · Roche · G: JuMBO"; `bd4533d` Roche smaller in its film
