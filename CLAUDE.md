@@ -14,6 +14,19 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
+- **>>> RESUME HERE FIRST (2026-11-29 ~20:45, before a compaction; usage 5-hour 86%, weekly 88%) <<<** 1.9.1 is
+  RELEASED (bullet below). On main, all committed (only the untracked `aurora-theme.json`, not ours), nothing pushed:
+  the 2.0.0 batch + SA-03 confirm-crash fix `3675f0b` + JuMBO storm `5e82cee` + **JuMBO shockwave `1def901`** (details
+  in the bullets below, newest first after the 1.9.1 ones). **In `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition
+  SA Series 2.0.0 JuMBO shockwave TEST [NeoForge 1.21.1].jar` (+ TSS 1.6.1, RimuLib 1.3.1). **Waiting on his test**:
+  (1) is the shockwave epic enough (sky ring, the pressure wall coming in, the hush and stopped-time hit); (2) sound and
+  shake at the hit and the 5 blasts; (3) a real forest: trees torn, ground ripped, lag; (4) the wind dying ~10 s after
+  the freeze, the dust clearing so JuMBO is clear. Also still untested by him: Roche's film changes, hold-to-cast, the
+  SA-03 `[G]` mark/page, Luna's no-pack look. **Next**: fix from his feedback on main (one harness run per round, tell
+  him first, check `Get-Process javaw`), then JuMBO stage 4 (the crash = teleport to a new world: ask him the design),
+  stage 5 films/sounds, the CME (SA-04B); ports only after his OK (Fabric `fabric.mod.json` RimuLib `>=1.3.1` then).
+  Harness tips learned: `click=info:confirm` in a menu view; plant trees with `place feature minecraft:oak ~X ~ ~Z` in
+  `CMD` on a flat world (`/tmp/forestcmd.txt` was the list; `..\test scripts\autotest40.sh`).
 - **>>> RESUME HERE (2026-11-28 ~17:30, before a compaction; the coordinating session asked, Adam: "write your notes so i
   can compact") <<<** This session (2.0.0 build) keeps **only 1.9.1 and 2.0.0**; everything else (Discord, other mods,
   icons) goes to the coordinating session **`local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition
