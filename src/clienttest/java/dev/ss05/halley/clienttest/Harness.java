@@ -620,8 +620,28 @@ final class Harness {
                 keys = view.substring(view.indexOf('+') + 1).split("\\+");
                 view = view.substring(0, view.indexOf('+'));
             }
+            if ((view.equals("menu") || view.startsWith("menu:")) && finalFrames == 30) {
+                // click=<element id>: that element of RimuLib's menu clicked (its private leftClick), after the keys, e.g.
+                // click=info:confirm = the Confirm button of a skill's page (2.0.0: SA-03's first-pick page crashed there)
+                for (String code : keys) {
+                    if (code.trim().startsWith("click=")) {
+                        String element = code.trim().substring(6);
+                        try {
+                            java.lang.reflect.Method click = WhiteSpace.class.getDeclaredMethod("leftClick", String.class);
+                            click.setAccessible(true);
+                            click.invoke(null, element);
+                            log("clicked " + element + " in the menu");
+                        } catch (ReflectiveOperationException e) {
+                            log("could not click " + element + ": " + e);
+                        }
+                    }
+                }
+            }
             if ((view.equals("menu") || view.startsWith("menu:")) && finalFrames == 20) {
                 for (String code : keys) {
+                    if (code.trim().startsWith("click=")) {
+                        continue;
+                    }
                     int key = Integer.parseInt(code.trim());
                     mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
                     mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0);

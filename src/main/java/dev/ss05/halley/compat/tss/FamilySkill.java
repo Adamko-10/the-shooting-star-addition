@@ -55,7 +55,8 @@ public final class FamilySkill implements Skill {
         return this.shown().title() + dev.ss05.halley.Families.clientMark.apply(this.id);
     }
 
-    /** The first time its row is picked in the menu: a page saying G on its card switches the two (then never again). */
+    /** Its page in the menu: G on its card switches the two. Shown only the first time its row is picked
+     * (WhiteSpaceMixin decides that), but the text is always there while a world is open: RimuLib draws it every frame. */
     @Override
     public String selectWarning() {
         return dev.ss05.halley.Families.clientTip.apply(this.id);

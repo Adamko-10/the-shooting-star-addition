@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -21,6 +22,22 @@ abstract class WhiteSpaceMixin {
     @Shadow(remap = false)
     static void leave() {
         throw new AssertionError();
+    }
+
+    /**
+     * 2.0.0: SA-03's "two skills in one" page opens only the first time its row is picked. RimuLib opens a skill's page
+     * when {@code choose} finds a warning text; here that one read says "none" once the page was seen. The text itself
+     * stays readable everywhere else (the page draws it again every frame, even while it closes after Confirm). If
+     * RimuLib changes {@code choose}, the page just shows each time SA-03 is picked: no crash.
+     */
+    @Redirect(method = "choose(Lcyou/rimuru/rimulib/mc1211/skill/Skill;Ljava/lang/String;)V",
+        at = @At(value = "INVOKE", target = "Lcyou/rimuru/rimulib/mc1211/skill/Skill;selectWarning()Ljava/lang/String;"),
+        require = 0, remap = false)
+    private static String ss05halley$familyTipOnce(Skill skill) {
+        if (skill instanceof dev.ss05.halley.compat.tss.FamilySkill family && HalleyClientConfig.familyTipSeen(family.id())) {
+            return null;
+        }
+        return skill.selectWarning();
     }
 
     @Inject(method = "commit(Lcyou/rimuru/rimulib/mc1211/skill/Skill;Ljava/lang/String;)V", at = @At("TAIL"), require = 0, remap = false)
