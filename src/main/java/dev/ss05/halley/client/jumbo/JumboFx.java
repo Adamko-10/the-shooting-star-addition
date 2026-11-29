@@ -48,6 +48,7 @@ public final class JumboFx {
     /** The next gust's kick, and whether the wind front has passed the camera yet. */
     private int nextGust;
     private boolean frontPassed;
+    private boolean inhaled;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -143,7 +144,11 @@ public final class JumboFx {
             if (t == jolt) {
                 this.play(HalleyContent.MOON_DEBRIS.get(), camera.add(-12.0, 2.0, 0.0), 0.7F, 0.7F + this.random.nextFloat() * 0.1F);
                 this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.5F, 0.7F);
-                this.host.shake(camera, 0.45F, 1.0E9);
+                // 2.0.0 round 2 (Adam: "more explosive"): each later blast a boom of its own (the first is the shockwave)
+                if (jolt != JumboPlan.JOLTS[0]) {
+                    this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-30.0, 6.0, 0.0), 0.7F, 0.6F + this.random.nextFloat() * 0.08F);
+                }
+                this.host.shake(camera, 0.5F, 1.0E9);
             }
         }
         if (t == JumboPlan.LOCK) {
@@ -314,17 +319,24 @@ public final class JumboFx {
         }
         double front = this.origin.x + JumboPlan.front(t);
         double ahead = camera.x - front;
+        // 2.0.0 round 2, the shockwave (Adam: "i need something epic with a shockwave", his pick "Full cinematic"): a
+        // breath drawn in just before it reaches the camera, then the boom, a deep hit under it, and the hardest kick
+        if (!this.inhaled && ahead <= 13.0 * JumboPlan.FRONT_SPEED) {
+            this.inhaled = true;
+            this.play(HalleyContent.MOON_INHALE.get(), camera, 1.0F, 0.7F);
+        }
         if (!this.frontPassed && ahead <= 0.0) {
             this.frontPassed = true;
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 1.0F, 0.55F);
-            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-20.0, 2.0, 0.0), 0.8F, 0.5F);
-            this.host.shake(camera, 0.75F, 1.0E9);
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 1.2F, 0.5F);
+            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-20.0, 2.0, 0.0), 1.2F, 0.5F);
+            this.play(HalleyContent.MOON_IMPACT.get(), camera, 1.0F, 0.5F);
+            this.host.shake(camera, 1.1F, 1.0E9);
         }
         if (ahead < -40.0 || ahead > 180.0) {
             return;
         }
         // the wall: dust thick at the foot, thinning upwards, moving with the front
-        for (int i = 0; i < this.count(40); i++) {
+        for (int i = 0; i < this.count(70); i++) {
             double z = camera.z - 60.0 + this.random.nextDouble() * 120.0;
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
             double up = this.random.nextDouble();
@@ -333,7 +345,7 @@ public final class JumboFx {
                 0.05 + this.random.nextDouble() * 0.2, 0.0);
         }
         // its foot: the ground's own blocks thrown up, a ripple running across the land
-        for (int i = 0; i < this.count(16); i++) {
+        for (int i = 0; i < this.count(30); i++) {
             double z = camera.z - 50.0 + this.random.nextDouble() * 100.0;
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new BlockPos(Mth.floor(front), gy - 1, Mth.floor(z)));
@@ -358,8 +370,11 @@ public final class JumboFx {
         }
         Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         double w = fx.wind(fx.time(0.0F), camera.x);
-        // 2.0.0 (Adam, 2026-11-29: thicker): up to 0.85 (was 0.7), the far fog drawn in closer
-        return Mth.clamp((w - 0.2) / 0.55, 0.0, 1.0) * 0.85;
+        // 2.0.0 (Adam, 2026-11-29: thicker): up to 0.85 (was 0.7), the far fog drawn in closer; round 2 ("a bit more
+        // visibility over time"): thickest as the shockwave passes, clearing steadily after it (and gone once the wind dies)
+        double since = fx.time(0.0F) - fx.frontReaches(camera.x);
+        double clear = since <= 0.0 ? 1.0 : 1.0 - 0.45 * Mth.clamp(since / 240.0, 0.0, 1.0);
+        return Mth.clamp((w - 0.2) / 0.55, 0.0, 1.0) * 0.85 * clear;
     }
 
     public static void fogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) {
@@ -400,12 +415,30 @@ public final class JumboFx {
             float since = (t - JumboPlan.IMPACT) / 40.0F;
             shake = Math.max(shake, 1.3F * (1.0F - since));
             screen.vignette(0x302018, 0.3F * (1.0F - since));
+            // round 2, the sky ring (his pick "Full cinematic"): the sky darkens in a flash as the ring bursts out of it
+            screen.flash(0x0A0C14, 0.55F * (1.0F - since) * (1.0F - since));
         }
         // the wind front reaching the camera
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         float sinceFront = (float) (t - this.frontReaches(camera.x)) / 30.0F;
         if (JumboState.skyPhase() == JumboState.NONE && sinceFront >= 0.0F && sinceFront < 1.0F) {
-            shake = Math.max(shake, 1.4F * (1.0F - sinceFront) * (1.0F - sinceFront));
+            shake = Math.max(shake, 1.8F * (1.0F - sinceFront) * (1.0F - sinceFront));
+        }
+        // round 2, the shockwave reaching the camera (his pick "Full cinematic"): the hush as it comes (the colour drains,
+        // the view pulls in), then a beat of stopped time, impact frames and a white flash as it hits
+        float toFront = (float) (this.frontReaches(camera.x) - t) / 20.0F;
+        if (JumboState.skyPhase() == JumboState.NONE && toFront > 0.0F && toFront < 0.65F) {
+            float k = 1.0F - toFront / 0.65F;
+            screen.desaturate(0.5F * k);
+            screen.zoomBlur(0.45F * k * k);
+            screen.aberration(0.3F * k);
+        }
+        float hit = (float) (t - this.frontReaches(camera.x)) / 20.0F;
+        if (JumboState.skyPhase() == JumboState.NONE && hit >= 0.0F && hit < 1.2F) {
+            screen.stoppedWorld(window(hit, 0.0F, 0.03F, 0.5F, 0.85F), 9.0F);
+            impactSequence(screen, hit, camera.add(-20.0, 2.0, 0.0), 1.0F, 0.05F, 3, 1, 3, 1, 0, 3);
+            screen.flash(0xFFF6E8, 0.75F * Math.max(0.0F, 1.0F - hit / 0.6F));
+            screen.aberration(0.5F * Math.max(0.0F, 1.0F - hit));
         }
         for (int jolt : JumboPlan.JOLTS) {
             float since = (t - jolt) / 20.0F;
@@ -434,6 +467,132 @@ public final class JumboFx {
         }
     }
 
+    // ---- The shockwave, drawn with the comet's glow shapes (client/render/CometRenderer). ---------------------------
+
+    /**
+     * 2.0.0 round 2 (Adam, 2026-11-29: "i need something epic with a shockwave", his pick "Full cinematic"): as the sky
+     * stops, a ring of light bursts out across the whole sky from under JuMBO; then the pressure wall, a towering pale wall
+     * of compressed air with a shimmering edge, races in from the west across the land to the horizon and on past the
+     * camera, a band of churned dust low behind it. Far parts are pulled in along their line of sight (GlowBatch).
+     */
+    public void render(dev.ss05.halley.client.render.GlowBatch world, dev.ss05.halley.client.render.GlowBatch glare, float partial, ClientLevel level) {
+        float t = this.host.clock(partial);
+        if (JumboState.skyPhase() != JumboState.NONE || t < JumboPlan.IMPACT) {
+            return;
+        }
+        Vec3 camera = world.camera();
+        float since = t - JumboPlan.IMPACT;
+        if (since < 50.0F) {
+            this.skyRing(world, camera, since / 50.0F);
+        }
+        double front = this.origin.x + JumboPlan.front(t);
+        // seen from its start far in the west until it is well past the camera
+        double past = front - camera.x;
+        if (past < 420.0) {
+            float fade = Math.min(1.0F, since / 8.0F) * (float) Mth.clamp(1.0 - (past - 180.0) / 240.0, 0.0, 1.0);
+            this.wall(world, front, t, fade, level, camera);
+        }
+    }
+
+    /** The ring of light bursting across the sky from under JuMBO, {@code k} 0 to 1 over two and a half seconds. */
+    private void skyRing(dev.ss05.halley.client.render.GlowBatch world, Vec3 camera, float k) {
+        Vec3 d = JumboPlan.direction(JumboPlan.IMPACT);
+        Vec3 u = d.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+        Vec3 v = u.cross(d).normalize();
+        double angle = Math.toRadians(4.0 + 150.0 * (1.0 - (1.0 - k) * (1.0 - k)));
+        double width = Math.toRadians(3.0 + 9.0 * k);
+        float strength = 0.9F * (1.0F - k) * (1.0F - k * 0.5F);
+        double far = 700.0;
+        int sectors = 72;
+        for (int j = 0; j < sectors; j++) {
+            double a0 = Math.PI * 2.0 * j / sectors;
+            double a1 = Math.PI * 2.0 * (j + 1) / sectors;
+            Vec3 in0 = onSky(camera, d, u, v, angle - width, a0, far);
+            Vec3 in1 = onSky(camera, d, u, v, angle - width, a1, far);
+            Vec3 mid0 = onSky(camera, d, u, v, angle, a0, far);
+            Vec3 mid1 = onSky(camera, d, u, v, angle, a1, far);
+            Vec3 out0 = onSky(camera, d, u, v, angle + width * 0.4, a0, far);
+            Vec3 out1 = onSky(camera, d, u, v, angle + width * 0.4, a1, far);
+            // a soft inner side, a hard bright outer edge
+            world.corner(in0, 0xC8DCFF, 0.0F);
+            world.corner(in1, 0xC8DCFF, 0.0F);
+            world.corner(mid1, 0xF4F8FF, strength);
+            world.corner(mid0, 0xF4F8FF, strength);
+            world.corner(mid0, 0xF4F8FF, strength);
+            world.corner(mid1, 0xF4F8FF, strength);
+            world.corner(out1, 0xFFFFFF, 0.0F);
+            world.corner(out0, 0xFFFFFF, 0.0F);
+        }
+    }
+
+    private static Vec3 onSky(Vec3 camera, Vec3 d, Vec3 u, Vec3 v, double angle, double around, double far) {
+        Vec3 side = u.scale(Math.cos(around)).add(v.scale(Math.sin(around)));
+        return camera.add(d.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).scale(far));
+    }
+
+    /** The pressure wall at {@code x}: pale and bright at its foot, a shimmering crest, churned dust on the ground behind. */
+    private void wall(dev.ss05.halley.client.render.GlowBatch world, double x, float t, float fade, ClientLevel level, Vec3 camera) {
+        if (fade <= 0.003F) {
+            return;
+        }
+        double height = 150.0;
+        int segments = 48;
+        double span = 720.0;
+        double[] zs = new double[segments + 1];
+        double[] ground = new double[segments + 1];
+        double[] groundBehind = new double[segments + 1];
+        for (int j = 0; j <= segments; j++) {
+            zs[j] = camera.z - span + 2.0 * span * j / segments;
+            ground[j] = this.groundAt(level, x, zs[j]);
+            groundBehind[j] = this.groundAt(level, x - 70.0, zs[j]);
+        }
+        for (int j = 0; j < segments; j++) {
+            double z0 = zs[j];
+            double z1 = zs[j + 1];
+            // the shimmer: the wall's brightness ripples along it, and its crest wavers
+            float r0 = 0.75F + 0.25F * Mth.sin((float) (z0 * 0.045 + t * 0.9));
+            float r1 = 0.75F + 0.25F * Mth.sin((float) (z1 * 0.045 + t * 0.9));
+            double c0 = height * (0.85 + 0.15 * Math.sin(z0 * 0.02 + t * 0.35));
+            double c1 = height * (0.85 + 0.15 * Math.sin(z1 * 0.02 + t * 0.35));
+            Vec3 b0 = new Vec3(x, ground[j], z0);
+            Vec3 b1 = new Vec3(x, ground[j + 1], z1);
+            // the wall: dust-white at its foot, pale blue up its middle, gone at its crest
+            world.corner(b0, 0xFFF0D8, 0.55F * fade * r0);
+            world.corner(b1, 0xFFF0D8, 0.55F * fade * r1);
+            world.corner(b1.add(0.0, c1 * 0.4, 0.0), 0xCFE0FF, 0.32F * fade * r1);
+            world.corner(b0.add(0.0, c0 * 0.4, 0.0), 0xCFE0FF, 0.32F * fade * r0);
+            world.corner(b0.add(0.0, c0 * 0.4, 0.0), 0xCFE0FF, 0.32F * fade * r0);
+            world.corner(b1.add(0.0, c1 * 0.4, 0.0), 0xCFE0FF, 0.32F * fade * r1);
+            world.corner(b1.add(0.0, c1, 0.0), 0xFFFFFF, 0.0F);
+            world.corner(b0.add(0.0, c0, 0.0), 0xFFFFFF, 0.0F);
+            // its leading edge: a thin bright skin a few blocks ahead, flickering (the heat shimmer)
+            float flick = 0.5F + 0.5F * Mth.sin((float) (z0 * 0.21 + t * 2.7));
+            Vec3 e0 = b0.add(4.0, 0.0, 0.0);
+            Vec3 e1 = b1.add(4.0, 0.0, 0.0);
+            world.corner(e0, 0xFFFFFF, 0.3F * fade * flick);
+            world.corner(e1, 0xFFFFFF, 0.3F * fade * flick);
+            world.corner(e1.add(0.0, c1 * 0.7, 0.0), 0xE8F0FF, 0.0F);
+            world.corner(e0.add(0.0, c0 * 0.7, 0.0), 0xE8F0FF, 0.0F);
+            // churned dust on the ground behind it, a rolling band
+            Vec3 h0 = new Vec3(x - 70.0, groundBehind[j] + 0.3, z0);
+            Vec3 h1 = new Vec3(x - 70.0, groundBehind[j + 1] + 0.3, z1);
+            world.corner(h0, 0xC8A878, 0.0F);
+            world.corner(h1, 0xC8A878, 0.0F);
+            world.corner(b1.add(0.0, 0.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b0.add(0.0, 0.3, 0.0), 0xE0C090, 0.45F * fade);
+        }
+    }
+
+    /** The ground's height here, or where JuMBO was called from where the land is not loaded. */
+    private double groundAt(ClientLevel level, double x, double z) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) {
+            return this.origin.y - 2.0;
+        }
+        return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+    }
+
     // ---- Helpers. --------------------------------------------------------------------------------------------------
 
     private void play(SoundEvent event, Vec3 at, float volume, float pitch) {
@@ -454,6 +613,18 @@ public final class JumboFx {
 
     private int count(int n) {
         return n <= 0 ? 0 : Math.max(1, Math.round(n * this.particles));
+    }
+
+    /** Impact frames, a step every {@code frameSeconds} (the plate's F switch: full, fainter or none; as Luna's). */
+    private static void impactSequence(MoonFx.Screen screen, float since, Vec3 focus, float strength, float frameSeconds, int... modes) {
+        strength *= dev.ss05.halley.client.HalleyClientConfig.impactFrames().strength;
+        if (since < 0.0F || strength <= 0.0F) {
+            return;
+        }
+        int step = (int) (since / frameSeconds);
+        if (step < modes.length && modes[step] >= 0) {
+            screen.impact(strength, modes[step], focus);
+        }
     }
 
     private static float window(float t, float in0, float in1, float out0, float out1) {

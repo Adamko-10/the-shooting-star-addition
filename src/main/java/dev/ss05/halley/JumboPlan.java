@@ -34,8 +34,12 @@ public final class JumboPlan {
     public static final double FRONT_SPEED = 7.0;
     /** Where the front starts, this far west of the caster (so it reaches them about 61 ticks after the IMPACT). */
     public static final double FRONT_START = 430.0;
-    /** The land round the caster is stripped in three jolts. */
-    public static final int[] JOLTS = {650, 680, 720};
+    /**
+     * The land round the caster is torn apart in five blasts (2.0.0, Adam 2026-11-29: "more explosive and do even more
+     * damage", his pick "5 blasts"): the first as the wind front reaches the caster (the shockwave), four more over the
+     * next six seconds. Each blast walks the land after the one before has finished.
+     */
+    public static final int[] JOLTS = {642, 664, 690, 722, 760};
     /** The remote at its limit: LOAD 100% to 480%, sparks from 772, static 832 to 878. */
     public static final int OVERLOAD = 740;
     /** The TIME LOCK: only JuMBO is frozen (bands, moons, colour). */
@@ -44,9 +48,13 @@ public final class JumboPlan {
     public static final int ROWS = 932;
     /** The film's end (54 s); JuMBO stays frozen. */
     public static final int FILM_END = 1080;
-    /** The full wind ends, 2,400 ticks after the IMPACT; it eases to a hard breeze for as long as JuMBO is held. */
-    public static final int FULL_WIND_END = IMPACT + 2400;
-    public static final double BREEZE = 0.45;
+    /**
+     * The full wind ends at the lock (2.0.0, his pick "~20 s burst": violent from the front to the freeze, about 12 s
+     * at the caster), then dies over ten seconds to a light breeze for as long as JuMBO is held (his pick "Light breeze";
+     * was a hard breeze, 0.45, for two minutes).
+     */
+    public static final int FULL_WIND_END = LOCK;
+    public static final double BREEZE = 0.15;
     /** With no choice made, it lets it pass by itself this many world ticks after the lock (ten minutes). */
     public static final int TIME_OUT = 12000;
     /** Letting it pass: JuMBO thaws, then drifts off along its path, shrinking to a point (in world ticks). */

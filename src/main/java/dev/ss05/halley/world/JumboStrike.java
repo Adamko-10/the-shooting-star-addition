@@ -438,8 +438,15 @@ public final class JumboStrike {
 
     // ---- The three jolts: the land stripped round where JuMBO was called. ------------------------------------------
 
+    /** Blasts waiting for the one before to finish its walk (2.0.0: five blasts, close together). */
+    private final java.util.ArrayDeque<Integer> waiting = new java.util.ArrayDeque<>();
+
     private void startJolt(int i) {
         if (!this.config.stripPlants() || this.reach <= 0.0) {
+            return;
+        }
+        if (this.ring >= 0) {
+            this.waiting.add(i);
             return;
         }
         this.jolt = i;
@@ -496,6 +503,9 @@ public final class JumboStrike {
         if (this.ring < 0) {
             HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up).",
                 this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn);
+            if (!this.waiting.isEmpty()) {
+                this.startJolt(this.waiting.poll());
+            }
         }
     }
 
@@ -521,11 +531,11 @@ public final class JumboStrike {
                         continue;
                     }
                     if (state.is(BlockTags.LEAVES)) {
-                        // natural leaves only (never placed ones), a third more each jolt
+                        // natural leaves only (never placed ones), a quarter more each blast
                         boolean natural = !state.hasProperty(LeavesBlock.PERSISTENT) || !state.getValue(LeavesBlock.PERSISTENT);
                         leafy |= natural;
                         covered = true;
-                        if (natural && this.noise(x, y, z, 1) < (this.jolt + 1) / 3.0) {
+                        if (natural && this.noise(x, y, z, 1) < (this.jolt + 1) / 4.0) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
@@ -585,7 +595,7 @@ public final class JumboStrike {
     }
 
     /** Most ground blocks a jolt tears up and flings. */
-    private static final int MAX_TORN = 160;
+    private static final int MAX_TORN = 220;
 
     /**
      * Open ground in the storm (2.0.0, his pick "Ground torn up"): natural ground blocks (the dirt and sand families,
@@ -600,12 +610,13 @@ public final class JumboStrike {
         int x = at.getX();
         int y = at.getY();
         int z = at.getZ();
-        int j = Math.max(0, Math.min(2, this.jolt));
-        if (this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.02, 0.04, 0.07}[j]) {
+        int j = Math.max(0, Math.min(4, this.jolt));
+        if (this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.05, 0.04, 0.05, 0.06, 0.08}[j]) {
             BlockPos p = at.immutable();
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, state);
             block.disableDrop();
-            block.setDeltaMovement(0.9 + this.noise(x, y, z, 17) * 1.1, 0.35 + this.noise(x, y, z, 18) * 0.6,
+            double hard = j == 0 ? 1.4 : 1.0;
+            block.setDeltaMovement(hard * (1.1 + this.noise(x, y, z, 17) * 1.4), hard * (0.4 + this.noise(x, y, z, 18) * 0.7),
                 (this.noise(x, y, z, 19) - 0.5) * 0.5);
             block.hurtMarked = true;
             blocks.remove(p);
@@ -618,7 +629,7 @@ public final class JumboStrike {
         // grass peeled to bare dirt in patches (a coarse noise for the patches, a fine one for their ragged edges)
         if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL) || state.is(Blocks.MYCELIUM)) {
             double patch = this.noise(x >> 3, 0, z >> 3, 20) * 0.7 + this.noise(x, 0, z, 21) * 0.3;
-            if (patch < new double[]{0.1, 0.22, 0.36}[j]) {
+            if (patch < new double[]{0.12, 0.2, 0.27, 0.33, 0.4}[j]) {
                 blocks.put(at.immutable(), (state.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT : Blocks.COARSE_DIRT).defaultBlockState());
             }
         }
@@ -639,7 +650,7 @@ public final class JumboStrike {
 
     /** Most a jolt flings as falling blocks, and most trees heard breaking. */
     // 2.0.0 (Adam, 2026-11-29, his pick "Huge"): 160 -> 360 flung, 14 -> 30 heard
-    private static final int MAX_FLUNG = 360;
+    private static final int MAX_FLUNG = 420;
     private static final int MAX_CRACKS = 30;
     /** A tree bigger than this (in logs) is left alone: it may well be someone's build. */
     private static final int MAX_LOGS = 48;
@@ -653,8 +664,9 @@ public final class JumboStrike {
     private void tearTrees(java.util.List<BlockPos> crowns, Map<BlockPos, BlockState> blocks) {
         java.util.Set<BlockPos> taken = new java.util.HashSet<>();
         // about three times as many trees torn out whole as at first (his pick "Huge"), most of the rest losing their tops
-        double whole = new double[]{0.15, 0.3, 0.5}[Math.max(0, Math.min(2, this.jolt))];
-        double tops = new double[]{0.25, 0.32, 0.35}[Math.max(0, Math.min(2, this.jolt))];
+        // 2.0.0 round 2 (Adam: "do even more damage"): five blasts, the first the hardest
+        double whole = new double[]{0.3, 0.3, 0.4, 0.5, 0.6}[Math.max(0, Math.min(4, this.jolt))];
+        double tops = new double[]{0.35, 0.3, 0.3, 0.3, 0.25}[Math.max(0, Math.min(4, this.jolt))];
         for (BlockPos crown : crowns) {
             if (taken.contains(crown) || blocks.containsKey(crown)) {
                 continue;
@@ -752,8 +764,9 @@ public final class JumboStrike {
                 net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
                 block.disableDrop();
                 // thrown harder and further (Adam: "the destruction isnt powerful enough"): the crown flies as a loose cloud
-                double east = 1.2 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 1.4;
-                double lift = 0.45 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.65;
+                double hard = this.jolt == 0 ? 1.35 : 1.0;
+                double east = hard * (1.5 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 1.7);
+                double lift = hard * (0.5 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.75);
                 double side = (this.noise(p.getX(), p.getY(), p.getZ(), 14) - 0.5) * 0.5;
                 block.setDeltaMovement(east, lift, side);
                 block.hurtMarked = true;

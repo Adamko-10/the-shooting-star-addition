@@ -103,6 +103,7 @@ public final class HalleyClient {
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
                 || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+                || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
                 || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(event.getPartialTick().getGameTimeDeltaPartialTick(true));
