@@ -608,6 +608,17 @@ brief file instead and give him the one-line prompt).
   hold, no idea picked; it lives inside the SA Series (on by date, config to force on/off), NeoForge 1.21.1 first;
   plan + options + sizes in `..planschristmas eventPLAN.md`. The roadmap's "Christmas & New Year" line stays
   (his pick, 2026-11-27: "Keep it as is").
+- **2026-11-29 (coordinating session)**: 1.9.1 released by the 2.0.0 session (his "Yes, release it", Codex out);
+  Type 95 job 4 done (TEST 4 in `Fabric 1.21.11 (1)`, Gemini's 42 Sonniss sounds; his test + "polish or Forge port"
+  pick open); SA-03 confirm crash fixed (`3675f0b`: `selectWarning()` went null after the first-pick page's confirm);
+  his JuMBO rounds: "still doesnt feel powerful enough" -> `5e82cee` storm (300-block reach, more trees, debris layers,
+  front wall, lightning, shake, "collapse" wording, his pick "collapse everywhere"); then "the wind should be limited
+  ... more explosive ... even more damage ... more visibility over time" and "i need something epic with a shockwave":
+  sent to the 2.0.0 session (one epic shockwave at the sky stopping, short violent wind, haze clearing). **Type 95 moved
+  to CurseForge's Java mods class** (his words: "curseforge support helped me migrate it to a minecraft java addon",
+  project 1761216, was `mc-addons`): every link swap (CurseForge descriptions, website, repo copies) sent to mod-cleanup
+  (new URL to be found on CurseForge; the duplicate 1802671 is never deleted without him). Weekly usage 80%, 5-hour
+  26% at ~19:10 UTC; this chat ~850k tokens: compact soon.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
