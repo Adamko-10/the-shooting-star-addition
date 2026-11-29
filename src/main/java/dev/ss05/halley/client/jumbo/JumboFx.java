@@ -199,16 +199,23 @@ public final class JumboFx {
             double speed = (0.8 + this.random.nextDouble() * 0.9) * w;
             float roll = this.random.nextFloat();
             double vz = (this.random.nextDouble() - 0.5) * 0.2;
+            // (test 44: the game slows most particles it makes down to a crawl, so each one's speed is set after it is
+            // made, or they hang in the air; and the rest is tan dust now, not the game's white cloud puffs, which read
+            // as snow drifting past the camera)
             if (roll < 0.25F) {
-                level.addParticle(leaf, true, p.x, p.y, p.z, speed * 1.4, 0.05 + this.random.nextDouble() * 0.15, vz);
+                this.blow(minecraft, leaf, p, speed * 1.4, 0.05 + this.random.nextDouble() * 0.15, vz);
             } else if (roll < 0.38F) {
-                level.addParticle(grass, true, p.x, p.y, p.z, speed * 1.3, 0.08 + this.random.nextDouble() * 0.1, vz);
+                this.blow(minecraft, grass, p, speed * 1.3, 0.08 + this.random.nextDouble() * 0.1, vz);
             } else if (roll < 0.55F && cold) {
-                level.addParticle(ParticleTypes.SNOWFLAKE, true, p.x, p.y, p.z, speed * 1.2, -0.02, vz);
+                this.blow(minecraft, ParticleTypes.SNOWFLAKE, p, speed * 1.2, -0.02, vz);
             } else if (roll < 0.6F && sandy) {
-                level.addParticle(sand, true, p.x, p.y, p.z, speed * 1.2, 0.02, vz);
+                this.blow(minecraft, sand, p, speed * 1.2, 0.02, vz);
             } else {
-                level.addParticle(ParticleTypes.CLOUD, true, p.x, p.y, p.z, speed, 0.0, vz * 0.25);
+                float tone = 0.85F + this.random.nextFloat() * 0.3F;
+                net.minecraft.core.particles.DustParticleOptions dust = new net.minecraft.core.particles.DustParticleOptions(
+                    new org.joml.Vector3f(Math.min(1.0F, 0.66F * tone), Math.min(1.0F, 0.56F * tone), Math.min(1.0F, 0.43F * tone)),
+                    1.2F + this.random.nextFloat() * 1.6F);
+                this.blow(minecraft, dust, p, speed, (this.random.nextDouble() - 0.4) * 0.04, vz * 0.25);
             }
         }
         // spray and foam blown off water near the camera
@@ -297,6 +304,15 @@ public final class JumboFx {
         SoundInstance sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume * 16.0F, Mth.clamp(pitch * speed, 0.5F, 2.0F),
             SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false);
         Minecraft.getInstance().getSoundManager().play(sound);
+    }
+
+    /** One particle carried by the wind: made by the game's particle engine, then given the wind's speed as it is. */
+    private void blow(Minecraft minecraft, net.minecraft.core.particles.ParticleOptions options, Vec3 p, double vx, double vy,
+        double vz) {
+        net.minecraft.client.particle.Particle particle = minecraft.particleEngine.createParticle(options, p.x, p.y, p.z, vx, vy, vz);
+        if (particle != null) {
+            particle.setParticleSpeed(vx, vy, vz);
+        }
     }
 
     private int count(int n) {

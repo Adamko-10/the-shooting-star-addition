@@ -34,10 +34,11 @@ public final class HalleyClient {
     public static void init(IEventBus modBus) {
         dev.ss05.halley.Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
         // SA-03's row: its page the first time it is picked (only once a world is open: the skill keys are made at start,
-        // and RimuLib leaves a skill with a page without a key), and "G: <the other one>" after its name
+        // and RimuLib leaves a skill with a page without a key), and "[G]" after its name (G switches it on its card; the
+        // first try, "· G: JuMBO", was cut off in the menu's list: "SA-03A · Roche · G: J...", test 44)
         dev.ss05.halley.Families.clientTip = id -> net.minecraft.client.Minecraft.getInstance().level != null
             && !HalleyClientConfig.familyTipSeen(id) ? net.minecraft.client.resources.language.I18n.get("gui.shooting_star_addition.family_tip." + id) : null;
-        dev.ss05.halley.Families.clientMark = id -> "sa03".equals(id) ? (HalleyClientConfig.sa03Jumbo() ? "  · G: Roche" : "  · G: JuMBO") : "";
+        dev.ss05.halley.Families.clientMark = id -> "sa03".equals(id) ? "  [G]" : "";
         // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
         dev.ss05.halley.JumboState.clock = () -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
