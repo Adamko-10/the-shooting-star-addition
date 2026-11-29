@@ -70,6 +70,22 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     enabled there: TON 618 Addition 1.1.3 (no TSS class references: fine on 1.6.1), SS-21 Quasar 1.8.0, Stellar Quartet
     1.4.0, TON 618 1.1.0 (their ranges accept 1.6.1/1.3.1; not run together with them). **For the 2.0.0 ports**: the
     Fabric branches' `fabric.mod.json` RimuLib range (still `>=1.2.2`) -> `>=1.3.1`.
+  - **CRASH FIXED (2026-11-29 ~12:50; his report relayed: "clicking confirm on sa-03 crashed my game", crash report
+    `D:\ModrinthApp\profiles\NeoForge 1.21.1 (1)\crash-reports\crash-2026-11-29_12.36.10-client.txt`)**: NPE in
+    `TranslatableContents` from RimuLib `WhiteSpaceRenderer.infoBody`. RimuLib reads a skill's `selectWarning()` again on
+    every frame it draws its page (also while the page closes after Confirm: `closeInfo` moves it to `closing`), and the
+    commit TAIL marked the tip seen, so the text went null mid-page. Fix `3675f0b`: `Families.clientTip` returns the
+    text whenever a world is open; whether the page opens is decided only in `WhiteSpace.choose` (a `@Redirect` of its
+    `selectWarning()` call in `WhiteSpaceMixin`, null once seen). RimuLib's only three readers of that text (checked in
+    1.3.1): `SkillKeys.register` (startup, no world: null, so SA-03 keeps its key), `WhiteSpace.choose`,
+    `WhiteSpaceRenderer.infoBody`. Harness: `click=<element id>` in a menu view (RimuLib's private `leftClick`), e.g.
+    `FINAL="menu:halley+86+click=info:confirm,menu:halley+86"` (V opens the page, Confirm at frame 30; the second pick
+    must not show it): run `..\test builds\2026-11-29 auto test 44 2.0.0 batch\confirm\`, no crash, `family_tips_seen
+    = "sa03"` saved, the second pick went straight to SA-03. Enter on a page does NOT confirm (it closes it). **In his
+    instance**: `The Shooting Star Addition SA Series 2.0.0 SA-03 confirm fix TEST [NeoForge 1.21.1].jar` (zip OK, 512
+    entries; copy in `..\test builds\2026-11-29 2.0.0 SA-03 confirm fix (NeoForge 1.21.1)\`), the Nov 28 batch jar
+    `.disabled`; his client config's `family_tips_seen` reset from "sa03" to "" (the crash had saved it) so he can see
+    the page and press Confirm again.
   - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built; tested 2026-11-29, see above)**:
     `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
     `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
