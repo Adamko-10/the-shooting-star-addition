@@ -663,6 +663,14 @@ brief file instead and give him the one-line prompt).
   1.1.3; Rouxls Kaard: asked for versions/log/power/Distant Horizons; the Luna "undamaged circle" waits for that); his
   Codex is on a new account (chats stay on his PC); the Type 95 Codex review prompt (`Type 95 Addition
   codex/CODEX-REVIEW-1.4.0.md`) never run. Usage at ~19:10 UTC: weekly 80% (resets 2026-12-01 15:00 UTC), 5-hour 26%.
+- **After that compaction (2026-11-29 evening)**: **Type 95 links DONE** (his "Yes, commit + push"): new URL
+  `curseforge.com/minecraft/mc-mods/type-95-sniper-rifle-addition` on the TON 618 + SA CurseForge pages (mod-cleanup
+  checked), website `126159b` pushed and live (checked: live `data.js` has the mc-mods link); SA `0f8fbb9` and TON 618
+  (main + 6 ports) committed locally only; the rejected duplicate 1802671 was already deleted by CurseForge. **JuMBO's
+  epic shockwave BUILT** (2.0.0 session, `1def901`: sky ring, pressure wall from the west, a slow-mo beat at the hit,
+  5 blasts over ~6 s, the storm strong only ~20 s to the freeze then dying over 10 s, dust clearing so JuMBO shows);
+  one flat-world run, no lag; `JuMBO shockwave TEST` jar in `NeoForge 1.21.1 (1)` (storm jar `.disabled`, checked).
+  Waiting on his test: epic enough? sound + shake, a real forest, the wind dying and dust clearing.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
