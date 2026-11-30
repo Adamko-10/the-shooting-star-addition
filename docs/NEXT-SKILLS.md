@@ -178,6 +178,20 @@ What version 2 changed from the design above (the user's picks or accepted):
 - Andromeda's body is M74's photo: fine to ship, credited?
 - SA-06's first shot ("the second press") may be cut in the game: the first press is before the film.
 
+## A "Defense" skill that changes every cutscene (very rough idea, probably for 2.2; the user, 2026-11-30)
+
+His words: "very rough idea and prolly for version 2.2 a shield skill that changes every cutscene in some way, for
+jumbo i think we could use it for a head on collision i feel like that would be cool, we might also name it defense
+since a shield isnt the only thing it does in a cutscene i wanna keep it broad cuz sometimes a shield wouldnt make
+sense (like for SA-05 it would do smth very different)".
+
+- One skill that, when used together with another strike, changes that strike's film in its own way: not always a
+  shield (for SA-05 it would do something very different).
+- Working name **Defense** (broad on purpose); "Shield" only fits some films.
+- For JuMBO it could make a **head-on collision** possible (Earth survives the crash because of it), which the plain
+  crash film can't do (JuMBO's crash redesign, CLAUDE.md 2026-11-30).
+- Version plan so far: 2.0 = Roche, JuMBO, CME; 2.1 = SA-05 + SA-06 (probably); 2.2 = this, maybe. Nothing decided.
+
 ## Settings ideas
 
 - **Educational mode (the user, 2026-11-13)**: a client setting (off by default, to decide) that adds small labels in

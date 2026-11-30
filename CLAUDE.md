@@ -712,7 +712,9 @@ brief file instead and give him the one-line prompt).
   Earth ploughs through JuMBO's rings/upper atmosphere, the drag captures it, ring ice and rock rain on the land;
   (4) **tidal lock**: no contact, the tides crack the crust and bleed the spin away into a locked orbit (slow burn).
   All keep "1,000 YEARS LATER" with Earth as JuMBO's moon. Also: `Documents\Claude notes\HABITS.md` started (his
-  habits for other AIs' prompts; rule in his personal rules).
+  habits for other AIs' prompts; rule in his personal rules). **He decides the crash idea after the weekly reset
+  (2026-12-01)**: ask him then (clickable). **New rough idea, probably 2.2**: a **"Defense"** skill that changes every
+  strike's film in its own way (not always a shield; for JuMBO it could allow a head-on collision): `docs/NEXT-SKILLS.md`.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
