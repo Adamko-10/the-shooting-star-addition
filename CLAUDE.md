@@ -690,6 +690,16 @@ brief file instead and give him the one-line prompt).
   comment (MC-TianSha's video) said a disk "rotates clockwise" and asked about Doppler brightening (the side turning
   toward the camera should be brighter): his answer "i think ig was the jets": written for later in TON 618
   Addition's CLAUDE.md (`38e5b64`, local). Weekly usage 91% (resets 2026-12-01 15:00 UTC).
+- **2026-11-30 ~13:10 Berlin, his "check if i did everything and lets make a list of what to do next"**: weekly usage
+  **97%** (resets 2026-12-01 15:00 UTC), 5-hour 9%. Checked: the 2.0.0 session was compacted (24% context);
+  mod-cleanup idle (its context can't be read). **He played the JuMBO shockwave jar** (his `NeoForge 1.21.1 (1)`
+  latest.log, 2026-11-29 22:53-23:04): 5 blasts (stripped 238,382 / 38,149 / 29,705 / 29,935 / 18,102 blocks), held,
+  then he let it pass 17 s later; **2 "Can't keep up" of ~2.0 s** (the first blast's 238k blocks: tell the 2.0.0
+  session with his feedback); no crash. No verdict from him yet. **Type 95 TEST 4**: he launched `Fabric 1.21.11 (1)`
+  once with it (2026-11-28 22:26, ~5 min); no verdict or polish/Forge pick yet. Not checkable from here: the Discord
+  login (discord-setup is stopped), roadmap v3 posted, the two player replies sent. Never run: the Type 95 Codex review
+  (good use of his Codex while Claude's week is spent). Roadmap risk told: 2.0.0 is "early December" but the CME
+  (SA-04B) isn't started and JuMBO stages 4-5 are left.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
