@@ -684,6 +684,12 @@ brief file instead and give him the one-line prompt).
   5 blasts over ~6 s, the storm strong only ~20 s to the freeze then dying over 10 s, dust clearing so JuMBO shows);
   one flat-world run, no lag; `JuMBO shockwave TEST` jar in `NeoForge 1.21.1 (1)` (storm jar `.disabled`, checked).
   Waiting on his test: epic enough? sound + shake, a real forest, the wind dying and dust clearing.
+  Then (~01:15 Berlin, 11-30) both big sessions wrote notes for his compaction: 2.0.0 `0cbbaca`, mod-cleanup in
+  `Documents\Mod cleanup\notes.md` + `CLAUDE.md` (not a git repo). Correction from mod-cleanup: the 5 mods' icon/name
+  test jars are already in both CoTC instances since 2026-11-27; only their releases wait (his word). A Bilibili
+  comment (MC-TianSha's video) said a disk "rotates clockwise" and asked about Doppler brightening (the side turning
+  toward the camera should be brighter): asked him which video; if it's our TA-02 film, make the disk's bright side
+  match its spin. Weekly usage 91% (resets 2026-12-01 15:00 UTC).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
