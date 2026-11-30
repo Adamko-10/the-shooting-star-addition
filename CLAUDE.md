@@ -700,6 +700,19 @@ brief file instead and give him the one-line prompt).
   login (discord-setup is stopped), roadmap v3 posted, the two player replies sent. Never run: the Type 95 Codex review
   (good use of his Codex while Claude's week is spent). Roadmap risk told: 2.0.0 is "early December" but the CME
   (SA-04B) isn't started and JuMBO stages 4-5 are left.
+- **JuMBO's crash film to be REDESIGNED (his words, 2026-11-30; "dont start anything yet")**: "a head on collision
+  wouldnt really work unless we make the remote intervene or a different idea thats still cool / i still wanna keep the
+  idea of earth becoming a moon". He first asked what in physics stops Earth's spin (answered: only an outside torque;
+  tidal braking is the real one, a close giant would slow it, an instant stop would tear Earth apart; the air keeps
+  going east = a wind from the west, so JuMBO's wind is right). Ideas offered, his pick open (capture needs something
+  to carry Earth's extra energy away): (1) **the Moon swap** (recommended; real three-body exchange capture): JuMBO
+  passes close, rips our Moon out of orbit and swallows it or shreds it into a ring, and Earth falls into orbit in the
+  Moon's place, tidally locked (JuMBO then hangs fixed in the sky forever); (2) **the remote steps in**: at the last
+  second it throws its time-freeze onto Earth's motion and brakes it into orbit, then burns out; (3) **ring skim**:
+  Earth ploughs through JuMBO's rings/upper atmosphere, the drag captures it, ring ice and rock rain on the land;
+  (4) **tidal lock**: no contact, the tides crack the crust and bleed the spin away into a locked orbit (slow burn).
+  All keep "1,000 YEARS LATER" with Earth as JuMBO's moon. Also: `Documents\Claude notes\HABITS.md` started (his
+  habits for other AIs' prompts; rule in his personal rules).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
