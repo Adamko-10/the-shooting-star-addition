@@ -27,6 +27,27 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   stage 5 films/sounds, the CME (SA-04B); ports only after his OK (Fabric `fabric.mod.json` RimuLib `>=1.3.1` then).
   Harness tips learned: `click=info:confirm` in a menu view; plant trees with `place feature minecraft:oak ~X ~ ~Z` in
   `CMD` on a flat world (`/tmp/forestcmd.txt` was the list; `..\test scripts\autotest40.sh`).
+- **HIS NEW ASKS (2026-11-30, written down by the coordinating session; NOT built, his Claude week was at 97%; ask him
+  the open picks clickable when work starts)**, his words: "the old version of roche was lowk cooler, specifically the
+  last part where there were impact frames and comets raining down, i kinda want more of that and on a larger scale,
+  same with jumbo i want the destruction to span at least 30 chunks in every direction, i also got a suggestion to make
+  chunk gen get affected with comets from roche since the scale should be global, i was thinking to make this a setting
+  and also it wouldnt work on already generated chunks so tbh idk".
+  1. **Roche's ending like the old one, bigger**: more of the rain of burning pieces with impact frames, over a larger
+     area. "The old version" is most likely Roche stage 2 (`4eb726b`, jar in `..\test builds\2026-11-25 2.0.0 Roche
+     stage 2 (NeoForge 1.21.1)\`), before the 11-27/28 changes (`078fba8` ~22 smaller pieces + glow, `bd4533d` film
+     changes): confirm with him which build he means, compare the two rain shots, bring the old feel back on top of
+     today's.
+  2. **JuMBO's destruction at least 30 chunks in every direction** = 480 blocks out (960 across); today `storm_reach`
+     is 300 (~19 chunks). Mind the lag: his own test of the shockwave jar had 2 "Can't keep up" of ~2.0 s at the first
+     blast (238,382 blocks stripped at 300); at 480 the area is ~2.6x, so the blasts must spread their work over more
+     ticks (a time budget a tick, nearest first) rather than do a blast in one go.
+  3. **Roche reaching the whole world through chunk generation** (a player's suggestion; his idea: a setting, off or
+     on by default to decide): after a Roche strike the world remembers it (saved data) and new land gets small
+     craters/ice debris from the pieces (seeded per chunk). His worry "it wouldnt work on already generated chunks":
+     it can, by applying it when a chunk next loads (a per-chunk "done" mark, as `RocheLand`'s frost walk and Luna's
+     lingering land already work on loaded-later chunks); the cost is some work on every chunk load, so a setting it is.
+     Open: on by default or off, how dense, whether it stops after the ring fades.
 - **>>> RESUME HERE (2026-11-28 ~17:30, before a compaction; the coordinating session asked, Adam: "write your notes so i
   can compact") <<<** This session (2.0.0 build) keeps **only 1.9.1 and 2.0.0**; everything else (Discord, other mods,
   icons) goes to the coordinating session **`local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition
