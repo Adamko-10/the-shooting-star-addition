@@ -14,7 +14,49 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-01 ~17:00; weekly usage reset, 2% at the start) <<<** His picks (relayed by the
+- **>>> RESUME HERE FIRST (2026-12-01 ~18:30; 5-hour usage 96% (resets ~21:20 Berlin), weekly 13%, context 64%) <<<**
+  **Built, `ca1411d`, TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 Roche bigger
+  rain + extras TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-12-01 2.0.0 Roche bigger rain +
+  extras (NeoForge 1.21.1)\`), the "Roche rain, JuMBO 30 chunks" jar `.disabled`. **Waiting on his test.** What's in it
+  (his words after the 30-chunk jar: "not enough cool impact frames the explosions should also be larger and the main
+  one can stay tge sane / more comets/meteors like way more tbh and more screenshake and shockwaves / also in the
+  screenshot u can see it left this the main explosion" + his picks of all four Roche extras + "rename the
+  gigantophobia setting to megalophobia"):
+  - **The pillar** (his screenshot `..\test builds\2026-12-01 his report roche pillar\`): RimuLib's `Carving.spared`
+    keeps a 5x5 of columns whole round the spared BlockPos (javap: `|dx|<=2 && |dz|<=2`), and Roche passed where the
+    caster stood when casting; RocheLand skipped the same 5x5. Now `RocheStrike.spared` is a spot 2,000+ blocks away
+    (nothing spared), the caster's ward (Resistance V, fire res.) runs to IMPACT+200. Checked: the land at the caster's
+    spot cut to the bottom (`land at 0,0: -2`), the caster standing warded on the crater floor.
+  - **Bigger/more**: `RocheParams.SMALL` 60, radius 11-40 (heavy 28-40, `RochePlan.heavy` >= 25 x power, `middling` >=
+    16), 95-455 out, 1,600 tries; `FAR_FALLS` 140, 150-1,800 out, none in the hush, set down on the client's ground
+    (`RocheFx.far(i)`, water there = a water hit). `RocheFx.blast`: flash, fireball, column, rings of air/fire/dust;
+    dust ring + explosions particles; heavy: `HEAVY_FRAMES` 3-frame runs (near > 0.3), flash, zoom blur, TSS kick
+    (`host.shake`); middling near: 2 frames; more shake. Main impact unchanged. After the aerial test (forty-odd rings
+    washed the screen white from above) the rings were held back (`blast` ring 0.28/tick, not re-run).
+  - **Extras**: **ejecta** (`RocheStrike.ejecta`: falling blocks of packed/blue ice, deepslate, the land's own block,
+    they land and stay, never drop items, at most 520 a strike); **water hits** (`pickCraters` takes a spot kind 0/1/2,
+    water stored with a negative radius, `Impact.water`: no crater, `RocheFx.splash` + `waterBlast` steam tower and three
+    waves; the frost skips them); **meteor nights** (`RocheRings.renderMeteors`, night 12,600-23,400, a try every 12
+    ticks, from `CometRenderer`; GlowAtlas painted for them with a pack); **ring shadow** (`RocheRings.shade`: the sun
+    behind the ring's band, once a day ~1 min, dims `getSkyDarken`, sky colour, clouds (ClientLevelMixin) and fog;
+    with a shader pack the pack may light the land itself: unchecked). **Megalophobia**: key `megalophobia`,
+    `KEY_MEGALO`, lang, card rows.
+  - **Tested** (runs `..\test builds\2026-12-01 auto test 46 roche bigger rain, pillar\run\` film frames, `...auto test
+    47 roche extras\run\` aerial over a /fill pond): rain dense with columns everywhere; pillar gone; the pond frozen by
+    the frost with open water where a piece came down; ice scattered round the small craters. **Not seen**: meteors
+    (too small then: made bigger and more often after, not re-run), the ring's shadow (the harness option wasn't
+    forwarded by build.gradle: fixed, `rocheshadow`), sounds.
+  - **QUEUED (coordinating session, his picks)**, in order, main only: **(2) the JuMBO rework**: wind like PMWeather
+    (non-vanilla particles, streaks, gusts), clouds pushed by the wind (vanilla clouds at least; check if possible with
+    Complementary and tell him plainly), mountains torn in massive chunks above a Y level (in the tick budget),
+    tornadoes, earthquakes + fissures with steam/lava, tide surge on coasts, one of JuMBO's moons flung past, and his
+    three more: the night side lights the land red while held, animals stampede east before the front, the day/night
+    line frozen across the sky while held. **Tell him the usage cost first** (estimate: this Roche round + the 30-chunk
+    round took ~11% of the week; the JuMBO rework is ~3-4x that: ~30-45% of the week, several 5-hour windows; compact
+    this chat first, it's at 64%). One harness run, TEST jar, stop. **(3) L's film** (the remote pushing JuMBO away):
+    a shot list to him first (clickable). **(4) JuMBO's crash film** (the Moon swap, agreed: `docs/JUMBO-CRASH-FILM.md`,
+    `9da5a89`): ask him the doc's open points (the new world's land, music/sounds, a previz first?) before building.
+- **(was) RESUME HERE FIRST (2026-12-01 ~17:00; weekly usage reset, 2% at the start)** His picks (relayed by the
   coordinating session): JuMBO's shockwave **"Yes, it's good"** (keep it); next **"Your new asks first"** (items 1 and
   2 below; item 3, Roche in chunk generation, waits for his picks); JuMBO's crash **"The Moon swap"**, but his words:
   "dont go too far dont start working on jumbo cutscene yet cuz i do wanna rework some stuff cant rn tho" (so no crash,
