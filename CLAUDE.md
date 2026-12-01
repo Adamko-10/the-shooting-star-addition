@@ -784,6 +784,16 @@ brief file instead and give him the one-line prompt).
   to 425 blocks, 36 far comets to 1,400, heavy pieces with impact frames, the old wide shot back), JuMBO's reach 480
   with per-tick budgets (slowest tick 30 ms in the test); `Roche rain, JuMBO 30 chunks TEST` jar in `NeoForge 1.21.1 (1)`
   (checked). Waiting on his test.
+- **His test of that jar (2026-12-01)**: Roche "not enough cool impact frames the explosions should also be larger
+  and the main one can stay tge sane / more comets/meteors like way more tbh and more screenshake and shockwaves" + a
+  **pillar of untouched land left in the main crater** (screenshot `..\test builds\2026-12-01 his report roche
+  pillar\`); JuMBO: wind "like pmweather", clouds pushed realistically, L = the remote pushing JuMBO away with a
+  film, mountains torn in massive chunks above a Y level. His picks (clickable): L = **full film**; JuMBO extras
+  **all four** (tornadoes, earthquakes + fissures, tide surge, a moon flung past); Roche extras **all four** (ejecta,
+  meteor nights, ring shadow, water hits). All sent to the 2.0.0 session in order: Roche fixes + pillar bug, Roche
+  extras (TEST jar), JuMBO rework (TEST jar; cost told first), L film = shot list for his OK first; the crash film
+  stays on hold. He asked what's round frozen JuMBO: the ring of 60 frozen clock marks (the remote's freeze sign) and
+  two of its four moons (grey dots).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
