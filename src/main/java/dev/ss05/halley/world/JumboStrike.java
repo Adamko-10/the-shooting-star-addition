@@ -5,6 +5,8 @@ import dev.ss05.halley.JumboConfig;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.compat.StarBridge;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +46,13 @@ import net.minecraft.world.phys.Vec3;
  * <p>The jolts and the wind keep to where JuMBO was called (Codex C21: a caster who respawned far off took them along),
  * the wind works once a server tick whatever the speed slider (C17), and each jolt goes through the land ring by ring
  * as it works, never listing it all first (C18).
+ *
+ * <p>2026-12-01 (Adam: "the destruction to span at least 30 chunks in every direction"; his shockwave test had two
+ * "Can't keep up" of 2 s at the first blast): reach 480, and a blast's whole work a tick (reading the land and
+ * painting what changed, which relights and resends each chunk) keeps to one budget, nearest first. A new blast starts
+ * again from the middle (each blast takes all the earlier ones took, and more), and the chunks in reach that weren't
+ * loaded when the last blast went by are stripped quietly as they load (nothing flung), so the storm's mark covers the
+ * whole reach however far the render distance goes.
  */
 public final class JumboStrike {
     private enum Phase { RUNNING, HELD, PASSING, DONE }
@@ -85,6 +94,22 @@ public final class JumboStrike {
     private boolean joltPush;
     /** The plan's tick last run (the wind works from it). */
     private int planTick;
+    /** A blast's work a tick, reading and painting together (2026-12-01; was 10 ms of reading, the painting on top). */
+    private static final long BUDGET_NS = 8_000_000L;
+    /** The same for the chunks stripped as they load after the last blast. */
+    private static final long LOAD_BUDGET_NS = 4_000_000L;
+    /** What painting one chunk costs (relit and resent), learned as it goes. */
+    private double paintNs = 400_000.0;
+    /** The walk under way: its ticks and its slowest tick (logged). */
+    private int walkTicks;
+    private long worstNs;
+    /** Stripping a chunk as it loads after the last blast: nothing flung, dropped or heard. */
+    private boolean quiet;
+    /** Chunks in reach not loaded when the last blast went by: stripped as they load. */
+    private final LongOpenHashSet unloaded = new LongOpenHashSet();
+    private int unloadedDone;
+    /** Strikes over with chunks still to strip as they load. */
+    private static final java.util.List<JumboStrike> AFTER = new java.util.ArrayList<>();
 
     public JumboStrike(ServerLevel level, ServerPlayer caster, long seed, float power) {
         this.level = level;
@@ -182,6 +207,7 @@ public final class JumboStrike {
         this.lightning(this.planTick);
         this.joltPush = false;
         this.strip();
+        this.stripLoaded();
     }
 
     /**
@@ -244,6 +270,9 @@ public final class JumboStrike {
         if (live == this) {
             live = null;
         }
+        if (!this.unloaded.isEmpty() && !AFTER.contains(this)) {
+            AFTER.add(this);
+        }
     }
 
     // ---- What players are told (the remote's rows, the frozen sky). ------------------------------------------------
@@ -299,6 +328,15 @@ public final class JumboStrike {
 
     /** From the server tick: once after the server starts, a JuMBO cut off by a stop or a crash puts the day back. */
     public static void tickLingering(MinecraftServer server) {
+        AFTER.removeIf(strike -> {
+            try {
+                strike.stripLoaded();
+                return strike.unloaded.isEmpty();
+            } catch (RuntimeException | LinkageError failed) {
+                HalleyAddon.LOG.error("A past JuMBO's land still to strip failed and was dropped", failed);
+                return true;
+            }
+        });
         if (!checked) {
             checked = true;
             if (live == null) {
@@ -324,6 +362,7 @@ public final class JumboStrike {
     public static void clearLingering() {
         live = null;
         checked = false;
+        AFTER.clear();
     }
 
     private static final class Saved extends SavedData {
@@ -438,18 +477,23 @@ public final class JumboStrike {
 
     // ---- The three jolts: the land stripped round where JuMBO was called. ------------------------------------------
 
-    /** Blasts waiting for the one before to finish its walk (2.0.0: five blasts, close together). */
-    private final java.util.ArrayDeque<Integer> waiting = new java.util.ArrayDeque<>();
-
+    /**
+     * A blast: its walk starts from the middle. One still under way is cut short there and logged: the new one takes
+     * all it would have taken further out (each blast takes what the ones before took, and more), so the near land gets
+     * every blast and the far land the last one, with the reach doing at most one long walk (2026-12-01; until then a
+     * blast waited for the one before, and at 300 blocks five whole walks ran one after another).
+     */
     private void startJolt(int i) {
         if (!this.config.stripPlants() || this.reach <= 0.0) {
             return;
         }
         if (this.ring >= 0) {
-            this.waiting.add(i);
-            return;
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} handed over to jolt {} at {} blocks out ({} stripped, {} ticks, slowest {} ms).",
+                this.jolt + 1, i + 1, this.ring * 16, this.stripped, this.walkTicks, String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6));
         }
         this.jolt = i;
+        this.walkTicks = 0;
+        this.worstNs = 0L;
         this.ring = 0;
         this.ringStep = 0;
         this.rings = (int) Math.ceil((this.reach + 24.0) / 16.0);
@@ -460,21 +504,25 @@ public final class JumboStrike {
     }
 
     /**
-     * Works through the jolt under way, about 10 ms a tick, the stripped blocks of a tick painted together: the chunks
-     * round the middle one, square ring by square ring, only the loaded ones read.
+     * Works through the jolt under way, the chunks round the middle one square ring by square ring (the nearest first),
+     * only the loaded ones read; the stripped blocks of a tick are painted together, and reading and painting share
+     * {@link #BUDGET_NS} (painting a chunk relights and resends it: its cost is learned as it goes and kept for).
      */
     private void strip() {
         if (this.ring < 0) {
             return;
         }
-        long deadline = System.nanoTime() + 10_000_000L;
+        long start = System.nanoTime();
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         int cx = Mth.floor(this.origin.x) >> 4;
         int cz = Mth.floor(this.origin.z) >> 4;
         double within = (this.reach + 24.0) * (this.reach + 24.0);
-        // the clock is read after every loaded chunk (real work) and every 64 skipped ones (cheap)
+        boolean last = this.jolt == JumboPlan.JOLTS.length - 1;
+        // the clock is read after every loaded chunk (real work) and every 64 skipped ones (cheap); at least one is read
         int cheap = 0;
-        while (this.ring >= 0 && (cheap != 0 || System.nanoTime() < deadline)) {
+        int read = 0;
+        int touched = 0;
+        while (this.ring >= 0 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < BUDGET_NS)) {
             cheap = (cheap + 1) & 63;
             int d = this.ring;
             int side = d == 0 ? 0 : this.ringStep / (2 * d);
@@ -492,20 +540,85 @@ public final class JumboStrike {
             }
             LevelChunk chunk = this.level.getChunkSource().getChunkNow(cx + dx, cz + dz);
             if (chunk != null) {
+                int before = blocks.size();
                 this.stripChunk(chunk, blocks);
+                if (blocks.size() > before) {
+                    touched++;
+                }
+                read++;
                 cheap = 0;
+                if (last) {
+                    this.unloaded.remove(chunk.getPos().toLong());
+                }
+            } else if (last) {
+                this.unloaded.add(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz));
             }
         }
-        if (!blocks.isEmpty()) {
-            this.stripped += blocks.size();
-            StarBridge.paint(this.level, blocks);
-        }
+        this.paintTimed(blocks, touched);
+        this.stripped += blocks.size();
+        this.walkTicks++;
+        this.worstNs = Math.max(this.worstNs, System.nanoTime() - start);
         if (this.ring < 0) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up).",
-                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn);
-            if (!this.waiting.isEmpty()) {
-                this.startJolt(this.waiting.poll());
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up; {} ticks, slowest {} ms{}).",
+                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn, this.walkTicks,
+                String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6),
+                last && !this.unloaded.isEmpty() ? "; " + this.unloaded.size() + " chunks in reach not loaded, stripped as they load" : "");
+        }
+    }
+
+    /** Paints a tick's stripped blocks and learns what a chunk costs to paint. */
+    private void paintTimed(Map<BlockPos, BlockState> blocks, int touched) {
+        if (blocks.isEmpty()) {
+            return;
+        }
+        long t0 = System.nanoTime();
+        StarBridge.paint(this.level, blocks);
+        if (touched > 0) {
+            this.paintNs = this.paintNs * 0.7 + 0.3 * (System.nanoTime() - t0) / (double) touched;
+        }
+    }
+
+    /**
+     * The chunks in reach that weren't loaded when the last blast went by: each stripped as the last blast would have, as
+     * it loads (looked for every half second), quietly (nothing flung, dropped or heard: the storm is long over there),
+     * {@link #LOAD_BUDGET_NS} a tick.
+     */
+    private void stripLoaded() {
+        if (this.unloaded.isEmpty() || this.ring >= 0 || this.level.getGameTime() % 10 != 0) {
+            return;
+        }
+        long start = System.nanoTime();
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        int touched = 0;
+        int was = this.jolt;
+        this.jolt = JumboPlan.JOLTS.length - 1;
+        this.quiet = true;
+        try {
+            for (LongIterator it = this.unloaded.iterator(); it.hasNext(); ) {
+                long key = it.nextLong();
+                LevelChunk chunk = this.level.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(key),
+                    net.minecraft.world.level.ChunkPos.getZ(key));
+                if (chunk == null) {
+                    continue;
+                }
+                int before = blocks.size();
+                this.stripChunk(chunk, blocks);
+                if (blocks.size() > before) {
+                    touched++;
+                }
+                it.remove();
+                this.unloadedDone++;
+                if (System.nanoTime() - start + touched * this.paintNs >= LOAD_BUDGET_NS) {
+                    break;
+                }
             }
+        } finally {
+            this.quiet = false;
+            this.jolt = was;
+        }
+        this.paintTimed(blocks, touched);
+        if (this.unloaded.isEmpty()) {
+            HalleyAddon.LOG.info("SA-03B JuMBO: the last {} chunks in its reach were stripped as they loaded.", this.unloadedDone);
         }
     }
 
@@ -560,7 +673,9 @@ public final class JumboStrike {
                     if (state.is(Blocks.TORCH) || state.is(Blocks.SOUL_TORCH) || state.is(Blocks.LANTERN) || state.is(Blocks.SOUL_LANTERN)) {
                         if (this.noise(x, y, z, 6) < 0.4 * (this.jolt + 1)) {
                             blocks.put(at.immutable(), air);
-                            this.drop(state, at);
+                            if (!this.quiet) {
+                                this.drop(state, at);
+                            }
                         }
                         continue;
                     }
@@ -611,7 +726,7 @@ public final class JumboStrike {
         int y = at.getY();
         int z = at.getZ();
         int j = Math.max(0, Math.min(4, this.jolt));
-        if (this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.05, 0.04, 0.05, 0.06, 0.08}[j]) {
+        if (!this.quiet && this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.05, 0.04, 0.05, 0.06, 0.08}[j]) {
             BlockPos p = at.immutable();
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, state);
             block.disableDrop();
@@ -684,7 +799,7 @@ public final class JumboStrike {
                 continue;
             }
             taken.addAll(parts);
-            this.fling(parts, blocks, roll < whole ? 24 : 9);
+            this.fling(parts, blocks, this.quiet ? 0 : roll < whole ? 24 : 9);
         }
     }
 
@@ -777,7 +892,7 @@ public final class JumboStrike {
                 blocks.put(p, air);
             }
         }
-        if (this.cracked < MAX_CRACKS) {
+        if (!this.quiet && this.cracked < MAX_CRACKS) {
             this.cracked++;
             this.level.playSound(null, crown, net.minecraft.sounds.SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, net.minecraft.sounds.SoundSource.BLOCKS,
                 2.0F, 0.55F + (float) this.noise(crown.getX(), 0, crown.getZ(), 15) * 0.2F);

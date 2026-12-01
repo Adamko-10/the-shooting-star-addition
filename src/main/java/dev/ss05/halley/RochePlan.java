@@ -43,9 +43,11 @@ public final class RochePlan {
     /** The stream closes into a ring across the whole sky. */
     public static final int RING_FROM = 710;
     public static final int RING_CLOSED = 830;
-    /** The first small fireball lands; one every {@link #FALL_GAP} ticks after it, the farthest first. */
-    public static final int FIRST_FALL = 906;
-    public static final int FALL_GAP = 5;
+    /**
+     * The first small fireball lands, the farthest first, slowly at first, then faster and faster to the hush (2.0.0,
+     * 2026-12-01: was 906, a rain of under three seconds; now it starts under the ring, before the rain shot).
+     */
+    public static final int FIRST_FALL = 852;
     /** Sound and music stop: a breath in. */
     public static final int HUSH = 968;
     /** The main piece lands: the main crater. */
@@ -148,9 +150,17 @@ public final class RochePlan {
         this.impacts = List.copyOf(list);
     }
 
-    /** When the {@code i}th of {@code n} smaller pieces lands: all of them between FIRST_FALL and the hush. */
+    /**
+     * When the {@code i}th of {@code n} smaller pieces lands: all of them between FIRST_FALL and the hush, a few at
+     * first and then a barrage (the gaps shrink as it goes on).
+     */
     static int fallTick(int i, int n) {
-        return FIRST_FALL + (n <= 1 ? 0 : (int) Math.round(i * (HUSH - 6.0 - FIRST_FALL) / (n - 1)));
+        return FIRST_FALL + (n <= 1 ? 0 : (int) Math.round(Math.pow(i / (n - 1.0), 0.72) * (HUSH - 6.0 - FIRST_FALL)));
+    }
+
+    /** A heavy piece: one of the biggest smaller ones, landing with a boom, impact frames and a harder jolt. */
+    public boolean heavy(Impact c) {
+        return !c.main() && c.radius() >= 17.0 * this.params.power();
     }
 
     /** Every landing, in the order they land (the main piece last). */
@@ -165,8 +175,8 @@ public final class RochePlan {
     // ---- The small craters' places (the server picks them when it is cast). ------------------------------------
 
     /**
-     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 6 to 18 (most 6 to 10), 78 to 228
-     * blocks out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
+     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 8 to 32 (most 8 to 13, a few
+     * heavy ones 22 to 32), 95 to 425 blocks out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
      * or the main crater; {@code allowed} says whether a spot will do (not in water) and {@code ground} gives its height.
      */
     public static int[] pickCraters(Vec3 target, Vec3 spared, long seed, RocheParams params, Predicate<int[]> allowed,
@@ -176,9 +186,11 @@ public final class RochePlan {
         double mainReach = params.mainRadius() * 1.45;
         List<double[]> picked = new ArrayList<>();
         List<Integer> out = new ArrayList<>();
-        for (int tries = 0; tries < 400 && picked.size() < RocheParams.SMALL; tries++) {
-            double r = (8.0 + 5.0 * random.nextDouble() + (random.nextFloat() < 0.3F ? 10.0 * random.nextDouble() : 0.0)) * p;
-            double d = (95.0 + 190.0 * random.nextDouble()) * p;
+        for (int tries = 0; tries < 900 && picked.size() < RocheParams.SMALL; tries++) {
+            float kind = random.nextFloat();
+            double r = (kind < 0.12F ? 22.0 + 10.0 * random.nextDouble()
+                : 8.0 + 5.0 * random.nextDouble() + (kind < 0.4F ? 10.0 * random.nextDouble() : 0.0)) * p;
+            double d = (95.0 + 330.0 * random.nextDouble()) * p;
             double a = random.nextDouble() * Math.PI * 2.0;
             double x = target.x + Math.cos(a) * d;
             double z = target.z + Math.sin(a) * d;
@@ -343,19 +355,23 @@ public final class RochePlan {
         return c.at().add(this.fallDirection(c).scale(out));
     }
 
-    /** How many far fireballs fall out of the ring after it closes (looks only: they land far off). */
-    public static final int FAR_FALLS = 12;
-    /** The first far fireball's landing tick; the rest every {@link #FAR_GAP} ticks or so. */
-    public static final int FAR_FROM = 864 + FALL_TICKS;
-    public static final int FAR_GAP = 18;
+    /**
+     * How many far fireballs fall out of the ring (looks only: they land far off, a flash and a column on the horizon).
+     * 2026-12-01: 36, out to 1,400 blocks, most of them during the rain (were 12, 320 to 820 out, after it).
+     */
+    public static final int FAR_FALLS = 36;
+    /** The far fireballs land from here to {@link #FAR_TO}, a few still falling after the main piece. */
+    public static final int FAR_FROM = 846;
+    public static final int FAR_TO = 1060;
 
-    /** Far fireball {@code i}: where it lands (320 to 820 blocks from the mark, at the mark's height) and when. */
+    /** Far fireball {@code i}: where it lands (300 to 1,400 blocks from the mark, at the mark's height) and when. */
     public Impact far(int i) {
         double a = this.noise(i, 61, 7) * Math.PI * 2.0;
-        double d = 320.0 + 500.0 * this.noise(i, 63, 9);
-        int tick = FAR_FROM + i * FAR_GAP + (int) (this.noise(i, 65, 11) * 10.0);
-        return new Impact(this.target.x + Math.cos(a) * d, this.target.y, this.target.z + Math.sin(a) * d, 3.0 + 4.0 * this.noise(i, 67, 13),
-            0.0, 0.0, tick, false, 40 + i);
+        double d = (300.0 + 1100.0 * this.noise(i, 63, 9)) * Math.max(1.0, Math.sqrt(this.params.power()));
+        double when = (i + this.noise(i, 65, 11)) / FAR_FALLS;
+        int tick = FAR_FROM + (int) (Math.pow(when, 0.85) * (FAR_TO - FAR_FROM));
+        return new Impact(this.target.x + Math.cos(a) * d, this.target.y, this.target.z + Math.sin(a) * d, 4.0 + 8.0 * this.noise(i, 67, 13),
+            0.0, 0.0, tick, false, 60 + i);
     }
 
     /** A steady random number in [0, 1) for a block or a piece. */

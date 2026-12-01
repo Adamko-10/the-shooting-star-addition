@@ -32,10 +32,11 @@ public final class JumboConfig {
                 "and a huge crater is dug). If false only operators can.")
             .define("unpause_for_all", false);
         // 2.0.0 (Adam, 2026-11-29: "the destruction isnt powerful enough", his pick "Huge"): 160 -> 300, under a new
-        // name so the 160 saved by the earlier test builds doesn't hold it back
+        // name so the 160 saved by the earlier test builds doesn't hold it back; 2026-12-01 (Adam: "at least 30 chunks in
+        // every direction"): 300 -> 480, a new name again for the same reason
         windReach = b.comment("Out to here from the caster the storm strips leaves, flowers, grass and snow, tears trees and topsoil",
                 "loose, and pushes creatures east. Times the remote's Power slider.")
-            .defineInRange("storm_reach", 300, 0, 1000);
+            .defineInRange("destruction_reach", 480, 0, 1000);
         stripPlants = b.comment("Let the wind strip the land (natural leaves, flowers, grass, snow layers; never placed leaves).",
                 "If false it only blows.")
             .define("strip_plants", true);
@@ -54,7 +55,7 @@ public final class JumboConfig {
     /** A snapshot of the config, taken when it's needed. Defaults before the config loads. */
     public record Tuning(boolean enabled, int cooldownTicks, boolean unpauseForAll, int windReach, boolean stripPlants,
                          double playerPush, double mobPush, int timeOutTicks, boolean keepInSky) {
-        public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 300, true, 0.35, 1.0, JumboPlan.TIME_OUT, false);
+        public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 480, true, 0.35, 1.0, JumboPlan.TIME_OUT, false);
     }
 
     public static Tuning tuning() {

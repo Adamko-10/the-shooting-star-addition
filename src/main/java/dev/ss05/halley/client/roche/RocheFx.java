@@ -206,6 +206,11 @@ public final class RocheFx {
         } else {
             float size = (float) Mth.clamp(c.radius() / 10.0, 0.5, 2.0);
             this.play(HalleyContent.ROCHE_HIT.get(), at, 0.5F + 0.3F * size, 1.25F - 0.2F * size);
+            if (this.plan.heavy(c)) {
+                // a heavy piece: the main piece's boom, smaller and higher, and a shock wave under it
+                this.play(HalleyContent.ROCHE_IMPACT.get(), at, 0.75F, 1.2F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 0.4F, 1.3F);
+            }
         }
         this.play(HalleyContent.MOON_DEBRIS.get(), at, c.main() ? 0.9F : 0.4F, 0.9F + this.random.nextFloat() * 0.2F);
         this.play(HalleyContent.ROCHE_STEAM.get(), at, c.main() ? 0.8F : 0.35F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -258,16 +263,27 @@ public final class RocheFx {
      */
     public void render(GlowBatch world, GlowBatch glare, float partial) {
         float t = this.host.clock(partial);
-        // the far ones first: small, with long steam trails, landing out of sight
+        // the far ones first: long steam trails, landing far off: a flash, a column and a ring on the horizon (looks only)
         for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
             RochePlan.Impact far = this.plan.far(i);
             Vec3 head = this.plan.fireball(far, t);
+            double size = far.radius();
             if (head != null) {
                 Vec3 dir = this.plan.fallDirection(far);
-                double size = far.radius();
                 world.ribbon(head, head.add(dir.scale(size * 26.0)), Vec3.ZERO, size * 1.4, size * 4.0, 6, Shapes.STREAK, 0, STEAM, 0.6F);
+                world.ribbon(head, head.add(dir.scale(size * 9.0)), Vec3.ZERO, size * 0.8, size * 0.3, 6, Shapes.STREAK, 0, FIRE, 0.7F);
                 glare.billboard(head, size * 1.4, Shapes.GLOW, 0, HOT, 0.9F, 0.0);
                 glare.billboard(head, size * 4.0, Shapes.GLOW, 0, FIRE, 0.2F, 0.0);
+            }
+            double since = t - far.tick();
+            if (since >= 0.0 && since < 36.0) {
+                float k = (float) (1.0 - since / 36.0);
+                Vec3 at = far.at().add(0.0, 1.0, 0.0);
+                glare.billboard(at.add(0.0, size * 1.5, 0.0), size * 5.0 * (0.6 + 0.4 * (1.0 - k)), Shapes.GLOW, 0, HOT, k * k, 0.0);
+                double rise = size * 9.0 * Math.min(1.0, since / 8.0);
+                world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, size * 1.2, size * 2.4, 6, Shapes.STREAK, 0, HOT, 0.7F * k);
+                double ring = size * (2.0 + since * 0.6);
+                world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.6F * k);
             }
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
@@ -315,14 +331,19 @@ public final class RocheFx {
             if (c.main() || since < 0.0F || since > 20.0F) {
                 continue;
             }
-            float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * 25.0), 0.0, 1.0);
-            screen.shake(0.35F * near * (1.0F - since / 20.0F));
-            // the bigger pieces landing near: two short impact frames each (not too many)
-            if (c.radius() >= 14.0 * this.plan.params.power() && since < 2.0F && near > 0.3F) {
-                float strength = near * HalleyClientConfig.impactFrames().strength * 0.6F;
+            boolean heavy = this.plan.heavy(c);
+            float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * (heavy ? 40.0 : 25.0)), 0.0, 1.0);
+            screen.shake((heavy ? 0.6F : 0.35F) * near * (1.0F - since / 20.0F));
+            // the heavy pieces (a handful of the biggest, 2026-12-01: the old ending's feel, more of it): three impact
+            // frames each and a short flash, wherever they land in sight
+            if (heavy && since < 3.0F && near > 0.15F) {
+                float strength = Math.min(1.0F, 0.35F + near) * HalleyClientConfig.impactFrames().strength * 0.75F;
                 if (strength > 0.0F) {
-                    screen.impact(strength, since < 1.0F ? 9 : 2, c.at());
+                    screen.impact(strength, since < 1.0F ? 9 : since < 2.0F ? 15 : 2, c.at());
                 }
+            }
+            if (heavy && since < 8.0F) {
+                screen.flash(0xEAF6FF, 0.3F * near * (1.0F - since / 8.0F));
             }
         }
         // the hush: the colour drains out
@@ -339,7 +360,7 @@ public final class RocheFx {
             // the cold after it, fading over the aftermath
             screen.vignette(ICE, 0.25F * near * (float) Math.exp(-since / 6.0));
             float strength = near * HalleyClientConfig.impactFrames().strength;
-            int[] modes = {9, 15, 10, 17, 2};
+            int[] modes = {9, 15, 10, 17, 9, 2, 15, 2};
             int step = (int) (since / 0.05F);
             if (strength > 0.0F && step < modes.length) {
                 screen.impact(strength, modes[step], main.at());

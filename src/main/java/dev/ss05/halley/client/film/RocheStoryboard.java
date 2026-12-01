@@ -58,7 +58,10 @@ public final class RocheStoryboard {
         }));
         // 9. From the ground: over the caster's shoulder, looking up; a slow tilt from the ring across the sky down to the mark.
         Vec3 ringHigh = plan.ringDirection(0.0, 0.0);
-        takes.add(Take.cut(RochePlan.FILM_LAND, RochePlan.FILM_RAIN, (x, p, k) -> {
+        // (2026-12-01: shorter, the first burning pieces already falling across it; the close shot comes before the rain
+        // shot, so the wide rain shot has the whole barrage, as the old ending had)
+        int close = RochePlan.FILM_RAIN - 34;
+        takes.add(Take.cut(RochePlan.FILM_LAND, close, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 fw = x.forward();
             Vec3 pos = feet.add(fw.scale(-2.6)).add(new Vec3(-fw.z, 0.0, fw.x).scale(1.15)).add(0.0, 2.15, 0.0);
@@ -69,16 +72,31 @@ public final class RocheStoryboard {
         }));
         // 10a. (2.0.0, Adam: "a significantly more cinematic cutscene") One piece coming in: low beside where it lands,
         //      looking up its burning trail as it comes down, then down onto the spot as it slams in, a jolt and a punch
+        //      (a heavy one landing late in the shot if there is one, else the one nearest its end)
         RochePlan.Impact pick = null;
+        double best = Double.MAX_VALUE;
         for (RochePlan.Impact c : plan.impacts()) {
-            if (!c.main() && (pick == null || Math.abs(c.tick() - 928) < Math.abs(pick.tick() - 928))) {
+            if (c.main()) {
+                continue;
+            }
+            boolean fits = c.tick() >= close + 12 && c.tick() <= RochePlan.FILM_RAIN - 6;
+            double score = Math.abs(c.tick() - (RochePlan.FILM_RAIN - 10)) - (fits && plan.heavy(c) ? 1000.0 : 0.0);
+            if (score < best) {
+                best = score;
                 pick = c;
             }
         }
         final RochePlan.Impact near = pick;
-        int split = near == null ? RochePlan.FILM_RAIN : RochePlan.FILM_RAIN + 40;
-        if (near != null) {
-            takes.add(Take.cut(RochePlan.FILM_RAIN, split, (x, p, k) -> {
+        if (near == null) {
+            // no smaller pieces: the land shot runs on to the rain shot
+            takes.add(Take.cut(close, RochePlan.FILM_RAIN, (x, p, k) -> {
+                Vec3 feet = x.feet(p);
+                Vec3 fw = x.forward();
+                Vec3 pos = feet.add(fw.scale(-2.6)).add(new Vec3(-fw.z, 0.0, fw.x).scale(1.15)).add(0.0, 2.15, 0.0);
+                return new Pose(x.keep(pos, feet), mark.add(0.0, 8.0, 0.0), 62.0F, 0.0F);
+            }));
+        } else {
+            takes.add(Take.cut(close, RochePlan.FILM_RAIN, (x, p, k) -> {
                 Vec3 at = near.at();
                 Vec3 back = plan.fallDirection(near);
                 Vec3 flat = new Vec3(back.x, 0.0, back.z);
@@ -95,9 +113,10 @@ public final class RocheStoryboard {
                 return new Pose(x.keep(pos, x.feet(p)), look, fov, roll);
             }));
         }
-        // 10. Debris rain: low on the land, 95 blocks from the mark (on the caster's side), looking at it; a jolt at each
-        //     landing. The hush (the lens slowly closing in), then the main piece (it punches back out).
-        takes.add(Take.cut(split, RochePlan.FILM_AFTER, (x, p, k) -> {
+        // 10. Debris rain: low on the land, 95 blocks from the mark (on the caster's side), looking at it, the sky full of
+        //     burning pieces; a jolt at each landing, a harder one for the heavy ones. The hush (the lens slowly closing
+        //     in), then the main piece (it punches back out).
+        takes.add(Take.cut(RochePlan.FILM_RAIN, RochePlan.FILM_AFTER, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 back = feet.subtract(mark);
             back = new Vec3(back.x, 0.0, back.z);
@@ -109,7 +128,7 @@ public final class RocheStoryboard {
             for (RochePlan.Impact c : plan.impacts()) {
                 double since = t - c.tick();
                 if (since >= 0.0 && since < 10.0) {
-                    roll += (float) ((c.main() ? 3.0 : 0.8) * Math.sin(since * 2.6) * (1.0 - since / 10.0));
+                    roll += (float) ((c.main() ? 3.0 : plan.heavy(c) ? 1.6 : 0.6) * Math.sin(since * 2.6) * (1.0 - since / 10.0));
                 }
             }
             double hush = smooth((t - RochePlan.HUSH) / 10.0) * (1.0 - smooth((t - RochePlan.IMPACT) / 3.0));

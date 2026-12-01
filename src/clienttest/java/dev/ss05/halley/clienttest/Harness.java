@@ -313,6 +313,12 @@ final class Harness {
             if (!command.isBlank()) {
                 player.getServer().getPlayerList().op(player.getGameProfile());
                 for (String one : command.split(";")) {
+                    // "<command>@<ticks>": run that many ticks after the cast (e.g. a second strike after the first one's film)
+                    int at = one.lastIndexOf('@');
+                    if (at > 0 && one.substring(at + 1).trim().matches("[0-9]+")) {
+                        LATER.add(new Object[] {one.substring(0, at).trim(), Long.parseLong(one.substring(at + 1).trim())});
+                        continue;
+                    }
                     server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), one.trim());
                 }
                 log("ran \"" + command + "\"");
@@ -592,6 +598,7 @@ final class Harness {
             return;
         }
         pressKey(gameTime);
+        runLater(mc, gameTime);
         long[] shots = HarnessParams.SHOTS;
         while (nextShotIndex < shots.length && gameTime >= shots[nextShotIndex]) {
             takeScreenshot(mc, shots[nextShotIndex]);
@@ -696,6 +703,28 @@ final class Harness {
     private static int finalFrames;
 
     private static boolean pressed;
+    /** Commands to run later: {command, ticks after the cast}. */
+    private static final java.util.List<Object[]> LATER = new java.util.ArrayList<>();
+
+    private static void runLater(Minecraft mc, long age) {
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        for (java.util.Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
+            Object[] one = it.next();
+            if (age >= (Long) one[1]) {
+                it.remove();
+                String command = (String) one[0];
+                server.execute(() -> {
+                    if (!server.getPlayerList().getPlayers().isEmpty()) {
+                        server.getCommands().performPrefixedCommand(server.getPlayerList().getPlayers().get(0).createCommandSourceStack(), command);
+                    }
+                });
+                log("ran \"" + command + "\" at " + age);
+            }
+        }
+    }
 
     /**
      * -Dss05.clienttest.press=<key mapping name>@<tick>: presses that key once, that many ticks after the cast (e.g.
