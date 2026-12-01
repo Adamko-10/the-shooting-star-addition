@@ -780,7 +780,10 @@ brief file instead and give him the one-line prompt).
   it's good"**; 2.0.0 next = **his new asks first**: sent to the 2.0.0 session (items 1 and 2 of its 2026-11-30 list:
   Roche's old-style bigger rain of impacts, JuMBO's 30-chunk reach spread over ticks; one harness run, TEST jar, stop;
   item 3, Roche in chunk generation, waits for his picks: on/off by default, density). Type 95 TEST 4: **not tested
-  yet** (remind him).
+  yet** (remind him). **Done the same day** (`9f5fc4e` + notes `da2910e`): Roche's rain longer and bigger (40 pieces
+  to 425 blocks, 36 far comets to 1,400, heavy pieces with impact frames, the old wide shot back), JuMBO's reach 480
+  with per-tick budgets (slowest tick 30 ms in the test); `Roche rain, JuMBO 30 chunks TEST` jar in `NeoForge 1.21.1 (1)`
+  (checked). Waiting on his test.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
