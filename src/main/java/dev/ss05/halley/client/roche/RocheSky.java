@@ -47,7 +47,7 @@ public final class RocheSky {
     private static final int PIECES = 420;
     private static final int DUST = 900;
     private static boolean failed;
-    /** Gigantophobia mode: the widest it is drawn in the land's sky, as an angular radius (radians). */
+    /** Megalophobia mode: the widest it is drawn in the land's sky, as an angular radius (radians). */
     private static double cap = Math.PI;
 
     private RocheSky() {
@@ -82,7 +82,7 @@ public final class RocheSky {
                     continue;
                 }
                 double t = fx.time(partial);
-                cap = HalleyClientConfig.gigantophobia() && fx.filmWeight() < 0.5F ? Math.toRadians(5.0) : Math.PI;
+                cap = HalleyClientConfig.megalophobia() && fx.filmWeight() < 0.5F ? Math.toRadians(5.0) : Math.PI;
                 BufferBuilder body = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 BufferBuilder cracks = new BufferBuilder(CRACK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);

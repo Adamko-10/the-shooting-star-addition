@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 
 /**
  * SA-03A Roche's sizes for one cast (docs/2.0.0-PLAN.md; the approved previz's "Sizes at power 1"): one main crater at
- * the crosshair and up to forty smaller ones scattered round it, all of ice and dark rock, with frost spreading out
+ * the crosshair and up to sixty smaller ones scattered round it, all of ice and dark rock, with frost spreading out
  * from the mark. The power slider scales every radius and distance, the depths by its square root. The small craters'
  * places are picked by the server when it is cast (never in water, never on the caster) and ride along in the effect
  * packet with the rest, so every client draws the same fireballs onto the same spots.
@@ -24,9 +24,10 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     public static final int FROST = 180;
     /**
      * How many small craters at most (the previz's twelve; 22 after his first test; 40 since 2026-12-01, his words: "the
-     * last part where there were impact frames and comets raining down, i kinda want more of that and on a larger scale").
+     * last part where there were impact frames and comets raining down, i kinda want more of that and on a larger scale");
+     * 60 since his test of that (2026-12-01: "more comets/meteors like way more tbh").
      */
-    public static final int SMALL = 40;
+    public static final int SMALL = 60;
     private static final int MAGIC = 0x524F4348;
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */

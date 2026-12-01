@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -57,7 +58,11 @@ public final class RocheStrike {
         this.level = level;
         this.plan = plan;
         this.cast = cast;
-        this.spared = caster != null ? caster.blockPosition() : BlockPos.containing(plan.target.add(plan.params.frostRadius() + 64.0, 0.0, 0.0));
+        // no footing kept for the caster: RimuLib (and RocheLand) leave the 5x5 columns round this spot whole, and where
+        // the caster stood when calling it means nothing 49 s later, when it lands (Adam, 2026-12-01: a pillar of land
+        // with a spruce on it left standing in the main crater, where he had cast from). The caster is warded through
+        // the rain, the main hit and ten seconds after it ({@link #tick}), so a fall into the bowl does them no harm.
+        this.spared = BlockPos.containing(plan.target.add(plan.params.frostRadius() * 4.0 + 2000.0, 0.0, 0.0));
         this.land = this.config.carveTerrain() ? new RocheLand(level, plan, this.spared, this.config.ringShards()) : null;
         this.casterId = caster != null ? caster.getUUID() : new java.util.UUID(0L, 0L);
     }
@@ -67,7 +72,7 @@ public final class RocheStrike {
     }
 
     public void tick(int t, @Nullable ServerPlayer caster) {
-        if (caster != null && t >= RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 60 && t % 30 == 0) {
+        if (caster != null && t >= RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && t % 30 == 0) {
             StarBridge.ward(caster);
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
@@ -161,15 +166,63 @@ public final class RocheStrike {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (60 + 80 * k), 1));
             }
         }
-        if (this.land == null) {
+        // a piece in water digs nothing: its steam and waves are the clients' (RocheFx)
+        if (this.land == null || c.water()) {
             return;
         }
+        this.ejecta(c);
         int minY = this.level.getMinBuildHeight();
         Excavation crater = StarBridge.excavate(this.level, c.at(), c.radius() * 1.12 + 2.0, (x, z) -> this.floor(c, x, z, minY),
             (x, y, z, was) -> this.bowlSurface(c, x, y, z), this.spared, (c.main() ? "SA-03A Roche crater" : "SA-03A Roche crater " + (c.index() + 1)),
             HalleyConfig.chunksPerTick(), null);
         this.craters.add(crater);
         this.land.add(c, crater);
+    }
+
+    /** Most ejecta blocks one strike throws. */
+    private static final int MAX_EJECTA = 520;
+    private int ejected;
+
+    /**
+     * Ejecta (2026-12-01, his pick): ice and dark rock of the ice world, and the land's own top blocks, thrown up and out
+     * from where a piece lands as falling blocks, raining back down one to three radii out, where they stay (a scatter
+     * of rubble round each bowl; they only land on what they could replace, as any falling block, and never drop as
+     * items).
+     */
+    private void ejecta(RochePlan.Impact c) {
+        int n = c.main() ? 60 : (int) Mth.clamp(c.radius() * 0.45, 3.0, 16.0);
+        double r = c.radius();
+        double reach = Math.sqrt(Math.max(1.0, r / 15.0));
+        for (int i = 0; i < n && this.ejected < MAX_EJECTA; i++) {
+            double a = this.plan.noise(c.index(), i, 71) * Math.PI * 2.0;
+            double d = r * (0.3 + 0.6 * this.plan.noise(c.index(), i, 73));
+            int x = Mth.floor(c.x() + Math.cos(a) * d);
+            int z = Mth.floor(c.z() + Math.sin(a) * d);
+            if (!this.level.hasChunk(x >> 4, z >> 4)) {
+                continue;
+            }
+            BlockPos at = new BlockPos(x, this.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) + 1, z);
+            if (!this.level.getBlockState(at).isAir()) {
+                continue;
+            }
+            float pick = this.plan.noise(c.index(), i, 75);
+            BlockState state = pick < 0.45F ? Blocks.PACKED_ICE.defaultBlockState() : pick < 0.6F ? Blocks.BLUE_ICE.defaultBlockState()
+                : pick < 0.75F ? Blocks.DEEPSLATE.defaultBlockState() : pick < 0.85F ? Blocks.COBBLED_DEEPSLATE.defaultBlockState()
+                : this.landBlock(at.below());
+            net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, at, state);
+            block.dropItem = false;
+            double out = (0.35 + 0.5 * this.plan.noise(c.index(), i, 77)) * reach;
+            block.setDeltaMovement(Math.cos(a) * out, 0.75 + 0.8 * this.plan.noise(c.index(), i, 79), Math.sin(a) * out);
+            block.hurtMarked = true;
+            this.ejected++;
+        }
+    }
+
+    /** The land's own block at this spot, thrown up with the ice (a plain full block only; else dark rock). */
+    private BlockState landBlock(BlockPos at) {
+        BlockState state = this.level.getBlockState(at);
+        return !state.isAir() && !state.hasBlockEntity() && !Protected.is(state) && state.getFluidState().isEmpty()
+            && state.isCollisionShapeFullBlock(this.level, at) ? state : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
     }
 
     /** Thrown away from where it landed: mobs hard, players only nudged (never creative ones, spectators or the caster). */

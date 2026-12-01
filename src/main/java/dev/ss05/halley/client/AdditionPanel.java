@@ -64,8 +64,8 @@ public final class AdditionPanel {
     public static final int KEY_EVAC = 69;
     public static final int KEY_KEEP_MOON = 76;
     public static final int KEY_FRAMES = 70;
-    /** 2.0.0: gigantophobia mode, on Roche's and JuMBO's cards. */
-    public static final int KEY_GIANT = 57;
+    /** 2.0.0: megalophobia mode, on Roche's and JuMBO's cards. */
+    public static final int KEY_MEGALO = 57;
     /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L lets it pass. */
     public static final int KEY_UNPAUSE = 85;
     /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
@@ -165,8 +165,8 @@ public final class AdditionPanel {
             }
             return true;
         }
-        if (key == KEY_GIANT && (card == Card.ROCHE || card == Card.JUMBO)) {
-            return flip("gigantophobia", () -> HalleyClientConfig.setGigantophobia(!HalleyClientConfig.gigantophobia()), false);
+        if (key == KEY_MEGALO && (card == Card.ROCHE || card == Card.JUMBO)) {
+            return flip("megalophobia", () -> HalleyClientConfig.setMegalophobia(!HalleyClientConfig.megalophobia()), false);
         }
         if (key == KEY_KEEP_MOON && card == Card.LUNA) {
             return flip("keep_moon", () -> HalleyClientConfig.setKeepMoon(!HalleyClientConfig.keepMoon()), false);
@@ -463,7 +463,7 @@ public final class AdditionPanel {
         y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
         frames(g, font, y, w);
         y += LINE;
-        row(g, font, y, "gigantophobia", "9", HalleyClientConfig.gigantophobia(), true, w);
+        row(g, font, y, "megalophobia", "9", HalleyClientConfig.megalophobia(), true, w);
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.ROCHE);
         footer(g, font, top + h - 14, w);
@@ -482,7 +482,7 @@ public final class AdditionPanel {
         y += 5 * 11 + 6;
         row(g, font, y, "variant", "G", true, true, w, "variant.jumbo", "variant.roche");
         y += LINE;
-        row(g, font, y, "gigantophobia", "9", HalleyClientConfig.gigantophobia(), true, w);
+        row(g, font, y, "megalophobia", "9", HalleyClientConfig.megalophobia(), true, w);
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.JUMBO);
         footer(g, font, top + h - 14, w);

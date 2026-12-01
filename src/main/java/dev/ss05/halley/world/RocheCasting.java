@@ -43,15 +43,23 @@ public final class RocheCasting {
         long seed = player.getRandom().nextLong();
         RocheParams params = RocheParams.of(cast.power());
         if (config.smallCraters()) {
-            // the small craters' places: on loaded land only, never in water (a piece falling into a lake digs nothing
-            // worth seeing; Codex C13: unloaded land could hide a lake under the mark's height), on the ground as it is now
+            // the small craters' places: on loaded land only (Codex C13: unloaded land could hide a lake under the mark's
+            // height), on the ground as it is now; a piece over water comes down in it (2026-12-01, his pick "water hits":
+            // a blast of steam and waves, no crater), never in lava
             int fallback = (int) Math.floor(target.y);
             params = params.withCraters(RochePlan.pickCraters(target, player.position(), seed, params,
-                at -> level.hasChunk(at[0] >> 4, at[1] >> 4) && dry(level, at[0], at[1]),
-                (x, z) -> level.hasChunk(x >> 4, z >> 4) ? ProximaStrike.groundAt(level, x, z) : fallback));
+                at -> !level.hasChunk(at[0] >> 4, at[1] >> 4) ? 0 : dry(level, at[0], at[1]) ? 1 : water(level, at[0], at[1]) ? 2 : 0,
+                (x, z) -> !level.hasChunk(x >> 4, z >> 4) ? fallback : water(level, x, z)
+                    ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) : ProximaStrike.groundAt(level, x, z)));
         }
         StarBridge.startRoche(player, target, seed, params, cast);
         return true;
+    }
+
+    /** Whether the top of this column is water. */
+    private static boolean water(ServerLevel level, int x, int z) {
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        return level.getBlockState(new BlockPos(x, top, z)).getFluidState().is(net.minecraft.tags.FluidTags.WATER);
     }
 
     /** Whether the top of this column isn't water (or lava). */

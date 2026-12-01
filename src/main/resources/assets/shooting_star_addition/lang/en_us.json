@@ -1,7 +1,7 @@
 {
   "gamerule.shootingStarAdditionJumboDay": "SA Series: the day cycle JuMBO stopped (leave it at 0)",
-  "gui.shooting_star_addition.gigantophobia": "Gigantophobia mode",
-  "gui.shooting_star_addition.gigantophobia.hint": "Roche and JuMBO stay small in the sky (films unchanged).",
+  "gui.shooting_star_addition.megalophobia": "Megalophobia mode",
+  "gui.shooting_star_addition.megalophobia.hint": "Roche and JuMBO stay small in the sky (films unchanged).",
   "key.shooting_star_demo.stellar_remote.jumbo": "The Shooting Star: JuMBO",
   "key.shooting_star_demo.stellar_remote.jumbo_pass": "The Shooting Star: JuMBO, let it pass",
   "key.shooting_star_demo.stellar_remote.jumbo_unpause": "The Shooting Star: JuMBO, unpause",

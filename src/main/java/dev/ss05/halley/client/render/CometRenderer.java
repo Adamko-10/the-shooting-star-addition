@@ -38,6 +38,7 @@ public final class CometRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HalleyFx.active().isEmpty() && !ConvergenceView.any()
             && ProximaFx.active().isEmpty() && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
             && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
+            && (Minecraft.getInstance().level == null || !dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level))
             || !HalleyRenderTypes.ready()) {
             return;
         }
@@ -109,6 +110,10 @@ public final class CometRenderer {
             if (!fx.finished(partial)) {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
+        }
+        // the meteors Roche's ring sheds at night
+        if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+            dev.ss05.halley.client.roche.RocheRings.renderMeteors(worldBatch, glareBatch, level, partial);
         }
         for (ConvergenceView view : ConvergenceView.active(level.getGameTime())) {
             if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.CONVERGENCE)) {

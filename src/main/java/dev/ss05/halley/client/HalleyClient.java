@@ -69,6 +69,8 @@ public final class HalleyClient {
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, HalleySky::fog);
         // 2.0.0: JuMBO's dust storm while its wind is full, and its line on screen while it is frozen
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, dev.ss05.halley.client.jumbo.JumboFx::fogColor);
+        // Roche's ring: the fog dims with the land in its shadow
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, dev.ss05.halley.client.roche.RocheRings::fog);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, dev.ss05.halley.client.jumbo.JumboFx::fogDistance);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Post.class,
             event -> dev.ss05.halley.client.jumbo.JumboHud.draw(event.getGuiGraphics()));
@@ -104,6 +106,7 @@ public final class HalleyClient {
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
                 || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
                 || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
+                || dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level)
                 || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(event.getPartialTick().getGameTimeDeltaPartialTick(true));

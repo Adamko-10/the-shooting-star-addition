@@ -41,6 +41,10 @@ public final class RocheFx {
     private static final int FIRE = 0xFF9A4A;
     private static final int STEAM = 0xDDEEFF;
     private static final int ICE = 0xA9D8F2;
+    /** Waves running out over water. */
+    private static final int WAVE = 0xE6F4FF;
+    /** The rings of dust running out along the ground. */
+    private static final int DUST = 0xC9B49A;
 
     public final RochePlan plan;
     public final boolean mine;
@@ -52,6 +56,14 @@ public final class RocheFx {
     private StrikeMusic music;
     /** Whether its ring has been handed over to {@link RocheRings} (it stays in the sky after the strike). */
     boolean ringKept;
+    /** The far fireballs (looks only), worked out once; each set down on the ground once its land is loaded here. */
+    private final RochePlan.Impact[] far = new RochePlan.Impact[RochePlan.FAR_FALLS];
+    private final boolean[] farGrounded = new boolean[RochePlan.FAR_FALLS];
+    /**
+     * The heavy pieces' impact frames (2026-12-01, his words: "not enough cool impact frames"): punchy runs of four or
+     * five, a different run for each piece, one frame a tick (RimuLib's impact looks, as Halley's and Luna's use).
+     */
+    private static final int[][] HEAVY_FRAMES = {{9, 15, 2}, {3, 1, 3}, {10, 17, 9}, {16, 19, 2}, {9, 3, 15}};
 
     public RocheFx(MoonFx.Host host, int casterId, Vec3 target, long seed, int[] data) {
         this.host = host;
@@ -61,7 +73,29 @@ public final class RocheFx {
         this.random = RandomSource.create(seed);
         ParticleStatus status = minecraft.options.particles().get();
         this.particles = status == ParticleStatus.ALL ? 1.0F : status == ParticleStatus.DECREASED ? 0.45F : 0.12F;
+        for (int i = 0; i < this.far.length; i++) {
+            this.far[i] = this.plan.far(i);
+        }
         ACTIVE.add(this);
+    }
+
+    /** Far fireball {@code i}, set down on the ground the first time its land is loaded here (else at the mark's height). */
+    private RochePlan.Impact far(int i) {
+        RochePlan.Impact f = this.far[i];
+        if (!this.farGrounded[i]) {
+            ClientLevel level = Minecraft.getInstance().level;
+            int x = Mth.floor(f.x());
+            int z = Mth.floor(f.z());
+            if (level != null && level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                this.farGrounded[i] = true;
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                boolean water = level.getBlockState(new net.minecraft.core.BlockPos(x, y - 1, z)).getFluidState()
+                    .is(net.minecraft.tags.FluidTags.WATER);
+                f = new RochePlan.Impact(f.x(), y, f.z(), f.radius(), 0.0, 0.0, f.tick(), false, f.index(), water);
+                this.far[i] = f;
+            }
+        }
+        return f;
     }
 
     public static List<RocheFx> active() {
@@ -115,9 +149,14 @@ public final class RocheFx {
         }
         // far fireballs out of the ring: a late, far thump each (looks only)
         for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
-            RochePlan.Impact far = this.plan.far(i);
+            RochePlan.Impact far = this.far(i);
             if (far.tick() == t) {
-                this.play(HalleyContent.ROCHE_HIT.get(), far.at(), 0.6F, 0.55F + this.random.nextFloat() * 0.1F);
+                double d = camera.distanceTo(far.at());
+                if (d < 400.0) {
+                    this.play(HalleyContent.ROCHE_HIT.get(), far.at(), 0.6F, 0.55F + this.random.nextFloat() * 0.1F);
+                } else if (d < 1000.0 && far.radius() > 9.0) {
+                    this.play(HalleyContent.MOON_SHOCKWAVE.get(), far.at(), 0.5F, 0.7F);
+                }
             }
         }
         if (t == RochePlan.PRESS && this.mine) {
@@ -181,6 +220,10 @@ public final class RocheFx {
             }
             if (left == 0) {
                 this.land(level, c, camera);
+                // the bigger pieces kick the camera too (The Shooting Star's own shake, by distance)
+                if (this.plan.heavy(c) || this.plan.middling(c)) {
+                    this.host.shake(c.at(), this.plan.heavy(c) ? 0.6F : 0.32F, c.radius() * 30.0);
+                }
             }
             if (left < 0 && left > -300 && t % 5 == 0) {
                 this.steam(level, c, -left);
@@ -200,6 +243,10 @@ public final class RocheFx {
     /** A piece lands: its sounds, the ice and rock thrown up, the steam. */
     private void land(ClientLevel level, RochePlan.Impact c, Vec3 camera) {
         Vec3 at = c.at();
+        if (c.water()) {
+            this.splash(level, c);
+            return;
+        }
         if (c.main()) {
             this.play(HalleyContent.ROCHE_IMPACT.get(), at, 1.3F, 1.0F);
             this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 0.7F, 1.1F);
@@ -208,8 +255,10 @@ public final class RocheFx {
             this.play(HalleyContent.ROCHE_HIT.get(), at, 0.5F + 0.3F * size, 1.25F - 0.2F * size);
             if (this.plan.heavy(c)) {
                 // a heavy piece: the main piece's boom, smaller and higher, and a shock wave under it
-                this.play(HalleyContent.ROCHE_IMPACT.get(), at, 0.75F, 1.2F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 0.4F, 1.3F);
+                this.play(HalleyContent.ROCHE_IMPACT.get(), at, 0.85F, 1.15F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.MOON_SHOCKWAVE.get(), at, 0.55F, 1.2F);
+            } else if (this.plan.middling(c)) {
+                this.play(HalleyContent.ROCHE_IMPACT.get(), at, 0.5F, 1.35F + this.random.nextFloat() * 0.1F);
             }
         }
         this.play(HalleyContent.MOON_DEBRIS.get(), at, c.main() ? 0.9F : 0.4F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -217,7 +266,7 @@ public final class RocheFx {
         double r = c.radius();
         BlockParticleOption ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
         BlockParticleOption rock = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState());
-        int n = this.count((int) (40 + r * (c.main() ? 6 : 4)));
+        int n = this.count((int) (40 + r * (c.main() ? 6 : 6)));
         for (int i = 0; i < n; i++) {
             double a = this.random.nextDouble() * Math.PI * 2.0;
             double d = this.random.nextDouble() * r;
@@ -239,6 +288,54 @@ public final class RocheFx {
                 Vec3 p = at.add(this.gauss(r * 0.4), 2.0 + this.random.nextDouble() * 8.0, this.gauss(r * 0.4));
                 this.particle(level, ParticleTypes.EXPLOSION, p, 0.0, 0.0, 0.0);
             }
+            return;
+        }
+        // (2026-12-01, his words: "the explosions should also be larger ... more screenshake and shockwaves") a burst of
+        // explosions over the bigger pieces, and a ring of dust running out along the ground from every one
+        if (this.plan.middling(c)) {
+            for (int i = 0; i < this.count((int) (6 + r * 0.6)); i++) {
+                Vec3 p = at.add(this.gauss(r * 0.35), 1.0 + this.random.nextDouble() * r * 0.3, this.gauss(r * 0.35));
+                this.particle(level, ParticleTypes.EXPLOSION, p, 0.0, 0.0, 0.0);
+            }
+        }
+        int dust = this.count((int) (24 + r * 2.5));
+        for (int i = 0; i < dust; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            Vec3 p = at.add(Math.cos(a) * r * 0.9, 0.4 + this.random.nextDouble() * 1.2, Math.sin(a) * r * 0.9);
+            double out = 0.55 + this.random.nextDouble() * 0.5;
+            this.particle(level, ParticleTypes.CLOUD, p, Math.cos(a) * out, 0.02 + this.random.nextDouble() * 0.08, Math.sin(a) * out);
+        }
+    }
+
+    /**
+     * A piece coming down in water (2026-12-01, his pick "water hits"): a roar of steam and a spray of water thrown high,
+     * the water boiling where it went in (its waves are drawn, {@link #waterBlast}).
+     */
+    private void splash(ClientLevel level, RochePlan.Impact c) {
+        Vec3 at = c.at();
+        double r = c.radius();
+        this.play(net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, at, 1.2F, 0.5F + this.random.nextFloat() * 0.1F);
+        this.play(HalleyContent.ROCHE_STEAM.get(), at, 1.0F, 0.75F + this.random.nextFloat() * 0.1F);
+        this.play(HalleyContent.ROCHE_HIT.get(), at, 0.5F, 0.8F);
+        if (this.plan.heavy(c)) {
+            this.play(HalleyContent.ROCHE_IMPACT.get(), at, 0.7F, 1.2F);
+        }
+        int spray = this.count((int) (60 + r * 8));
+        for (int i = 0; i < spray; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            double d = this.random.nextDouble() * r;
+            Vec3 p = at.add(Math.cos(a) * d, 0.5, Math.sin(a) * d);
+            double out = 0.2 + this.random.nextDouble() * 0.6;
+            this.particle(level, ParticleTypes.SPLASH, p, Math.cos(a) * out, 0.8 + this.random.nextDouble() * 1.6, Math.sin(a) * out);
+        }
+        int steam = this.count((int) (50 + r * 5));
+        for (int i = 0; i < steam; i++) {
+            Vec3 p = at.add(this.gauss(r * 0.4), 0.5 + this.random.nextDouble() * r * 0.5, this.gauss(r * 0.4));
+            this.particle(level, ParticleTypes.CLOUD, p, this.gauss(0.08), 0.3 + this.random.nextDouble() * 0.7, this.gauss(0.08));
+        }
+        for (int i = 0; i < this.count((int) (20 + r * 2)); i++) {
+            Vec3 p = at.add(this.gauss(r * 0.5), 0.2, this.gauss(r * 0.5));
+            this.particle(level, ParticleTypes.BUBBLE_POP, p, 0.0, 0.1, 0.0);
         }
     }
 
@@ -265,7 +362,7 @@ public final class RocheFx {
         float t = this.host.clock(partial);
         // the far ones first: long steam trails, landing far off: a flash, a column and a ring on the horizon (looks only)
         for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
-            RochePlan.Impact far = this.plan.far(i);
+            RochePlan.Impact far = this.far(i);
             Vec3 head = this.plan.fireball(far, t);
             double size = far.radius();
             if (head != null) {
@@ -276,19 +373,23 @@ public final class RocheFx {
                 glare.billboard(head, size * 4.0, Shapes.GLOW, 0, FIRE, 0.2F, 0.0);
             }
             double since = t - far.tick();
-            if (since >= 0.0 && since < 36.0) {
-                float k = (float) (1.0 - since / 36.0);
+            if (far.water() && since >= 0.0 && since < 70.0) {
+                this.waterBlast(world, glare, far.at(), size * 1.6, since);
+            } else if (since >= 0.0 && since < 40.0) {
+                float k = (float) (1.0 - since / 40.0);
                 Vec3 at = far.at().add(0.0, 1.0, 0.0);
-                glare.billboard(at.add(0.0, size * 1.5, 0.0), size * 5.0 * (0.6 + 0.4 * (1.0 - k)), Shapes.GLOW, 0, HOT, k * k, 0.0);
-                double rise = size * 9.0 * Math.min(1.0, since / 8.0);
-                world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, size * 1.2, size * 2.4, 6, Shapes.STREAK, 0, HOT, 0.7F * k);
-                double ring = size * (2.0 + since * 0.6);
-                world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.6F * k);
+                glare.billboard(at.add(0.0, size * 1.5, 0.0), size * 6.0 * (0.6 + 0.4 * (1.0 - k)), Shapes.GLOW, 0, HOT, k * k, 0.0);
+                double rise = size * 11.0 * Math.min(1.0, since / 8.0);
+                world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, size * 1.3, size * 2.6, 6, Shapes.STREAK, 0, HOT, 0.7F * k);
+                double ring = size * (2.0 + since * 0.55);
+                world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.55F * k);
+                double dust = size * (1.5 + since * 0.4);
+                world.flat(at.add(0.0, 0.3, 0.0), new Vec3(1.0, 0.0, 0.0), dust, dust, Shapes.SHOCK, 0, DUST, 0.3F * k);
             }
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
             Vec3 head = this.plan.fireball(c, t);
-            double size = c.main() ? 14.0 + c.radius() * 0.3 : 4.0 + c.radius() * 0.55;
+            double size = c.main() ? 14.0 + c.radius() * 0.3 : 5.0 + c.radius() * 0.6;
             if (head != null) {
                 Vec3 dir = this.plan.fallDirection(c);
                 double left = c.tick() - t;
@@ -303,7 +404,11 @@ public final class RocheFx {
                 world.ribbon(head, head.add(dir.scale(trail * 0.6)), Vec3.ZERO, size * 1.3, size * 0.5, 6, Shapes.STREAK, 0, FIRE, 0.35F * in);
             }
             double since = t - c.tick();
-            if (since >= 0.0 && since < 30.0) {
+            if (c.water() && since >= 0.0 && since < 70.0) {
+                this.waterBlast(world, glare, c.at(), c.radius(), since);
+            } else if (!c.main() && !c.water() && since >= 0.0 && since < 40.0) {
+                this.blast(world, glare, c, since);
+            } else if (since >= 0.0 && since < 30.0) {
                 float k = (float) (1.0 - since / 30.0);
                 Vec3 at = c.at().add(0.0, 1.0, 0.0);
                 glare.billboard(at.add(0.0, c.radius() * 0.3, 0.0), c.radius() * (c.main() ? 2.2 : 1.6) * (0.6 + 0.4 * (1.0 - k)),
@@ -320,6 +425,56 @@ public final class RocheFx {
         }
     }
 
+    /**
+     * A piece in water: a short white flash, a tower of steam boiling up and spreading, and three waves running out over
+     * the water one after another, slowing and fading (looks only: the water itself stays as it is).
+     */
+    private void waterBlast(GlowBatch world, GlowBatch glare, Vec3 water, double r, double since) {
+        Vec3 at = water.add(0.0, 0.2, 0.0);
+        if (since < 10.0) {
+            float f = (float) (1.0 - since / 10.0);
+            glare.billboard(at.add(0.0, r * 0.4, 0.0), r * 1.6, Shapes.GLOW, 0, HOT, f * f, 0.0);
+        }
+        float k = (float) (1.0 - since / 70.0);
+        double rise = r * 6.0 * Math.min(1.0, since / 12.0);
+        world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, r * 0.8, r * (1.2 + since / 25.0), 6, Shapes.STREAK, 0, STEAM, 0.75F * k);
+        glare.billboard(at.add(0.0, rise, 0.0), r * (1.5 + since / 20.0), Shapes.GLOW, 0, STEAM, 0.35F * k, 0.0);
+        for (int w = 0; w < 3; w++) {
+            double s = since - w * 9.0;
+            if (s < 0.0 || s > 55.0) {
+                continue;
+            }
+            double ring = r * (0.6 + s * 0.32);
+            world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, WAVE, 0.6F * (float) (1.0 - s / 55.0));
+        }
+    }
+
+    /**
+     * A smaller piece's landing (2026-12-01, bigger after his test: "the explosions should also be larger ... more
+     * shockwaves"): a white flash and a ball of fire swelling up, a column of white-hot rock and steam, a ring of white air
+     * racing out, a slower ring of burning dust and a wide brown ring of dust along the ground.
+     */
+    private void blast(GlowBatch world, GlowBatch glare, RochePlan.Impact c, double since) {
+        float k = (float) (1.0 - since / 40.0);
+        boolean heavy = this.plan.heavy(c);
+        double r = c.radius();
+        Vec3 at = c.at().add(0.0, 1.0, 0.0);
+        glare.billboard(at.add(0.0, r * 0.3, 0.0), r * (heavy ? 2.6 : 2.0) * (0.6 + 0.4 * (1.0 - k)), Shapes.GLOW, 0, HOT, k * k, 0.0);
+        if (since < 16.0) {
+            float f = (float) (1.0 - since / 16.0);
+            world.billboard(at.add(0.0, r * 0.5, 0.0), r * (heavy ? 2.4 : 1.8) * (0.5 + since / 16.0), Shapes.GLOW, 0, FIRE, 0.85F * f, 0.0);
+        }
+        // (sizes held back after the first look from above: forty-odd rings at once washed the screen white)
+        double ring = r * (1.0 + since * 0.28);
+        world.flat(at, new Vec3(1.0, 0.0, 0.0), ring, ring, Shapes.SHOCK, 0, ICE, 0.65F * k);
+        double rise = r * (heavy ? 5.0 : 3.4) * Math.min(1.0, since / 6.0);
+        world.ribbon(at, at.add(0.0, rise, 0.0), Vec3.ZERO, r * 0.6, r * 1.1, 6, Shapes.STREAK, 0, HOT, 0.8F * k);
+        double ring2 = r * (0.8 + since * 0.16);
+        world.flat(at.add(0.0, 0.5, 0.0), new Vec3(1.0, 0.0, 0.0), ring2, ring2, Shapes.SHOCK, 0, FIRE, 0.45F * k);
+        double dust = r * (0.6 + since * 0.4);
+        world.flat(at.add(0.0, 0.3, 0.0), new Vec3(1.0, 0.0, 0.0), dust, dust, Shapes.SHOCK, 0, DUST, 0.3F * k);
+    }
+
     // ---- The screen, frame by frame. ------------------------------------------------------------------------------
 
     public void screen(MoonFx.Screen screen, float partial) {
@@ -328,22 +483,29 @@ public final class RocheFx {
         // each smaller piece: a jolt, by how near it landed
         for (RochePlan.Impact c : this.plan.impacts()) {
             float since = t - c.tick();
-            if (c.main() || since < 0.0F || since > 20.0F) {
+            if (c.main() || since < 0.0F || since > 24.0F) {
                 continue;
             }
             boolean heavy = this.plan.heavy(c);
-            float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * (heavy ? 40.0 : 25.0)), 0.0, 1.0);
-            screen.shake((heavy ? 0.6F : 0.35F) * near * (1.0F - since / 20.0F));
-            // the heavy pieces (a handful of the biggest, 2026-12-01: the old ending's feel, more of it): three impact
-            // frames each and a short flash, wherever they land in sight
-            if (heavy && since < 3.0F && near > 0.15F) {
-                float strength = Math.min(1.0F, 0.35F + near) * HalleyClientConfig.impactFrames().strength * 0.75F;
-                if (strength > 0.0F) {
-                    screen.impact(strength, since < 1.0F ? 9 : since < 2.0F ? 15 : 2, c.at());
+            boolean middling = this.plan.middling(c);
+            float near = (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * (heavy ? 45.0 : 30.0)), 0.0, 1.0);
+            // (2026-12-01, his words: "more screenshake") every piece shakes the screen by how near it landed
+            screen.shake((heavy ? 1.0F : middling ? 0.65F : 0.45F) * near * (1.0F - since / 24.0F));
+            // the heavy pieces: a punchy run of impact frames each, its own, wherever they land in sight; the middling
+            // ones two frames when they land near (2026-12-01, his words: "not enough cool impact frames")
+            float frames = HalleyClientConfig.impactFrames().strength;
+            if (heavy && near > 0.3F && frames > 0.0F) {
+                int[] run = HEAVY_FRAMES[Math.floorMod(c.index(), HEAVY_FRAMES.length)];
+                int step = (int) since;
+                if (step < run.length) {
+                    screen.impact(Math.min(1.0F, 0.4F + near) * frames * 0.85F, run[step], c.at());
                 }
+            } else if (middling && near > 0.55F && frames > 0.0F && since < 2.0F) {
+                screen.impact(near * frames * 0.6F, since < 1.0F ? 9 : 2, c.at());
             }
             if (heavy && since < 8.0F) {
-                screen.flash(0xEAF6FF, 0.3F * near * (1.0F - since / 8.0F));
+                screen.flash(0xEAF6FF, 0.35F * near * (1.0F - since / 8.0F));
+                screen.zoomBlur(0.2F * near * (1.0F - since / 8.0F));
             }
         }
         // the hush: the colour drains out

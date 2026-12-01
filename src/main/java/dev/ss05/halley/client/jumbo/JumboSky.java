@@ -110,8 +110,8 @@ public final class JumboSky {
         if (look == null) {
             return;
         }
-        // gigantophobia mode: never wider than about 10 degrees in the land's sky
-        if (HalleyClientConfig.gigantophobia() && look.width() > 10.0) {
+        // megalophobia mode: never wider than about 10 degrees in the land's sky
+        if (HalleyClientConfig.megalophobia() && look.width() > 10.0) {
             look = new Look(look.t(), look.dir(), 10.0, look.frozen(), look.fade());
         }
         float fogStart = RenderSystem.getShaderFogStart();

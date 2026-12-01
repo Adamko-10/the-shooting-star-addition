@@ -2,7 +2,6 @@ package dev.ss05.halley;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -113,9 +112,11 @@ public final class RochePlan {
 
     /**
      * One fireball's landing: where (x, z, the ground's height), its crater's radius, depth and raised rim, when it
-     * lands, and whether it is the main piece.
+     * lands, whether it is the main piece, and whether it comes down in water (2026-12-01, his pick "water hits": no
+     * crater, a blast of steam and waves running out; its height is the water's surface).
      */
-    public record Impact(double x, double y, double z, double radius, double depth, double rim, int tick, boolean main, int index) {
+    public record Impact(double x, double y, double z, double radius, double depth, double rim, int tick, boolean main, int index,
+                         boolean water) {
         public Vec3 at() {
             return new Vec3(this.x, this.y, this.z);
         }
@@ -142,11 +143,14 @@ public final class RochePlan {
         double root = Math.sqrt(Math.max(0.01, params.power()));
         for (int i = 0; i < small.size(); i++) {
             int[] c = small.get(i);
-            double r = c[3] / 10.0;
-            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, 0.36 * r / root, 0.12 * r / root, fallTick(i, small.size()), false, i));
+            // a piece coming down in water has its radius stored negative
+            boolean water = c[3] < 0;
+            double r = Math.abs(c[3]) / 10.0;
+            list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, water ? 0.0 : 0.36 * r / root, water ? 0.0 : 0.12 * r / root,
+                fallTick(i, small.size()), false, i, water));
         }
         double main = params.mainRadius();
-        list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n));
+        list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n, false));
         this.impacts = List.copyOf(list);
     }
 
@@ -160,7 +164,12 @@ public final class RochePlan {
 
     /** A heavy piece: one of the biggest smaller ones, landing with a boom, impact frames and a harder jolt. */
     public boolean heavy(Impact c) {
-        return !c.main() && c.radius() >= 17.0 * this.params.power();
+        return !c.main() && c.radius() >= 25.0 * this.params.power();
+    }
+
+    /** A middling piece: impact frames too when it lands near the camera. */
+    public boolean middling(Impact c) {
+        return !c.main() && c.radius() >= 16.0 * this.params.power();
     }
 
     /** Every landing, in the order they land (the main piece last). */
@@ -175,22 +184,24 @@ public final class RochePlan {
     // ---- The small craters' places (the server picks them when it is cast). ------------------------------------
 
     /**
-     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 8 to 32 (most 8 to 13, a few
-     * heavy ones 22 to 32), 95 to 425 blocks out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
-     * or the main crater; {@code allowed} says whether a spot will do (not in water) and {@code ground} gives its height.
+     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 11 to 40 (most 11 to 17, a third up
+     * to 29, a few heavy ones 28 to 40; 2026-12-01, his words: "the explosions should also be larger"), 95 to 455 blocks
+     * out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
+     * or the main crater; {@code spot} says what a spot is (0: no good, 1: dry land, 2: water: the piece comes down in it,
+     * stored with its radius negative) and {@code ground} gives its height (the water's surface there).
      */
-    public static int[] pickCraters(Vec3 target, Vec3 spared, long seed, RocheParams params, Predicate<int[]> allowed,
+    public static int[] pickCraters(Vec3 target, Vec3 spared, long seed, RocheParams params, java.util.function.ToIntFunction<int[]> spot,
                                     java.util.function.ToIntBiFunction<Integer, Integer> ground) {
         RandomSource random = RandomSource.create(seed ^ 0x52_6F_63_68_65L);
         double p = params.power();
         double mainReach = params.mainRadius() * 1.45;
         List<double[]> picked = new ArrayList<>();
         List<Integer> out = new ArrayList<>();
-        for (int tries = 0; tries < 900 && picked.size() < RocheParams.SMALL; tries++) {
+        for (int tries = 0; tries < 1600 && picked.size() < RocheParams.SMALL; tries++) {
             float kind = random.nextFloat();
-            double r = (kind < 0.12F ? 22.0 + 10.0 * random.nextDouble()
-                : 8.0 + 5.0 * random.nextDouble() + (kind < 0.4F ? 10.0 * random.nextDouble() : 0.0)) * p;
-            double d = (95.0 + 330.0 * random.nextDouble()) * p;
+            double r = (kind < 0.14F ? 28.0 + 12.0 * random.nextDouble()
+                : 11.0 + 6.0 * random.nextDouble() + (kind < 0.45F ? 12.0 * random.nextDouble() : 0.0)) * p;
+            double d = (95.0 + 360.0 * random.nextDouble()) * p;
             double a = random.nextDouble() * Math.PI * 2.0;
             double x = target.x + Math.cos(a) * d;
             double z = target.z + Math.sin(a) * d;
@@ -206,14 +217,15 @@ public final class RochePlan {
             }
             int bx = Mth.floor(x);
             int bz = Mth.floor(z);
-            if (!clear || !allowed.test(new int[] {bx, bz})) {
+            int kindOfSpot = clear ? spot.applyAsInt(new int[] {bx, bz}) : 0;
+            if (kindOfSpot == 0) {
                 continue;
             }
             picked.add(new double[] {x, z, r});
             out.add(bx - Mth.floor(target.x));
             out.add(ground.applyAsInt(bx, bz));
             out.add(bz - Mth.floor(target.z));
-            out.add((int) Math.round(r * 10.0));
+            out.add((int) Math.round(r * 10.0) * (kindOfSpot == 2 ? -1 : 1));
         }
         return out.stream().mapToInt(Integer::intValue).toArray();
     }
@@ -356,22 +368,27 @@ public final class RochePlan {
     }
 
     /**
-     * How many far fireballs fall out of the ring (looks only: they land far off, a flash and a column on the horizon).
-     * 2026-12-01: 36, out to 1,400 blocks, most of them during the rain (were 12, 320 to 820 out, after it).
+     * How many far fireballs fall out of the ring (looks only: no crater, a flash, a column and rings where they land).
+     * 2026-12-01: 36, out to 1,400 blocks, most of them during the rain (were 12, 320 to 820 out, after it); then 140,
+     * 150 to 1,800 out (his words after that: "more comets/meteors like way more tbh").
      */
-    public static final int FAR_FALLS = 36;
-    /** The far fireballs land from here to {@link #FAR_TO}, a few still falling after the main piece. */
-    public static final int FAR_FROM = 846;
-    public static final int FAR_TO = 1060;
+    public static final int FAR_FALLS = 140;
+    /** The far fireballs land from here to {@link #FAR_TO}, a few still falling after the main piece (none in the hush). */
+    public static final int FAR_FROM = 840;
+    public static final int FAR_TO = 1070;
 
-    /** Far fireball {@code i}: where it lands (300 to 1,400 blocks from the mark, at the mark's height) and when. */
+    /** Far fireball {@code i}: where it lands (150 to 1,800 blocks from the mark; the ground's height is the client's) and when. */
     public Impact far(int i) {
         double a = this.noise(i, 61, 7) * Math.PI * 2.0;
-        double d = (300.0 + 1100.0 * this.noise(i, 63, 9)) * Math.max(1.0, Math.sqrt(this.params.power()));
+        double d = (150.0 + 1650.0 * Math.pow(this.noise(i, 63, 9), 1.3)) * Math.max(1.0, Math.sqrt(this.params.power()));
         double when = (i + this.noise(i, 65, 11)) / FAR_FALLS;
         int tick = FAR_FROM + (int) (Math.pow(when, 0.85) * (FAR_TO - FAR_FROM));
-        return new Impact(this.target.x + Math.cos(a) * d, this.target.y, this.target.z + Math.sin(a) * d, 4.0 + 8.0 * this.noise(i, 67, 13),
-            0.0, 0.0, tick, false, 60 + i);
+        if (tick >= HUSH && tick < IMPACT + 4) {
+            tick = IMPACT + 4 + (tick - HUSH);
+        }
+        double size = this.noise(i, 67, 13);
+        return new Impact(this.target.x + Math.cos(a) * d, this.target.y, this.target.z + Math.sin(a) * d, 4.0 + 10.0 * size * size,
+            0.0, 0.0, tick, false, 100 + i, false);
     }
 
     /** A steady random number in [0, 1) for a block or a piece. */

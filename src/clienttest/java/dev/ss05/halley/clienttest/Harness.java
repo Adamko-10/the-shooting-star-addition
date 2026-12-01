@@ -705,11 +705,30 @@ final class Harness {
     private static boolean pressed;
     /** Commands to run later: {command, ticks after the cast}. */
     private static final java.util.List<Object[]> LATER = new java.util.ArrayList<>();
+    private static boolean shadowSet;
+    private static long lastShadeLog = -1;
 
     private static void runLater(Minecraft mc, long age) {
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {
             return;
+        }
+        // -Dss05.clienttest.rocheshadow=<ticks>: then, the day set to when the newest Roche ring's shadow is deepest
+        String shadow = System.getProperty("ss05.clienttest.rocheshadow", "");
+        if (!shadowSet && !shadow.isBlank() && age >= Long.parseLong(shadow.trim()) && mc.level != null) {
+            shadowSet = true;
+            int time = dev.ss05.halley.client.roche.RocheRings.shadowTime(mc.level);
+            log("Roche ring shadow deepest at day time " + time);
+            if (time >= 0) {
+                server.execute(() -> server.overworld().setDayTime(time));
+            }
+        }
+        if (mc.level != null && age % 20 == 0 && age != lastShadeLog) {
+            lastShadeLog = age;
+            float shade = dev.ss05.halley.client.roche.RocheRings.shade(mc.level, 0.0F);
+            if (shade > 0.0F || dev.ss05.halley.client.roche.RocheRings.meteorsNow(mc.level)) {
+                log("age " + age + ": ring shade " + String.format(java.util.Locale.ROOT, "%.2f", shade) + ", meteors " + dev.ss05.halley.client.roche.RocheRings.meteorsNow(mc.level));
+            }
         }
         for (java.util.Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
             Object[] one = it.next();
