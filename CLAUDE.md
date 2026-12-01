@@ -794,6 +794,12 @@ brief file instead and give him the one-line prompt).
   extras (TEST jar), JuMBO rework (TEST jar; cost told first), L film = shot list for his OK first; the crash film
   stays on hold. He asked what's round frozen JuMBO: the ring of 60 frozen clock marks (the remote's freeze sign) and
   two of its four moons (grey dots).
+- **Then (2026-12-01)**: his "yeah add those too": JuMBO's red night side on the land, animals stampeding east, the
+  day/night line frozen in the sky (sent to the 2.0.0 session for the rework batch). **JuMBO's crash film planned in
+  words and agreed**: `docs/JUMBO-CRASH-FILM.md` (the Moon swap, ~60 s; the Moon split in a grand explosion, part
+  swallowed, the rest torn spectacularly into a ring; players wake up in the new world, inventories kept; JuMBO fixed
+  in the sky = a setting, on by default). It's built after the rework batch and L's film; the new world's land and
+  a previz-or-not are still to ask him.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
