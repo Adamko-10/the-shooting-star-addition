@@ -32,6 +32,14 @@ falls into orbit round JuMBO. Then tides lock Earth so one side always faces JuM
 Everyone **wakes up in the new world**: they are taken there with a fade after "1,000 YEARS LATER", nobody dies, and
 inventories are kept.
 
+## Luna shown and named (his ask, 2026-12-01)
+His words: "in the cutscene and maybe in 3rd person no cutscene i want luna to be visible and a small gui showing
+(SA-02) luna or something just to make it a little more obvious". The Moon JuMBO rips away and tears into a ring is
+**Luna** (SA-02's moon, as in Roche's film, where he liked seeing her): keep her clearly visible in the flyby and swap
+shots, with a small tag "SA-02 · Luna" beside her; and in third person (no film), while JuMBO is in the sky, Luna
+visible in the sky with the same small tag. His pick (clickable, 2026-12-01): the tag shows **always**, for
+everyone (not only in educational mode).
+
 ## The new world's sky (his pick)
 A **setting, on by default: JuMBO fixed in one spot forever** (Earth tidally locked; day and night still pass as
 JuMBO orbits the Sun). With the setting off, JuMBO slowly rises and sets over a long day.
