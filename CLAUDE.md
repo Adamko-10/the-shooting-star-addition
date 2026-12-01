@@ -736,6 +736,13 @@ brief file instead and give him the one-line prompt).
   habits for other AIs' prompts; rule in his personal rules). **He decides the crash idea after the weekly reset
   (2026-12-01)**: ask him then (clickable). **New rough idea, probably 2.2**: a **"Defense"** skill that changes every
   strike's film in its own way (not always a shield; for JuMBO it could allow a head-on collision): `docs/NEXT-SKILLS.md`.
+- **2026-12-01, after the weekly reset (weekly 2%, 5-hour 14%; this chat 76% context: compact soon)**, his picks
+  (clickable): JuMBO's crash = **the Moon swap**, BUT "dont go too far dont start working on jumbo curscene yet cuz i do
+  wanna rework some stuff cant rn tho" (the crash/cutscene is ON HOLD until he reworks it); JuMBO's shockwave **"Yes,
+  it's good"**; 2.0.0 next = **his new asks first**: sent to the 2.0.0 session (items 1 and 2 of its 2026-11-30 list:
+  Roche's old-style bigger rain of impacts, JuMBO's 30-chunk reach spread over ticks; one harness run, TEST jar, stop;
+  item 3, Roche in chunk generation, waits for his picks: on/off by default, density). Type 95 TEST 4: **not tested
+  yet** (remind him).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
