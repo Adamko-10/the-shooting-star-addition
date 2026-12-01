@@ -799,7 +799,25 @@ brief file instead and give him the one-line prompt).
   words and agreed**: `docs/JUMBO-CRASH-FILM.md` (the Moon swap, ~60 s; the Moon split in a grand explosion, part
   swallowed, the rest torn spectacularly into a ring; players wake up in the new world, inventories kept; JuMBO fixed
   in the sky = a setting, on by default). It's built after the rework batch and L's film; the new world's land and
-  a previz-or-not are still to ask him.
+  a previz-or-not are still to ask him. His correction: **"gigantophobia" -> "megalophobia"** (the setting, its key
+  and texts; sent to the 2.0.0 session to ride with the Roche jar).
+- **>>> BEFORE A COMPACTION (2026-12-01 ~evening Berlin, his "write claude md so i can compact") <<<** This session =
+  `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` (coordinating). Usage after the 12-01 reset: weekly low (2% at
+  ~15:20 UTC). **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` is WORKING through a queue, in order:
+  (1) Roche fixes (bigger small-piece blasts + impact frames, way more meteors, shake, shockwaves, the crater pillar
+  bug: `..\test builds\2026-12-01 his report roche pillar\`) + the megalophobia rename, harness run running when this
+  was written; (2) Roche extras (ejecta, meteor nights, ring shadow, water hits) -> TEST jar, stop for his test;
+  (3) JuMBO rework (PMWeather-like wind, clouds pushed, mountains torn above a Y level, tornadoes, quakes + fissures,
+  tide surge, a moon flung past, red night side, stampede east, frozen day/night line) -> tell him the cost first, TEST
+  jar; (4) L's push-away full film: shot list to him first; (5) the crash film per `docs/JUMBO-CRASH-FILM.md` after
+  asking him its 3 open points. Current jar in `NeoForge 1.21.1 (1)`: "Roche rain, JuMBO 30 chunks TEST" (`9f5fc4e`).
+  Other sessions idle: type95-gemini (TEST 4 in `Fabric 1.21.11 (1)`, he hasn't tested; then polish or Forge port),
+  mod-cleanup (done; 5 mods' releases wait for his word), discord-setup (stopped; waits for his Discord login),
+  christmas-plan (on hold), TON 618 (Doppler note for 1.2.0 in its CLAUDE.md). **Open with him**: test the next Roche
+  jar; Type 95 TEST 4; roadmap v3 post + the two player replies (unchecked); the Type 95 Codex review; Roche in chunk
+  generation (on/off default, density); his `Documents\Claude notes\HABITS.md` keeps growing (every session adds).
+  Roadmap risk: 2.0.0 "early December" with the CME not started and JuMBO's rework + 2 films ahead: offer to move the
+  date (mid/late December) when he next looks at the roadmap.
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
