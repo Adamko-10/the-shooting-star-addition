@@ -863,6 +863,11 @@ brief file instead and give him the one-line prompt).
 - **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
   sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
   hard bugs.
+- **2026-12-01 ~18:10: Roche fixes + all four extras + megalophobia BUILT** (2.0.0 session, `ca1411d`, notes
+  `1b8e9a1`): `Roche bigger rain + extras TEST` jar in `NeoForge 1.21.1 (1)` (checked: the only SA jar enabled, zip
+  OK, 512 entries; older ones `.disabled`). Not verified in its test: meteor nights after a resize, the ring shadow.
+  Waiting on his test (its 7-point list is in the 2.0.0 session's last report). Next: the JuMBO rework (its cost
+  ~30-45% of a week; tell him first; that session was 64% full and at 96% of its 5-hour limit).
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
