@@ -14,7 +14,45 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-11-29 ~20:45, before a compaction; usage 5-hour 86%, weekly 88%) <<<** 1.9.1 is
+- **>>> RESUME HERE FIRST (2026-12-01 ~17:00; weekly usage reset, 2% at the start) <<<** His picks (relayed by the
+  coordinating session): JuMBO's shockwave **"Yes, it's good"** (keep it); next **"Your new asks first"** (items 1 and
+  2 below; item 3, Roche in chunk generation, waits for his picks); JuMBO's crash **"The Moon swap"**, but his words:
+  "dont go too far dont start working on jumbo cutscene yet cuz i do wanna rework some stuff cant rn tho" (so no crash,
+  no JuMBO film, no CME until he says). **Built, `9f5fc4e`** (main, nothing pushed):
+  - **Roche's rain, the old feel bigger** (item 1). Compared the old film frames (`..\test builds\2026-11-25 auto test 41
+    roche film\film2`, stage 2) with the 11-27 ones (`fix2`): the old ending was one wide shot low on the land with big
+    comets streaking across it and the main hit's impact frames; since 078fba8 a close shot of one piece took the first
+    2 s of the rain (900-940), and 22 pieces were squeezed into under 3 s. Now: 40 smaller pieces (`RocheParams.SMALL`,
+    was 22), 95-425 blocks out x power (was 285), ~12% heavy ones 22-32 across (`RochePlan.heavy`: radius >= 17 x power);
+    the rain from 852 (`FIRST_FALL`, was 906), sparse first then a barrage (`fallTick`, k^0.72); heavy ones land with
+    ROCHE_IMPACT + a shockwave sound, 3 impact frames (9, 15, 2), a flash and a harder jolt/roll; **36 far fireballs**
+    (`FAR_FALLS`, was 12) out to 1,400 blocks landing 846-1060, each with a flash, a column and a ring on the horizon;
+    the main hit's impact frames 8 long. Film: the land shot ends at 866, the close shot (a heavy piece landing late in it
+    if any) 866-900, then the wide rain shot (the old one) from 900 to 1020.
+  - **JuMBO's destruction out to 480 blocks = 30 chunks** (item 2). Config key `destruction_reach` 480 (renamed again
+    so the saved `storm_reach = 300` in his common config doesn't hold it back). `JumboStrike.strip`: reading AND
+    painting share one 8 ms budget a tick (`BUDGET_NS`; a chunk's paint cost = relight + resend, learned as an EMA),
+    nearest first; a new blast restarts the walk from the middle instead of queueing (each blast's rules include the
+    earlier ones, so the near land gets all five, the far land the last); chunks in reach not loaded when the last blast
+    walked by are listed and stripped **quietly as they load** (`stripLoaded`, 4 ms a tick, checked every 10 ticks,
+    nothing flung/dropped/heard; also after the strike ends via `AFTER` in `tickLingering`; in memory only, lost on a
+    restart). Log lines now give ticks and the slowest tick per blast.
+  - **One harness run** (`..\test scripts\autotest41.sh`, `..\test builds\2026-12-01 auto test 45 roche rain, jumbo
+    reach\run\`): no errors, **no "Can't keep up"**; JuMBO blasts handed over at 64/160/208 blocks, the 4th and 5th
+    reached 480 in 28 and 22 ticks; slowest ticks 29.8 ms (blast 1 in the planted forest: one chunk of trees can pass the
+    budget, the check is per chunk), 13-24 ms, then 11.5-11.7 ms; 2,284 chunks in reach weren't loaded (test render
+    distance) and the land at x=400 got its bare-dirt patches after a teleport there. Roche: all 41 impacts
+    ("IMPACTS 34 / 41" mid-rain), comets across the sky, columns on the horizon, the heavy close shot's impact frames,
+    the main hit, ~15+ small bowls round the main crater. **Test slip**: the old `/tmp/forestcmd.txt` ended with
+    `ssa strike jumbo`, so JuMBO was cast together with Roche at the start (its dust and its giant show in Roche's rain
+    frames; the delayed cast was refused). Harness: commands take `<command>@<ticks>` to run later.
+  - **In `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 Roche rain, JuMBO 30 chunks TEST
+    [NeoForge 1.21.1].jar` (zip OK, 512 entries; copy in `..\test builds\2026-12-01 2.0.0 Roche rain, JuMBO 30 chunks
+    (NeoForge 1.21.1)\`), the shockwave jar `.disabled`. **His test**: Roche's ending (the rain, the impact frames, the
+    scale), JuMBO's reach (fly out ~30 chunks after the blasts: leaves gone, grass peeled) and lag in a real forest.
+  - **Next**: his feedback; item 3 (Roche through chunk generation) after his picks; JuMBO's crash (the Moon swap) only
+    when he says.
+- **(was) RESUME HERE FIRST (2026-11-29 ~20:45, before a compaction; usage 5-hour 86%, weekly 88%)** 1.9.1 is
   RELEASED (bullet below). On main, all committed (only the untracked `aurora-theme.json`, not ours), nothing pushed:
   the 2.0.0 batch + SA-03 confirm-crash fix `3675f0b` + JuMBO storm `5e82cee` + **JuMBO shockwave `1def901`** (details
   in the bullets below, newest first after the 1.9.1 ones). **In `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition
