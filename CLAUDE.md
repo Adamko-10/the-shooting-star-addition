@@ -936,6 +936,13 @@ brief file instead and give him the one-line prompt).
   **Then (his "lets begin work on the rework, compacted btw")**: the 2.0.0 session compacted (31% context), **both
   sent to it ~14:25 UTC** (5-hour 80%, weekly 46%; told to stop at a clean point near ~85% weekly). His "cancel it":
   the Dylan performance report cancelled, its scheduled task deleted.
+- **2026-12-03 ~16:45: Roche cut-off fix + JuMBO rework BUILT** (2.0.0 session: `0da8528`, `3548de4`, `244c6e1`, notes
+  `38ef007`; nothing pushed; one harness run, no errors). Roche: his shots were in reverse order; by day the ice
+  world's dark side was see-through until its cracks lit (now a faint whole disc); the green line was his desktop
+  overlay, not the game. `JuMBO rework TEST` jar in `NeoForge 1.21.1 (1)` (checked: the only SA jar enabled, zip OK,
+  529 entries). Complementary's clouds can't be moved (vanilla ones race east). Not checked in the run: clouds moving,
+  tide surge, lava glow, sounds, a real mountain; dust and night red toned down after the run. **Waiting on his test.**
+  Next after it: L's film shot list (to him first), then the crash film's 3 open points.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
