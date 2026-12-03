@@ -884,6 +884,15 @@ brief file instead and give him the one-line prompt).
   renewing"): **write the performance report on 2026-12-09, unprompted**. His picks the same day (clickable): the
   TON 618 all-eight film's 6-shot list **"Yes, this outline"** (TON's CLAUDE.md); the **JuMBO rework starts after his
   Roche test** (Roche fixes from his feedback first; tell the 2.0.0 session both when his feedback comes).
+- **2026-12-03 ~midday**: Dylan no longer talks to Claude (Adam: "inefficient"); it runs his Antigravity projects
+  except Type 95; this session manages all Claude work as before (his personal rules updated). **His Roche test
+  result**: one bug, Roche "got cut off" (2 screenshots, `..\test builds\2026-12-03 his report roche cut off\`: the
+  cracked ice world whole in shot 1; in shot 2 its lower part gone along a crisp horizontal line, a thin green line
+  across the whole screen at that height; camera looking up, vanilla clouds, no pack visible, water bubbles at left),
+  then "lets focus on jumbo now, whats up next" = **go for the JuMBO rework** (his earlier pick: after the Roche test).
+  Usage then: weekly 42% (resets 2026-12-08 15:00 UTC), the 2.0.0 session's context **85%** (850k tokens): it should
+  be compacted by him before the rework (its notes `1b8e9a1` are current). Next to send it: (1) the Roche cut-off bug,
+  (2) the JuMBO rework batch (its queue item 2), one harness run, TEST jar.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
