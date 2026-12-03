@@ -436,7 +436,7 @@ final class Harness {
      * before it has started. Not the level's game time: a slow client (a software renderer) falls behind the server
      * and its game time then jumps ahead to catch up, while the strike's effects run tick by tick.
      */
-    private static long strikeAge() {
+    static long strikeAge() {
         int age = -1;
         if (HarnessParams.MOON) {
             for (MoonFx fx : MoonFx.active()) {

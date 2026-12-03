@@ -62,7 +62,22 @@ final class HarnessParams {
     /** The camera of a named view (see {@link #camera()}). */
     static double[] camera(String view) {
         if (!CAM.isBlank() && view.equals(VIEW)) {
-            String[] parts = CAM.split(",");
+            // several cameras: "spec|spec@tick|..." (2026-12-03), each from its tick on (ticks since the cast)
+            String spec = CAM;
+            if (CAM.contains("|")) {
+                long age = Harness.strikeAge();
+                for (String part : CAM.split("\\|")) {
+                    String[] at = part.split("@");
+                    if (at.length == 1 || age >= Long.parseLong(at[1].trim())) {
+                        spec = at[0];
+                    }
+                }
+                if (!spec.contains(",")) {
+                    // a named view
+                    return camera(spec.trim());
+                }
+            }
+            String[] parts = spec.split(",");
             double[] out = new double[6];
             for (int i = 0; i < 6; i++) {
                 out[i] = Double.parseDouble(parts[i].trim());

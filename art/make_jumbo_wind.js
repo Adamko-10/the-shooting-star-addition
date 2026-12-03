@@ -33,8 +33,9 @@ fs.mkdirSync(path.join(RES, 'textures', 'particle'), { recursive: true });
 for (let k = 0; k < 4; k++) {
   png(path.join(RES, 'textures', 'particle', `jumbo_dust_${k}.png`), 32, 32, (x, y) => {
     const dx = (x + 0.5) / 16 - 1, dy = (y + 0.5) / 16 - 1, d = Math.hypot(dx, dy);
+    // (test 48: a hard round edge read as separate blobs) a soft fall-off, frayed by noise, so puffs melt into a haze
     const n = fbm(x / 7 + k * 3.1, y / 7 + k * 1.7, 9 + k);
-    const a = Math.max(0, 1 - d / (0.55 + 0.45 * n)) ** 1.6 * (0.55 + 0.45 * fbm(x / 4, y / 4, 30 + k));
+    const a = Math.exp(-d * d * 3.0) * (0.25 + 0.75 * n) * (0.5 + 0.5 * fbm(x / 3, y / 3, 30 + k)) * (1 - Math.min(1, Math.max(0, (d - 0.8) / 0.2)));
     const tone = 215 + Math.round(40 * fbm(x / 5, y / 5, 50 + k));
     return [tone, tone, tone, Math.round(255 * Math.min(1, a * 1.25))];
   });

@@ -251,7 +251,7 @@ public final class JumboFx {
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(px), Mth.floor(pz));
             double up = this.random.nextDouble();
             WindParticles.Dust d = WindParticles.dust(level, px, gy + up * up * 16.0, pz, 5.0F + this.random.nextFloat() * 7.0F,
-                this.shade(tint), 0.12F + 0.2F * (float) w, 80 + this.random.nextInt(60));
+                this.shade(tint), 0.1F + 0.16F * (float) w, 80 + this.random.nextInt(60));
             if (d != null) {
                 d.setParticleSpeed(top * w * g * 0.85, 0.0, 0.0);
             }
@@ -329,7 +329,7 @@ public final class JumboFx {
                 h = h * h * 55.0;
                 double r = tw.radius() * (0.45 + h / 38.0) * (0.8 + 0.3 * this.random.nextDouble());
                 WindParticles.funnel(level, tw.x() + Math.cos(a) * r, gy + h, tw.z() + Math.sin(a) * r, 3.5F + this.random.nextFloat() * 5.0F,
-                    this.shade(0x6F655A), 0.12F + 0.4F * (float) tw.strength(), i, gy);
+                    this.shade(0x6F655A), 0.12F + 0.38F * (float) tw.strength(), i, gy);
             }
             net.minecraft.world.level.block.state.BlockState soil = level.getBlockState(new BlockPos(Mth.floor(tw.x()), gy - 1, Mth.floor(tw.z())));
             if (soil.isAir() || !soil.getFluidState().isEmpty()) {
@@ -585,8 +585,8 @@ public final class JumboFx {
             double up = this.random.nextDouble();
             Vec3 p = new Vec3(front - this.random.nextDouble() * 8.0, gy + up * up * 30.0, z);
             // 2026-12-03 (the rework): our own dust, racing with the front
-            WindParticles.Dust wall = WindParticles.dust(level, p.x, p.y, p.z, 4.0F + this.random.nextFloat() * 5.0F, this.shade(0xB8A184),
-                0.4F, 40 + this.random.nextInt(30));
+            WindParticles.Dust wall = WindParticles.dust(level, p.x, p.y, p.z, 6.0F + this.random.nextFloat() * 7.0F, this.shade(0xB8A184),
+                0.3F, 40 + this.random.nextInt(30));
             if (wall != null) {
                 wall.fixedEast(JumboPlan.FRONT_SPEED * (0.75 + this.random.nextDouble() * 0.25), 0.05 + this.random.nextDouble() * 0.2);
             }

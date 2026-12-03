@@ -34,9 +34,10 @@ abstract class LightTextureMixin {
                 int r = abgr & 0xFF;
                 int g = abgr >> 8 & 0xFF;
                 int b = abgr >> 16 & 0xFF;
-                r = Math.min(255, Math.round(r + (255 - r) * 0.55F * k + 70.0F * k));
-                g = Math.round(g * (1.0F - 0.5F * k));
-                b = Math.round(b * (1.0F - 0.65F * k));
+                // (test 48: the land read as saturated red at night: a little less)
+                r = Math.min(255, Math.round(r + (255 - r) * 0.45F * k + 50.0F * k));
+                g = Math.round(g * (1.0F - 0.42F * k));
+                b = Math.round(b * (1.0F - 0.55F * k));
                 this.lightPixels.setPixelRGBA(block, sky, 0xFF000000 | b << 16 | g << 8 | r);
             }
         }
