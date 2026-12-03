@@ -14,7 +14,47 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-01 ~18:30; 5-hour usage 96% (resets ~21:20 Berlin), weekly 13%, context 64%) <<<**
+- **>>> RESUME HERE FIRST (2026-12-03 ~17:00; weekly ~50% (resets 2026-12-08 15:00 UTC)) <<<** Coordinating session's GO
+  (Adam: "lets begin work on the rework, compacted btw"). **Built on main, nothing pushed**: `0da8528` Roche fix,
+  `3548de4` + `244c6e1` the JuMBO rework. **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series
+  2.0.0 JuMBO rework TEST [NeoForge 1.21.1].jar` (zip OK, 529; copy in `..\test builds\2026-12-03 2.0.0 JuMBO rework
+  (NeoForge 1.21.1)\`), the Roche extras jar `.disabled`. **Waiting on his test.**
+  - **Roche "got cut off"** (his 2 screenshots, `..\test builds\2026-12-03 his report roche cut off\`): shot 1's Snipping
+    Tool thumbnail shows shot 2, so the "cut off" one came FIRST: by day the ice world's dark side was drawn see-through
+    (`RocheSky.body` alpha = lit x 2.6 by day), so before its cracks light up (tick 360) only the lit crescent showed. Now
+    the dark side stays a faint grey-blue disc by day. The thin green line across his shot 2 also crosses his desktop
+    overlay window (Antigravity notifications), so it isn't drawn by the game (a screen/capture artifact).
+  - **The rework** (his picks): `JumboWeather` (common, from the seed, same on server and clients: `gust(t,x,z)` bands
+    rolling east at 1.6 b/t, `twister(seed,origin,i,t)` 5 tornadoes 55-255 out from IMPACT+60 to LOCK+40, `fissures`
+    9 cracks 35-320 out (3 at the sky stopping, the rest with the blasts, 45% with lava), `flungMoon` 700-870 closest
+    790, `SURGE` 796); **wind**: our own particle `shooting_star_addition:jumbo_dust` (`client/jumbo/WindParticles`:
+    `Dust` = soft translucent puffs carried by `JumboFx.eastSpeed` with eddies, a funnel mode spiralling up a tornado;
+    `Debris` = TerrainParticle bits tumbling, lifted by gusts; textures by `art/make_jumbo_wind.js`), sheets of dust in the
+    gusts, fine dust, land bits, chunks in hard gusts, wind streaks (GlowBatch ribbons), the front's wall in our dust (no
+    vanilla dust/block particles left in the wind); **clouds**: `compat/mixin/LevelRendererCloudMixin` shifts the game's
+    clouds east by `JumboFx.cloudShift` (speeds up with the wind, gusts, slows with the breeze). **Complementary's own
+    clouds can't be moved** (the pack draws them from its own clock): tell him plainly. **Server**
+    (`world/JumboStorm`): tornadoes lift/spin creatures (not the caster/creative) and tear up the top of the land (at
+    most 240 blocks each), fissures cut with lava pools (paint, no updates), the surge lays flowing water (no source, it
+    drains) on low coasts with sea to the west, round players only (not seen: the flat test world has no sea), animals
+    within reach run east from LURCH-40 until the front has them; **mountains** (`JumboStrike.mountains/tearOff`): above
+    `mountain_y` (100) lumps of r 2.5-6 torn off in the blast walk, each lump's blocks flung with one velocity (reads as
+    one chunk), max 650 flung a blast, they land and stay. **Sky** (`JumboSky`): the flung moon (lit sphere), the frozen
+    day/night line while held (`terminator`: twilight band 90 degrees from the Sun, the night half darker); **red land**
+    (`compat/mixin/LightTextureMixin`, `JumboFx.landRed`): the sky-lit part of the light map reddened while held, strong at
+    night; fog tinted too. Config (`[jumbo]`): `tear_mountains`, `mountain_y`, `tornadoes`, `fissures`, `tide_surge`,
+    `stampede`. Harness: `cam=spec|spec@tick|...` (a named view allowed) switches cameras in one run.
+  - **One harness run** (`..\test scripts\autotest44.sh`, `..\test builds\2026-12-03 auto test 48 jumbo rework\run\
+    sheet.png`; flat world, 3 stone pillars to y 110 with `mountain_y = 64`, Roche far north then JuMBO at 420): no
+    errors; Roche's dark side now a whole disc; 13 animals stampeding; blasts 4-5 tore 150 and 401 mountain blocks (105 +
+    269 flung); fissures cut 1,851 blocks (shallow: flat world); surge 0 (no sea); seen: the dust storm with tumbling bits
+    and streaks, a tornado funnel, the flung moon crossing the sky, the frozen twilight band across the sky, the land red
+    at night. Fixed after it, not re-run: the dust puffs read as separate blobs (softer texture, thinner), the night red
+    too saturated (less). Not seen: the clouds moving (stills), the surge, lava glow, sounds, a real mountain.
+  - **Next (queue)**: his test of this jar (fix on main); then (3) **L's push-away film**: a shot list to him first
+    (clickable); (4) the crash film per `docs/JUMBO-CRASH-FILM.md` after asking its open points (the new world's land,
+    music/sounds, a previz first?); Roche through chunk generation waits for his picks.
+- **(was) RESUME HERE FIRST (2026-12-01 ~18:30; 5-hour usage 96% (resets ~21:20 Berlin), weekly 13%, context 64%) <<<**
   **Built, `ca1411d`, TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 Roche bigger
   rain + extras TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-12-01 2.0.0 Roche bigger rain +
   extras (NeoForge 1.21.1)\`), the "Roche rain, JuMBO 30 chunks" jar `.disabled`. **Waiting on his test.** What's in it
