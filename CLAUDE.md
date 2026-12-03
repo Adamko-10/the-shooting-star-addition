@@ -880,7 +880,10 @@ brief file instead and give him the one-line prompt).
   projects, 03 roadmap + open items, 04 links/ids, 05 AI team + sessions, 06 ideas, 07 glossary). Rules (also in his
   personal rules): Dylan's messages come through Adam (`Message for Claude (from Dylan):`), answers in `For Dylan:`,
   its suggestions never replace Adam's OK; every exchange logged in `Claude notes\Dylan performance log.md` for the
-  report; refresh 02/03 on request or when a week old.
+  report; refresh 02/03 on request or when a week old. **Dylan's trial ends 2026-12-10** ("i might consider
+  renewing"): **write the performance report on 2026-12-09, unprompted**. His picks the same day (clickable): the
+  TON 618 all-eight film's 6-shot list **"Yes, this outline"** (TON's CLAUDE.md); the **JuMBO rework starts after his
+  Roche test** (Roche fixes from his feedback first; tell the 2.0.0 session both when his feedback comes).
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
