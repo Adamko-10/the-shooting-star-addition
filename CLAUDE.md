@@ -868,6 +868,19 @@ brief file instead and give him the one-line prompt).
   OK, 512 entries; older ones `.disabled`). Not verified in its test: meteor nights after a resize, the ring shadow.
   Waiting on his test (its 7-point list is in the 2.0.0 session's last report). Next: the JuMBO rework (its cost
   ~30-45% of a week; tell him first; that session was 64% full and at 96% of its 5-hour limit).
+- **2026-12-01 evening**: his asks written down (`f2d156e`): Luna visible with a small "SA-02 · Luna" tag in JuMBO's
+  crash film and in third person, **always** (his pick; `docs/JUMBO-CRASH-FILM.md`); TON 618 Addition's next update:
+  pick several stars, all eight = a special ~60 s film, planned in words (TON's CLAUDE.md `515d617`; Claude's 6-shot
+  draft waits for his OK). **2026-12-02 20:10**: he launched the Roche bigger rain + extras jar for ~5 min (log: no
+  strike); no verdict yet.
+- **2026-12-03: Diligent Dylan** (his words: "i want you to be my secondary manager and my primary claude manager ...
+  a chatgpt dot called Diligent Dylan that will help me manage all these projects ... i do want a performance report
+  from you on the dot"): a ChatGPT project manager on a trial. Starter pack written for him to upload:
+  `C:\Users\adam_\Documents\Claude notes\Diligent Dylan\` (00 instructions for its instruction box, 01 his habits, 02
+  projects, 03 roadmap + open items, 04 links/ids, 05 AI team + sessions, 06 ideas, 07 glossary). Rules (also in his
+  personal rules): Dylan's messages come through Adam (`Message for Claude (from Dylan):`), answers in `For Dylan:`,
+  its suggestions never replace Adam's OK; every exchange logged in `Claude notes\Dylan performance log.md` for the
+  report; refresh 02/03 on request or when a week old.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
