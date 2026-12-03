@@ -172,8 +172,10 @@ public final class RocheSky {
                     Vec3 n = unit(pole, axis, east, c[0], c[1]);
                     Vec3 at = place(centre, n, axis, rho, stretch);
                     double lit = Math.max(0.0, n.dot(light));
-                    double bright = 0.07 + 0.93 * lit;
-                    float alpha = fade * (float) Mth.lerp(day, 1.0, Mth.clamp(lit * 2.6, 0.0, 1.0));
+                    // by day its dark side stays a faint grey-blue disc (2026-12-03: see-through, only the lit crescent
+                    // showed until the cracks lit up, and he read that as the world being cut off)
+                    double bright = 0.07 + 0.2 * day + (0.93 - 0.2 * day) * lit;
+                    float alpha = fade * (float) Mth.lerp(day, 1.0, Mth.clamp(0.6 + lit * 2.6, 0.0, 1.0));
                     float u = (float) (c[1] / (Math.PI * 2.0) + spin);
                     float v = (float) (c[0] / Math.PI + 0.5);
                     out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
