@@ -49,6 +49,11 @@ public final class JumboFx {
     private int nextGust;
     private boolean frontPassed;
     private boolean inhaled;
+    /** The strike's seed (the storm's tornadoes and fissures are worked out from it, as on the server). */
+    private final long seed;
+    private final List<dev.ss05.halley.JumboWeather.Fissure> fissures;
+    /** The plan tick of the last client tick. */
+    private double nowT;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -57,6 +62,8 @@ public final class JumboFx {
         Minecraft minecraft = Minecraft.getInstance();
         this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
         this.random = RandomSource.create(seed);
+        this.seed = seed;
+        this.fissures = dev.ss05.halley.JumboWeather.fissures(seed, origin);
         ParticleStatus status = minecraft.options.particles().get();
         this.particles = status == ParticleStatus.ALL ? 1.0F : status == ParticleStatus.DECREASED ? 0.45F : 0.12F;
         ACTIVE.add(this);
@@ -114,6 +121,7 @@ public final class JumboFx {
     // ---- Sounds and particles, tick by tick. ----------------------------------------------------------------------
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
+        this.nowT = t;
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         Vec3 sky = camera.add(JumboPlan.direction(Math.min(t, JumboPlan.LOCK)).scale(60.0));
         if (t == JumboPlan.PRESS && this.mine) {
@@ -182,6 +190,8 @@ public final class JumboFx {
                 level.addParticle(ParticleTypes.FLASH, true, from.x, from.y, from.z, 0.0, 0.0, 0.0);
             }
         }
+        this.stormTick(level, camera, t);
+        this.cloudsTick(camera, t);
         this.windTick(minecraft, level, camera, t);
     }
 
@@ -214,87 +224,320 @@ public final class JumboFx {
         if (!level.canSeeSky(BlockPos.containing(camera))) {
             return;
         }
-        // what it carries depends on the land: torn leaves and grass everywhere, snow where it is cold, sand where there's
-        // sand, the ground's own blocks, spray off water
+        // 2026-12-03, the rework (Adam: "the particles feel vanilla but i want the wind to be more realistic like pmweather"):
+        // our own dust in sheets rolling over the land, thickest in the gusts (bands of harder wind rolling east), the land's
+        // own bits tumbling along in it (lifted and dropped by the gusts), fine dust close by, and streaks (drawn, render)
         BlockPos at = BlockPos.containing(camera);
         boolean cold = level.getBiome(at).value().coldEnoughToSnow(at);
-        BlockParticleOption leaf = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState());
-        BlockParticleOption grass = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SHORT_GRASS.defaultBlockState());
-        BlockParticleOption sand = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState());
-        int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
-        net.minecraft.world.level.block.state.BlockState under = level.getBlockState(new BlockPos(at.getX(), ground, at.getZ()));
+        int groundY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
+        net.minecraft.world.level.block.state.BlockState under = level.getBlockState(new BlockPos(at.getX(), groundY, at.getZ()));
         boolean sandy = under.is(net.minecraft.tags.BlockTags.SAND);
-        BlockParticleOption soil = new BlockParticleOption(ParticleTypes.BLOCK,
-            under.isAir() || !under.getFluidState().isEmpty() ? Blocks.DIRT.defaultBlockState() : under);
-        BlockParticleOption[] debris = {
-            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()),
-            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_LOG.defaultBlockState()),
-            soil, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()),
-            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()),
-            new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRAVEL.defaultBlockState()), leaf};
-        // 1. near: leaves, grass, snow or sand, dust, all round the camera and fast
-        int n = this.count((int) Math.round(28.0 * w));
-        for (int i = 0; i < n; i++) {
-            Vec3 p = camera.add(-26.0 + this.random.nextDouble() * 30.0, -3.0 + this.random.nextDouble() * 12.0,
-                -18.0 + this.random.nextDouble() * 36.0);
-            double speed = (1.2 + this.random.nextDouble() * 1.4) * w;
-            float roll = this.random.nextFloat();
-            double vz = (this.random.nextDouble() - 0.5) * 0.25;
-            // (test 44: the game slows most particles it makes down to a crawl, so each one's speed is set after it is
-            // made, or they hang in the air; and the rest is tan dust, not the game's white cloud puffs, which read as snow)
-            if (roll < 0.25F) {
-                this.blow(minecraft, leaf, p, speed * 1.3, 0.05 + this.random.nextDouble() * 0.2, vz);
-            } else if (roll < 0.38F) {
-                this.blow(minecraft, grass, p, speed * 1.2, 0.08 + this.random.nextDouble() * 0.12, vz);
-            } else if (roll < 0.55F && cold) {
-                this.blow(minecraft, ParticleTypes.SNOWFLAKE, p, speed * 1.2, -0.02, vz);
-            } else if (roll < 0.6F && sandy) {
-                this.blow(minecraft, sand, p, speed * 1.2, 0.02, vz);
-            } else {
-                this.blow(minecraft, this.dust(1.0F + this.random.nextFloat() * 1.8F), p, speed, (this.random.nextDouble() - 0.4) * 0.05, vz * 0.25);
+        int tint = cold ? 0xE2E7EC : sandy ? 0xD8C18F : 0xB39A7C;
+        net.minecraft.world.level.block.state.BlockState soil = under.isAir() || !under.getFluidState().isEmpty()
+            ? Blocks.DIRT.defaultBlockState() : under;
+        net.minecraft.world.level.block.state.BlockState[] bits = {Blocks.OAK_LEAVES.defaultBlockState(), Blocks.BIRCH_LEAVES.defaultBlockState(),
+            Blocks.SHORT_GRASS.defaultBlockState(), soil, soil, Blocks.DIRT.defaultBlockState(), Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState(),
+            cold ? Blocks.SNOW_BLOCK.defaultBlockState() : sandy ? Blocks.SAND.defaultBlockState() : Blocks.OAK_LEAVES.defaultBlockState()};
+        double top = dev.ss05.halley.JumboWeather.TOP_SPEED;
+        // 1. sheets: banks of big faint puffs set down upwind and low, kept where the gusts are (so they come in bands)
+        for (int i = 0; i < this.count((int) Math.round(14.0 * w)); i++) {
+            double px = camera.x - 80.0 + this.random.nextDouble() * 70.0;
+            double pz = camera.z - 70.0 + this.random.nextDouble() * 140.0;
+            double g = dev.ss05.halley.JumboWeather.gust(t, px, pz);
+            if (this.random.nextDouble() > g - 0.45) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(px), Mth.floor(pz));
+            double up = this.random.nextDouble();
+            WindParticles.Dust d = WindParticles.dust(level, px, gy + up * up * 16.0, pz, 5.0F + this.random.nextFloat() * 7.0F,
+                this.shade(tint), 0.12F + 0.2F * (float) w, 80 + this.random.nextInt(60));
+            if (d != null) {
+                d.setParticleSpeed(top * w * g * 0.85, 0.0, 0.0);
             }
         }
-        // 2. debris: chunks of wood, ground and stone thrown past, lifted and tumbling
-        for (int i = 0; i < this.count((int) Math.round(7.0 * w)); i++) {
-            Vec3 p = camera.add(-30.0 + this.random.nextDouble() * 26.0, -2.0 + this.random.nextDouble() * 9.0,
-                -20.0 + this.random.nextDouble() * 40.0);
-            this.blow(minecraft, debris[this.random.nextInt(debris.length)], p, (1.8 + this.random.nextDouble() * 1.6) * w,
-                0.15 + this.random.nextDouble() * 0.35, (this.random.nextDouble() - 0.5) * 0.3);
-        }
-        // 3. far haze: big dust clouds racing across further out and higher up
-        for (int i = 0; i < this.count((int) Math.round(10.0 * w)); i++) {
-            double side = (this.random.nextBoolean() ? 1.0 : -1.0) * (26.0 + this.random.nextDouble() * 44.0); // (test 44: closer ones showed as big blocky splats)
-            Vec3 p = camera.add(-60.0 + this.random.nextDouble() * 50.0, -4.0 + this.random.nextDouble() * 40.0, side);
-            this.blow(minecraft, this.dust(2.4F + this.random.nextFloat()), p, (2.4 + this.random.nextDouble() * 1.6) * w,
-                (this.random.nextDouble() - 0.5) * 0.08, 0.0);
-        }
-        // 4. sheets: a tight stream of leaves, dirt and dust shooting across the sky together (reads as a streak)
-        if (this.random.nextFloat() < 0.45F * w * this.particles + 0.05F) {
-            Vec3 base = camera.add(-70.0 + this.random.nextDouble() * 40.0, 4.0 + this.random.nextDouble() * 42.0,
-                -55.0 + this.random.nextDouble() * 110.0);
-            double v = (2.8 + this.random.nextDouble() * 1.2) * w;
-            double vy = (this.random.nextDouble() - 0.35) * 0.12;
-            BlockParticleOption what = this.random.nextFloat() < 0.5F ? leaf : debris[this.random.nextInt(debris.length)];
-            int pieces = this.count(14 + this.random.nextInt(14));
-            for (int i = 0; i < pieces; i++) {
-                Vec3 p = base.add(-this.random.nextDouble() * 12.0, (this.random.nextDouble() - 0.5) * 2.0, (this.random.nextDouble() - 0.5) * 4.0);
-                double jitter = 0.85 + this.random.nextDouble() * 0.3;
-                this.blow(minecraft, i % 3 == 0 ? this.dust(2.0F + this.random.nextFloat() * 1.5F) : what, p, v * jitter, vy + 0.06, 0.0);
+        // 2. fine dust right round the camera
+        for (int i = 0; i < this.count((int) Math.round(12.0 * w)); i++) {
+            Vec3 p = camera.add(-24.0 + this.random.nextDouble() * 30.0, -2.5 + this.random.nextDouble() * 8.0, -16.0 + this.random.nextDouble() * 32.0);
+            WindParticles.Dust d = WindParticles.dust(level, p.x, p.y, p.z, 1.0F + this.random.nextFloat() * 1.8F, this.shade(tint),
+                0.18F + 0.15F * (float) w, 30 + this.random.nextInt(25));
+            if (d != null) {
+                d.setParticleSpeed(top * w, 0.0, 0.0);
             }
         }
-        // spray and foam blown off water near the camera
+        // 3. the land's own bits tumbling past (leaves fluttering, soil, splinters, stones)
+        for (int i = 0; i < this.count((int) Math.round(20.0 * w)); i++) {
+            Vec3 p = camera.add(-34.0 + this.random.nextDouble() * 36.0, -2.0 + this.random.nextDouble() * 10.0, -22.0 + this.random.nextDouble() * 44.0);
+            net.minecraft.world.level.block.state.BlockState bit = bits[this.random.nextInt(bits.length)];
+            WindParticles.debris(level, p.x, p.y, p.z, bit, 0.07F + this.random.nextFloat() * 0.13F, top * w, 0.1, 0.0, -1);
+        }
+        // 4. in the hardest gusts, bigger chunks lifted off the ground and thrown along
+        if (dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z) > 1.1) {
+            for (int i = 0; i < this.count((int) Math.round(4.0 * w)); i++) {
+                Vec3 p = camera.add(-30.0 + this.random.nextDouble() * 24.0, 0.0, -18.0 + this.random.nextDouble() * 36.0);
+                int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(p.x), Mth.floor(p.z));
+                WindParticles.debris(level, p.x, gy + 0.3, p.z, bits[3 + this.random.nextInt(bits.length - 3)], 0.22F + this.random.nextFloat() * 0.2F,
+                    top * w * 0.7, 0.45 + this.random.nextDouble() * 0.4, (this.random.nextDouble() - 0.5) * 0.2, -1);
+            }
+        }
+        // spray and foam whipped off water near the camera
         for (int i = 0; i < this.count((int) Math.round(6.0 * w)); i++) {
             int x = at.getX() - 20 + this.random.nextInt(32);
             int z = at.getZ() - 16 + this.random.nextInt(32);
-            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-            if (!level.getFluidState(new BlockPos(x, top, z)).is(net.minecraft.tags.FluidTags.WATER)) {
+            int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            if (!level.getFluidState(new BlockPos(x, wy, z)).is(net.minecraft.tags.FluidTags.WATER)) {
                 continue;
             }
-            double px = x + this.random.nextDouble();
-            double pz = z + this.random.nextDouble();
-            level.addParticle(ParticleTypes.SPLASH, true, px, top + 1.05, pz, 0.6 * w, 0.25, 0.0);
-            level.addParticle(ParticleTypes.CLOUD, true, px, top + 1.3, pz, 0.7 * w, 0.03, 0.0);
+            WindParticles.Dust d = WindParticles.dust(level, x + this.random.nextDouble(), wy + 1.2, z + this.random.nextDouble(),
+                1.5F + this.random.nextFloat() * 2.0F, 0xF2F7FA, 0.3F, 30 + this.random.nextInt(20));
+            if (d != null) {
+                d.setParticleSpeed(top * w, 0.1, 0.0);
+            }
         }
+        this.streaksTick(camera, w);
+    }
+
+    // ---- The rework's storm (2026-12-03): tornadoes, the quake's fissures, the flung moon, the surge. --------------
+
+    /** A tint a little lighter or darker, so the dust is never all one colour. */
+    private int shade(int rgb) {
+        float k = 0.88F + this.random.nextFloat() * 0.2F;
+        int r = Math.min(255, Math.round((rgb >> 16 & 0xFF) * k));
+        int g = Math.min(255, Math.round((rgb >> 8 & 0xFF) * k));
+        int b = Math.min(255, Math.round((rgb & 0xFF) * k));
+        return r << 16 | g << 8 | b;
+    }
+
+    private void stormTick(ClientLevel level, Vec3 camera, int t) {
+        if (JumboState.skyPhase() != JumboState.NONE) {
+            return;
+        }
+        // tornadoes: a funnel of dust spiralling up from its foot, the land's bits whirling round it, its roar
+        for (int i = 0; i < dev.ss05.halley.JumboWeather.TWISTERS; i++) {
+            dev.ss05.halley.JumboWeather.Twister tw = dev.ss05.halley.JumboWeather.twister(this.seed, this.origin, i, t);
+            if (tw == null) {
+                continue;
+            }
+            double d = Math.hypot(tw.x() - camera.x, tw.z() - camera.z);
+            if (d > 340.0) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(tw.x()), Mth.floor(tw.z()));
+            for (int n = 0; n < this.count((int) Math.round(18.0 * tw.strength()) + 3); n++) {
+                double a = this.random.nextDouble() * Math.PI * 2.0;
+                double h = this.random.nextDouble();
+                h = h * h * 55.0;
+                double r = tw.radius() * (0.45 + h / 38.0) * (0.8 + 0.3 * this.random.nextDouble());
+                WindParticles.funnel(level, tw.x() + Math.cos(a) * r, gy + h, tw.z() + Math.sin(a) * r, 3.5F + this.random.nextFloat() * 5.0F,
+                    this.shade(0x6F655A), 0.12F + 0.4F * (float) tw.strength(), i, gy);
+            }
+            net.minecraft.world.level.block.state.BlockState soil = level.getBlockState(new BlockPos(Mth.floor(tw.x()), gy - 1, Mth.floor(tw.z())));
+            if (soil.isAir() || !soil.getFluidState().isEmpty()) {
+                soil = Blocks.DIRT.defaultBlockState();
+            }
+            for (int n = 0; n < this.count((int) Math.round(7.0 * tw.strength()) + 1); n++) {
+                double a = this.random.nextDouble() * Math.PI * 2.0;
+                double r = tw.radius() * (0.6 + 0.5 * this.random.nextDouble());
+                WindParticles.debris(level, tw.x() + Math.cos(a) * r, gy + 0.5, tw.z() + Math.sin(a) * r,
+                    n % 3 == 0 ? Blocks.OAK_LEAVES.defaultBlockState() : soil, 0.15F + this.random.nextFloat() * 0.2F, 0.0, 0.3, 0.0, i);
+            }
+            if ((t + i * 13) % 40 == 0 && d < 220.0) {
+                Vec3 foot = new Vec3(tw.x(), gy + 4.0, tw.z());
+                float near = (float) (1.0 - d / 220.0);
+                this.play(SoundEvents.ELYTRA_FLYING, foot, 1.8F * near * (float) tw.strength(), 0.32F);
+                this.play(HalleyContent.MOON_RUMBLE.get(), foot, 0.9F * near, 0.45F + this.random.nextFloat() * 0.1F);
+            }
+            if (d < 45.0) {
+                this.host.shake(camera, (float) (0.08 * (1.0 - d / 45.0) * tw.strength()), 1.0E9);
+            }
+        }
+        // the quake: fissures tearing open with a crack, a roar and a jolt; steam pouring out, lava glowing in some
+        for (dev.ss05.halley.JumboWeather.Fissure f : this.fissures) {
+            Vec3 mid = f.at(0.5);
+            double d = Math.hypot(mid.x - camera.x, mid.z - camera.z);
+            if (t == f.opens() && d < 420.0) {
+                float near = (float) (1.0 - d / 420.0);
+                Vec3 sound = new Vec3(mid.x, camera.y, mid.z);
+                this.play(HalleyContent.MOON_TEAR.get(), sound, 1.6F * near + 0.3F, 0.5F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 0.9F * near + 0.2F, 0.6F);
+                this.host.shake(camera, 0.2F + 0.5F * near, 1.0E9);
+            }
+            double open = f.open(t);
+            if (open <= 0.0 || d > 150.0) {
+                continue;
+            }
+            for (int n = 0; n < this.count(5); n++) {
+                Vec3 p = f.at(0.5 + (this.random.nextDouble() - 0.5) * open);
+                int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(p.x), Mth.floor(p.z));
+                WindParticles.Dust steam = WindParticles.dust(level, p.x, gy - 1.0, p.z, 2.5F + this.random.nextFloat() * 3.5F,
+                    f.lava() ? 0xE6DFD8 : 0xF3F6F8, 0.3F, 60 + this.random.nextInt(40));
+                if (steam != null) {
+                    steam.rising(0.12 + this.random.nextDouble() * 0.14);
+                }
+                if (f.lava() && this.random.nextFloat() < 0.35F) {
+                    level.addParticle(ParticleTypes.LAVA, p.x, gy - 1.5, p.z, 0.0, 0.0, 0.0);
+                }
+            }
+        }
+        // one of JuMBO's moons flung past: a whistle as it comes, a roar and a jolt as it passes closest
+        if (t == dev.ss05.halley.JumboWeather.FLING_FROM + 30) {
+            this.play(HalleyContent.ROCHE_WHISTLE.get(), camera.add(-40.0, 60.0, 0.0), 1.0F, 0.45F);
+        }
+        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST - 18) {
+            this.play(HalleyContent.ROCHE_GROAN.get(), camera.add(0.0, 60.0, 20.0), 1.2F, 0.4F);
+            this.play(HalleyContent.MOON_RUMBLE.get(), camera, 1.0F, 0.45F);
+        }
+        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST) {
+            this.host.shake(camera, 0.7F, 1.0E9);
+        }
+        // the surge: the sea thrown up along the coasts near the camera
+        if (t >= dev.ss05.halley.JumboWeather.SURGE && t < dev.ss05.halley.JumboWeather.SURGE + dev.ss05.halley.JumboWeather.SURGE_TICKS + 20) {
+            BlockPos at = BlockPos.containing(camera);
+            for (int n = 0; n < this.count(30); n++) {
+                int x = at.getX() - 40 + this.random.nextInt(80);
+                int z = at.getZ() - 40 + this.random.nextInt(80);
+                int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                if (!level.getFluidState(new BlockPos(x, wy, z)).is(net.minecraft.tags.FluidTags.WATER)
+                    || level.getFluidState(new BlockPos(x + 3, wy, z)).is(net.minecraft.tags.FluidTags.WATER)) {
+                    continue;
+                }
+                WindParticles.Dust spray = WindParticles.dust(level, x + this.random.nextDouble(), wy + 1.0, z + this.random.nextDouble(),
+                    2.0F + this.random.nextFloat() * 3.0F, 0xF4F8FB, 0.4F, 30 + this.random.nextInt(20));
+                if (spray != null) {
+                    spray.rising(0.15).setParticleSpeed(0.6, 0.35, 0.0);
+                }
+                level.addParticle(ParticleTypes.SPLASH, x + this.random.nextDouble(), wy + 1.1, z + this.random.nextDouble(), 0.6, 0.6, 0.0);
+            }
+            if (t % 12 == 0) {
+                this.play(SoundEvents.GENERIC_SPLASH, camera.add(-10.0, 0.0, 0.0), 1.0F, 0.5F + this.random.nextFloat() * 0.2F);
+            }
+        }
+    }
+
+    // ---- Streaks: the wind itself, thin pale lines racing east, bending in the eddies (drawn). ----------------------
+
+    /** Each: x, y, z, the last x, y, z, age, life, length, width, seed. */
+    private final List<double[]> streaks = new ArrayList<>();
+
+    private void streaksTick(Vec3 camera, double w) {
+        double t = this.nowT;
+        for (java.util.Iterator<double[]> it = this.streaks.iterator(); it.hasNext(); ) {
+            double[] s = it.next();
+            s[3] = s[0];
+            s[4] = s[1];
+            s[5] = s[2];
+            double east = eastSpeed(s[0], s[2]) * 1.2 + 0.4;
+            s[0] += east;
+            s[2] += east * 0.25 * WindParticles.eddyZ(s[0], s[1], t, s[10]);
+            s[1] += 0.1 * WindParticles.eddyY(s[0], s[2], t, s[10]);
+            if (++s[6] > s[7]) {
+                it.remove();
+            }
+        }
+        int want = (int) Math.round(90.0 * w * this.particles);
+        for (int n = 0; n < 10 && this.streaks.size() < want; n++) {
+            Vec3 p = camera.add(-55.0 + this.random.nextDouble() * 60.0, -3.0 + this.random.nextDouble() * 22.0, -45.0 + this.random.nextDouble() * 90.0);
+            this.streaks.add(new double[]{p.x, p.y, p.z, p.x, p.y, p.z, 0.0, 14.0 + this.random.nextInt(24), 5.0 + this.random.nextDouble() * 10.0,
+                0.03 + this.random.nextDouble() * 0.05, this.random.nextDouble() * 100.0});
+        }
+    }
+
+    private void streaks(dev.ss05.halley.client.render.GlowBatch world, float partial) {
+        for (double[] s : this.streaks) {
+            double k = Mth.clamp((s[6] + partial) / s[7], 0.0, 1.0);
+            float a = (float) (Math.sin(Math.PI * k) * 0.3);
+            Vec3 head = new Vec3(Mth.lerp(partial, s[3], s[0]), Mth.lerp(partial, s[4], s[1]), Mth.lerp(partial, s[5], s[2]));
+            Vec3 tail = head.add(-s[8], 0.0, 0.0);
+            Vec3 bend = new Vec3(0.0, 0.5 * Math.sin(s[10] + k * 3.0), 0.9 * Math.cos(s[10] + k * 2.0));
+            world.ribbon(head, tail, bend, s[9], s[9] * 0.2, 5, dev.ss05.halley.client.render.Shapes.STREAK, 0, 0xEEF3F8, a);
+        }
+    }
+
+    /** The glow of the lava down in the fissures that have it. */
+    private void lava(dev.ss05.halley.client.render.GlowBatch glare, ClientLevel level, double t) {
+        Vec3 camera = glare.camera();
+        for (dev.ss05.halley.JumboWeather.Fissure f : this.fissures) {
+            double open = f.open(t);
+            if (!f.lava() || open <= 0.0 || f.at(0.5).distanceTo(new Vec3(camera.x, 0.0, camera.z)) > 260.0) {
+                continue;
+            }
+            for (double k = 0.5 - open * 0.45; k <= 0.5 + open * 0.45; k += 0.07) {
+                Vec3 p = f.at(k);
+                double gy = this.groundAt(level, p.x, p.z);
+                float flicker = 0.8F + 0.2F * (float) Math.sin(t * 0.4 + k * 17.0);
+                glare.billboard(new Vec3(p.x, gy - 1.0, p.z), 2.5 + f.halfWidth(k) * 1.5, dev.ss05.halley.client.render.Shapes.GLOW,
+                    dev.ss05.halley.client.render.Shapes.HAZE, 0xFF6A1E, 0.55F * flicker, 0.0);
+            }
+        }
+    }
+
+    // ---- Shared with the wind's particles, the clouds and the land's light. ------------------------------------------
+
+    /** The newest JuMBO's plan tick, as of its last client tick. */
+    public static double clock() {
+        JumboFx fx = current();
+        return fx == null ? 0.0 : fx.nowT;
+    }
+
+    /** How fast the wind carries things east here (blocks a tick), gusts included; 0 with no JuMBO. */
+    public static double eastSpeed(double x, double z) {
+        JumboFx fx = current();
+        if (fx == null) {
+            return 0.0;
+        }
+        double w = fx.wind(fx.nowT, x);
+        return w <= 0.0 ? 0.0 : w * dev.ss05.halley.JumboWeather.TOP_SPEED * dev.ss05.halley.JumboWeather.gust(fx.nowT, x, z);
+    }
+
+    /** Tornado {@code i} of the newest JuMBO now, or null. */
+    @Nullable
+    public static dev.ss05.halley.JumboWeather.Twister twister(int i) {
+        JumboFx fx = current();
+        return fx == null || JumboState.skyPhase() != JumboState.NONE ? null
+            : dev.ss05.halley.JumboWeather.twister(fx.seed, fx.origin, i, fx.nowT);
+    }
+
+    /**
+     * How far the wind has pushed the game's clouds east (blocks; 2026-12-03, Adam: "it should push clouds in a realistic
+     * way aswell"): they speed up as the wind reaches the camera, race east in its gusts, and slow with the breeze. Read
+     * by the cloud drawing ({@code LevelRendererCloudMixin}); shader packs that draw clouds of their own aren't moved.
+     */
+    public static double cloudShift(float partial) {
+        return Mth.lerp(partial, cloudPrev, cloudShift);
+    }
+
+    private static double cloudShift;
+    private static double cloudPrev;
+    private static double cloudSpeed;
+
+    private void cloudsTick(Vec3 camera, int t) {
+        if (this != current()) {
+            return;
+        }
+        double target = 1.5 * dev.ss05.halley.JumboWeather.TOP_SPEED * this.wind(t, camera.x) * dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z);
+        cloudSpeed += (target - cloudSpeed) * 0.02;
+        cloudPrev = cloudShift;
+        cloudShift += cloudSpeed;
+    }
+
+    /**
+     * How strongly JuMBO's night side lights the land red now (0 to 1; 2026-12-03, Adam: "the night side lights the land
+     * red while held"): only while it is held (fading as it is let pass), faint by day, strong at night, flickering with
+     * the storms on its dark side.
+     */
+    public static float landRed(float partial) {
+        int phase = JumboState.skyPhase();
+        float held = phase == JumboState.HELD ? 1.0F
+            : phase == JumboState.PASSING ? (float) Math.max(0.0, 1.0 - JumboState.sincePass() / (JumboPlan.DRIFT * 0.6)) : 0.0F;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (held <= 0.0F || level == null || level.dimensionType().hasCeiling()) {
+            return 0.0F;
+        }
+        double a = level.getTimeOfDay(partial) * Math.PI * 2.0;
+        double night = 1.0 - Mth.clamp((Math.cos(a) + 0.15) / 0.35, 0.0, 1.0);
+        double time = level.getGameTime() + partial;
+        float flicker = (float) (0.88 + 0.08 * Math.sin(time * 0.31) + 0.04 * Math.sin(time * 1.7));
+        return held * (float) (0.22 + 0.78 * night) * flicker;
     }
 
     /** A tan dust particle of this size (0.01 to 4), its shade varying a little. */
@@ -341,8 +584,12 @@ public final class JumboFx {
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
             double up = this.random.nextDouble();
             Vec3 p = new Vec3(front - this.random.nextDouble() * 8.0, gy + up * up * 30.0, z);
-            this.blow(minecraft, this.dust(2.5F + this.random.nextFloat() * 1.5F), p, JumboPlan.FRONT_SPEED * (0.75 + this.random.nextDouble() * 0.25),
-                0.05 + this.random.nextDouble() * 0.2, 0.0);
+            // 2026-12-03 (the rework): our own dust, racing with the front
+            WindParticles.Dust wall = WindParticles.dust(level, p.x, p.y, p.z, 4.0F + this.random.nextFloat() * 5.0F, this.shade(0xB8A184),
+                0.4F, 40 + this.random.nextInt(30));
+            if (wall != null) {
+                wall.fixedEast(JumboPlan.FRONT_SPEED * (0.75 + this.random.nextDouble() * 0.25), 0.05 + this.random.nextDouble() * 0.2);
+            }
         }
         // its foot: the ground's own blocks thrown up, a ripple running across the land
         for (int i = 0; i < this.count(30); i++) {
@@ -352,8 +599,8 @@ public final class JumboFx {
             if (state.isAir() || !state.getFluidState().isEmpty()) {
                 continue;
             }
-            this.blow(minecraft, new BlockParticleOption(ParticleTypes.BLOCK, state), new Vec3(front, gy + 0.2, z),
-                2.0 + this.random.nextDouble() * 2.0, 0.45 + this.random.nextDouble() * 0.5, (this.random.nextDouble() - 0.5) * 0.3);
+            WindParticles.debris(level, front, gy + 0.2, z, state, 0.15F + this.random.nextFloat() * 0.2F,
+                2.0 + this.random.nextDouble() * 2.0, 0.45 + this.random.nextDouble() * 0.5, (this.random.nextDouble() - 0.5) * 0.3, -1);
         }
     }
 
@@ -378,6 +625,13 @@ public final class JumboFx {
     }
 
     public static void fogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) {
+        // held: the air lit red by JuMBO's night side (2026-12-03, the rework)
+        float red = landRed((float) event.getPartialTick()) * 0.4F;
+        if (red > 0.0F && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
+            event.setRed(Mth.lerp(red, event.getRed(), 0.62F));
+            event.setGreen(Mth.lerp(red, event.getGreen(), 0.13F));
+            event.setBlue(Mth.lerp(red, event.getBlue(), 0.09F));
+        }
         double h = haze();
         if (h <= 0.0 || event.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
             return;
@@ -477,6 +731,8 @@ public final class JumboFx {
      */
     public void render(dev.ss05.halley.client.render.GlowBatch world, dev.ss05.halley.client.render.GlowBatch glare, float partial, ClientLevel level) {
         float t = this.host.clock(partial);
+        this.streaks(world, partial);
+        this.lava(glare, level, t);
         if (JumboState.skyPhase() != JumboState.NONE || t < JumboPlan.IMPACT) {
             return;
         }

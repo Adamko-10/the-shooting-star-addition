@@ -38,6 +38,9 @@ public final class JumboSky {
     private static final ResourceLocation STORMS = HalleyAddon.id("textures/jumbo/storms.png");
     private static final ResourceLocation MOON = HalleyAddon.id("textures/jumbo/moon.png");
     private static final ResourceLocation MARK = HalleyAddon.id("textures/jumbo/mark.png");
+    private static final ResourceLocation WHITE = HalleyAddon.id("textures/jumbo/white.png");
+    private static final ByteBufferBuilder FLUNG_BYTES = new ByteBufferBuilder(1 << 16);
+    private static final ByteBufferBuilder LINE_BYTES = new ByteBufferBuilder(1 << 16);
     private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder GLOW_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder MOON_BYTES = new ByteBufferBuilder(1 << 14);
@@ -133,10 +136,26 @@ public final class JumboSky {
             SkyPass.drawMesh(body, look.frozen() ? FROZEN : BODY, false);
             SkyPass.drawMesh(glow, STORMS, true);
             SkyPass.drawMesh(moons, MOON, false);
+            // the rework (2026-12-03): one of its moons flung past, close over the land
+            JumboFx fx = JumboFx.current();
+            double[] size = new double[1];
+            Vec3 flungDir = fx != null && JumboState.skyPhase() == JumboState.NONE ? dev.ss05.halley.JumboWeather.flungMoon(fx.time(partial), size) : null;
+            if (flungDir != null) {
+                BufferBuilder flung = new BufferBuilder(FLUNG_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                flung(flungDir, size[0], sun, day, new SkyPass.Sky(flung, pose, root));
+                SkyPass.drawMesh(flung, MOON, false);
+            }
             // 2.0.0 (Adam: "there should be an indicator that the remote froze jumbo"): a ring of frozen clock marks round
             // it while it is held, breaking up as it thaws
             float held = JumboState.skyPhase() == JumboState.HELD ? 1.0F
                 : JumboState.skyPhase() == JumboState.PASSING ? (float) Math.max(0.0, 1.0 - JumboState.sincePass() / JumboPlan.THAW) : 0.0F;
+            // the rework (2026-12-03, Adam: "the day/night line frozen across the sky while held"): with Earth's spin
+            // stopped, the line between day and night stands still across the sky, the night half of it darker
+            if (held > 0.01F) {
+                BufferBuilder line = new BufferBuilder(LINE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                terminator(sun, held, new SkyPass.Sky(line, pose, root));
+                SkyPass.drawMesh(line, WHITE, false);
+            }
             if (held > 0.01F) {
                 BufferBuilder marks = new BufferBuilder(MARK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 ring(look, held, partial, new SkyPass.Sky(marks, pose, root));
@@ -157,6 +176,73 @@ public final class JumboSky {
     }
 
     private static final ByteBufferBuilder MARK_BYTES = new ByteBufferBuilder(1 << 15);
+
+    /** The flung moon: a grey sphere lit by the Sun, its dark side a faint disc by day. */
+    private static void flung(Vec3 dir, double widthDeg, Vec3 sun, double day, VertexConsumer out) {
+        double rho = SKY * Math.sin(Math.toRadians(widthDeg * 0.5));
+        Vec3 centre = dir.scale(SKY);
+        Vec3 a = dir.cross(new Vec3(0.0, 1.0, 0.0));
+        a = a.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : a.normalize();
+        Vec3 b = a.cross(dir).normalize();
+        int lat = 14;
+        int lon = 28;
+        for (int i = 0; i < lat; i++) {
+            for (int j = 0; j < lon; j++) {
+                double[][] corners = {{i + 1, j}, {i + 1, j + 1}, {i, j + 1}, {i, j}};
+                Vec3 mid = sphere(a, b, dir, Math.PI * ((i + 0.5) / lat - 0.5), Math.PI * 2.0 * (j + 0.5) / lon);
+                if (mid.dot(dir) > 0.05) {
+                    continue;
+                }
+                for (double[] c : corners) {
+                    double la = Math.PI * (c[0] / lat - 0.5);
+                    double lo = Math.PI * 2.0 * c[1] / lon;
+                    Vec3 n = sphere(a, b, dir, la, lo);
+                    Vec3 at = centre.add(n.scale(rho));
+                    double lit = Math.max(0.0, n.dot(sun));
+                    double bright = 0.08 + 0.18 * day + (0.92 - 0.18 * day) * lit;
+                    float alpha = (float) Mth.lerp(day, 1.0, Mth.clamp(0.6 + lit * 2.6, 0.0, 1.0));
+                    int k = channel(bright);
+                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv((float) (c[1] / lon), (float) (c[0] / lat))
+                        .setColor(k, k, Math.min(255, k + 6), Math.round(alpha * 255.0F));
+                }
+            }
+        }
+    }
+
+    private static Vec3 sphere(Vec3 a, Vec3 b, Vec3 c, double lat, double lon) {
+        double cl = Math.cos(lat);
+        return b.scale(Math.sin(lat)).add(a.scale(cl * Math.cos(lon))).add(c.scale(cl * Math.sin(lon)));
+    }
+
+    /**
+     * The frozen day/night line: the great circle 90 degrees from the Sun, a warm band of twilight along it, and the whole
+     * night half of the sky beyond it a shade darker.
+     */
+    private static void terminator(Vec3 sun, float held, VertexConsumer out) {
+        Vec3 u = sun.cross(new Vec3(0.0, 0.0, 1.0));
+        u = u.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : u.normalize();
+        Vec3 v = sun.cross(u).normalize();
+        // across the line, from the day side (+) into the night (-): angle in degrees, colour, alpha
+        double[] at = {5.0, 1.0, -2.5, -9.0, -30.0, -90.0};
+        int[] rgb = {0xFFB27A, 0xFF8A62, 0x5A3E78, 0x1A2040, 0x141A36, 0x10142C};
+        float[] alpha = {0.0F, 0.5F, 0.42F, 0.3F, 0.26F, 0.26F};
+        int steps = 72;
+        for (int b = 0; b < at.length - 1; b++) {
+            for (int i = 0; i < steps; i++) {
+                double p0 = Math.PI * 2.0 * i / steps;
+                double p1 = Math.PI * 2.0 * (i + 1) / steps;
+                double[][] corners = {{p0, b}, {p1, b}, {p1, b + 1}, {p0, b + 1}};
+                for (double[] c : corners) {
+                    int k = (int) c[1];
+                    double d = Math.toRadians(at[k]);
+                    Vec3 ring = u.scale(Math.cos(c[0])).add(v.scale(Math.sin(c[0])));
+                    Vec3 pt = ring.scale(Math.cos(d)).add(sun.scale(Math.sin(d))).scale(SKY);
+                    out.addVertex((float) pt.x, (float) pt.y, (float) pt.z).setUv(0.5F, 0.5F)
+                        .setColor(rgb[k] >> 16 & 0xFF, rgb[k] >> 8 & 0xFF, rgb[k] & 0xFF, Math.round(alpha[k] * held * 255.0F));
+                }
+            }
+        }
+    }
 
     /**
      * The time lock's ring: 60 clock marks round its rim (every fifth a long one), a thin pale circle, the marks breathing

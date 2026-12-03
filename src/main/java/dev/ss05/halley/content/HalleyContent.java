@@ -35,6 +35,15 @@ public final class HalleyContent {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HalleyAddon.MOD_ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, HalleyAddon.MOD_ID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HalleyAddon.MOD_ID);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+        DeferredRegister.create(Registries.PARTICLE_TYPE, HalleyAddon.MOD_ID);
+
+    /**
+     * JuMBO's wind dust (2026-12-03, Adam: "the particles feel vanilla"): soft dust and steam our own, only ever made on
+     * the client (never sent), carried by the wind ({@code client/jumbo/WindParticles}).
+     */
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> JUMBO_DUST =
+        PARTICLES.register("jumbo_dust", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     /**
      * The comet's nucleus, left standing in the crater: glowing blue ice. Tough (like Gungnir's own blocks, which
@@ -253,6 +262,7 @@ public final class HalleyContent {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         EFFECTS.register(modBus);
+        PARTICLES.register(modBus);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, HalleyContent::addToCreativeTabs);
     }
 

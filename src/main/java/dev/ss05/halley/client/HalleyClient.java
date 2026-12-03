@@ -53,6 +53,8 @@ public final class HalleyClient {
             return mc.level == null ? "" : mc.level.dimension().location().toString();
         };
         modBus.addListener(RegisterShadersEvent.class, HalleyClient::registerShaders);
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent.class,
+            dev.ss05.halley.client.jumbo.WindParticles::register);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, CometRenderer::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonRenderer::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonSphere::renderSolid);

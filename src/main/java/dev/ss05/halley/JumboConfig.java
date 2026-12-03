@@ -16,6 +16,12 @@ public final class JumboConfig {
     private static ModConfigSpec.DoubleValue mobPush;
     private static ModConfigSpec.IntValue timeOutSeconds;
     private static ModConfigSpec.BooleanValue keepInSky;
+    private static ModConfigSpec.BooleanValue tearMountains;
+    private static ModConfigSpec.IntValue mountainY;
+    private static ModConfigSpec.BooleanValue tornadoes;
+    private static ModConfigSpec.BooleanValue fissures;
+    private static ModConfigSpec.BooleanValue tideSurge;
+    private static ModConfigSpec.BooleanValue stampede;
 
     private JumboConfig() {
     }
@@ -49,13 +55,30 @@ public final class JumboConfig {
             .defineInRange("time_out_seconds", 600, 30, 36000);
         keepInSky = b.comment("After the crash, keep JuMBO in the sky for good (else it fades after 3 game days).")
             .define("keep_in_sky", false);
+        // 2026-12-03, the rework (Adam: "i want it to destroy mountains so like above a certain y level blocks just get
+        // absolutely torn in massive chunks", and his picks: tornadoes, earthquakes + fissures, a tide surge, animals
+        // stampeding east)
+        tearMountains = b.comment("Let the blasts tear massive chunks off the land above mountain_y (they fly east and land).")
+            .define("tear_mountains", true);
+        mountainY = b.comment("Above this height the blasts tear the land off in massive chunks (sea level is 63).")
+            .defineInRange("mountain_y", 100, 64, 320);
+        tornadoes = b.comment("Tornadoes in the storm: they lift creatures and tear the top of the land up as they pass.")
+            .define("tornadoes", true);
+        fissures = b.comment("Earthquakes as the sky stops: fissures tear open in the land, some with lava at the bottom.")
+            .define("fissures", true);
+        tideSurge = b.comment("The sea surges onto low coasts near players as one of JuMBO's moons is flung past (it runs back).")
+            .define("tide_surge", true);
+        stampede = b.comment("Animals stampede east ahead of the wind front.")
+            .define("stampede", true);
         b.pop();
     }
 
     /** A snapshot of the config, taken when it's needed. Defaults before the config loads. */
     public record Tuning(boolean enabled, int cooldownTicks, boolean unpauseForAll, int windReach, boolean stripPlants,
-                         double playerPush, double mobPush, int timeOutTicks, boolean keepInSky) {
-        public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 480, true, 0.35, 1.0, JumboPlan.TIME_OUT, false);
+                         double playerPush, double mobPush, int timeOutTicks, boolean keepInSky, boolean tearMountains,
+                         int mountainY, boolean tornadoes, boolean fissures, boolean tideSurge, boolean stampede) {
+        public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 480, true, 0.35, 1.0, JumboPlan.TIME_OUT, false, true,
+            100, true, true, true, true);
     }
 
     public static Tuning tuning() {
@@ -64,7 +87,8 @@ public final class JumboConfig {
         }
         try {
             return new Tuning(enabled.get(), cooldownSeconds.get() * 20, unpauseForAll.get(), windReach.get(), stripPlants.get(),
-                playerPush.get(), mobPush.get(), timeOutSeconds.get() * 20, keepInSky.get());
+                playerPush.get(), mobPush.get(), timeOutSeconds.get() * 20, keepInSky.get(), tearMountains.get(), mountainY.get(),
+                tornadoes.get(), fissures.get(), tideSurge.get(), stampede.get());
         } catch (IllegalStateException notLoadedYet) {
             return Tuning.DEFAULTS;
         }

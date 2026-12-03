@@ -110,6 +110,12 @@ public final class JumboStrike {
     private int unloadedDone;
     /** Strikes over with chunks still to strip as they load. */
     private static final java.util.List<JumboStrike> AFTER = new java.util.ArrayList<>();
+    /** Tornadoes, fissures, the tide surge and the stampede (2026-12-03, the rework). */
+    private final JumboStorm storm;
+    /** Mountain blocks torn off in the jolt under way, flung as falling blocks, and chunks heard breaking off. */
+    private int mountainFlung;
+    private int mountainTorn;
+    private int mountainHeard;
 
     public JumboStrike(ServerLevel level, ServerPlayer caster, long seed, float power) {
         this.level = level;
@@ -118,6 +124,7 @@ public final class JumboStrike {
         this.seed = seed;
         this.config = JumboConfig.tuning();
         this.reach = Math.max(0.0, this.config.windReach() * Mth.clamp(power, 0.1F, 10.0F));
+        this.storm = new JumboStorm(level, this.caster, this.origin, seed, this.reach, this.config);
         live = this;
     }
 
@@ -206,6 +213,9 @@ public final class JumboStrike {
         this.wind(this.planTick);
         this.lightning(this.planTick);
         this.joltPush = false;
+        if (this.phase != Phase.DONE) {
+            this.storm.tick(this.planTick, this.phase == Phase.RUNNING);
+        }
         this.strip();
         this.stripLoaded();
     }
@@ -501,6 +511,9 @@ public final class JumboStrike {
         this.flung = 0;
         this.cracked = 0;
         this.torn = 0;
+        this.mountainFlung = 0;
+        this.mountainTorn = 0;
+        this.mountainHeard = 0;
     }
 
     /**
@@ -559,8 +572,8 @@ public final class JumboStrike {
         this.walkTicks++;
         this.worstNs = Math.max(this.worstNs, System.nanoTime() - start);
         if (this.ring < 0) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up; {} ticks, slowest {} ms{}).",
-                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn, this.walkTicks,
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up, {} mountain blocks torn off ({} flung); {} ticks, slowest {} ms{}).",
+                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn, this.mountainTorn, this.mountainFlung, this.walkTicks,
                 String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6),
                 last && !this.unloaded.isEmpty() ? "; " + this.unloaded.size() + " chunks in reach not loaded, stripped as they load" : "");
         }
@@ -707,6 +720,109 @@ public final class JumboStrike {
         if (!crowns.isEmpty()) {
             this.tearTrees(crowns, blocks);
         }
+        if (!this.quiet && this.config.tearMountains()) {
+            this.mountains(chunk, blocks);
+        }
+    }
+
+    // ---- Mountains torn off in massive chunks (2026-12-03, Adam: "above a certain y level blocks just get absolutely torn
+    // in massive chunks"). -------------------------------------------------------------------------------------------
+
+    /** Most mountain blocks a jolt flings as falling blocks (the rest of a torn-off chunk just goes). */
+    private static final int MAX_MOUNTAIN = 650;
+
+    /**
+     * High land in the chunk (above the config's {@code mountain_y}): here and there a lump of it, bigger and likelier the
+     * higher it stands and the later the blast, is torn off whole: every block of it flung the same way, so it flies east
+     * as one massive chunk and lands down the wind (it stays where it lands).
+     */
+    private void mountains(LevelChunk chunk, Map<BlockPos, BlockState> blocks) {
+        int my = this.config.mountainY();
+        int j = Math.max(0, Math.min(4, this.jolt));
+        int x0 = chunk.getPos().getMinBlockX();
+        int z0 = chunk.getPos().getMinBlockZ();
+        for (int gx = 0; gx < 16; gx += 4) {
+            for (int gz = 0; gz < 16; gz += 4) {
+                int x = x0 + gx + (int) (this.noise(x0 + gx, 0, z0 + gz, 40) * 4.0);
+                int z = z0 + gz + (int) (this.noise(x0 + gx, 1, z0 + gz, 40) * 4.0);
+                if (Math.hypot(x + 0.5 - this.origin.x, z + 0.5 - this.origin.z) > this.reach) {
+                    continue;
+                }
+                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 1;
+                if (top < my) {
+                    continue;
+                }
+                double high = Mth.clamp((top - my) / 50.0, 0.2, 1.0);
+                if (this.noise(x, top, z, 41) > high * new double[]{0.2, 0.24, 0.28, 0.32, 0.36}[j]) {
+                    continue;
+                }
+                this.tearOff(x, top, z, 2.5 + high + 2.5 * high * this.noise(x, 0, z, 42), blocks);
+            }
+        }
+    }
+
+    private void tearOff(int cx, int top, int cz, double r, Map<BlockPos, BlockState> blocks) {
+        java.util.List<BlockPos> parts = new java.util.ArrayList<>();
+        java.util.List<BlockState> states = new java.util.ArrayList<>();
+        int big = Mth.ceil(r);
+        int cy = Mth.floor(top - r * 0.35);
+        for (int dx = -big; dx <= big; dx++) {
+            for (int dz = -big; dz <= big; dz++) {
+                LevelChunk chunk = this.level.getChunkSource().getChunkNow((cx + dx) >> 4, (cz + dz) >> 4);
+                if (chunk == null) {
+                    continue;
+                }
+                for (int dy = -big; dy <= big; dy++) {
+                    double ragged = 0.75 + 0.5 * this.noise(cx + dx, cy + dy, cz + dz, 43);
+                    if (dx * dx + dy * dy / 0.64 + dz * dz > r * r * ragged) {
+                        continue;
+                    }
+                    BlockPos p = new BlockPos(cx + dx, cy + dy, cz + dz);
+                    BlockState state = chunk.getBlockState(p);
+                    if (rocky(state)) {
+                        parts.add(p);
+                        states.add(state);
+                    }
+                }
+            }
+        }
+        if (parts.size() < 8) {
+            return;
+        }
+        // the whole lump flies the same way, so it reads as one piece torn off the mountain
+        double vx = (1.0 + 0.8 * this.noise(cx, cy, cz, 44)) * (this.jolt == 0 ? 1.3 : 1.0);
+        double vy = 0.55 + 0.6 * this.noise(cx, cy, cz, 45);
+        double vz = (this.noise(cx, cy, cz, 46) - 0.5) * 0.35;
+        double keep = Math.min(1.0, 90.0 / parts.size());
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int i = 0; i < parts.size(); i++) {
+            BlockPos p = parts.get(i);
+            this.mountainTorn++;
+            if (this.mountainFlung < MAX_MOUNTAIN && this.noise(p.getX(), p.getY(), p.getZ(), 47) < keep) {
+                net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, states.get(i));
+                block.dropItem = false;
+                block.setDeltaMovement(vx + (this.noise(p.getX(), p.getY(), p.getZ(), 48) - 0.5) * 0.06, vy, vz);
+                block.hurtMarked = true;
+                blocks.remove(p);
+                this.mountainFlung++;
+            } else {
+                blocks.put(p, air);
+            }
+        }
+        this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, states.get(0)),
+            cx + 0.5, top + 0.5, cz + 0.5, 60, r * 0.6, r * 0.4, r * 0.6, 0.35);
+        if (this.mountainHeard++ < 14) {
+            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_DEBRIS.get(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 6.0F, 0.55F + (float) this.noise(cx, 0, cz, 49) * 0.15F);
+        }
+    }
+
+    /** The mountain's own stuff: natural stone, ground, snow and ice, ores (never anything protected or built). */
+    private static boolean rocky(BlockState s) {
+        return !Protected.is(s) && (s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND)
+            || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(Blocks.GRAVEL) || s.is(Blocks.CALCITE)
+            || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES) || s.is(BlockTags.EMERALD_ORES)
+            || s.is(BlockTags.GOLD_ORES) || s.is(BlockTags.REDSTONE_ORES) || s.is(BlockTags.LAPIS_ORES) || s.is(BlockTags.DIAMOND_ORES));
     }
 
     /** Most ground blocks a jolt tears up and flings. */

@@ -13,6 +13,8 @@
     "CompassSpinMixin",
     "LevelRendererMoonMixin",
     "LevelRendererSkyMixin",
+    "LevelRendererCloudMixin",
+    "LightTextureMixin",
     "PlayerModelMixin",
     "SoundListenerMixin",
     "QuasarFxMixin",
