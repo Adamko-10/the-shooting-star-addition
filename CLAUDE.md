@@ -893,6 +893,9 @@ brief file instead and give him the one-line prompt).
   Usage then: weekly 42% (resets 2026-12-08 15:00 UTC), the 2.0.0 session's context **85%** (850k tokens): it should
   be compacted by him before the rework (its notes `1b8e9a1` are current). Next to send it: (1) the Roche cut-off bug,
   (2) the JuMBO rework batch (its queue item 2), one harness run, TEST jar.
+  **Then (his "lets begin work on the rework, compacted btw")**: the 2.0.0 session compacted (31% context), **both
+  sent to it ~14:25 UTC** (5-hour 80%, weekly 46%; told to stop at a clean point near ~85% weekly). His "cancel it":
+  the Dylan performance report cancelled, its scheduled task deleted.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
