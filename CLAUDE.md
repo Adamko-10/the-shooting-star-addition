@@ -23,12 +23,19 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
   smaller / i also want a bigger explosion when roche gets stretched and torn apart both 3rd person and curscene bit
   again that can be pushed to a later update if we have to / also holding crouch key and pressing right click cycles
   through everything but skips SA-03, fix please / also screenshot this is what happens with shaders on with the shadow i
-  think this is the shadow right?"). **Built and committed on main `ac15cf5`, nothing pushed. NOT YET RUN OR IN HIS
-  INSTANCE: his Minecraft was open (javaw since 17:53)**: when it is closed, run `..\test scripts\autotest46.sh` (one
-  run; results to `..\test builds\2026-12-04 auto test 50 jumbo round 3\run\`: quake + the fissure next to the player
-  (camera Q), the wall from 110 blocks up looking west (A), the pond for the tsunami (S), aerial (C)), then the TEST jar
-  `The Shooting Star Addition SA Series 2.0.0 JuMBO round 3 TEST [NeoForge 1.21.1].jar` into `NeoForge 1.21.1 (1)`
-  (round 2 jar `.disabled`, zip check, copy in `..\test builds\2026-12-04 2.0.0 JuMBO round 3 (NeoForge 1.21.1)\`).
+  think this is the shadow right?"). Built on main `ac15cf5` + `d942a24`, nothing pushed. **TEST jar in `NeoForge
+  1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 JuMBO round 3 TEST [NeoForge 1.21.1].jar` (zip OK, 535; copy
+  in `..\test builds\2026-12-04 2.0.0 JuMBO round 3 (NeoForge 1.21.1)\`), round 2 jar `.disabled`. **Waiting on his test.**
+  - **One harness run** (`..\test scripts\autotest46.sh`, `..\test builds\2026-12-04 auto test 50 jumbo round 3\run\
+    sheet.png`; 18:09-18:15, once his game closed): **the surge laid water 10,343 times** (289 chunks; his round 2 game:
+    0-1,402), the land round the pond seen flooded under spray; fissures cut 68,223 blocks, 2 torn open next to the
+    player (a trench across the field); lumps 3/1/3/2/3 a blast; the scud big and plain in the sky; seen from 110 blocks
+    up the wall stands on the land at the horizon; scoured holes and dirt patches round the pond. One "Can't keep up"
+    (2.0 s) near blast 5 and walk ticks of 222/195 ms: after the run (`d942a24`) the surge lays at most 350 water a tick
+    (timed every 16 columns; was 900, timed only between chunks), a walk tick paints at most 10 chunks, the fissures by
+    players are wider (3.6-5.4 each side, 16-26 deep); not re-run. Not seen in stills: the quake's shake, clouds moving
+    (the cloud hook logged), the tsunami crest racing over the water, sounds, Sodium/Complementary (the band fix), the
+    crouch cycle, the far-land hold (no Distant Horizons in the test).
   - **His screenshot** (`..\test builds\2026-12-04 his report jumbo round 2 shaders band\`): NOT Roche's ring shadow. It
     is JuMBO's frozen day/night line (`JumboSky.terminator`, orange twilight band, the night half darker under it),
     drawn while JuMBO is held; Complementary drew it as big flat triangles. Now not drawn with a shader pack.
