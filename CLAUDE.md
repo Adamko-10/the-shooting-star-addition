@@ -1126,6 +1126,12 @@ brief file instead and give him the one-line prompt).
     Complementary/DH, the sky-band fix, crouch-cycle. Checked by the coordinating session: `JuMBO round 3 TEST` the
     only SA jar enabled, zip OK (535), round 2 `.disabled`, built from the final code. Roche smaller + bigger break-up:
     later. Weekly 73%. **Waiting on his test.**
+  - **~21:30: HIS TEST OF ROUND 3 -> round 4 sent** (his words: "not enough fissures and theyre still too small, make
+    them like 5 times as big and appear 5x more / make the radius of jumbo's effect like 2 times larger"). His log (2
+    casts): fissures 91k/82k blocks, surge 9,550/30,258 water, DH pause works; **lag much worse**: a 31.9 s stall at
+    21:17:55 (between the surge and jolt 5's end), 13.2 s while held, 5.6 s after the 2nd cast's jolt 5, blast ticks
+    up to 735 ms. Sent in order: fix the lag first, fissures ~5x bigger + ~5x more, the whole effect radius ~2x
+    (reach 480 -> ~960, the rest scaled; ~4x the area). Run waits for javaw to close (he was playing).
   - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
