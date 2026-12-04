@@ -14,7 +14,47 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-04 ~18:00; weekly 69%, 5-hour 88% (resets 19:10 Berlin)) <<<** JuMBO round 3 from his
+- **>>> RESUME HERE FIRST (2026-12-04 ~21:45; weekly ~75% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 4 from his test
+  of the round 3 jar (relayed; his words: "not enough fissures and theyre still too small, make them like 5 times as big
+  and appear 5x more / make the radius of jumbo's effect like 2 times larger"). His log (2 casts, 21:17 and 21:23):
+  "Can't keep up" **31.9 s** at 21:17:55 (during jolt 5, after the surge), 13.2 s at 21:20:57 while held, 5.6 s after the
+  2nd cast's jolt 5, 2-4 s several times; slowest blast ticks 735/404/368/298 ms; fissures 91k/82k blocks; surge 9,550 and
+  30,258 flowing water. (His server also logged 2-4 s "Can't keep up" before any cast: his setup is loaded anyway.)
+  Built on main `93a6784`, nothing pushed. **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series
+  2.0.0 JuMBO round 4 TEST [NeoForge 1.21.1].jar` (zip OK, 535; copy in `..\test builds\2026-12-04 2.0.0 JuMBO round 4
+  (NeoForge 1.21.1)\`), round 3 jar `.disabled`. **Waiting on his test.**
+  - **The stalls' cause**: `level.getBlockState`/`getFluidState` outside the loaded chunks LOADS (or generates) the chunk on
+    the spot. Round 2's scour checked for water beside each scoured block (`dry()`), and the tree tops (`top()`) and
+    `fling()` read round the crown, through the world: at the loaded land's edge (blast 5's whole outer ring, and every
+    chunk stripped as it loads later while held) that generated chunk after chunk on the server thread. Also falling
+    blocks and setBlock with updates at the edge update neighbours in unloaded chunks. Fixed: `JumboStrike.stateNow`
+    (getChunkNow only, null = unknown), `inner(cx, cz)` (the 4 neighbour chunks loaded): edge chunks are stripped quietly
+    (nothing flung or dropped, no lumps), tornado tearing and lump rubble only in inner chunks. **Rule for any future
+    world code here: never `level.getBlockState` on a position that might be outside loaded chunks.**
+  - **The surge** no longer uses `setBlock` (its 9-30k flowing water spread and drained with the game's water ticks):
+    its water is PAINTED in (no updates: it neither spreads nor drains), running inland over the first half (70 ticks),
+    then taken back out from the far end over the second half and after, only where it is still that water
+    (`JumboStorm.surgeWater`, per chunk; `surgeWaterLeft` keeps it going until all is gone). A server stop mid-surge
+    leaves static water (drains when next updated). Stampede: at most 80 animals within 128 of a player, every 20 ticks.
+  - **Fissures ~5x bigger, 5x more** (`JumboWeather`): 60 (were 12), 130-330 long, half-width 4.8-10.5, 18-38 deep, out to
+    640, open over 140 ticks; 12 as the sky stops, the rest with the 5 blasts; by players: 3 as the sky stops + 2 with
+    blast 2, 110-190 long, half-width 5-8, 18-32 deep. Server: cutting pauses while 40 chunks wait to be painted (each
+    fissure goes on from where it got to), painting 6 chunks or 6 ms a tick.
+  - **Radius 2x**: config `destruction_radius` 960 (new name; his saved `destruction_reach = 480` is now unused), tornadoes
+    110-510 out, lightning to 440, MAX_LUMPS 200 a blast; land not loaded is stripped quietly as it loads (as before).
+  - **One harness run** (`..\test scripts\autotest47.sh`, a NORMAL generated world this time (hills), the test config's
+    `mountain_y = 60`; `..\test builds\2026-12-04 auto test 51 jumbo round 4\run\sheet.png`): **one "Can't keep up" of
+    2.0 s** (during blasts 2-3; his game: 32 s), slowest blast ticks 23-46 ms (his: up to 735); fissures cut **772,939
+    blocks** (round 3 test: 68k; his: 82-107k), 5 by the player; blasts 96k/105k/95k/87k/243k stripped, lumps 163/149/181/
+    200/200 (116,841 mountain blocks in blast 5); blast 5 reached 960 blocks, 11,040 chunks not loaded (stripped as they
+    load); surge 7,885 water painted in and out. Seen: a lump of hillside with trees on it flying off whole, the land round
+    the camera torn to bare stone with deep fissure trenches, scud over the hills. Not seen: the quake's shake, sounds,
+    the tsunami (no coast near), his shaders/Sodium/DH.
+  - **His test list (round 4)**: (1) lag, above all (the 32 s and 13 s stalls should be gone); (2) fissures everywhere,
+    big, three right by him as the sky stops; (3) the destruction out to ~60 chunks; (4) a coast for the surge (it no
+    longer floods by water physics: it paints in and recedes); the round 3 list still stands (wall from high up, clouds
+    east, crouch cycle, no band with shaders, Roche's card).
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~18:00; weekly 69%, 5-hour 88% (resets 19:10 Berlin)) <<<** JuMBO round 3 from his
   test of the round 2 jar (relayed; his words: "looks near perfect tbh except if im high up the shockwave is visibly the
   same level i am rather then also below me and the clouds are going the wrong way i believe / it tore apart a montain
   well but i dont see fissures cracks earthquakes or tsunamis and tides / i also want a setting on by default that waits
