@@ -32,14 +32,19 @@ public final class JumboPlan {
     public static final int LURCH_DAY_TICKS = 600;
     /** The wind front leaves the far west at the IMPACT and crosses the land at this speed (blocks a tick: 140 a second). */
     public static final double FRONT_SPEED = 7.0;
-    /** Where the front starts, this far west of the caster (so it reaches them about 61 ticks after the IMPACT). */
-    public static final double FRONT_START = 430.0;
+    /**
+     * Where the front starts, this far west of the caster: it reaches them about 109 ticks (5.4 s) after the IMPACT
+     * (2026-12-04, Adam: "make the shockwave take a little longer to arrive and make it more epic"; was 430, 61 ticks).
+     */
+    public static final double FRONT_START = 760.0;
     /**
      * The land round the caster is torn apart in five blasts (2.0.0, Adam 2026-11-29: "more explosive and do even more
      * damage", his pick "5 blasts"): the first as the wind front reaches the caster (the shockwave), four more over the
      * next six seconds. Each blast walks the land after the one before has finished.
      */
-    public static final int[] JOLTS = {642, 664, 690, 722, 760};
+    // 2026-12-04 (the shockwave later): the first as the front reaches the caster (IMPACT + 109), the rest spaced wider so
+    // each walks further out before the next starts from the middle again (were 642, 664, 690, 722, 760)
+    public static final int[] JOLTS = {690, 722, 758, 800, 848};
     /** The remote at its limit: LOAD 100% to 480%, sparks from 772, static 832 to 878. */
     public static final int OVERLOAD = 740;
     /** The TIME LOCK: only JuMBO is frozen (bands, moons, colour). */
@@ -53,7 +58,11 @@ public final class JumboPlan {
      * at the caster), then dies over ten seconds to a light breeze for as long as JuMBO is held (his pick "Light breeze";
      * was a hard breeze, 0.45, for two minutes).
      */
-    public static final int FULL_WIND_END = LOCK;
+    // 2026-12-04 (Adam: "make the wind last longer"): full for 20 s more after the freeze, then dying over 15 s (it was
+    // full only until the freeze, about 12 s at the caster; now about 30 s)
+    public static final int FULL_WIND_END = LOCK + 400;
+    /** How long the full wind takes to die down to the breeze. */
+    public static final int WIND_FADE = 300;
     public static final double BREEZE = 0.15;
     /** With no choice made, it lets it pass by itself this many world ticks after the lock (ten minutes). */
     public static final int TIME_OUT = 12000;
@@ -124,7 +133,7 @@ public final class JumboPlan {
         }
         // it builds up behind the front over about 120 blocks
         double behind = Mth.clamp((front - east) / 120.0, 0.0, 1.0);
-        double strength = t < FULL_WIND_END ? 1.0 : Math.max(BREEZE, 1.0 - (t - FULL_WIND_END) / 200.0 * (1.0 - BREEZE));
+        double strength = t < FULL_WIND_END ? 1.0 : Math.max(BREEZE, 1.0 - (t - FULL_WIND_END) / (double) WIND_FADE * (1.0 - BREEZE));
         return strength * (0.35 + 0.65 * behind);
     }
 

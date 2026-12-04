@@ -162,6 +162,11 @@ public final class StarBridge {
         link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
     }
 
+    public static void jumboLump(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float radius, float vx, float vy,
+                                 float vz, net.minecraft.world.level.block.state.BlockState block, int seed) {
+        link().jumboLump(level, x, y, z, radius, vx, vy, vz, block, seed);
+    }
+
     public static boolean rocheRunning(ServerPlayer player) {
         return link().rocheRunning(player);
     }

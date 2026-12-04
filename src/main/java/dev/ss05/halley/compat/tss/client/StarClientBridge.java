@@ -68,6 +68,9 @@ public final class StarClientBridge {
                     }
                 }
             }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboLumpFx.PACKET, (lump, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.WindParticles.lump(lump.x(), lump.y(), lump.z(), lump.radius(), lump.vx(), lump.vy(), lump.vz(),
+                    net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time

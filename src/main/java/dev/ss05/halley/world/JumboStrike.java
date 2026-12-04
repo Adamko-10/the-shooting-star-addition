@@ -95,7 +95,9 @@ public final class JumboStrike {
     /** The plan's tick last run (the wind works from it). */
     private int planTick;
     /** A blast's work a tick, reading and painting together (2026-12-01; was 10 ms of reading, the painting on top). */
-    private static final long BUDGET_NS = 8_000_000L;
+    // 2026-12-04 (Adam: "3x more destruction"): 10 ms (was 8), the first blast (the shockwave) 14 ms
+    private static final long BUDGET_NS = 10_000_000L;
+    private static final long FIRST_BUDGET_NS = 14_000_000L;
     /** The same for the chunks stripped as they load after the last blast. */
     private static final long LOAD_BUDGET_NS = 4_000_000L;
     /** What painting one chunk costs (relit and resent), learned as it goes. */
@@ -214,7 +216,7 @@ public final class JumboStrike {
         this.lightning(this.planTick);
         this.joltPush = false;
         if (this.phase != Phase.DONE) {
-            this.storm.tick(this.planTick, this.phase == Phase.RUNNING);
+            this.storm.tick(this.planTick, this.phase == Phase.RUNNING, this.phase == Phase.RUNNING || this.phase == Phase.HELD);
         }
         this.strip();
         this.stripLoaded();
@@ -498,8 +500,8 @@ public final class JumboStrike {
             return;
         }
         if (this.ring >= 0) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} handed over to jolt {} at {} blocks out ({} stripped, {} ticks, slowest {} ms).",
-                this.jolt + 1, i + 1, this.ring * 16, this.stripped, this.walkTicks, String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6));
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} handed over to jolt {} at {} blocks out ({} stripped, {} mountain lumps, {} ticks, slowest {} ms).",
+                this.jolt + 1, i + 1, this.ring * 16, this.stripped, this.lumps, this.walkTicks, String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6));
         }
         this.jolt = i;
         this.walkTicks = 0;
@@ -514,6 +516,7 @@ public final class JumboStrike {
         this.mountainFlung = 0;
         this.mountainTorn = 0;
         this.mountainHeard = 0;
+        this.lumps = 0;
     }
 
     /**
@@ -535,7 +538,8 @@ public final class JumboStrike {
         int cheap = 0;
         int read = 0;
         int touched = 0;
-        while (this.ring >= 0 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < BUDGET_NS)) {
+        long budget = this.jolt == 0 ? FIRST_BUDGET_NS : BUDGET_NS;
+        while (this.ring >= 0 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < budget)) {
             cheap = (cheap + 1) & 63;
             int d = this.ring;
             int side = d == 0 ? 0 : this.ringStep / (2 * d);
@@ -572,8 +576,8 @@ public final class JumboStrike {
         this.walkTicks++;
         this.worstNs = Math.max(this.worstNs, System.nanoTime() - start);
         if (this.ring < 0) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up, {} mountain blocks torn off ({} flung); {} ticks, slowest {} ms{}).",
-                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn, this.mountainTorn, this.mountainFlung, this.walkTicks,
+            HalleyAddon.LOG.info("SA-03B JuMBO: jolt {} stripped {} blocks within {} blocks of where it was called ({} flung from trees, {} ground blocks torn up, {} mountain blocks torn off in {} lumps ({} left as rubble); {} ticks, slowest {} ms{}).",
+                this.jolt + 1, this.stripped, Math.round(this.reach), this.flung, this.torn, this.mountainTorn, this.lumps, this.mountainFlung, this.walkTicks,
                 String.format(java.util.Locale.ROOT, "%.1f", this.worstNs / 1.0E6),
                 last && !this.unloaded.isEmpty() ? "; " + this.unloaded.size() + " chunks in reach not loaded, stripped as they load" : "");
         }
@@ -661,7 +665,9 @@ public final class JumboStrike {
                         boolean natural = !state.hasProperty(LeavesBlock.PERSISTENT) || !state.getValue(LeavesBlock.PERSISTENT);
                         leafy |= natural;
                         covered = true;
-                        if (natural && this.noise(x, y, z, 1) < (this.jolt + 1) / 4.0) {
+                        // 2026-12-04 (Adam: "3x more destruction ... more initial damage from the shockwave"): half at the
+                        // first blast (was a quarter), all by the fourth
+                        if (natural && this.noise(x, y, z, 1) < 0.5 + 0.17 * this.jolt) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
@@ -698,13 +704,13 @@ public final class JumboStrike {
                         break;
                     }
                     if (plant(state)) {
-                        if (this.noise(x, y, z, 2) < (this.jolt + 1) / 2.0) {
+                        if (this.noise(x, y, z, 2) < 0.85 + 0.15 * this.jolt) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
                     }
                     if (state.is(Blocks.SNOW)) {
-                        if (this.jolt >= 1) {
+                        if (this.jolt >= 0) {
                             blocks.put(at.immutable(), air);
                         }
                         continue;
@@ -728,44 +734,68 @@ public final class JumboStrike {
     // ---- Mountains torn off in massive chunks (2026-12-03, Adam: "above a certain y level blocks just get absolutely torn
     // in massive chunks"). -------------------------------------------------------------------------------------------
 
-    /** Most mountain blocks a jolt flings as falling blocks (the rest of a torn-off chunk just goes). */
-    private static final int MAX_MOUNTAIN = 650;
+    /** Most mountain blocks a jolt leaves as real falling blocks (they land and stay: rubble down the wind). */
+    private static final int MAX_MOUNTAIN = 500;
+    /** Most lumps a jolt tears off (each a big bite out of the mountain, drawn flying on the clients). */
+    private static final int MAX_LUMPS = 90;
+    private int lumps;
 
     /**
-     * High land in the chunk (above the config's {@code mountain_y}): here and there a lump of it, bigger and likelier the
-     * higher it stands and the later the blast, is torn off whole: every block of it flung the same way, so it flies east
-     * as one massive chunk and lands down the wind (it stays where it lands).
+     * High land in the chunk (above the config's {@code mountain_y}): here and there a massive lump of it, bigger and
+     * likelier the higher it stands and the later the blast (the first, the shockwave, hard too), is torn off whole and
+     * thrown east as one piece (2026-12-04, Adam: "It also still didnt tear a mountain apart": the lumps were 2.5 to 6
+     * across and read as gravel; now 5 to 13 across, three times as many, drawn flying as one piece on every client).
      */
     private void mountains(LevelChunk chunk, Map<BlockPos, BlockState> blocks) {
         int my = this.config.mountainY();
         int j = Math.max(0, Math.min(4, this.jolt));
         int x0 = chunk.getPos().getMinBlockX();
         int z0 = chunk.getPos().getMinBlockZ();
-        for (int gx = 0; gx < 16; gx += 4) {
-            for (int gz = 0; gz < 16; gz += 4) {
-                int x = x0 + gx + (int) (this.noise(x0 + gx, 0, z0 + gz, 40) * 4.0);
-                int z = z0 + gz + (int) (this.noise(x0 + gx, 1, z0 + gz, 40) * 4.0);
+        // one lump a chunk a blast at most (the harness run: four in one chunk made a 120 ms tick), the highest that goes
+        int bestX = 0;
+        int bestZ = 0;
+        int bestTop = Integer.MIN_VALUE;
+        double bestHigh = 0.0;
+        for (int gx = 0; gx < 16; gx += 8) {
+            for (int gz = 0; gz < 16; gz += 8) {
+                if (this.lumps >= MAX_LUMPS) {
+                    return;
+                }
+                int x = x0 + gx + (int) (this.noise(x0 + gx, j, z0 + gz, 40) * 8.0);
+                int z = z0 + gz + (int) (this.noise(x0 + gx, j + 7, z0 + gz, 40) * 8.0);
                 if (Math.hypot(x + 0.5 - this.origin.x, z + 0.5 - this.origin.z) > this.reach) {
                     continue;
                 }
-                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 1;
+                // the top block's own y (until 2026-12-04 this read one block low)
+                int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
                 if (top < my) {
                     continue;
                 }
-                double high = Mth.clamp((top - my) / 50.0, 0.2, 1.0);
-                if (this.noise(x, top, z, 41) > high * new double[]{0.2, 0.24, 0.28, 0.32, 0.36}[j]) {
+                double high = Mth.clamp((top - my) / 40.0, 0.25, 1.0);
+                if (this.noise(x, top, z, 41) > high * new double[]{0.55, 0.45, 0.5, 0.55, 0.6}[j]) {
                     continue;
                 }
-                this.tearOff(x, top, z, 2.5 + high + 2.5 * high * this.noise(x, 0, z, 42), blocks);
+                if (top > bestTop) {
+                    bestTop = top;
+                    bestX = x;
+                    bestZ = z;
+                    bestHigh = high;
+                }
             }
+        }
+        if (bestTop != Integer.MIN_VALUE) {
+            this.tearOff(bestX, bestTop, bestZ, 5.0 + 3.5 * bestHigh + 3.5 * bestHigh * this.noise(bestX, 0, bestZ, 42), blocks);
         }
     }
 
     private void tearOff(int cx, int top, int cz, double r, Map<BlockPos, BlockState> blocks) {
         java.util.List<BlockPos> parts = new java.util.ArrayList<>();
         java.util.List<BlockState> states = new java.util.ArrayList<>();
+        // its skin (what is seen of it): a few of these are left as real falling blocks, rubble that lands and stays
+        java.util.List<Integer> skin = new java.util.ArrayList<>();
         int big = Mth.ceil(r);
-        int cy = Mth.floor(top - r * 0.35);
+        int cy = Mth.floor(top - r * 0.3);
+        java.util.Map<BlockState, Integer> made = new java.util.HashMap<>();
         for (int dx = -big; dx <= big; dx++) {
             for (int dz = -big; dz <= big; dz++) {
                 LevelChunk chunk = this.level.getChunkSource().getChunkNow((cx + dx) >> 4, (cz + dz) >> 4);
@@ -773,47 +803,71 @@ public final class JumboStrike {
                     continue;
                 }
                 for (int dy = -big; dy <= big; dy++) {
-                    double ragged = 0.75 + 0.5 * this.noise(cx + dx, cy + dy, cz + dz, 43);
-                    if (dx * dx + dy * dy / 0.64 + dz * dz > r * r * ragged) {
+                    double ragged = 0.7 + 0.6 * this.noise(cx + dx >> 1, cy + dy >> 1, cz + dz >> 1, 43);
+                    double dd = dx * dx + dy * dy / 0.6 + dz * dz;
+                    if (dd > r * r * ragged) {
                         continue;
                     }
                     BlockPos p = new BlockPos(cx + dx, cy + dy, cz + dz);
                     BlockState state = chunk.getBlockState(p);
                     if (rocky(state)) {
+                        if (dd > (r - 1.6) * (r - 1.6) * ragged) {
+                            skin.add(parts.size());
+                        }
                         parts.add(p);
                         states.add(state);
+                        made.merge(state, 1, Integer::sum);
                     }
                 }
             }
         }
-        if (parts.size() < 8) {
+        if (parts.size() < 40) {
             return;
         }
-        // the whole lump flies the same way, so it reads as one piece torn off the mountain
-        double vx = (1.0 + 0.8 * this.noise(cx, cy, cz, 44)) * (this.jolt == 0 ? 1.3 : 1.0);
-        double vy = 0.55 + 0.6 * this.noise(cx, cy, cz, 45);
-        double vz = (this.noise(cx, cy, cz, 46) - 0.5) * 0.35;
-        double keep = Math.min(1.0, 90.0 / parts.size());
+        this.lumps++;
+        // the whole lump flies the same way, as one piece torn off the mountain
+        double hard = this.jolt == 0 ? 1.4 : 1.0;
+        double vx = hard * (1.1 + 0.9 * this.noise(cx, cy, cz, 44));
+        double vy = hard * (0.6 + 0.6 * this.noise(cx, cy, cz, 45));
+        double vz = (this.noise(cx, cy, cz, 46) - 0.5) * 0.4;
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int i = 0; i < parts.size(); i++) {
-            BlockPos p = parts.get(i);
-            this.mountainTorn++;
-            if (this.mountainFlung < MAX_MOUNTAIN && this.noise(p.getX(), p.getY(), p.getZ(), 47) < keep) {
-                net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, states.get(i));
-                block.dropItem = false;
-                block.setDeltaMovement(vx + (this.noise(p.getX(), p.getY(), p.getZ(), 48) - 0.5) * 0.06, vy, vz);
-                block.hurtMarked = true;
-                blocks.remove(p);
-                this.mountainFlung++;
-            } else {
-                blocks.put(p, air);
+            blocks.put(parts.get(i), air);
+        }
+        this.mountainTorn += parts.size();
+        // a little of its skin as real falling blocks: rubble that lands down the wind and stays
+        int real = Math.min(28, MAX_MOUNTAIN - this.mountainFlung);
+        for (int n = 0; n < real && !skin.isEmpty(); n++) {
+            int pick = skin.remove((int) (this.noise(cx + n, cy, cz, 47) * skin.size()) % skin.size());
+            BlockPos p = parts.get(pick);
+            if (!this.level.isLoaded(p)) {
+                continue;
+            }
+            blocks.remove(p);
+            net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, states.get(pick));
+            block.dropItem = false;
+            block.setDeltaMovement(vx + (this.noise(p.getX(), p.getY(), p.getZ(), 48) - 0.5) * 0.12, vy, vz);
+            block.hurtMarked = true;
+            this.mountainFlung++;
+        }
+        BlockState most = states.get(0);
+        int mostN = 0;
+        for (Map.Entry<BlockState, Integer> e : made.entrySet()) {
+            if (e.getValue() > mostN) {
+                most = e.getKey();
+                mostN = e.getValue();
             }
         }
-        this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, states.get(0)),
-            cx + 0.5, top + 0.5, cz + 0.5, 60, r * 0.6, r * 0.4, r * 0.6, 0.35);
-        if (this.mountainHeard++ < 14) {
+        // every client near draws the lump flying off whole
+        StarBridge.jumboLump(this.level, cx + 0.5, cy + 0.5, cz + 0.5, (float) r, (float) vx, (float) vy, (float) vz, most,
+            (int) (this.noise(cx, cy, cz, 50) * Integer.MAX_VALUE));
+        this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, most),
+            cx + 0.5, cy + 0.5, cz + 0.5, 90, r * 0.6, r * 0.5, r * 0.6, 0.4);
+        if (this.mountainHeard++ < 20) {
             this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_DEBRIS.get(),
-                net.minecraft.sounds.SoundSource.BLOCKS, 6.0F, 0.55F + (float) this.noise(cx, 0, cz, 49) * 0.15F);
+                net.minecraft.sounds.SoundSource.BLOCKS, 8.0F, 0.5F + (float) this.noise(cx, 0, cz, 49) * 0.15F);
+            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_TEAR.get(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 6.0F, 0.55F);
         }
     }
 
@@ -826,7 +880,7 @@ public final class JumboStrike {
     }
 
     /** Most ground blocks a jolt tears up and flings. */
-    private static final int MAX_TORN = 220;
+    private static final int MAX_TORN = 450;
 
     /**
      * Open ground in the storm (2.0.0, his pick "Ground torn up"): natural ground blocks (the dirt and sand families,
@@ -842,11 +896,11 @@ public final class JumboStrike {
         int y = at.getY();
         int z = at.getZ();
         int j = Math.max(0, Math.min(4, this.jolt));
-        if (!this.quiet && this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.05, 0.04, 0.05, 0.06, 0.08}[j]) {
+        if (!this.quiet && this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.12, 0.08, 0.1, 0.12, 0.15}[j]) {
             BlockPos p = at.immutable();
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, state);
             block.disableDrop();
-            double hard = j == 0 ? 1.4 : 1.0;
+            double hard = j == 0 ? 1.7 : 1.0;
             block.setDeltaMovement(hard * (1.1 + this.noise(x, y, z, 17) * 1.4), hard * (0.4 + this.noise(x, y, z, 18) * 0.7),
                 (this.noise(x, y, z, 19) - 0.5) * 0.5);
             block.hurtMarked = true;
@@ -857,13 +911,30 @@ public final class JumboStrike {
             }
             return;
         }
+        // 2026-12-04 (Adam: "3x more destruction"): the top of the open ground scoured away in ragged patches by every
+        // blast (so the land round the middle, which every blast walks, loses more and more of it), never at the water's edge
+        double scour = this.noise(x >> 2, j, z >> 2, 22) * 0.6 + this.noise(x, y, z, 23) * 0.4;
+        if (scour < new double[]{0.16, 0.12, 0.14, 0.16, 0.2}[j] && this.dry(at)) {
+            blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
+            return;
+        }
         // grass peeled to bare dirt in patches (a coarse noise for the patches, a fine one for their ragged edges)
         if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL) || state.is(Blocks.MYCELIUM)) {
             double patch = this.noise(x >> 3, 0, z >> 3, 20) * 0.7 + this.noise(x, 0, z, 21) * 0.3;
-            if (patch < new double[]{0.12, 0.2, 0.27, 0.33, 0.4}[j]) {
+            if (patch < new double[]{0.3, 0.38, 0.46, 0.54, 0.62}[j]) {
                 blocks.put(at.immutable(), (state.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT : Blocks.COARSE_DIRT).defaultBlockState());
             }
         }
+    }
+
+    /** No water beside or above this block (scouring it away mustn't open a hole for a river or the sea). */
+    private boolean dry(BlockPos at) {
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            if (side != net.minecraft.core.Direction.DOWN && !this.level.getFluidState(at.relative(side)).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A torch or lantern blown off: its item, thrown east. */
@@ -881,7 +952,7 @@ public final class JumboStrike {
 
     /** Most a jolt flings as falling blocks, and most trees heard breaking. */
     // 2.0.0 (Adam, 2026-11-29, his pick "Huge"): 160 -> 360 flung, 14 -> 30 heard
-    private static final int MAX_FLUNG = 420;
+    private static final int MAX_FLUNG = 650;
     private static final int MAX_CRACKS = 30;
     /** A tree bigger than this (in logs) is left alone: it may well be someone's build. */
     private static final int MAX_LOGS = 48;
@@ -896,8 +967,10 @@ public final class JumboStrike {
         java.util.Set<BlockPos> taken = new java.util.HashSet<>();
         // about three times as many trees torn out whole as at first (his pick "Huge"), most of the rest losing their tops
         // 2.0.0 round 2 (Adam: "do even more damage"): five blasts, the first the hardest
-        double whole = new double[]{0.3, 0.3, 0.4, 0.5, 0.6}[Math.max(0, Math.min(4, this.jolt))];
-        double tops = new double[]{0.35, 0.3, 0.3, 0.3, 0.25}[Math.max(0, Math.min(4, this.jolt))];
+        // 2026-12-04 (Adam: "3x more destruction and ... more initial damage from the shockwave"): the first blast tears half
+        // the trees out whole and tops most of the rest
+        double whole = new double[]{0.5, 0.45, 0.55, 0.65, 0.75}[Math.max(0, Math.min(4, this.jolt))];
+        double tops = new double[]{0.4, 0.4, 0.35, 0.3, 0.25}[Math.max(0, Math.min(4, this.jolt))];
         for (BlockPos crown : crowns) {
             if (taken.contains(crown) || blocks.containsKey(crown)) {
                 continue;
@@ -995,7 +1068,7 @@ public final class JumboStrike {
                 net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
                 block.disableDrop();
                 // thrown harder and further (Adam: "the destruction isnt powerful enough"): the crown flies as a loose cloud
-                double hard = this.jolt == 0 ? 1.35 : 1.0;
+                double hard = this.jolt == 0 ? 1.6 : 1.0;
                 double east = hard * (1.5 + this.noise(p.getX(), p.getY(), p.getZ(), 12) * 1.7);
                 double lift = hard * (0.5 + this.noise(p.getX(), p.getY(), p.getZ(), 13) * 0.75);
                 double side = (this.noise(p.getX(), p.getY(), p.getZ(), 14) - 0.5) * 0.5;

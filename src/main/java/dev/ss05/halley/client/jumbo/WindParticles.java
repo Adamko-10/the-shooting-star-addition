@@ -63,6 +63,197 @@ public final class WindParticles {
         Minecraft.getInstance().particleEngine.add(debris);
     }
 
+    // ---- Lumps of mountain torn off whole (2026-12-04, Adam: "It also still didnt tear a mountain apart"). ----------
+
+    /** Pieces of torn-off lumps alive now (the particle engine holds at most 16,384 of a kind). */
+    private static int lumpPieces;
+    private static final int MOST_LUMP_PIECES = 9000;
+    /** When the last lump came (the count is started again after a quiet spell, in case the engine dropped some). */
+    private static long lastLump;
+
+    /**
+     * A lump of mountain the server tore off (and already took out of the world): drawn as one massive piece, hundreds of
+     * block-sized bits in its shape (its skin, a few inside) flying off together on one arc and tumbling as one, trailing
+     * dust; each bit stops where it hits the ground and crumbles away.
+     */
+    public static void lump(double x, double y, double z, float radius, double vx, double vy, double vz, BlockState state, int seed) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null || state.isAir()) {
+            return;
+        }
+        if (level.getGameTime() - lastLump > 300L || lastLump > level.getGameTime()) {
+            lumpPieces = 0;
+        }
+        lastLump = level.getGameTime();
+        Vec3d camera = new Vec3d(minecraft.gameRenderer.getMainCamera().getPosition().x, minecraft.gameRenderer.getMainCamera().getPosition().y,
+            minecraft.gameRenderer.getMainCamera().getPosition().z);
+        double d = Math.hypot(x - camera.x, z - camera.z);
+        net.minecraft.client.ParticleStatus status = minecraft.options.particles().get();
+        double quality = status == net.minecraft.client.ParticleStatus.ALL ? 1.0 : status == net.minecraft.client.ParticleStatus.DECREASED ? 0.5 : 0.2;
+        int n = (int) Math.round(Math.min(340.0, 5.0 * radius * radius) * quality * Mth.clamp(1.3 - d / 400.0, 0.35, 1.0));
+        n = Math.min(n, MOST_LUMP_PIECES - lumpPieces);
+        if (n <= 0) {
+            return;
+        }
+        java.util.Random random = new java.util.Random(seed);
+        Lump group = new Lump(x, y, z, vx, vy, vz, random);
+        for (int i = 0; i < n; i++) {
+            // a point on (or, one in six, inside) the lump's squashed, ragged ball
+            double u = random.nextDouble() * 2.0 - 1.0;
+            double a = random.nextDouble() * Math.PI * 2.0;
+            double s = Math.sqrt(1.0 - u * u);
+            double rr = radius * (i % 6 == 0 ? Math.cbrt(random.nextDouble()) : 0.82 + 0.18 * random.nextDouble());
+            double ox = Math.cos(a) * s * rr;
+            double oy = u * rr * 0.77;
+            double oz = Math.sin(a) * s * rr;
+            Piece piece = new Piece(level, group, ox, oy, oz, state, 0.42F + random.nextFloat() * 0.22F, i == 0);
+            minecraft.particleEngine.add(piece);
+        }
+    }
+
+    /** A plain double vector (the client's camera position, without Minecraft's Vec3 import clash). */
+    private record Vec3d(double x, double y, double z) {
+    }
+
+    /** The flight of one lump: its middle on a ballistic arc, turning as one. */
+    static final class Lump {
+        double x;
+        double y;
+        double z;
+        double vx;
+        double vy;
+        double vz;
+        final double ax;
+        final double ay;
+        final double az;
+        final double spin;
+        int lastTick = -1;
+        int age;
+
+        Lump(double x, double y, double z, double vx, double vy, double vz, java.util.Random random) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+            double ax = random.nextDouble() - 0.5;
+            double ay = random.nextDouble() - 0.5;
+            double az = random.nextDouble() - 0.5;
+            double len = Math.sqrt(ax * ax + ay * ay + az * az) + 1.0E-6;
+            this.ax = ax / len;
+            this.ay = ay / len;
+            this.az = az / len;
+            this.spin = (0.02 + random.nextDouble() * 0.05) * (random.nextBoolean() ? 1 : -1);
+        }
+
+        /** Moves the lump on once a tick (whichever of its pieces ticks first). */
+        void step(int tick) {
+            if (tick == this.lastTick) {
+                return;
+            }
+            this.lastTick = tick;
+            this.age++;
+            this.x += this.vx;
+            this.y += this.vy;
+            this.z += this.vz;
+            this.vy -= 0.04;
+            this.vx *= 0.985;
+            this.vz *= 0.985;
+            this.vy *= 0.985;
+            // the wind keeps pushing it east while it flies
+            this.vx += 0.012 * Math.min(1.0, JumboFx.eastSpeed(this.x, this.z));
+        }
+
+        /** Where a piece {@code (ox, oy, oz)} from the middle is now (turned about the lump's axis). */
+        double[] place(double ox, double oy, double oz) {
+            double th = this.spin * this.age;
+            double c = Math.cos(th);
+            double s = Math.sin(th);
+            double dot = this.ax * ox + this.ay * oy + this.az * oz;
+            // Rodrigues: v cos + (k x v) sin + k (k.v)(1 - cos)
+            double cx = this.ay * oz - this.az * oy;
+            double cy = this.az * ox - this.ax * oz;
+            double cz = this.ax * oy - this.ay * ox;
+            return new double[]{this.x + ox * c + cx * s + this.ax * dot * (1.0 - c), this.y + oy * c + cy * s + this.ay * dot * (1.0 - c),
+                this.z + oz * c + cz * s + this.az * dot * (1.0 - c)};
+        }
+    }
+
+    static final class Piece extends TerrainParticle {
+        private final Lump group;
+        private final double ox;
+        private final double oy;
+        private final double oz;
+        private final boolean leader;
+        private final float size;
+        /** Ticks since it hit the ground (-1: still flying with its lump). */
+        private int landed = -1;
+
+        Piece(ClientLevel level, Lump group, double ox, double oy, double oz, BlockState state, float size, boolean leader) {
+            super(level, group.x + ox, group.y + oy, group.z + oz, 0.0, 0.0, 0.0, state);
+            this.group = group;
+            this.ox = ox;
+            this.oy = oy;
+            this.oz = oz;
+            this.leader = leader;
+            this.size = size;
+            this.quadSize = size;
+            this.lifetime = 220;
+            this.hasPhysics = false;
+            this.gravity = 0.0F;
+            this.xd = 0.0;
+            this.yd = 0.0;
+            this.zd = 0.0;
+            lumpPieces++;
+        }
+
+        @Override
+        public void remove() {
+            if (!this.removed) {
+                lumpPieces--;
+            }
+            super.remove();
+        }
+
+        @Override
+        public void tick() {
+            this.xo = this.x;
+            this.yo = this.y;
+            this.zo = this.z;
+            if (this.age++ >= this.lifetime) {
+                this.remove();
+                return;
+            }
+            if (this.landed >= 0) {
+                // on the ground: it crumbles away
+                this.landed++;
+                this.quadSize = this.size * Math.max(0.0F, 1.0F - this.landed / 40.0F);
+                if (this.landed >= 40) {
+                    this.remove();
+                }
+                return;
+            }
+            this.group.step((int) (this.level.getGameTime() & 0x7FFFFFFF));
+            double[] p = this.group.place(this.ox, this.oy, this.oz);
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(p[0], p[1] - 0.4, p[2]);
+            if (this.group.vy < 0.0 && !this.level.getBlockState(at).getCollisionShape(this.level, at).isEmpty()) {
+                this.landed = 0;
+                return;
+            }
+            this.setPos(p[0], p[1], p[2]);
+            // the leading piece trails a plume of the lump's dust while it climbs and falls
+            if (this.leader && this.group.age % 2 == 0 && this.group.age < 90) {
+                Dust dust = WindParticles.dust(this.level, this.group.x, this.group.y, this.group.z, 6.0F + this.random.nextFloat() * 6.0F,
+                    0x9C8E7E, 0.35F, 50 + this.random.nextInt(30));
+                if (dust != null) {
+                    dust.setParticleSpeed(this.group.vx * 0.3, 0.02, this.group.vz * 0.3);
+                }
+            }
+        }
+    }
+
     /** Eddies in the wind: a little sideways and up-and-down sway, slowly changing. */
     static double eddyZ(double x, double y, double t, double seed) {
         return Math.sin(x * 0.07 + t * 0.05 + seed) * Math.cos(y * 0.11 - t * 0.03) + 0.5 * Math.sin(x * 0.19 - t * 0.09 + seed * 2.0);
@@ -79,7 +270,9 @@ public final class WindParticles {
         private final float spin;
         private final double seed;
         private final int twister;
-        private final float grow;
+        private float grow;
+        /** Storm scud high up: carried by {@link JumboFx#scudSpeed} (2026-12-04). */
+        private boolean scud;
         /** In a funnel: round its axis, height above the ground under it. */
         private double angle;
         private double height;
@@ -115,6 +308,13 @@ public final class WindParticles {
             return this;
         }
 
+        /** Makes it a low storm cloud: it keeps its size and height, and is carried as the storm's scud. */
+        public Dust scud() {
+            this.scud = true;
+            this.grow = 1.0F;
+            return this;
+        }
+
         /** Carried east at this speed for its whole life (the dust of the wind front's wall, racing with it). */
         public Dust fixedEast(double speed, double up) {
             this.fixed = speed;
@@ -143,18 +343,19 @@ public final class WindParticles {
                 return;
             }
             boolean fixedNow = !Double.isNaN(this.fixed);
-            double east = fixedNow ? this.fixed : JumboFx.eastSpeed(this.x, this.z);
-            double grip = fixedNow ? 1.0 : this.lift > 0.0 ? 0.04 : 0.09;
+            double east = fixedNow ? this.fixed : this.scud ? JumboFx.scudSpeed(this.x, this.z) : JumboFx.eastSpeed(this.x, this.z);
+            double grip = fixedNow ? 1.0 : this.scud ? 0.06 : this.lift > 0.0 ? 0.04 : 0.09;
             this.xd += (east * (fixedNow ? 1.0 : 0.92) - this.xd) * grip;
-            this.zd += (east * 0.22 * eddyZ(this.x, this.y, t, this.seed) - this.zd) * grip;
-            if (!fixedNow) {
+            this.zd += (east * (this.scud ? 0.05 : 0.22) * eddyZ(this.x, this.y, t, this.seed) - this.zd) * grip;
+            if (!fixedNow && !this.scud) {
                 this.yd += (this.lift + east * 0.05 * eddyY(this.x, this.z, t, this.seed) - this.yd) * 0.06;
             }
             this.x += this.xd;
             this.y += this.yd;
             this.z += this.zd;
             this.setPos(this.x, this.y, this.z);
-            this.roll += this.spin * (1.0F + (float) Math.min(2.0, east));
+            // (the scud's big puffs turn only slowly)
+            this.roll += this.spin * (this.scud ? 0.15F : 1.0F + (float) Math.min(2.0, east));
             this.quadSize *= this.grow;
             this.fade();
         }

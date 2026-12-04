@@ -30,7 +30,7 @@ public final class JumboWeather {
 
     // ---- Tornadoes (his pick). ---------------------------------------------------------------------------------------
 
-    public static final int TWISTERS = 5;
+    public static final int TWISTERS = 7;
 
     /** A tornado on the ground: where, how wide at its foot, how strong (0 to 1, building up and dying away), how old. */
     public record Twister(double x, double z, double radius, double strength, double age) {
@@ -38,8 +38,9 @@ public final class JumboWeather {
 
     /** Tornado {@code i} at plan tick {@code t}, or null while it isn't on the ground. They live in the storm only. */
     public static Twister twister(long seed, Vec3 origin, int i, double t) {
-        double start = JumboPlan.IMPACT + 60 + i * 34 + 30.0 * hash(seed, i, 1);
-        double end = Math.min(start + 170.0 + 130.0 * hash(seed, i, 2), JumboPlan.LOCK + 40.0);
+        // 2026-12-04: after the (later) front, living longer with the wind that now lasts on past the freeze
+        double start = JumboPlan.IMPACT + 120 + i * 40 + 40.0 * hash(seed, i, 1);
+        double end = Math.min(start + 220.0 + 180.0 * hash(seed, i, 2), JumboPlan.FULL_WIND_END + 60.0);
         double age = t - start;
         if (age < 0.0 || t > end) {
             return null;
@@ -56,8 +57,13 @@ public final class JumboWeather {
 
     // ---- Earthquakes and fissures (his pick). -----------------------------------------------------------------------
 
-    /** How many ticks a fissure takes to tear open from its middle to its ends. */
-    public static final int FISSURE_OPENS = 40;
+    /**
+     * How many ticks a fissure takes to tear open from its middle to its ends (2026-12-04, Adam: "make the fissures more
+     * noticeable and arrive more clearly": 3.5 s, so it is seen running across the land; was 40).
+     */
+    public static final int FISSURE_OPENS = 70;
+    /** How many fissures one JuMBO tears open. */
+    public static final int FISSURES = 12;
 
     /** A crack in the land: its ends, half-width at its widest, depth, lava at its bottom or not, the tick it opens. */
     public record Fissure(double x0, double z0, double x1, double z1, double width, double depth, boolean lava, int opens, int index) {
@@ -88,16 +94,19 @@ public final class JumboWeather {
     /** The fissures of one JuMBO: the first three as the sky stops, the rest with the blasts. */
     public static List<Fissure> fissures(long seed, Vec3 origin) {
         List<Fissure> out = new ArrayList<>();
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < FISSURES; i++) {
             double ang = Math.PI * 2.0 * hash(seed, i, 11);
-            double dist = 35.0 + 285.0 * Math.sqrt(hash(seed, i, 12));
+            // the first two close enough to the caster to be seen tearing open (2026-12-04), the rest anywhere out to 320
+            double dist = i < 2 ? 45.0 + 55.0 * hash(seed, i, 12) : 35.0 + 285.0 * Math.sqrt(hash(seed, i, 12));
             double cx = origin.x + Math.cos(ang) * dist;
             double cz = origin.z + Math.sin(ang) * dist;
             double dir = Math.PI * hash(seed, i, 13);
-            double half = (30.0 + 50.0 * hash(seed, i, 14)) * 0.5;
-            int opens = i < 3 ? JumboPlan.IMPACT + 4 + i * 7 : JumboPlan.JOLTS[(i - 3) % JumboPlan.JOLTS.length] + 3;
+            // 2026-12-04 (bigger): 60 to 150 long (was 30 to 80), 2.2 to 4.8 wide each side (was 1.3 to 2.8), 14 to 30 deep
+            double half = (60.0 + 90.0 * hash(seed, i, 14)) * 0.5;
+            int opens = i < 3 ? JumboPlan.IMPACT + 4 + i * 9
+                : JumboPlan.JOLTS[(i - 3) % JumboPlan.JOLTS.length] + 3 + 11 * ((i - 3) / JumboPlan.JOLTS.length);
             out.add(new Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half, cz + Math.sin(dir) * half,
-                1.3 + 1.5 * hash(seed, i, 15), 8.0 + 12.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
+                2.2 + 2.6 * hash(seed, i, 15), 14.0 + 16.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
         }
         return out;
     }
@@ -109,7 +118,10 @@ public final class JumboWeather {
     public static final int FLING_CLOSEST = 790;
     public static final int FLING_TO = 870;
     public static final int SURGE = FLING_CLOSEST + 6;
-    public static final int SURGE_TICKS = 40;
+    /** How long the sea keeps surging in (2026-12-04: 4 s, was 2). */
+    public static final int SURGE_TICKS = 80;
+    /** How far inland the surge runs, blocks from the sea. */
+    public static final int SURGE_REACH = 16;
 
     /** Where the flung moon is in the land's sky (unit vector; null when it isn't), its width in degrees in {@code size[0]}. */
     public static Vec3 flungMoon(double t, double[] size) {

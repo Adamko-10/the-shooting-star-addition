@@ -38,10 +38,13 @@ import net.minecraft.world.phys.Vec3;
  * all comes from {@link JumboWeather}, as the clients draw it. Each part has its own switch in the config.
  */
 final class JumboStorm {
-    /** Most blocks a tornado tears up and flings over its life. */
-    private static final int MAX_TWISTER_FLUNG = 240;
-    /** The surge's work a tick. */
-    private static final long SURGE_NS = 4_000_000L;
+    /** Most blocks a tornado tears up and flings over its life (2026-12-04: more, they live longer now). */
+    private static final int MAX_TWISTER_FLUNG = 420;
+    /** The surge's work a tick, and most water laid a tick. */
+    private static final long SURGE_NS = 5_000_000L;
+    private static final int SURGE_MOST = 600;
+    /** The fissures' cuts are painted together every few ticks (painting relights and resends whole chunks). */
+    private static final int FISSURE_PAINT_EVERY = 3;
 
     private final ServerLevel level;
     private final UUID caster;
@@ -53,6 +56,11 @@ final class JumboStorm {
     private final double[] carved;
     private final int[] twisterFlung = new int[JumboWeather.TWISTERS];
     private final LongArrayList surgeChunks = new LongArrayList();
+    /** Each surge chunk's columns: how far the open water is from each (0: none within reach), worked out once. */
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> seaNear = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    /** The fissures' blocks cut since they were last painted, and the columns already cut (each is cut once). */
+    private Map<BlockPos, BlockState> fissurePending = new HashMap<>();
+    private final LongOpenHashSet fissureColumns = new LongOpenHashSet();
     private int surgeNext;
     private int surgePlaced;
     private int fissureBlocks;
@@ -69,15 +77,16 @@ final class JumboStorm {
         this.carved = new double[this.fissures.size()];
     }
 
-    /** Once a server tick, at plan tick {@code t}; {@code running}: before the lock. */
-    void tick(int t, boolean running) {
+    /** Once a server tick, at plan tick {@code t}; {@code running}: before the lock; {@code windy}: before it passes. */
+    void tick(int t, boolean running, boolean windy) {
         if (this.reach <= 0.0) {
             return;
         }
         if (running && this.config.stampede()) {
             this.stampede(t);
         }
-        if (running && this.config.tornadoes()) {
+        // 2026-12-04: the tornadoes live on with the wind past the freeze
+        if (windy && this.config.tornadoes()) {
             this.twisters(t);
         }
         if (this.config.fissures()) {
@@ -158,7 +167,7 @@ final class JumboStorm {
             }
             // the land at its foot: a few columns a tick torn up
             if ((t & 1) == 0) {
-                for (int n = 0; n < 5 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
+                for (int n = 0; n < 7 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
                     double a = this.level.random.nextDouble() * Math.PI * 2.0;
                     double rr = Math.sqrt(this.level.random.nextDouble()) * tw.radius() * 0.9;
                     this.tear(i, Mth.floor(tw.x() + Math.cos(a) * rr), Mth.floor(tw.z() + Math.sin(a) * rr), a, tw.strength(), blocks);
@@ -175,7 +184,8 @@ final class JumboStorm {
         if (chunk == null) {
             return;
         }
-        BlockPos at = new BlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 1, z);
+        // (a chunk's height is its top block's own y: 2026-12-04, it was read one block too low, under the top)
+        BlockPos at = new BlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z);
         BlockState state = chunk.getBlockState(at);
         if (state.isAir() || !state.getFluidState().isEmpty() || Protected.is(state)) {
             return;
@@ -199,7 +209,6 @@ final class JumboStorm {
     // ---- The quake's fissures. -------------------------------------------------------------------------------------
 
     private void fissures(int t) {
-        Map<BlockPos, BlockState> blocks = null;
         for (JumboWeather.Fissure f : this.fissures) {
             double open = f.open(t);
             double done = this.carved[f.index()];
@@ -211,9 +220,6 @@ final class JumboStorm {
             if (Math.hypot(mid.x - this.origin.x, mid.z - this.origin.z) > this.reach) {
                 continue;
             }
-            if (blocks == null) {
-                blocks = new HashMap<>();
-            }
             int steps = (int) Math.ceil(f.length() * 1.5);
             for (int s = 0; s <= steps; s++) {
                 double k = (double) s / steps;
@@ -221,19 +227,28 @@ final class JumboStorm {
                 if (fromMid > open || done > 0.0 && fromMid <= done) {
                     continue;
                 }
-                this.cut(f, k, blocks);
+                this.cut(f, k, this.fissurePending);
             }
         }
-        if (blocks != null && !blocks.isEmpty()) {
-            this.fissureBlocks += blocks.size();
-            StarBridge.paint(this.level, blocks);
+        // 2026-12-04 (his log: "Can't keep up" 2 s right after the fissures): painted every few ticks, not every tick
+        if (!this.fissurePending.isEmpty() && (t % FISSURE_PAINT_EVERY == 0 || this.fissurePending.size() > 8000)) {
+            this.fissureBlocks += this.fissurePending.size();
+            StarBridge.paint(this.level, this.fissurePending);
+            this.fissurePending = new HashMap<>();
         }
-        if (t == JumboPlan.JOLTS[JumboPlan.JOLTS.length - 1] + 3 + JumboWeather.FISSURE_OPENS) {
+        int lastOpens = 0;
+        for (JumboWeather.Fissure f : this.fissures) {
+            lastOpens = Math.max(lastOpens, f.opens());
+        }
+        if (t == lastOpens + JumboWeather.FISSURE_OPENS + FISSURE_PAINT_EVERY) {
             HalleyAddon.LOG.info("SA-03B JuMBO: the quake's fissures cut {} blocks.", this.fissureBlocks);
         }
     }
 
-    /** The fissure's cross-section at {@code k}: a V-shaped cut, lava pooled at the bottom of the deep middle of some. */
+    /**
+     * The fissure's cross-section at {@code k}: a V-shaped cut, lava pooled at the bottom of the deep middle of some. Each
+     * column is cut once (the next step along would otherwise cut again from the first cut's floor). Never under water.
+     */
     private void cut(JumboWeather.Fissure f, double k, Map<BlockPos, BlockState> blocks) {
         Vec3 c = f.at(k);
         double hw = Math.max(0.6, f.halfWidth(k));
@@ -242,17 +257,32 @@ final class JumboStorm {
         double nz = (f.x1() - f.x0()) / len;
         double depth = f.depth() * (0.35 + 0.65 * Math.sqrt(Math.max(0.0, Math.sin(Math.PI * k))));
         int bottom = this.level.getMinBuildHeight() + 2;
+        BlockState air = Blocks.AIR.defaultBlockState();
         for (double o = -hw; o <= hw; o += 0.7) {
             int x = Mth.floor(c.x + nx * o);
             int z = Mth.floor(c.z + nz * o);
-            LevelChunk chunk = this.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-            if (chunk == null) {
+            if (!this.fissureColumns.add(net.minecraft.world.level.ChunkPos.asLong(x, z))) {
                 continue;
             }
-            int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 1;
-            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, top, z);
-            if (!chunk.getFluidState(at).isEmpty()) {
+            LevelChunk chunk = this.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) {
+                this.fissureColumns.remove(net.minecraft.world.level.ChunkPos.asLong(x, z));
                 continue;
+            }
+            // the ground's top (a chunk's height is its top block's own y: until 2026-12-04 this read one block too low,
+            // so every fissure kept a lid of grass over it and was hardly seen)
+            int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, top, z);
+            if (!chunk.getFluidState(at).isEmpty() || !chunk.getFluidState(at.above()).isEmpty()) {
+                continue;
+            }
+            // grass, flowers or snow standing on it go with it
+            for (int up = 1; up <= 2; up++) {
+                at.setY(top + up);
+                BlockState over = chunk.getBlockState(at);
+                if (!over.isAir() && over.getFluidState().isEmpty() && !Protected.is(over) && !over.is(BlockTags.LOGS)) {
+                    blocks.put(at.immutable(), air);
+                }
             }
             double edge = Math.abs(o) / hw;
             int d = (int) Math.round(depth * (1.0 - 0.6 * edge * edge));
@@ -263,20 +293,26 @@ final class JumboStorm {
                 if (Protected.is(state)) {
                     break;
                 }
-                boolean pool = f.lava() && y == low && edge < 0.6;
-                blocks.put(at.immutable(), pool ? Blocks.LAVA.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                boolean pool = f.lava() && y <= low + 1 && edge < 0.6;
+                blocks.put(at.immutable(), pool ? Blocks.LAVA.defaultBlockState() : air);
             }
         }
     }
 
     // ---- The tide surge onto low coasts near players. ---------------------------------------------------------------
 
+    /**
+     * The sea thrown up onto the land as the flung moon passes (2026-12-04, Adam: "the tsunamis and stuff are barely
+     * visible"; and it never laid water at all: the land's height was read one block low, so nothing was ever air above
+     * it). Round every player in reach: low land near open water (the sea, rivers, lakes at sea level, any side) is
+     * flooded by a surge running inland from the water's edge, two blocks deep at the shore; the water has no source, so
+     * it is laid again and again while the surge lasts, then runs back by itself.
+     */
     private void surge(int t) {
         if (t < JumboWeather.SURGE || t > JumboWeather.SURGE + JumboWeather.SURGE_TICKS) {
             return;
         }
         if (t == JumboWeather.SURGE) {
-            // the land round every player in reach (only there would anyone see it)
             LongOpenHashSet seen = new LongOpenHashSet();
             for (ServerPlayer player : this.level.players()) {
                 if (Math.hypot(player.getX() - this.origin.x, player.getZ() - this.origin.z) > this.reach + 64.0) {
@@ -284,8 +320,8 @@ final class JumboStorm {
                 }
                 int pcx = Mth.floor(player.getX()) >> 4;
                 int pcz = Mth.floor(player.getZ()) >> 4;
-                for (int dx = -5; dx <= 5; dx++) {
-                    for (int dz = -5; dz <= 5; dz++) {
+                for (int dx = -6; dx <= 6; dx++) {
+                    for (int dz = -6; dz <= 6; dz++) {
                         long key = net.minecraft.world.level.ChunkPos.asLong(pcx + dx, pcz + dz);
                         if (seen.add(key)) {
                             this.surgeChunks.add(key);
@@ -298,12 +334,14 @@ final class JumboStorm {
         if (this.surgeChunks.isEmpty()) {
             return;
         }
-        // round and round the list for the whole surge: flowing water with no source runs back by itself, so it is laid
-        // again and again while the sea is pushed up, then drains away
+        // how far inland it has run: to its full reach over the first half of the surge, then held there
+        int since = t - JumboWeather.SURGE;
+        double front = Math.min(JumboWeather.SURGE_REACH, 1.0 + since * JumboWeather.SURGE_REACH / (JumboWeather.SURGE_TICKS * 0.5));
         long start = System.nanoTime();
-        int sea = this.level.getSeaLevel();
         BlockState flow = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
-        for (int n = 0; n < this.surgeChunks.size() && System.nanoTime() - start < SURGE_NS; n++) {
+        int laid = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int n = 0; n < this.surgeChunks.size() && laid < SURGE_MOST && System.nanoTime() - start < SURGE_NS; n++) {
             long key = this.surgeChunks.getLong(this.surgeNext);
             this.surgeNext = (this.surgeNext + 1) % this.surgeChunks.size();
             LevelChunk chunk = this.level.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(key),
@@ -311,43 +349,112 @@ final class JumboStorm {
             if (chunk == null) {
                 continue;
             }
-            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-            for (int lx = 0; lx < 16; lx++) {
-                for (int lz = 0; lz < 16; lz++) {
-                    int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz) - 1;
-                    if (top < sea - 2 || top > sea + 2) {
-                        continue;
+            int[] near = this.seaNear(chunk);
+            for (int i = 0; i < 256 && laid < SURGE_MOST; i++) {
+                int d = near[i] & 0xFF;
+                if (d <= 0 || d > front) {
+                    continue;
+                }
+                // the land must lie low over that water's own level (the sea's, a river's, a lake's)
+                int sea = (near[i] >> 8) - 1024;
+                int lx = i >> 4;
+                int lz = i & 15;
+                int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz);
+                if (top < sea - 3 || top > sea + 3) {
+                    continue;
+                }
+                int x = chunk.getPos().getMinBlockX() + lx;
+                int z = chunk.getPos().getMinBlockZ() + lz;
+                at.set(x, top, z);
+                if (!chunk.getFluidState(at).isEmpty()) {
+                    continue;
+                }
+                // two blocks deep near the water's edge, one further in
+                int deep = d <= 5 && top <= sea + 1 ? 2 : 1;
+                for (int up = 1; up <= deep; up++) {
+                    at.setY(top + up);
+                    BlockState there = chunk.getBlockState(at);
+                    if (!there.getFluidState().isEmpty() || !there.canBeReplaced() || Protected.is(there)) {
+                        break;
                     }
-                    int x = chunk.getPos().getMinBlockX() + lx;
-                    int z = chunk.getPos().getMinBlockZ() + lz;
-                    at.set(x, top, z);
-                    if (!chunk.getFluidState(at).isEmpty() || !this.level.getBlockState(at.above()).isAir()) {
-                        continue;
-                    }
-                    if (!this.seaWest(x, z, sea)) {
-                        continue;
-                    }
-                    this.level.setBlock(at.above().immutable(), flow, 3);
+                    this.level.setBlock(at.immutable(), flow, 3);
                     this.surgePlaced++;
+                    laid++;
                 }
             }
         }
         if (t == JumboWeather.SURGE + JumboWeather.SURGE_TICKS) {
-            HalleyAddon.LOG.info("SA-03B JuMBO: the tide surged onto the coasts near players ({} times water was laid).", this.surgePlaced);
+            HalleyAddon.LOG.info("SA-03B JuMBO: the tide surged onto the land near players ({} times water was laid, {} chunks looked at).",
+                this.surgePlaced, this.surgeChunks.size());
         }
     }
 
-    /** Whether there is open sea within six blocks to the west (the surge comes from there, pushed east). */
-    private boolean seaWest(int x, int z, int sea) {
-        for (int dx = 1; dx <= 6; dx++) {
-            BlockPos p = new BlockPos(x - dx, sea - 1, z);
-            if (!this.level.isLoaded(p)) {
-                return false;
-            }
-            if (this.level.getFluidState(p).is(FluidTags.WATER) && this.level.getFluidState(p.above()).isEmpty()) {
-                return true;
+    /**
+     * For each column of the chunk: how far (in blocks, along x or z) the nearest open water is, up to the surge's reach
+     * (low byte; 0: none), and that water's surface height (the rest, plus 1024). Open water: a water surface with air
+     * over it, at least four blocks across that way (not a well or a puddle). Worked out once a chunk, before the surge
+     * lays any water of its own.
+     */
+    private int[] seaNear(LevelChunk chunk) {
+        long key = chunk.getPos().toLong();
+        int[] out = this.seaNear.get(key);
+        if (out != null) {
+            return out;
+        }
+        int r = JumboWeather.SURGE_REACH + 4;
+        int w = 16 + 2 * r;
+        // the water's surface height in each column round the chunk, or MIN_VALUE where there is none
+        int[] water = new int[w * w];
+        java.util.Arrays.fill(water, Integer.MIN_VALUE);
+        int bx = chunk.getPos().getMinBlockX() - r;
+        int bz = chunk.getPos().getMinBlockZ() - r;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int i = 0; i < w; i++) {
+            for (int j = 0; j < w; j++) {
+                int x = bx + i;
+                int z = bz + j;
+                LevelChunk c = (x >> 4) == chunk.getPos().x && (z >> 4) == chunk.getPos().z ? chunk
+                    : this.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                if (c == null) {
+                    continue;
+                }
+                int top = c.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+                p.set(x, top, z);
+                if (c.getFluidState(p).is(FluidTags.WATER) && c.getBlockState(p.move(0, 1, 0)).isAir()) {
+                    water[i * w + j] = top;
+                    any = true;
+                }
             }
         }
-        return false;
+        out = new int[256];
+        if (any) {
+            int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    if (water[(r + lx) * w + r + lz] != Integer.MIN_VALUE) {
+                        continue;
+                    }
+                    int best = 0;
+                    int level = 0;
+                    for (int[] dir : dirs) {
+                        for (int k = 1; k <= JumboWeather.SURGE_REACH && (best == 0 || k < best); k++) {
+                            int at = (r + lx + dir[0] * k) * w + r + lz + dir[1] * k;
+                            int far = (r + lx + dir[0] * (k + 3)) * w + r + lz + dir[1] * (k + 3);
+                            if (water[at] != Integer.MIN_VALUE) {
+                                if (water[far] != Integer.MIN_VALUE) {
+                                    best = k;
+                                    level = water[at];
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    out[lx * 16 + lz] = best == 0 ? 0 : (level + 1024) << 8 | best;
+                }
+            }
+        }
+        this.seaNear.put(key, out);
+        return out;
     }
 }
