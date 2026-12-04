@@ -1107,6 +1107,9 @@ brief file instead and give him the one-line prompt).
     the chunk-loading setting (on by default), SA-03 skipped by sneak + right-click cycling, Roche's "larger than Earth"
     text -> a little smaller; only if usage is left: Roche smaller, a bigger break-up explosion (else a later update).
     Usage then: weekly 68%, 5-hour 75% (resets ~19:10 Berlin), the 2.0.0 session's context 54%.
+  - **~17:56: round 3 BUILT** (`ac15cf5`, notes `62ae003`), not run or installed: his game was open (javaw since
+    17:53); asked him to close it. The 2.0.0 session: his band = JuMBO's frozen day/night line drawn as flat
+    triangles by the pack, not Roche's shadow; no longer drawn with a shader pack. 5-hour 88% (resets 19:10 Berlin).
   - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
