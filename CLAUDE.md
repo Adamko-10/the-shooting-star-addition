@@ -1041,6 +1041,21 @@ brief file instead and give him the one-line prompt).
     one-lump-per-chunk cap added after (not re-run). Checked by the coordinating session: `JuMBO round 2 TEST` jar the
     only SA jar enabled in `NeoForge 1.21.1 (1)`, zip OK (533), rework jar `.disabled`, TSS 1.6.1 + RimuLib 1.3.1.
     Weekly 67%. **Waiting on his test.**
+  - **~17:45: HIS TEST OF ROUND 2, sent to the 2.0.0 session as round 3** (his words: "looks near perfect tbh except
+    if im high up the shockwave is visibly the same level i am rather then also below me and the clouds are going the
+    wrong way i believe / it tore apart a montain well but i dont see fissures cracks earthquakes or tsunamis and tides
+    / i also want a setting on by default that waits to load more chunks around you so you can dedicate more of the cpu
+    to quickly deal the damage to the terrain / also i want roche's text to not say larger then earth, a little smaller
+    / if we get spare usage i want roche to be a bit smaller / i also want a bigger explosion when roche gets stretched
+    and torn apart both 3rd person and curscene bit again that can be pushed to a later update if we have to / also
+    holding crouch key and pressing right click cycles through everything but skips SA-03, fix please"; plus a
+    screenshot with shaders: a band of big orange/purple triangles across the sky at his height, `..\test
+    builds\2026-12-04 his report jumbo round 2 shaders band\`, he asked "this is the shadow right?": the session
+    identifies it). His log (3 casts): fissures cut 74-108k blocks but he saw none; surge laid 0/501/1,402 water (not
+    seen); 47-90 mountain lumps (good); "Can't keep up" 2.0-3.6 s (3.6 s right after jolt 5). Order sent: JuMBO fixes,
+    the chunk-loading setting (on by default), SA-03 skipped by sneak + right-click cycling, Roche's "larger than Earth"
+    text -> a little smaller; only if usage is left: Roche smaller, a bigger break-up explosion (else a later update).
+    Usage then: weekly 68%, 5-hour 75% (resets ~19:10 Berlin), the 2.0.0 session's context 54%.
   - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
