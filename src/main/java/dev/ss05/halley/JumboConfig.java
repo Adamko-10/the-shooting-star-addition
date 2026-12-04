@@ -39,10 +39,11 @@ public final class JumboConfig {
             .define("unpause_for_all", false);
         // 2.0.0 (Adam, 2026-11-29: "the destruction isnt powerful enough", his pick "Huge"): 160 -> 300, under a new
         // name so the 160 saved by the earlier test builds doesn't hold it back; 2026-12-01 (Adam: "at least 30 chunks in
-        // every direction"): 300 -> 480, a new name again for the same reason
+        // every direction"): 300 -> 480, a new name again for the same reason; 2026-12-04 (Adam: "make the radius of jumbo's
+        // effect like 2 times larger"): 480 -> 960, a new name again
         windReach = b.comment("Out to here from the caster the storm strips leaves, flowers, grass and snow, tears trees and topsoil",
                 "loose, and pushes creatures east. Times the remote's Power slider.")
-            .defineInRange("destruction_reach", 480, 0, 1000);
+            .defineInRange("destruction_radius", 960, 0, 2000);
         stripPlants = b.comment("Let the wind strip the land (natural leaves, flowers, grass, snow layers; never placed leaves).",
                 "If false it only blows.")
             .define("strip_plants", true);

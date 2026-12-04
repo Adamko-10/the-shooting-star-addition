@@ -46,7 +46,8 @@ public final class JumboWeather {
             return null;
         }
         double ang = Math.PI * 2.0 * hash(seed, i, 3);
-        double dist = 55.0 + 200.0 * Math.sqrt(hash(seed, i, 4));
+        // 2026-12-04 round 4 (Adam: "make the radius of jumbo's effect like 2 times larger"): 110 to 510 out (were 55 to 255)
+        double dist = 110.0 + 400.0 * Math.sqrt(hash(seed, i, 4));
         // set down a little west of its place: the wind carries it east
         double x = origin.x + Math.cos(ang) * dist - 60.0 + age * (0.45 + 0.25 * hash(seed, i, 5)) + 12.0 * Math.sin(age * 0.021 + i);
         double z = origin.z + Math.sin(ang) * dist + 20.0 * Math.sin(age * 0.013 + i * 2.1);
@@ -61,9 +62,10 @@ public final class JumboWeather {
      * How many ticks a fissure takes to tear open from its middle to its ends (2026-12-04, Adam: "make the fissures more
      * noticeable and arrive more clearly": 3.5 s, so it is seen running across the land; was 40).
      */
-    public static final int FISSURE_OPENS = 70;
-    /** How many fissures one JuMBO tears open. */
-    public static final int FISSURES = 12;
+    // 2026-12-04 round 4 (Adam: "make them like 5 times as big and appear 5x more"): 140 ticks (they are twice as long)
+    public static final int FISSURE_OPENS = 140;
+    /** How many fissures one JuMBO tears open (round 4: 60, were 12). */
+    public static final int FISSURES = 60;
 
     /** A crack in the land: its ends, half-width at its widest, depth, lava at its bottom or not, the tick it opens. */
     public record Fissure(double x0, double z0, double x1, double z1, double width, double depth, boolean lava, int opens, int index) {
@@ -96,17 +98,20 @@ public final class JumboWeather {
         List<Fissure> out = new ArrayList<>();
         for (int i = 0; i < FISSURES; i++) {
             double ang = Math.PI * 2.0 * hash(seed, i, 11);
-            // the first two close enough to the caster to be seen tearing open (2026-12-04), the rest anywhere out to 320
-            double dist = i < 2 ? 45.0 + 55.0 * hash(seed, i, 12) : 35.0 + 285.0 * Math.sqrt(hash(seed, i, 12));
+            // the first two close enough to the caster to be seen tearing open (2026-12-04), the rest anywhere out to 640
+            // (round 4: the reach doubled)
+            double dist = i < 2 ? 50.0 + 60.0 * hash(seed, i, 12) : 40.0 + 600.0 * Math.sqrt(hash(seed, i, 12));
             double cx = origin.x + Math.cos(ang) * dist;
             double cz = origin.z + Math.sin(ang) * dist;
             double dir = Math.PI * hash(seed, i, 13);
-            // 2026-12-04 (bigger): 60 to 150 long (was 30 to 80), 2.2 to 4.8 wide each side (was 1.3 to 2.8), 14 to 30 deep
-            double half = (60.0 + 90.0 * hash(seed, i, 14)) * 0.5;
-            int opens = i < 3 ? JumboPlan.IMPACT + 4 + i * 9
-                : JumboPlan.JOLTS[(i - 3) % JumboPlan.JOLTS.length] + 3 + 11 * ((i - 3) / JumboPlan.JOLTS.length);
+            // 2026-12-04 round 4 (about five times the size): 130 to 330 long, 4.8 to 10.5 wide each side, 18 to 38 deep
+            // (round 3: 60 to 150, 2.2 to 4.8, 14 to 30)
+            double half = (130.0 + 200.0 * hash(seed, i, 14)) * 0.5;
+            // twelve as the sky stops, the rest with the five blasts, a few ticks apart
+            int opens = i < 12 ? JumboPlan.IMPACT + 4 + i * 6
+                : JumboPlan.JOLTS[(i - 12) % JumboPlan.JOLTS.length] + 3 + 7 * ((i - 12) / JumboPlan.JOLTS.length);
             out.add(new Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half, cz + Math.sin(dir) * half,
-                2.2 + 2.6 * hash(seed, i, 15), 14.0 + 16.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
+                4.8 + 5.7 * hash(seed, i, 15), 18.0 + 20.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
         }
         return out;
     }

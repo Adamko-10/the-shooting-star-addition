@@ -238,7 +238,7 @@ public final class JumboStrike {
         // about one every two seconds in the full storm, one every five while it is held (the hard breeze)
         boolean held = this.phase == Phase.HELD;
         this.nextBolt = now + (held ? 60 : 24) + this.level.random.nextInt(held ? 80 : 30);
-        double out = Math.min(this.reach, 220.0);
+        double out = Math.min(this.reach, 440.0);
         double r = 40.0 + this.level.random.nextDouble() * Math.max(1.0, out - 40.0);
         double a = this.level.random.nextDouble() * Math.PI * 2.0;
         double x = this.origin.x + Math.cos(a) * r;
@@ -661,6 +661,20 @@ public final class JumboStrike {
     }
 
     private void stripChunk(LevelChunk chunk, Map<BlockPos, BlockState> blocks) {
+        // at the loaded land's edge nothing is flung or dropped (that updates the neighbouring blocks, which loads the next
+        // chunk on the spot): the land is stripped quietly there
+        boolean wasQuiet = this.quiet;
+        if (!this.inner(chunk.getPos().x, chunk.getPos().z)) {
+            this.quiet = true;
+        }
+        try {
+            this.stripChunkNow(chunk, blocks);
+        } finally {
+            this.quiet = wasQuiet;
+        }
+    }
+
+    private void stripChunkNow(LevelChunk chunk, Map<BlockPos, BlockState> blocks) {
         BlockState air = Blocks.AIR.defaultBlockState();
         int bottom = this.level.getMinBuildHeight();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -758,7 +772,7 @@ public final class JumboStrike {
     /** Most mountain blocks a jolt leaves as real falling blocks (they land and stay: rubble down the wind). */
     private static final int MAX_MOUNTAIN = 500;
     /** Most lumps a jolt tears off (each a big bite out of the mountain, drawn flying on the clients). */
-    private static final int MAX_LUMPS = 90;
+    private static final int MAX_LUMPS = 200;
     private int lumps;
 
     /**
@@ -889,7 +903,7 @@ public final class JumboStrike {
         for (int n = 0; n < real && !skin.isEmpty(); n++) {
             int pick = skin.remove((int) (this.noise(cx + n, cy, cz, 47) * skin.size()) % skin.size());
             BlockPos p = parts.get(pick);
-            if (!this.level.isLoaded(p)) {
+            if (!this.inner(p.getX() >> 4, p.getZ() >> 4)) {
                 continue;
             }
             blocks.remove(p);
@@ -976,10 +990,29 @@ public final class JumboStrike {
         }
     }
 
+    /**
+     * The block here if its chunk is loaded, else null. Never {@code level.getBlockState}: at the edge of the loaded land
+     * that loads (or generates) the next chunk on the spot (2026-12-04: his log's 32 s and 13 s stalls; the scour's water
+     * check and the tree tops read past the loaded edge, chunk after chunk).
+     */
+    @Nullable
+    private BlockState stateNow(BlockPos p) {
+        LevelChunk chunk = this.level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+        return chunk == null ? null : chunk.getBlockState(p);
+    }
+
+    /** Whether the four chunks round this one are loaded (things that update their neighbours are only done there). */
+    private boolean inner(int cx, int cz) {
+        net.minecraft.server.level.ServerChunkCache cache = this.level.getChunkSource();
+        return cache.getChunkNow(cx + 1, cz) != null && cache.getChunkNow(cx - 1, cz) != null && cache.getChunkNow(cx, cz + 1) != null
+            && cache.getChunkNow(cx, cz - 1) != null;
+    }
+
     /** No water beside or above this block (scouring it away mustn't open a hole for a river or the sea). */
     private boolean dry(BlockPos at) {
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
-            if (side != net.minecraft.core.Direction.DOWN && !this.level.getFluidState(at.relative(side)).isEmpty()) {
+            BlockState there = side == net.minecraft.core.Direction.DOWN ? null : this.stateNow(at.relative(side));
+            if (side != net.minecraft.core.Direction.DOWN && (there == null || !there.getFluidState().isEmpty())) {
                 return false;
             }
         }
@@ -1051,10 +1084,10 @@ public final class JumboStrike {
         int logs = 0;
         while (!open.isEmpty()) {
             BlockPos p = open.poll();
-            if (!this.level.isLoaded(p)) {
+            BlockState s = this.stateNow(p);
+            if (s == null) {
                 return java.util.List.of();
             }
-            BlockState s = this.level.getBlockState(p);
             boolean log = s.is(BlockTags.LOGS);
             boolean leaf = s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.PERSISTENT) || !s.getValue(LeavesBlock.PERSISTENT));
             if (!log && !leaf || Protected.is(s)) {
@@ -1089,13 +1122,14 @@ public final class JumboStrike {
         int logs = 1 + (int) (this.noise(crown.getX(), crown.getY(), crown.getZ(), 10) * 3.0);
         for (int i = 0; i < logs; i++) {
             BlockPos p = crown.below(i);
-            if (this.level.getBlockState(p).is(BlockTags.LOGS) && !Protected.is(this.level.getBlockState(p))) {
+            BlockState log = this.stateNow(p);
+            if (log != null && log.is(BlockTags.LOGS) && !Protected.is(log)) {
                 out.add(p);
             }
         }
         for (BlockPos p : BlockPos.betweenClosed(crown.offset(-2, -1, -2), crown.offset(2, 3, 2))) {
-            BlockState s = this.level.getBlockState(p);
-            if (s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.PERSISTENT) || !s.getValue(LeavesBlock.PERSISTENT))) {
+            BlockState s = this.stateNow(p);
+            if (s != null && s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.PERSISTENT) || !s.getValue(LeavesBlock.PERSISTENT))) {
                 out.add(p.immutable());
             }
         }
@@ -1106,12 +1140,16 @@ public final class JumboStrike {
     private void fling(java.util.List<BlockPos> parts, Map<BlockPos, BlockState> blocks, int most) {
         BlockState air = Blocks.AIR.defaultBlockState();
         java.util.List<BlockPos> order = new java.util.ArrayList<>(parts);
-        order.sort(java.util.Comparator.comparingInt(p -> this.level.getBlockState(p).is(BlockTags.LOGS) ? 0 : 1));
+        order.removeIf(p -> this.stateNow(p) == null);
+        if (order.isEmpty()) {
+            return;
+        }
+        order.sort(java.util.Comparator.comparingInt(p -> this.stateNow(p).is(BlockTags.LOGS) ? 0 : 1));
         int thrown = 0;
         BlockPos crown = parts.get(0);
-        BlockState wood = this.level.getBlockState(crown);
+        BlockState wood = this.stateNow(crown) == null ? Blocks.OAK_LOG.defaultBlockState() : this.stateNow(crown);
         for (BlockPos p : order) {
-            BlockState s = this.level.getBlockState(p);
+            BlockState s = this.stateNow(p);
             boolean throwIt = thrown < most && this.flung < MAX_FLUNG && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.4);
             if (throwIt) {
                 net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
