@@ -1030,6 +1030,17 @@ brief file instead and give him the one-line prompt).
   - **SENT 2026-12-04 ~17:35 Berlin** (he compacted the 2.0.0 session to 31%, then "go tell it to continue"; weekly
     63%, 5-hour 41%): the 2.0.0 session is now building JuMBO round 2 (the list below). Next: its report, check the
     jar in `NeoForge 1.21.1 (1)`, tell him his test list.
+  - **~18:05: JuMBO round 2 BUILT** (`d099dad`, notes `ccb32fd`, nothing pushed). Its causes: the land height read
+    one block low (fissures kept a grass lid, the surge found no spot, tornadoes tore the wrong block); the glowing
+    puffs = the lava glow drawn along an undersea fissure through the ground (removed); clouds didn't move with Sodium
+    (now its clock); the fissure lag (whole chunks redrawn every tick; now each column cut once, redrawn every 3 ticks).
+    His 2nd lag (2.2 s while held) not found. New: shockwave ~5.4 s after the sky stops, our own storm clouds (any
+    pack) shoved by it, wind ~30 s + 7 tornadoes, ~3x destruction, mountain lumps 5-12 across flung as one piece
+    (client-drawn), 12 fissures opening over 3.5 s, surge floods low land 16 out from any open water. Run: no lag
+    warnings, surge 5,854 water, fissures 83k blocks (`..\test builds\2026-12-04 auto test 49 jumbo round 2\run\`); a
+    one-lump-per-chunk cap added after (not re-run). Checked by the coordinating session: `JuMBO round 2 TEST` jar the
+    only SA jar enabled in `NeoForge 1.21.1 (1)`, zip OK (533), rework jar `.disabled`, TSS 1.6.1 + RimuLib 1.3.1.
+    Weekly 67%. **Waiting on his test.**
   - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
