@@ -955,6 +955,31 @@ brief file instead and give him the one-line prompt).
   up" 2.0 s right after the fissures** (14:06:22) and **2.2 s while held** (14:11:32); **tide surge laid water 0 times
   in both casts** (never triggered); 134 animals stampeded. Usage then: weekly 62% (resets 2026-12-08 15:00 UTC), the
   2.0.0 session's context 76%.
+- **>>> BEFORE A COMPACTION (2026-12-04 ~15:30 Berlin, his "write claude md so i can compact here too") <<<** This
+  session = `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` (coordinating; manages all Claude work).
+  - **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
+    session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
+    buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
+    log facts (mountain lumps small + 650-flung cap; surge never laid water; the 2 s lag after the fissures and while
+    held; jolt 5 slowest 117 ms), the asks (~3x destruction within the tick budget, wind lasting longer, harder first
+    shockwave hit, clouds racing much faster + the shockwave visibly shoving them on the horizon, the shockwave arriving
+    a bit later and more epic, fissures bigger and visibly arriving, a tsunami that really happens, mountains really
+    torn apart in big chunks, the glowing puffs over water fixed, keep the new wind look), budget (weekly 62%, stop
+    cleanly near ~85%), one harness run (check `Get-Process javaw`), TEST jar into `NeoForge 1.21.1 (1)`, report.
+  - **Current jar in `NeoForge 1.21.1 (1)`**: "JuMBO rework TEST" (`3548de4`/`244c6e1`, Roche cut-off fix `0da8528`).
+    His key: SA-03 (Roche/JuMBO) = V, G switches on the card; Halley and SS-02 Meridian both on O in his game (told).
+  - **Queue after this round**: L's push-away film (shot list to him first), the crash film (`docs/JUMBO-CRASH-FILM.md`,
+    3 open points), the CME (not started); Roche through chunk generation (his picks).
+  - **Dylan** (his ChatGPT manager): no longer talks to Claude; runs his Antigravity projects except Type 95. Report
+    cancelled, scheduled task deleted, log closed. Starter pack still in `Claude notes\Diligent Dylan\` (+ Dylan's own
+    `Handoffs\`, `Orders\` folders and rules in his personal CLAUDE.md, marked temporary): **ask him around 2026-12-10
+    whether to keep the file-handoff/Orders rules**.
+  - **Other sessions**: discord-setup done (server set up 12-02; left for him: post in the empty channels, a logging
+    bot); type95-gemini idle (TEST 4 untested; then polish vs Forge port, recommended Forge port); mod-cleanup done (5
+    server mods' releases wait for his word); christmas-plan on hold; TON 618 Addition: next update = multi-star picking
+    + the all-eight film (shot list agreed 12-03), Doppler note for 1.2.0.
+  - **Open with him**: Type 95 TEST 4; roadmap date for 2.0.0 (recommend mid/late December); roadmap v3 post + two
+    player replies; push the local commits (Type 95 link swap etc.) only on his word.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
