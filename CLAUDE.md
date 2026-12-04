@@ -1172,6 +1172,16 @@ brief file instead and give him the one-line prompt).
     21:17:55 (between the surge and jolt 5's end), 13.2 s while held, 5.6 s after the 2nd cast's jolt 5, blast ticks
     up to 735 ms. Sent in order: fix the lag first, fissures ~5x bigger + ~5x more, the whole effect radius ~2x
     (reach 480 -> ~960, the rest scaled; ~4x the area). Run waits for javaw to close (he was playing).
+  - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
+    round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
+    generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
+    land's edge, the surge places and removes its own water (no vanilla flow), stampede capped. Fissures 60 (was 12),
+    130-330 long, 10-21 wide, 18-38 deep, out to 640, 3 by the player as the sky stops + 2 with blast 2; reach 960
+    (new config key, so his saved 480 doesn't hold it). Run on real hills (`..\test builds\2026-12-04 auto test 51
+    jumbo round 4\run\`, `mountain_y` 60): worst "Can't keep up" 2.0 s (one), slowest blast tick 46 ms, fissures
+    772,939 blocks, 149-200 mountain lumps a blast, 11,040 chunks left to strip as they load. Not seen: quake shake,
+    sounds, the surge (no coast), shaders/Sodium/DH. Checked by the coordinating session: `JuMBO round 4 TEST` the
+    only SA jar enabled, zip OK (535), built from the final code. Weekly ~75%. **Waiting on his test.**
   - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
