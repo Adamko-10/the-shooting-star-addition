@@ -943,6 +943,18 @@ brief file instead and give him the one-line prompt).
   529 entries). Complementary's clouds can't be moved (vanilla ones race east). Not checked in the run: clouds moving,
   tide surge, lava glow, sounds, a real mountain; dust and night red toned down after the run. **Waiting on his test.**
   Next after it: L's film shot list (to him first), then the crash film's 3 open points.
+- **2026-12-04 ~14:15: HIS TEST OF THE JuMBO REWORK JAR**, his words: "ok im thinking like 3x more destruction and make
+  the wind last longer and more initial damage from the shockwave / wind is much better / clouds arent noticeably
+  different, make them race faster and make the initial shockwave visibly push them in the distance, make the
+  shockwave take a little longer to arrive and make it more epic / make the fissures more noticeable and arrive more
+  clearly, the tsunamis and stuff are barely visible / It also still didnt tear a mountain apart / theres also random
+  glowing stuff on the ground when jumbo is there" (screenshot `..\test builds\2026-12-04 his report jumbo glowing
+  stuff\screenshot.webp`: a trail of soft pink/orange glowing puffs low over water, dusk). **His log** (2 casts,
+  14:06 and 14:10): blasts 1-4 9k/18k/5k/37k blocks, jolt 5 323k (420 trees flung, 220 ground, **6,107 mountain blocks
+  torn off, 650 flung = the cap**; 289 ticks, slowest 117.6 ms); fissures cut 19,650 and 15,310 blocks, **"Can't keep
+  up" 2.0 s right after the fissures** (14:06:22) and **2.2 s while held** (14:11:32); **tide surge laid water 0 times
+  in both casts** (never triggered); 134 animals stampeded. Usage then: weekly 62% (resets 2026-12-08 15:00 UTC), the
+  2.0.0 session's context 76%.
 
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
