@@ -957,7 +957,10 @@ brief file instead and give him the one-line prompt).
   2.0.0 session's context 76%.
 - **>>> BEFORE A COMPACTION (2026-12-04 ~15:30 Berlin, his "write claude md so i can compact here too") <<<** This
   session = `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` (coordinating; manages all Claude work).
-  - **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
+  - **SENT 2026-12-04 ~17:35 Berlin** (he compacted the 2.0.0 session to 31%, then "go tell it to continue"; weekly
+    63%, 5-hour 41%): the 2.0.0 session is now building JuMBO round 2 (the list below). Next: its report, check the
+    jar in `NeoForge 1.21.1 (1)`, tell him his test list.
+  - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
     session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
     buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
     log facts (mountain lumps small + 650-flung cap; surge never laid water; the 2 s lag after the fissures and while
