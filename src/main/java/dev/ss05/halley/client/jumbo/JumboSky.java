@@ -151,7 +151,9 @@ public final class JumboSky {
                 : JumboState.skyPhase() == JumboState.PASSING ? (float) Math.max(0.0, 1.0 - JumboState.sincePass() / JumboPlan.THAW) : 0.0F;
             // the rework (2026-12-03, Adam: "the day/night line frozen across the sky while held"): with Earth's spin
             // stopped, the line between day and night stands still across the sky, the night half of it darker
-            if (held > 0.01F) {
+            // not with a shader pack (2026-12-04, his screenshot with Complementary: the pack drew it as a band of big flat
+            // orange and purple triangles round the sky, the night half under it dark grey)
+            if (held > 0.01F && !root) {
                 BufferBuilder line = new BufferBuilder(LINE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 terminator(sun, held, new SkyPass.Sky(line, pose, root));
                 SkyPass.drawMesh(line, WHITE, false);

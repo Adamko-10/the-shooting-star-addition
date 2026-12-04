@@ -68,6 +68,9 @@ public final class StarClientBridge {
                     }
                 }
             }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboFissureFx.PACKET, (f, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.JumboFx.fissureNear(new dev.ss05.halley.JumboWeather.Fissure(f.x0(), f.z0(), f.x1(), f.z1(),
+                    f.width(), f.depth(), f.lava(), f.opens(), f.index()))));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboLumpFx.PACKET, (lump, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.client.jumbo.WindParticles.lump(lump.x(), lump.y(), lump.z(), lump.radius(), lump.vx(), lump.vy(), lump.vz(),
                     net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));

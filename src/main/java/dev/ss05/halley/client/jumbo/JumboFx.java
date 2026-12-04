@@ -63,7 +63,7 @@ public final class JumboFx {
         this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
         this.random = RandomSource.create(seed);
         this.seed = seed;
-        this.fissures = dev.ss05.halley.JumboWeather.fissures(seed, origin);
+        this.fissures = new ArrayList<>(dev.ss05.halley.JumboWeather.fissures(seed, origin));
         ParticleStatus status = minecraft.options.particles().get();
         this.particles = status == ParticleStatus.ALL ? 1.0F : status == ParticleStatus.DECREASED ? 0.45F : 0.12F;
         ACTIVE.add(this);
@@ -82,10 +82,22 @@ public final class JumboFx {
     public static void clearAll() {
         ACTIVE.clear();
         JumboState.clear();
+        FarLandHold.want(false);
     }
 
     public void removed() {
         ACTIVE.remove(this);
+        if (ACTIVE.isEmpty()) {
+            FarLandHold.want(false);
+        }
+    }
+
+    /** A fissure the server tore open next to a player (its own, or another's): drawn running like the others. */
+    public static void fissureNear(dev.ss05.halley.JumboWeather.Fissure fissure) {
+        JumboFx fx = current();
+        if (fx != null) {
+            fx.fissures.add(fissure);
+        }
     }
 
     /** The strike's clock (ticks since the cast, at the remote's speed slider). */
@@ -191,8 +203,13 @@ public final class JumboFx {
             }
         }
         this.stormTick(level, camera, t);
+        this.quakeTick(level, camera, t);
         this.cloudsTick(camera, t);
         this.scudTick(level, camera, t);
+        if (this == current()) {
+            // the setting (on by default): Distant Horizons' far land held back while the land is torn up
+            FarLandHold.want(t >= JumboPlan.LURCH && t < JumboPlan.FULL_WIND_END && JumboState.skyPhase() != JumboState.PASSING);
+        }
         this.windTick(minecraft, level, camera, t);
     }
 
@@ -446,6 +463,34 @@ public final class JumboFx {
             this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(-40.0, 0.0, 0.0), 1.2F, 0.4F);
             this.play(SoundEvents.ELYTRA_FLYING, camera.add(-30.0, 0.0, 0.0), 1.5F, 0.35F);
         }
+        // 2026-12-04 round 3 (Adam: "i dont see ... tsunamis and tides"): the wave itself, a wall of white water racing east
+        // across the open water near the camera for three seconds before it breaks on the shores
+        if (t >= surge - 60 && t < surge + 10) {
+            double crest = camera.x - 150.0 + (t - (surge - 60)) * 2.8;
+            if (t % 10 == 0) {
+                this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, new Vec3(crest, camera.y, camera.z), 1.6F, 0.4F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.MOON_RUMBLE.get(), new Vec3(crest, camera.y, camera.z), 1.0F, 0.35F);
+            }
+            for (int n = 0; n < this.count(70); n++) {
+                double z = camera.z - 120.0 + this.random.nextDouble() * 240.0;
+                double x = crest - this.random.nextDouble() * 6.0;
+                int bx = Mth.floor(x);
+                int bz = Mth.floor(z);
+                int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
+                if (!level.getFluidState(new BlockPos(bx, wy, bz)).is(net.minecraft.tags.FluidTags.WATER)) {
+                    continue;
+                }
+                double up = this.random.nextDouble();
+                WindParticles.Dust wave = WindParticles.dust(level, x, wy + 0.8 + up * 5.0, z, 5.0F + this.random.nextFloat() * 6.0F,
+                    up > 0.6 ? 0xF6FAFC : 0xBFD6E2, 0.55F, 25 + this.random.nextInt(20));
+                if (wave != null) {
+                    wave.fixedEast(2.8, 0.12 + up * 0.15);
+                }
+                if (this.random.nextFloat() < 0.4F) {
+                    level.addParticle(ParticleTypes.SPLASH, x, wy + 1.1, z, 1.0, 1.0, 0.0);
+                }
+            }
+        }
         if (t >= surge - 10 && t < surgeEnd + 30) {
             BlockPos at = BlockPos.containing(camera);
             float k = t < surge ? 0.3F : t < surgeEnd ? 1.0F : (float) (surgeEnd + 30 - t) / 30.0F;
@@ -579,6 +624,56 @@ public final class JumboFx {
     }
 
     /**
+     * The earthquake as the sky stops (2026-12-04, Adam: "i dont see fissures cracks earthquakes"): for four seconds the
+     * ground heaves under the camera (a hard shake, deep rumbles), and all round it the ground bursts, its own blocks thrown
+     * up and dust rolling off; a shorter one with the second blast.
+     */
+    private void quakeTick(ClientLevel level, Vec3 camera, int t) {
+        if (JumboState.skyPhase() != JumboState.NONE) {
+            return;
+        }
+        int since = t - (JumboPlan.IMPACT + 4);
+        int since2 = t - JumboPlan.JOLTS[1];
+        double k = since >= 0 && since < 80 ? 1.0 - since / 80.0 : since2 >= 0 && since2 < 40 ? 0.6 * (1.0 - since2 / 40.0) : 0.0;
+        if (k <= 0.0) {
+            return;
+        }
+        if (since == 0 || since2 == 0) {
+            this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 1.4F, 0.45F);
+            this.play(HalleyContent.MOON_TEAR.get(), camera.add(0.0, -6.0, 0.0), 1.2F, 0.4F);
+        }
+        if (t % 9 == 0) {
+            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(this.random.nextGaussian() * 8.0, -4.0, this.random.nextGaussian() * 8.0),
+                (float) (0.6 + 0.6 * k), 0.4F + this.random.nextFloat() * 0.15F);
+        }
+        if (t % 3 == 0) {
+            this.host.shake(camera, (float) (0.25 * k), 1.0E9);
+        }
+        BlockPos at = BlockPos.containing(camera);
+        for (int n = 0; n < this.count((int) Math.round(14.0 * k)); n++) {
+            int x = at.getX() - 26 + this.random.nextInt(52);
+            int z = at.getZ() - 26 + this.random.nextInt(52);
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            net.minecraft.world.level.block.state.BlockState ground = level.getBlockState(new BlockPos(x, gy - 1, z));
+            if (ground.isAir() || !ground.getFluidState().isEmpty() || Math.abs(gy - camera.y) > 30.0) {
+                continue;
+            }
+            for (int m = 0; m < 3; m++) {
+                WindParticles.debris(level, x + this.random.nextDouble(), gy + 0.2, z + this.random.nextDouble(), ground,
+                    0.15F + this.random.nextFloat() * 0.25F, this.random.nextGaussian() * 0.1, 0.35 + this.random.nextDouble() * 0.45,
+                    this.random.nextGaussian() * 0.1, -1);
+            }
+            if (this.random.nextFloat() < 0.5F) {
+                WindParticles.Dust puff = WindParticles.dust(level, x + 0.5, gy + 0.6, z + 0.5, 2.5F + this.random.nextFloat() * 3.0F,
+                    this.shade(0x9A8C7A), 0.35F, 40 + this.random.nextInt(30));
+                if (puff != null) {
+                    puff.rising(0.04 + this.random.nextDouble() * 0.05);
+                }
+            }
+        }
+    }
+
+    /**
      * Low storm clouds (scud) racing east under the cloud deck, the storm's own so that they move with any shader pack
      * (2026-12-04, Adam: "make them race faster and make the initial shockwave visibly push them in the distance"): from a
      * little before the sky stops they drift slowly; as the shockwave crosses the sky the ones it reaches are flung east
@@ -705,6 +800,9 @@ public final class JumboFx {
         // the wall: dust thick at the foot, thinning upwards, moving with the front
         for (int i = 0; i < this.count(110); i++) {
             double z = camera.z - 90.0 + this.random.nextDouble() * 180.0;
+            if (!level.getChunkSource().hasChunk(Mth.floor(front) >> 4, Mth.floor(z) >> 4)) {
+                continue;
+            }
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, Mth.floor(front), Mth.floor(z));
             double up = this.random.nextDouble();
             Vec3 p = new Vec3(front - this.random.nextDouble() * 10.0, gy + up * up * 60.0, z);
@@ -836,6 +934,17 @@ public final class JumboFx {
             screen.flash(PALE, (this.mine ? 0.85F : 0.5F) * (1.0F - since) * (1.0F - since));
             screen.desaturate(0.45F * (1.0F - since));
         }
+        // the earthquake as the sky stops (and a shorter one with the second blast)
+        if (JumboState.skyPhase() == JumboState.NONE) {
+            float quake = t - (JumboPlan.IMPACT + 4);
+            float quake2 = t - JumboPlan.JOLTS[1];
+            if (quake >= 0.0F && quake < 80.0F) {
+                shake = Math.max(shake, 0.9F * (1.0F - quake / 80.0F));
+            }
+            if (quake2 >= 0.0F && quake2 < 40.0F) {
+                shake = Math.max(shake, 0.55F * (1.0F - quake2 / 40.0F));
+            }
+        }
         // the steady rumble while the wind blows here
         double w = this.wind(t, camera.x);
         if (w > 0.05) {
@@ -924,9 +1033,12 @@ public final class JumboFx {
         double[] zs = new double[segments + 1];
         double[] ground = new double[segments + 1];
         double[] groundBehind = new double[segments + 1];
+        // its foot well down into the ground (the land hides what is under it), so seen from high up it stands on the land
+        // all the way to the horizon (2026-12-04, Adam: "if im high up the shockwave is visibly the same level i am rather
+        // then also below me": where the land wasn't loaded its foot was set at the caster's height)
         for (int j = 0; j <= segments; j++) {
             zs[j] = camera.z - span + 2.0 * span * j / segments;
-            ground[j] = this.groundAt(level, x, zs[j]);
+            ground[j] = this.groundAt(level, x, zs[j]) - 40.0;
             groundBehind[j] = this.groundAt(level, x - 70.0, zs[j]);
         }
         for (int j = 0; j < segments; j++) {
@@ -939,6 +1051,9 @@ public final class JumboFx {
             double c1 = height * (0.85 + 0.15 * Math.sin(z1 * 0.02 + t * 0.35));
             Vec3 b0 = new Vec3(x, ground[j], z0);
             Vec3 b1 = new Vec3(x, ground[j + 1], z1);
+            // (its height above where its foot was)
+            c0 += 40.0;
+            c1 += 40.0;
             // the wall: dust-white at its foot, pale blue up its middle, gone at its crest
             world.corner(b0, 0xFFF0D8, 0.55F * fade * r0);
             world.corner(b1, 0xFFF0D8, 0.55F * fade * r1);
@@ -961,8 +1076,8 @@ public final class JumboFx {
             Vec3 h1 = new Vec3(x - 70.0, groundBehind[j + 1] + 0.3, z1);
             world.corner(h0, 0xC8A878, 0.0F);
             world.corner(h1, 0xC8A878, 0.0F);
-            world.corner(b1.add(0.0, 0.3, 0.0), 0xE0C090, 0.45F * fade);
-            world.corner(b0.add(0.0, 0.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b1.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b0.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
         }
     }
 
@@ -971,7 +1086,8 @@ public final class JumboFx {
         int bx = Mth.floor(x);
         int bz = Mth.floor(z);
         if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) {
-            return this.origin.y - 2.0;
+            // land not loaded here: about sea level, never the caster's own height (they may be up a mountain)
+            return Math.min(this.origin.y - 2.0, level.getSeaLevel());
         }
         return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
     }

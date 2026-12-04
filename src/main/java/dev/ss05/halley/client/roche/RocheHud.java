@@ -93,8 +93,11 @@ public final class RocheHud {
             caption = "ROGUE ICE WORLD";
             detail = "NO STAR · " + distance((p.distance(ct) - 1.0) * EARTH, miles) + " FROM EARTH";
         } else if (ct < RochePlan.FILM_LINE) {
-            caption = "BIGGER THAN EARTH, AND LIGHTER";
-            detail = "1.5× EARTH'S WIDTH · 0.6× ITS MASS · ICE";
+            // 2026-12-04 (Adam: "i want roche's text to not say larger then earth, a little smaller"): from its real size in
+            // the film; its mass as a ball of ice and rock (about a third of Earth's density)
+            caption = "A LITTLE SMALLER THAN EARTH, AND LIGHTER";
+            double r = RochePlan.BODY_RADIUS;
+            detail = String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH · %.2f× ITS MASS · ICE", r, r * r * r * 0.33);
         } else if (ct < 392) {
             caption = "ROCHE LIMIT · " + distance(RochePlan.LIMIT_RADII * EARTH, miles);
             detail = "INSIDE THIS LINE EARTH'S TIDES BEAT ITS OWN GRAVITY";

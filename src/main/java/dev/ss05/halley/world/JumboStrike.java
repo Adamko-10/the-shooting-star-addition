@@ -219,6 +219,7 @@ public final class JumboStrike {
             this.storm.tick(this.planTick, this.phase == Phase.RUNNING, this.phase == Phase.RUNNING || this.phase == Phase.HELD);
         }
         this.strip();
+        this.lumpsTick();
         this.stripLoaded();
     }
 
@@ -432,12 +433,28 @@ public final class JumboStrike {
         if (now % 2 != 0 && !gust && !joltNow) {
             return;
         }
-        AABB box = new AABB(centre.x - this.reach, centre.y - 48.0, centre.z - this.reach, centre.x + this.reach, centre.y + 64.0,
-            centre.z + this.reach);
-        if (now % 2 == 0) {
-            this.blowLoose(centre, t, box);
+        // 2026-12-04 (his log: "Can't keep up" while it was held): only round the players (128 blocks), not the whole
+        // 960-block reach, whose thousands of flung blocks and items were looked through every other tick
+        it.unimi.dsi.fastutil.ints.IntOpenHashSet seen = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        for (ServerPlayer near : this.level.players()) {
+            if (Math.hypot(near.getX() - centre.x, near.getZ() - centre.z) > this.reach + 128.0) {
+                continue;
+            }
+            AABB box = new AABB(near.getX() - 128.0, near.getY() - 48.0, near.getZ() - 128.0, near.getX() + 128.0, near.getY() + 64.0,
+                near.getZ() + 128.0);
+            if (now % 2 == 0) {
+                this.blowLoose(centre, t, box, seen);
+            }
+            this.windOn(t, box, gust, joltNow, seen);
         }
+    }
+
+    private void windOn(int t, AABB box, boolean gust, boolean joltNow, it.unimi.dsi.fastutil.ints.IntOpenHashSet seen) {
+        Vec3 centre = this.origin;
         for (LivingEntity living : this.level.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (!seen.add(living.getId())) {
+                continue;
+            }
             if (Math.hypot(living.getX() - centre.x, living.getZ() - centre.z) > this.reach
                 || !this.level.canSeeSky(BlockPos.containing(living.getX(), living.getEyeY(), living.getZ()))) {
                 continue;
@@ -471,10 +488,13 @@ public final class JumboStrike {
     }
 
     /** Loose things out in the open (his pick "Loose things blown away"): dropped items, boats and minecarts slide east. */
-    private void blowLoose(Vec3 centre, int t, AABB box) {
+    private void blowLoose(Vec3 centre, int t, AABB box, it.unimi.dsi.fastutil.ints.IntOpenHashSet seen) {
         for (net.minecraft.world.entity.Entity loose : this.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
             e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.vehicle.Boat
                 || e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)) {
+            if (!seen.add(loose.getId())) {
+                continue;
+            }
             if (Math.hypot(loose.getX() - centre.x, loose.getZ() - centre.z) > this.reach
                 || !this.level.canSeeSky(BlockPos.containing(loose.getX(), loose.getY() + 1.0, loose.getZ()))) {
                 continue;
@@ -784,7 +804,36 @@ public final class JumboStrike {
             }
         }
         if (bestTop != Integer.MIN_VALUE) {
-            this.tearOff(bestX, bestTop, bestZ, 5.0 + 3.5 * bestHigh + 3.5 * bestHigh * this.noise(bestX, 0, bestZ, 42), blocks);
+            this.lumps++;
+            this.lumpQueue.add(new double[]{bestX, bestTop, bestZ, 5.0 + 3.5 * bestHigh + 3.5 * bestHigh * this.noise(bestX, 0, bestZ, 42), this.jolt});
+        }
+    }
+
+    /** Lumps found by the walk, torn off a little later on their own time (2026-12-04, his log: ranges of mountains made
+     * 80-150 ms ticks when each chunk's lump was torn inside the walk's own budget): x, top, z, radius, blast. */
+    private final java.util.ArrayDeque<double[]> lumpQueue = new java.util.ArrayDeque<>();
+    /** A lump's own work a tick (at least one a tick while any wait, at most two). */
+    private static final long LUMP_NS = 6_000_000L;
+
+    private void lumpsTick() {
+        if (this.lumpQueue.isEmpty()) {
+            return;
+        }
+        long start = System.nanoTime();
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        int was = this.jolt;
+        try {
+            for (int n = 0; n < 2 && !this.lumpQueue.isEmpty() && (n == 0 || System.nanoTime() - start < LUMP_NS); n++) {
+                double[] lump = this.lumpQueue.poll();
+                this.jolt = (int) lump[4];
+                this.tearOff((int) lump[0], (int) lump[1], (int) lump[2], lump[3], blocks);
+            }
+        } finally {
+            this.jolt = was;
+        }
+        if (!blocks.isEmpty()) {
+            StarBridge.paint(this.level, blocks);
+            this.stripped += blocks.size();
         }
     }
 
@@ -824,7 +873,6 @@ public final class JumboStrike {
         if (parts.size() < 40) {
             return;
         }
-        this.lumps++;
         // the whole lump flies the same way, as one piece torn off the mountain
         double hard = this.jolt == 0 ? 1.4 : 1.0;
         double vx = hard * (1.1 + 0.9 * this.noise(cx, cy, cz, 44));
@@ -836,7 +884,7 @@ public final class JumboStrike {
         }
         this.mountainTorn += parts.size();
         // a little of its skin as real falling blocks: rubble that lands down the wind and stays
-        int real = Math.min(28, MAX_MOUNTAIN - this.mountainFlung);
+        int real = Math.min(12, MAX_MOUNTAIN - this.mountainFlung);
         for (int n = 0; n < real && !skin.isEmpty(); n++) {
             int pick = skin.remove((int) (this.noise(cx + n, cy, cz, 47) * skin.size()) % skin.size());
             BlockPos p = parts.get(pick);
@@ -862,7 +910,7 @@ public final class JumboStrike {
         StarBridge.jumboLump(this.level, cx + 0.5, cy + 0.5, cz + 0.5, (float) r, (float) vx, (float) vy, (float) vz, most,
             (int) (this.noise(cx, cy, cz, 50) * Integer.MAX_VALUE));
         this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, most),
-            cx + 0.5, cy + 0.5, cz + 0.5, 90, r * 0.6, r * 0.5, r * 0.6, 0.4);
+            cx + 0.5, cy + 0.5, cz + 0.5, 50, r * 0.6, r * 0.5, r * 0.6, 0.4);
         if (this.mountainHeard++ < 20) {
             this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_DEBRIS.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 8.0F, 0.5F + (float) this.noise(cx, 0, cz, 49) * 0.15F);

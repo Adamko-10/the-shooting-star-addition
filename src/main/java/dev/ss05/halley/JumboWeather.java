@@ -119,9 +119,10 @@ public final class JumboWeather {
     public static final int FLING_TO = 870;
     public static final int SURGE = FLING_CLOSEST + 6;
     /** How long the sea keeps surging in (2026-12-04: 4 s, was 2). */
-    public static final int SURGE_TICKS = 80;
+    // 2026-12-04 round 3 (Adam: "i dont see ... tsunamis and tides"): 7 s, 26 blocks inland (were 4 s, 16)
+    public static final int SURGE_TICKS = 140;
     /** How far inland the surge runs, blocks from the sea. */
-    public static final int SURGE_REACH = 16;
+    public static final int SURGE_REACH = 26;
 
     /** Where the flung moon is in the land's sky (unit vector; null when it isn't), its width in degrees in {@code size[0]}. */
     public static Vec3 flungMoon(double t, double[] size) {

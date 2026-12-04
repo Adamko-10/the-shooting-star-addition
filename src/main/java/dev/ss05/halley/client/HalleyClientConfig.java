@@ -32,6 +32,7 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue EVAC_LIFT;
     private static final ModConfigSpec.BooleanValue KEEP_MOON;
     private static final ModConfigSpec.BooleanValue MEGALOPHOBIA;
+    private static final ModConfigSpec.BooleanValue JUMBO_HOLD_FAR_LAND;
     private static final ModConfigSpec.BooleanValue SA03_JUMBO;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
@@ -132,6 +133,10 @@ public final class HalleyClientConfig {
         MEGALOPHOBIA = b.comment("Megalophobia mode: SA-03A Roche's ice world and SA-03B JuMBO never look wider than about 10 degrees",
                 "in the land's sky (their films stay as they are). 9 on their cards in the remote's menu.")
             .define("megalophobia", false);
+        JUMBO_HOLD_FAR_LAND = b.comment("While SA-03B JuMBO tears up the land (from the sky lurching until its wind dies), Distant",
+                "Horizons stops generating far-off land for its distant view, so the computer's time goes to the destruction; it is",
+                "put back as it was afterwards (your Distant Horizons settings aren't changed). Does nothing without Distant Horizons.")
+            .define("jumbo_hold_far_land", true);
         SA03_JUMBO = b.comment("SA-03's row on the remote: false fires SA-03A Roche, true SA-03B JuMBO. G on its card switches it.")
             .define("sa03_jumbo", false);
         SA03_SLIDERS_ROCHE = b.comment("SA-03's sliders kept for Roche while the row is set to JuMBO (written by the game).")
@@ -343,6 +348,10 @@ public final class HalleyClientConfig {
     }
 
     /** Megalophobia mode (2.0.0): Roche and JuMBO stay small in the land's sky. */
+    public static boolean jumboHoldFarLand() {
+        return get(JUMBO_HOLD_FAR_LAND);
+    }
+
     public static boolean megalophobia() {
         return get(MEGALOPHOBIA);
     }

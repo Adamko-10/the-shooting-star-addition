@@ -119,6 +119,7 @@ public final class TssLink implements StarLink {
         NetApi.toClient(ConvergenceFx.PACKET);
         NetApi.toClient(JumboStateFx.PACKET);
         NetApi.toClient(JumboLumpFx.PACKET);
+        NetApi.toClient(JumboFissureFx.PACKET);
         NetApi.toServer(JumboChoiceFx.PACKET);
         NetApi.receive(JumboChoiceFx.PACKET, (choice, context) -> context.server().execute(() -> {
             if (context.player() != null) {
@@ -311,6 +312,17 @@ public final class TssLink implements StarLink {
     @Override
     public void startJumbo(ServerPlayer caster, long seed, CastTuning tuning) {
         Spell.start(new JumboSpell(caster, seed, tuning));
+    }
+
+    @Override
+    public void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure f) {
+        JumboFissureFx fx = new JumboFissureFx((float) f.x0(), (float) f.z0(), (float) f.x1(), (float) f.z1(), (float) f.width(),
+            (float) f.depth(), f.lava(), f.opens(), f.index());
+        for (ServerPlayer player : level.players()) {
+            if (NetApi.canSend(player, JumboFissureFx.PACKET)) {
+                NetApi.send(player, fx);
+            }
+        }
     }
 
     @Override

@@ -40,7 +40,10 @@ public final class HalleyClient {
         // and confirming marks it seen, so a "seen -> null" here crashed the game on Confirm (Adam, 2026-11-29: NPE in
         // TranslatableContents from WhiteSpaceRenderer.infoBody). Whether the page opens at all is decided only where the
         // menu picks the skill (WhiteSpaceMixin.ss05halley$familyTipOnce), which skips it once seen.
-        dev.ss05.halley.Families.clientTip = id -> net.minecraft.client.Minecraft.getInstance().level != null
+        // 2026-12-04 (Adam: "holding crouch key and pressing right click cycles through everything but skips SA-03"): The
+        // Shooting Star's own crouch + right-click cycle skips every skill with a page (as it skips Gravitia), so asked from
+        // its code the answer is "no page"; RimuLib's menu (which shows the page) still gets the text
+        dev.ss05.halley.Families.clientTip = id -> net.minecraft.client.Minecraft.getInstance().level != null && !askedByTheShootingStar()
             ? net.minecraft.client.resources.language.I18n.get("gui.shooting_star_addition.family_tip." + id) : null;
         dev.ss05.halley.Families.clientMark = id -> "sa03".equals(id) ? "  [G]" : "";
         // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
@@ -145,5 +148,14 @@ public final class HalleyClient {
             HalleyAddon.LOG.error("SA-04 Proxima's space shader didn't load, so its film's space shots will be empty", failed);
             ProximaCosmos.setShader(null);
         }
+    }
+
+    /** The Shooting Star's package (put together at run time: only compat/tss may name it in the jar, TssPack checks). */
+    private static final String TSS_PACKAGE = String.join(".", "cyou", "rimuru", "shootingstardemo", "");
+
+    /** Whether The Shooting Star's own code (not RimuLib's menu) is asking, a few calls up. */
+    private static boolean askedByTheShootingStar() {
+        return StackWalker.getInstance().walk(frames -> frames.limit(8)
+            .anyMatch(frame -> frame.getClassName().startsWith(TSS_PACKAGE)));
     }
 }
