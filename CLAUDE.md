@@ -14,7 +14,77 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-03 ~17:00; weekly ~50% (resets 2026-12-08 15:00 UTC)) <<<** Coordinating session's GO
+- **>>> RESUME HERE FIRST (2026-12-04 ~16:30; weekly 67% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 2 from his test
+  of the rework jar (relayed by the coordinating session; his words: "ok im thinking like 3x more destruction and make the
+  wind last longer and more initial damage from the shockwave / wind is much better / clouds arent noticeably different,
+  make them race faster and make the initial shockwave visibly push them in the distance, make the shockwave take a little
+  longer to arrive and make it more epic / make the fissures more noticeable and arrive more clearly, the tsunamis and
+  stuff are barely visible / It also still didnt tear a mountain apart / theres also random glowing stuff on the ground
+  when jumbo is there"). Built on main, nothing pushed: code `d099dad`. **TEST jar in `NeoForge 1.21.1 (1)`**: `The
+  Shooting Star Addition SA Series 2.0.0 JuMBO round 2 TEST [NeoForge 1.21.1].jar` (zip OK, 533; copy in `..\test
+  builds\2026-12-04 2.0.0 JuMBO round 2 (NeoForge 1.21.1)\`), the rework jar `.disabled`. **Waiting on his test.**
+  - **One harness run** (`..\test scripts\autotest45.sh`, `..\test builds\2026-12-04 auto test 49 jumbo round 2\run\
+    sheet.png`; deep flat world, a stone mountain built at (70, 70) torn above y 60, a pond south of the caster, 8 trees):
+    **no "Can't keep up"**; blasts 1-4 handed over at 160/208/224/224 blocks (25k/35k/39k/27k stripped; the first
+    blast's slowest tick 20 ms), jolt 5 43k + 450 ground torn; slowest ticks 120 and 101 ms in blasts 3-4 = several lumps
+    in one chunk (fixed after: one lump a chunk a blast, 5-12 across; jolt 5 found the mountain already gone above y 60);
+    **the surge laid water 5,854 times** (169 chunks); **fissures cut 83,372 blocks** (his log: 15-20k), seen running
+    across the land as long trenches; the wall a bright band along the whole western horizon as it comes and a towering
+    wall as it passes; scud puffs over the horizon; tornadoes and debris on past the freeze; "the wind is carrying the
+    clouds east" logged (the cloud hook applies). The lava glow still read as glowing puffs (drawn through the ground):
+    removed after the run. Not seen in stills: the hit itself (the shots' clock ran ~25 ticks ahead of the effect),
+    clouds and scud moving, the lumps flying (after the wall the high aerial camera saw only the dust haze), the flood
+    itself, sounds; the run had vanilla clouds, no Sodium or Complementary.
+  - **Bugs found**: (1) `chunk.getHeight(type, x, z)` is the TOP BLOCK's own y (`Level.getHeight` is the first air above:
+    +1); JumboStorm read it "- 1", so every fissure kept a lid of grass over it (hidden), the surge never found air over
+    the land (0 water laid in both his casts), tornadoes tore the block under the top; fixed (fissures now read
+    `MOTION_BLOCKING_NO_LEAVES` and clear plants on top). (2) The "glowing stuff" (his screenshot `..\test builds\
+    2026-12-04 his report jumbo glowing stuff\`) = the lava glow billboards drawn along a lava fissure that ran under the
+    sea (nothing is cut under water), drawn on while held, and through the ground: the glow billboards are gone (the
+    real lava lights itself); steam never off water, and only for a minute. (3) Clouds didn't move with **Sodium**: Sodium 0.8's `CloudRenderer.render(Camera, ...)` takes the camera
+    itself and `LevelRenderer.ticks`, not the camX we shifted (javap of his instance's sodium jar);
+    `LevelRendererCloudMixin` now moves `ticks` on by cloudShift/0.03 round both `renderClouds` calls in `renderLevel` and
+    puts it back (logs "the wind is carrying the clouds east" once). (4) The 2 s lag after the fissures: they painted
+    (relight + resend) every tick for 40 ticks and re-cut boundary columns from the last cut's floor; now each column is
+    cut once and the cuts are painted every 3 ticks. The 2.2 s lag while held (14:11:32 in his log) wasn't found (nothing
+    heavy runs then; maybe an autosave of ~1,300 stripped chunks, or chunks stripped as they loaded while he flew).
+  - **Timeline** (`JumboPlan`): FRONT_START 760 (the front reaches the caster ~109 ticks after IMPACT, was 61), JOLTS
+    {690, 722, 758, 800, 848}, FULL_WIND_END = LOCK + 400 then WIND_FADE 300 to the breeze (full wind ~30 s at the caster,
+    was ~12). Tornadoes 7 (were 5), from IMPACT+120, living on past the freeze to FULL_WIND_END+60 (server and client run
+    them while HELD), 420 blocks each.
+  - **Destruction ~3x** (`JumboStrike`): budget 10 ms (first blast 14 ms); leaves 50% at blast 1 (+17% each), plants and
+    snow all at once, trees whole/tops {0.5..0.75}/{0.4..0.25}, ground torn 12-15% (MAX_TORN 450), trees flung MAX 650,
+    first blast thrown 1.6-1.7x; NEW scour: the top block of open ground blown away in ragged patches by every blast
+    (16-20%, never beside water), grass peeled 30-62%. **Mountains**: lumps 5-12 across (were 2.5-6), the highest of four
+    candidates a chunk, one a chunk a blast, chance high x {0.55..0.6}, at most 90 a blast (counted in the log); each lump is cut out whole (paint) and sent as `JumboLumpFx` (new
+    s2c packet in `compat/tss`, via `StarBridge.jumboLump`) to players within 480 blocks, who draw it flying as one piece
+    (`WindParticles.lump`: 125-340 block-sized TerrainParticle pieces on its skin, one ballistic arc, tumbling about one
+    axis, a dust plume; pieces stop where they hit the ground and crumble; at most 9,000 pieces alive); 28 of its skin
+    blocks a lump are real falling blocks that land and stay (MAX_MOUNTAIN 500).
+  - **Fissures** (`JumboWeather`): 12 (were 9), 60-150 long, half-width 2.2-4.8, 14-30 deep, two of them 45-100 blocks from
+    the caster, open over 70 ticks (were 40) from the middle out; lava 2 deep; the client shows each running tip (blocks
+    thrown up, dust, a crack every few ticks, shake when near) plus tear/aftershock/groan sounds as one opens.
+  - **Surge**: SURGE_TICKS 80, runs inland up to 16 blocks from any open water (the sea, rivers, lakes: that water's own
+    level, any side, at least 4 across), 2 deep within 5 blocks of the shore, chunks within 6 of each player, at most 600
+    water a tick, 5 ms; the client: a roar before it, walls of spray along every shore near the camera and over the open
+    water, splashes.
+  - **Shockwave** (client `JumboFx`): its roar heard coming for the 5 s, louder and deeper, shakes as it nears; the wall
+    240 high, 1,800 wide; dust wall 110 a tick and twice as tall; hit: kick 1.6, shake 2.4, longer hush (18 ticks),
+    stopped world ~1.1 s, 8 impact frames; the clouds over the camera shoved (+9 b/t).
+  - **Clouds**: vanilla/Sodium clouds up to ~8 b/t in the gusts (ease 0.05; were 3 b/t, 0.02); NEW **storm scud**
+    (`JumboFx.scudTick`, Dust `scud()`): low grey clouds 18-36 across at y max(150, camera + 55), in banks with the gust
+    bands, from LURCH-100 until the wind dies, carried by `JumboFx.scudSpeed` (0.12 drift, up to ~8 b/t in the gusts, plus
+    up to 7 b/t just behind the shockwave, so it is seen sweeping across them from the west); shown with any shader pack.
+  - **His test list**: (1) the shockwave: heard coming for ~5 s, a bigger wall, a harder hit, the scud shoved across the
+    sky; (2) destruction near and far (trees, ground scoured) and lag ("Can't keep up" in his log); (3) a real mountain
+    above y 100 torn in big lumps flying off; (4) fissures opening near him (two are 45-100 blocks from the caster); (5)
+    the surge on a coast or river bank as the flung moon passes (~40 s after the cast); (6) clouds racing with Sodium
+    (vanilla clouds) and the scud with Complementary; (7) the wind lasting ~30 s, tornadoes on past the freeze; (8) no
+    glowing puffs on the ground or the water.
+  - **Next (queue)**: his test of this jar (fix on main); then L's push-away film (a shot list to him first, clickable);
+    the crash film per `docs/JUMBO-CRASH-FILM.md` (its open points first); Roche through chunk generation waits for his
+    picks.
+- **>>> (was) RESUME HERE FIRST (2026-12-03 ~17:00; weekly ~50% (resets 2026-12-08 15:00 UTC)) <<<** Coordinating session's GO
   (Adam: "lets begin work on the rework, compacted btw"). **Built on main, nothing pushed**: `0da8528` Roche fix,
   `3548de4` + `244c6e1` the JuMBO rework. **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series
   2.0.0 JuMBO rework TEST [NeoForge 1.21.1].jar` (zip OK, 529; copy in `..\test builds\2026-12-03 2.0.0 JuMBO rework
