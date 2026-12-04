@@ -42,7 +42,8 @@ final class JumboStorm {
     private static final int MAX_TWISTER_FLUNG = 420;
     /** The surge's work a tick, and most water laid a tick. */
     private static final long SURGE_NS = 5_000_000L;
-    private static final int SURGE_MOST = 900;
+    // (the round 3 run: 900 a tick, timed only between chunks, went with a 2 s "Can't keep up")
+    private static final int SURGE_MOST = 350;
     /** How long before the surge its shores are looked for. */
     private static final int SURGE_LOOK = 120;
     /** The fissures' cuts are painted a few chunks a tick, each chunk's cuts together (painting relights and resends it). */
@@ -284,7 +285,7 @@ final class JumboStorm {
             double dir = a + Math.PI * 0.5 + (JumboWeather.hash(h, index, 3) - 0.5) * 0.8;
             double half = (55.0 + 40.0 * JumboWeather.hash(h, index, 4)) * 0.5;
             JumboWeather.Fissure f = new JumboWeather.Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half,
-                cz + Math.sin(dir) * half, 2.6 + 1.6 * JumboWeather.hash(h, index, 5), 14.0 + 10.0 * JumboWeather.hash(h, index, 6),
+                cz + Math.sin(dir) * half, 3.6 + 1.8 * JumboWeather.hash(h, index, 5), 16.0 + 10.0 * JumboWeather.hash(h, index, 6),
                 JumboWeather.hash(h, index, 7) < 0.4, t + 6, index);
             this.fissures.add(f);
             StarBridge.jumboFissure(this.level, f);
@@ -401,6 +402,9 @@ final class JumboStorm {
             }
             int[] near = this.seaNear(chunk);
             for (int i = 0; i < 256 && laid < SURGE_MOST; i++) {
+                if ((i & 15) == 15 && System.nanoTime() - start >= SURGE_NS) {
+                    break;
+                }
                 int d = near[i] & 0xFF;
                 if (d <= 0 || d > front) {
                     continue;

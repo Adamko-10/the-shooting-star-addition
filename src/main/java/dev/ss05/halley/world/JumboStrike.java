@@ -559,7 +559,8 @@ public final class JumboStrike {
         int read = 0;
         int touched = 0;
         long budget = this.jolt == 0 ? FIRST_BUDGET_NS : BUDGET_NS;
-        while (this.ring >= 0 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < budget)) {
+        // (and never more than ten chunks painted in one tick: the round 3 run had 195-222 ms walk ticks)
+        while (this.ring >= 0 && touched < 10 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < budget)) {
             cheap = (cheap + 1) & 63;
             int d = this.ring;
             int side = d == 0 ? 0 : this.ringStep / (2 * d);
