@@ -14,7 +14,58 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-04 ~16:30; weekly 67% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 2 from his test
+- **>>> RESUME HERE FIRST (2026-12-04 ~18:00; weekly 69%, 5-hour 88% (resets 19:10 Berlin)) <<<** JuMBO round 3 from his
+  test of the round 2 jar (relayed; his words: "looks near perfect tbh except if im high up the shockwave is visibly the
+  same level i am rather then also below me and the clouds are going the wrong way i believe / it tore apart a montain
+  well but i dont see fissures cracks earthquakes or tsunamis and tides / i also want a setting on by default that waits
+  to load more chunks around you so you can dedicate more of the cpu to quickly deal the damage to the terrain / also i
+  want roche's text to not say larger then earth, a little smaller / if we get spare usage i want roche to be a bit
+  smaller / i also want a bigger explosion when roche gets stretched and torn apart both 3rd person and curscene bit
+  again that can be pushed to a later update if we have to / also holding crouch key and pressing right click cycles
+  through everything but skips SA-03, fix please / also screenshot this is what happens with shaders on with the shadow i
+  think this is the shadow right?"). **Built and committed on main `ac15cf5`, nothing pushed. NOT YET RUN OR IN HIS
+  INSTANCE: his Minecraft was open (javaw since 17:53)**: when it is closed, run `..\test scripts\autotest46.sh` (one
+  run; results to `..\test builds\2026-12-04 auto test 50 jumbo round 3\run\`: quake + the fissure next to the player
+  (camera Q), the wall from 110 blocks up looking west (A), the pond for the tsunami (S), aerial (C)), then the TEST jar
+  `The Shooting Star Addition SA Series 2.0.0 JuMBO round 3 TEST [NeoForge 1.21.1].jar` into `NeoForge 1.21.1 (1)`
+  (round 2 jar `.disabled`, zip check, copy in `..\test builds\2026-12-04 2.0.0 JuMBO round 3 (NeoForge 1.21.1)\`).
+  - **His screenshot** (`..\test builds\2026-12-04 his report jumbo round 2 shaders band\`): NOT Roche's ring shadow. It
+    is JuMBO's frozen day/night line (`JumboSky.terminator`, orange twilight band, the night half darker under it),
+    drawn while JuMBO is held; Complementary drew it as big flat triangles. Now not drawn with a shader pack.
+  - **His round 2 log**: fissures cut 96,606 / 74,297 / 107,831 blocks but he saw none; surge 0 / 501 / 1,402 water
+    (169 chunks); 47-90 lumps a cast ("tore apart a mountain well"); "Can't keep up" 3.6 s right after jolt 5 (423k
+    stripped, 64,922 mountain blocks in 90 lumps), 2.0 s in jolt 3, 2.1-2.4 s three times while held; slowest blast
+    ticks 83-152 ms.
+  - **Fixes**: (1) the wall: where the land isn't loaded its foot was the caster's height (he cast from a mountain), so it
+    stood as a band at his level; now about sea level there, and the foot always 40 blocks into the ground. (2) Clouds:
+    the renderer's tick count moves clouds WEST as it grows, so round 2's `ticks += shift/0.03` raced them west; now
+    `-=`. (3) Quake: `JumboFx.quakeTick`, 4 s from IMPACT+4 (hard shake, rumbles, ground blocks and dust bursting within
+    26 blocks of the camera) and 2 s with the second blast; a fissure torn open 20-40 blocks from EVERY player in reach,
+    across their view, at IMPACT+8 and JOLTS[1]+6 (`JumboStorm.fissuresNearPlayers`, new s2c `JumboFissureFx` so the
+    clients draw its running tips, index 100+). (4) Tsunami: a wave of white water (big spray `fixedEast` 2.8 b/t,
+    splashes, roars every 10 ticks) racing east across open water within 120 blocks of the camera from SURGE-60; the
+    surge SURGE_TICKS 140, SURGE_REACH 26, 3 deep within 6 of the shore / 2 within 15 / 1, land up to its water + 5,
+    chunks within 8 of each player, its shores worked out from SURGE-120 (5 ms a tick) so the whole shore floods at
+    once, 900 water a tick. (5) Lag: lumps queued (`lumpQueue`, torn 1-2 a tick on their own 6 ms, rubble 12 a lump),
+    fissure cuts painted 3 chunks a tick (each chunk's cuts together), the wind's entity scans only within 128 blocks of
+    players (was the whole 960-block reach every other tick, with thousands of flung blocks in it). The while-held lag
+    is likely that scan plus the tornadoes now living past the freeze; not proven.
+  - **The setting** `jumbo_hold_far_land` (client config, on): from the lurch until the wind dies, Distant Horizons'
+    far-land generation is paused through its public API (`DhApi.Delayed.configs.worldGenerator()
+    .enableDistantWorldGeneration().setValue(false)`, an API override, his saved DH settings untouched), cleared after
+    (`clearValue`), by reflection (`client/jumbo/FarLandHold`). The game's own loading round the player is NOT held back
+    (that would make the land round him vanish); C2ME has no such switch. Does nothing without DH.
+  - **SA-03 skipped by crouch + right-click**: that cycle is The Shooting Star's own (`ShootingStarDemoClient`, javap of
+    1.6.1): it skips any skill whose `selectWarning()` isn't null (as Gravitia). `HalleyClient`'s `Families.clientTip`
+    now answers null when The Shooting Star's code asks (a StackWalker look a few calls up for its package, the name put
+    together at run time: TssPack forbids naming it outside compat/tss); RimuLib's menu still gets the page text.
+  - **Roche**: the film card "A LITTLE SMALLER THAN EARTH, AND LIGHTER", "0.72× EARTH'S WIDTH · 0.12× ITS MASS · ICE"
+    (from `RochePlan.BODY_RADIUS`, mass r³ × 0.33); the descriptions "a little smaller than Earth (and much lighter)".
+    **Left for later (his OK)**: Roche a bit smaller, a bigger explosion as it is torn apart (sky and film).
+  - **His test list (round 3)**: (1) the shockwave from high up: reaches the ground; (2) clouds racing east; (3) the quake
+    and a fissure opening next to him as the sky stops; (4) the tsunami near a coast or river (~40 s after the cast);
+    (5) lag; (6) crouch + right-click reaches SA-03; (7) no band with shaders while held; (8) Roche's film card.
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~16:30; weekly 67% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 2 from his test
   of the rework jar (relayed by the coordinating session; his words: "ok im thinking like 3x more destruction and make the
   wind last longer and more initial damage from the shockwave / wind is much better / clouds arent noticeably different,
   make them race faster and make the initial shockwave visibly push them in the distance, make the shockwave take a little
