@@ -1179,6 +1179,11 @@ brief file instead and give him the one-line prompt).
     as a `.zip`; sent to him. It fixes the world ticks as built (IMPACT 580, wall hits ~689, blasts 690-848, flung moon
     700-870, surge 796, LOCK 880) and makes the shockwave the hero. Results come back into `..\previz\jumbo-film\`; then
     the 2.0.0 session builds the film (JuMBO has no film in the game yet: no JumboStoryboard/JumboCutscene).
+  - **QUEUED for the next JuMBO round (his ask, 2026-12-05: "for the future i want to add an impact frame a little after
+    the wind arrives cuz i want that to be how the fissures arrive and its like earth splitting and cracking a little")**:
+    "the split": a short impact-frame run ~1-2 s after the wall hits (~689; around blast 2 at 722), and the first
+    fissures (today 12 at IMPACT 580 + the by-player one at 588) moved to that beat. Already written into the film
+    prompt (re-sent to him); the in-game change goes to the 2.0.0 session with his round 4 feedback (his pick pending).
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
