@@ -1172,6 +1172,13 @@ brief file instead and give him the one-line prompt).
     21:17:55 (between the surge and jolt 5's end), 13.2 s while held, 5.6 s after the 2nd cast's jolt 5, blast ticks
     up to 735 ms. Sent in order: fix the lag first, fissures ~5x bigger + ~5x more, the whole effect radius ~2x
     (reach 480 -> ~960, the rest scaled; ~4x the area). Run waits for javaw to close (he was playing).
+  - **2026-12-05: JuMBO's FILM previz prompt written** (his "give me a prompt to make the new animation for jumbo";
+    picks: the **main JuMBO film** only (not L's or the crash film), **previz first**, "just send me the prompt in text
+    and include any useful files"): `..\prompts\JuMBO film previz (2026-12-05)\PROMPT.md` + `reference\` (template.html,
+    the old previz's JuMBO shot list + source zip, two in-game contact sheets of today's JuMBO, his habits) and the same
+    as a `.zip`; sent to him. It fixes the world ticks as built (IMPACT 580, wall hits ~689, blasts 690-848, flung moon
+    700-870, surge 796, LOCK 880) and makes the shockwave the hero. Results come back into `..\previz\jumbo-film\`; then
+    the 2.0.0 session builds the film (JuMBO has no film in the game yet: no JumboStoryboard/JumboCutscene).
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
