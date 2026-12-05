@@ -1192,8 +1192,9 @@ brief file instead and give him the one-line prompt).
     for SA-03: Roche's rain over every loaded chunk round every player (not only round the cast), JuMBO's wind stripping
     the land round every player too (today: 960 blocks from the cast spot). Goes with the parked "Roche through chunk
     generation" idea (one design for both). Cost: server work per player; a setting (default to ask him), spread over
-    ticks like today's strip. Also: **"a changelog in a future update would be very nice"** (what he means, an in-game
-    "what's new" page or the release changelog, asked 2026-12-05).
+    ticks like today's strip. Also: **"a changelog in a future update would be very nice"**: his answer, **"an ingame
+    changelog u open in the h menu"** (a page/key on the settings plate in the remote's H menu showing what changed per
+    version; future update).
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
