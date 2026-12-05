@@ -1184,6 +1184,16 @@ brief file instead and give him the one-line prompt).
     "the split": a short impact-frame run ~1-2 s after the wall hits (~689; around blast 2 at 722), and the first
     fissures (today 12 at IMPACT 580 + the by-player one at 588) moved to that beat. Already written into the film
     prompt (re-sent to him); the in-game change goes to the 2.0.0 session with his round 4 feedback (his pick pending).
+    **His answer: "after the previz i will let u know"** (he sent the film prompt to Fable the same day, 2026-12-05):
+    ask him again when the previz comes back.
+  - **FUTURE UPDATE (his words, 2026-12-05; "thats for a future update probably")**: "a setting that lets you make the
+    jumbo and roche global like meteors will fall from roche like in all loaded chunks or smth and the wind will destroy
+    any nearby chunks to loaded ones and stuff cuz the damage of the wind is in a small radius". So a **"global" setting**
+    for SA-03: Roche's rain over every loaded chunk round every player (not only round the cast), JuMBO's wind stripping
+    the land round every player too (today: 960 blocks from the cast spot). Goes with the parked "Roche through chunk
+    generation" idea (one design for both). Cost: server work per player; a setting (default to ask him), spread over
+    ticks like today's strip. Also: **"a changelog in a future update would be very nice"** (what he means, an in-game
+    "what's new" page or the release changelog, asked 2026-12-05).
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
