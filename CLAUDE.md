@@ -1209,6 +1209,10 @@ brief file instead and give him the one-line prompt).
     setting, the in-game H-menu changelog, Roche through chunk generation. Open with him still: Type 95 TEST 4, the
     2.0.0 roadmap date (recommend mid/late December), roadmap v3 post + two player replies, pushing local commits, and
     ~2026-12-10 whether to keep Dylan's handoff/Orders rules.
+  - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
+    write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
+    picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
+    CME exists: **"SA-04A"** (Flare) / **"SA-04B"** (CME). Small; ride with the next 2.0.0 round.
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
