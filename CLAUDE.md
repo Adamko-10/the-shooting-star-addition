@@ -1195,6 +1195,20 @@ brief file instead and give him the one-line prompt).
     ticks like today's strip. Also: **"a changelog in a future update would be very nice"**: his answer, **"an ingame
     changelog u open in the h menu"** (a page/key on the settings plate in the remote's H menu showing what changed per
     version; future update).
+  - **>>> PAUSED until the weekly reset (2026-12-05 ~16:30 Berlin; his words: "i say we just resume next week") <<<**
+    Weekly usage **90%** (resets **2026-12-08 15:00 UTC**, Mon ~16:00 Berlin), 5-hour 50%. No Claude jobs until then.
+    Also sent him that day: the whole 2.0.0 source as one zip (`..\source exports\SA Series 2.0.0 source (main 143a4e6,
+    2026-12-05).zip`, 28 MB, `git archive` of main: no TSS/RimuLib jars or mappings). He sent the JuMBO film prompt to
+    Fable (on its own account); film length ~60 s (his "gimme a number": 60), about a third in orbit (~20 s: leaving,
+    the cloud tops, Earth tiny + title, the brake), the rest on the land from the sun stopping, maybe a 3 s orbit cut at
+    the freeze. Estimate told: building the film from the previz ~10-20% of a week + 3-5% per fix round.
+    **When work resumes (after the reset), in order**: (1) his round 4 test feedback (the JuMBO round 4 TEST jar is in
+    `NeoForge 1.21.1 (1)`), with the split beat if he says so then; (2) the previz back in `..\previz\jumbo-film\`: ask
+    him the split timing, then the 2.0.0 session builds JuMBO's film from it (main only, one harness run, TEST jar);
+    (3) then L's push-away film (shot list first), the crash film's open points, the CME; future: the global SA-03
+    setting, the in-game H-menu changelog, Roche through chunk generation. Open with him still: Type 95 TEST 4, the
+    2.0.0 roadmap date (recommend mid/late December), roadmap v3 post + two player replies, pushing local commits, and
+    ~2026-12-10 whether to keep Dylan's handoff/Orders rules.
   - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
     round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
     generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
