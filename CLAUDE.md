@@ -1209,6 +1209,17 @@ brief file instead and give him the one-line prompt).
     setting, the in-game H-menu changelog, Roche through chunk generation. Open with him still: Type 95 TEST 4, the
     2.0.0 roadmap date (recommend mid/late December), roadmap v3 post + two player replies, pushing local commits, and
     ~2026-12-10 whether to keep Dylan's handoff/Orders rules.
+  - **>>> BEFORE A COMPACTION (2026-12-08 ~16:15 Berlin; his "write claude md so i can compact and its a new week so we
+    can begin work soon") <<<** New week: **weekly 5%** (resets 2026-12-15 15:00 UTC), 5-hour 39%. Nothing running.
+    **Antigravity manager (his ask: "a new sub convo with a manager just like you except it manages all the antigravity
+    projects except type 95 and it reports back to you aswell")**: his picks: its own folder (**`C:\Users\adam_\Documents\
+    Antigravity manager\`**, so it doesn't load these SA notes), and **it takes over from Dylan**; he asks Dylan for a
+    handoff first ("wait for that"): Dylan puts it at **`Antigravity manager\DYLAN-HANDOFF.md`**. Brief written:
+    `Antigravity manager\BRIEF.md` (projects from Dylan's files: Dead Rails modpack/lab, Cinematic Apotheosis, Second
+    Course, Cinematic Diegesis, HoverPiP/SiteQueue; not Type 95, SA or TON; reports to this session by SendMessage).
+    **Next when he says the handoff is in**: `start_session` initiation user_asked, `cwd` that folder, fresh, auto mode,
+    prompt "Read BRIEF.md in this folder and do what it says". Then the resume plan below (his JuMBO round 4 test, the
+    film previz, the split beat, SA-03A/B on the remote's screen).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
