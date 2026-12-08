@@ -1220,6 +1220,14 @@ brief file instead and give him the one-line prompt).
     **Next when he says the handoff is in**: `start_session` initiation user_asked, `cwd` that folder, fresh, auto mode,
     prompt "Read BRIEF.md in this folder and do what it says". Then the resume plan below (his JuMBO round 4 test, the
     film previz, the split beat, SA-03A/B on the remote's screen).
+    **STARTED 2026-12-08 ~16:30 Berlin** (after his compaction; his "should be done"): Dylan's handoff came in at 16:23
+    (`DYLAN-HANDOFF.md` + folder `DYLAN-HANDOFF\`: PROJECT-QUEUE, WORKFLOW, DEAD-RAILS, import rules). Session
+    **antigravity-manager** `local_21333365-9d0f-40a4-888a-9687bd27ed5e` (auto mode, cwd that folder); its first turn =
+    a status of every project + a clickable "which first", then a SendMessage report here. Dylan's handoff says Adam
+    said **"no Claude on Dead Rails"** (Claude tracks only; Gemini Neon or Dylan executes): the manager confirms that
+    with him first. Dylan's pick-up order: Dead Rails (W/S at the second depot unresolved, waits for evidence),
+    Apotheosis v0.3.0 (final interactive QA), Second Course alpha.4 (client visuals/sound unverified), Diegesis (don't
+    upload), HoverPiP & co (nothing queued).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
