@@ -1228,6 +1228,12 @@ brief file instead and give him the one-line prompt).
     with him first. Dylan's pick-up order: Dead Rails (W/S at the second depot unresolved, waits for evidence),
     Apotheosis v0.3.0 (final interactive QA), Second Course alpha.4 (client visuals/sound unverified), Diegesis (don't
     upload), HoverPiP & co (nothing queued).
+    **Its first report (2026-12-08)**: his pick **Cinematic Apotheosis first** (v0.3.0, the hash-checked build already in
+    `NeoForge 1.21.1 (1)`, the same instance as SA's JuMBO round 4 jar; only his in-game test missing; asked him: the
+    ready test world copied in, or gradle runClient). **Dead Rails rule changed**, his words: "claude can work on it i
+    guess but its more so supposed to be the orchestrator" (Gemini Neon builds, Claude dispatches/checks, may dig in).
+    Second Course alpha.4 was built for 3 loaders before his NeoForge test (against main-first; noted only). Its notes:
+    `Antigravity manager\CLAUDE.md`.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
