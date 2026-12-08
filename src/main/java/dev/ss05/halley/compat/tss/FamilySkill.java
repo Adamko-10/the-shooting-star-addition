@@ -13,11 +13,14 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class FamilySkill implements Skill {
     private final String id;
+    /** The family's code on the remote's own screen, without its letter ("SA-3": the screen fits five characters). */
+    private final String screen;
     private final Skill a;
     private final Skill b;
 
-    FamilySkill(String id, Skill a, Skill b) {
+    FamilySkill(String id, String screen, Skill a, Skill b) {
         this.id = id;
+        this.screen = screen;
         this.a = a;
         this.b = b;
     }
@@ -52,7 +55,32 @@ public final class FamilySkill implements Skill {
 
     @Override
     public String title() {
-        return this.shown().title() + dev.ss05.halley.Families.clientMark.apply(this.id);
+        Skill shown = this.shown();
+        if (onRemoteScreen()) {
+            // 2026-12-08 (Adam's pick "SA-3A / SA-3B"): the remote's own screen shows the title's code before " · " in at
+            // most 27 pixels (letters 5 wide, "-" 3, a pixel between): "SA-03" fills it, so "SA-03A" was cut to "SA-03"
+            String title = shown.title();
+            int dot = title.indexOf(" · ");
+            return this.screen + (shown == this.b ? "B" : "A") + (dot < 0 ? "" : title.substring(dot));
+        }
+        return shown.title() + dev.ss05.halley.Families.clientMark.apply(this.id);
+    }
+
+    /** The class whose subclasses draw items (The Shooting Star draws the remote's screen in one), by name. */
+    private static final String ITEM_RENDERER = "net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer";
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
+     * Whether The Shooting Star's remote screen is asking (1.6.1: its item renderer reads the title directly; the H menu
+     * and everything else keep the full code). Re-check after every Shooting Star update: if its screen moves elsewhere
+     * this just answers false and the screen shows the cut "SA-03" again.
+     */
+    private static boolean onRemoteScreen() {
+        return WALKER.walk(frames -> frames.skip(2).limit(3).anyMatch(frame -> {
+            Class<?> type = frame.getDeclaringClass();
+            Class<?> parent = type.getSuperclass();
+            return parent != null && ITEM_RENDERER.equals(parent.getName());
+        }));
     }
 
     /** Its page in the menu: G on its card switches the two. Shown only the first time its row is picked

@@ -88,7 +88,7 @@ public final class TssLink implements StarLink {
     /** JuMBO (2.0.0) and its two rows, shown right after it. */
     public static final JumboSkill JUMBO = new JumboSkill();
     /** 2.0.0 (Adam: "Group them"): SA-03 is one row, Roche or JuMBO as its card is set (G). */
-    public static final FamilySkill SA03 = new FamilySkill("sa03", ROCHE, JUMBO);
+    public static final FamilySkill SA03 = new FamilySkill("sa03", "SA-3", ROCHE, JUMBO);
     /** Proxima as The Shooting Star sees it. */
     public static final ProximaSkill PROXIMA = new ProximaSkill();
     /** Stellar Convergence (every ticked weapon at once) as The Shooting Star sees it. */
