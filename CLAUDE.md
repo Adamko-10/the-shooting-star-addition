@@ -1282,9 +1282,10 @@ brief file instead and give him the one-line prompt).
     saw nothing); fissures cut 1,035,417 blocks (5 by players); "Can't keep up" 2.0 s (jolts 3-4) and **4.85 s at
     22:56:54** (right after the fissures finished, during jolt 5; round 3 had 31.9 s); slowest blast ticks 200.6 ms
     (jolt 1), 147.2 ms (jolt 5); jolt 5 393,185 stripped, 112 lumps, 9,995 chunks not loaded; he let it pass at 23:03.
-    Weekly 15%, 5-hour 8%. **Not sent yet**: the 2.0.0 session's context was **92%** (920k): asked him to `/compact`
-    it first. Send then: his words, the log facts, the remote screen SA-03A/SA-03B (TO DO below), the split beat still
-    waits for his previz answer, one harness run (javaw check), TEST jar, report.
+    Weekly 15%, 5-hour 8%. **SENT 2026-12-08 ~22:15 UTC** after he compacted it (92% -> 31%): his words, the log facts,
+    5 asks (water visible + sooner, new tick reported back for the previz/game kit; fissures their own look, timing
+    kept for the split beat; the beam with a charge-up over 740-880 and a real core/sheath beam, GlowAtlas for packs;
+    the 4.85 s spike; the remote screen SA-03A/SA-03B), one harness run (javaw), TEST jar, report. Weekly 18% then.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
