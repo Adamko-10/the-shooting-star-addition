@@ -114,6 +114,8 @@ public final class JumboStrike {
     private static final java.util.List<JumboStrike> AFTER = new java.util.ArrayList<>();
     /** Tornadoes, fissures, the tide surge and the stampede (2026-12-03, the rework). */
     private final JumboStorm storm;
+    /** The tick's shared budget for the world work, and the flung blocks falling (2026-12-08 round 5). */
+    private final JumboLoad load = new JumboLoad();
     /** Mountain blocks torn off in the jolt under way, flung as falling blocks, and chunks heard breaking off. */
     private int mountainFlung;
     private int mountainTorn;
@@ -126,7 +128,7 @@ public final class JumboStrike {
         this.seed = seed;
         this.config = JumboConfig.tuning();
         this.reach = Math.max(0.0, this.config.windReach() * Mth.clamp(power, 0.1F, 10.0F));
-        this.storm = new JumboStorm(level, this.caster, this.origin, seed, this.reach, this.config);
+        this.storm = new JumboStorm(level, this.caster, this.origin, seed, this.reach, this.config, this.load);
         live = this;
     }
 
@@ -210,17 +212,36 @@ public final class JumboStrike {
         }
     }
 
-    /** Once every server tick: the wind and the jolt under way. */
+    /**
+     * Once every server tick: the wind and the jolt under way. The world work shares one budget a tick (2026-12-08 round
+     * 5, {@link JumboLoad}): the blast's walk first, then the mountain lumps, then the storm (the sea before the fissures).
+     */
     public void serverTick() {
-        this.wind(this.planTick);
-        this.lightning(this.planTick);
-        this.joltPush = false;
-        if (this.phase != Phase.DONE) {
-            this.storm.tick(this.planTick, this.phase == Phase.RUNNING, this.phase == Phase.RUNNING || this.phase == Phase.HELD);
+        this.load.begin(this.level.getServer());
+        try {
+            this.wind(this.planTick);
+            this.lightning(this.planTick);
+            this.joltPush = false;
+            this.strip();
+            this.lumpsTick();
+            if (this.phase != Phase.DONE) {
+                this.storm.tick(this.planTick, this.phase == Phase.RUNNING, this.phase == Phase.RUNNING || this.phase == Phase.HELD);
+            }
+            this.stripLoaded();
+        } finally {
+            this.load.end();
         }
-        this.strip();
-        this.lumpsTick();
-        this.stripLoaded();
+    }
+
+    /** The server is stopping: the sea put back and the flood taken away at once (they are painted, nothing else would). */
+    public static void serverStopping() {
+        if (live != null) {
+            try {
+                live.storm.putBack();
+            } catch (RuntimeException failed) {
+                HalleyAddon.LOG.error("SA-03B JuMBO couldn't put the sea back as the server stopped", failed);
+            }
+        }
     }
 
     /**
@@ -279,6 +300,8 @@ public final class JumboStrike {
         }
         this.phase = Phase.DONE;
         restoreDay(this.level.getServer());
+        // (the sea's work stops with it: anything it still had out is put back)
+        this.storm.putBack();
         this.tellAll();
         if (live == this) {
             live = null;
@@ -343,7 +366,13 @@ public final class JumboStrike {
     public static void tickLingering(MinecraftServer server) {
         AFTER.removeIf(strike -> {
             try {
-                strike.stripLoaded();
+                // (its own share of the tick, as while it ran)
+                strike.load.begin(server);
+                try {
+                    strike.stripLoaded();
+                } finally {
+                    strike.load.end();
+                }
                 return strike.unloaded.isEmpty();
             } catch (RuntimeException | LinkageError failed) {
                 HalleyAddon.LOG.error("A past JuMBO's land still to strip failed and was dropped", failed);
@@ -558,7 +587,8 @@ public final class JumboStrike {
         int cheap = 0;
         int read = 0;
         int touched = 0;
-        long budget = this.jolt == 0 ? FIRST_BUDGET_NS : BUDGET_NS;
+        // (round 5: within the tick's shared budget, about two thirds of it)
+        long budget = Math.min(this.jolt == 0 ? FIRST_BUDGET_NS : BUDGET_NS, this.load.until(0.65) - start);
         // (and never more than ten chunks painted in one tick: the round 3 run had 195-222 ms walk ticks)
         while (this.ring >= 0 && touched < 10 && (cheap != 0 || read == 0 || System.nanoTime() - start + touched * this.paintNs < budget)) {
             cheap = (cheap + 1) & 63;
@@ -646,7 +676,7 @@ public final class JumboStrike {
                 }
                 it.remove();
                 this.unloadedDone++;
-                if (System.nanoTime() - start + touched * this.paintNs >= LOAD_BUDGET_NS) {
+                if (System.nanoTime() - start + touched * this.paintNs >= Math.min(LOAD_BUDGET_NS, this.load.deadline() - start)) {
                     break;
                 }
             }
@@ -838,7 +868,9 @@ public final class JumboStrike {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         int was = this.jolt;
         try {
-            for (int n = 0; n < 2 && !this.lumpQueue.isEmpty() && (n == 0 || System.nanoTime() - start < LUMP_NS); n++) {
+            // (round 5: only while the tick's shared budget lasts)
+            long until = Math.min(start + LUMP_NS, this.load.until(0.8));
+            for (int n = 0; n < 2 && !this.lumpQueue.isEmpty() && System.nanoTime() < until; n++) {
                 double[] lump = this.lumpQueue.poll();
                 this.jolt = (int) lump[4];
                 this.tearOff((int) lump[0], (int) lump[1], (int) lump[2], lump[3], blocks);
@@ -903,11 +935,12 @@ public final class JumboStrike {
         for (int n = 0; n < real && !skin.isEmpty(); n++) {
             int pick = skin.remove((int) (this.noise(cx + n, cy, cz, 47) * skin.size()) % skin.size());
             BlockPos p = parts.get(pick);
-            if (!this.inner(p.getX() >> 4, p.getZ() >> 4)) {
+            if (!this.inner(p.getX() >> 4, p.getZ() >> 4) || !this.load.canFling()) {
                 continue;
             }
             blocks.remove(p);
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, states.get(pick));
+            this.load.flung(block);
             block.dropItem = false;
             block.setDeltaMovement(vx + (this.noise(p.getX(), p.getY(), p.getZ(), 48) - 0.5) * 0.12, vy, vz);
             block.hurtMarked = true;
@@ -959,9 +992,10 @@ public final class JumboStrike {
         int y = at.getY();
         int z = at.getZ();
         int j = Math.max(0, Math.min(4, this.jolt));
-        if (!this.quiet && this.torn < MAX_TORN && this.noise(x, y, z, 16) < new double[]{0.12, 0.08, 0.1, 0.12, 0.15}[j]) {
+        if (!this.quiet && this.torn < MAX_TORN && this.load.canFling() && this.noise(x, y, z, 16) < new double[]{0.12, 0.08, 0.1, 0.12, 0.15}[j]) {
             BlockPos p = at.immutable();
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, state);
+            this.load.flung(block);
             block.disableDrop();
             double hard = j == 0 ? 1.7 : 1.0;
             block.setDeltaMovement(hard * (1.1 + this.noise(x, y, z, 17) * 1.4), hard * (0.4 + this.noise(x, y, z, 18) * 0.7),
@@ -1150,9 +1184,11 @@ public final class JumboStrike {
         BlockState wood = this.stateNow(crown) == null ? Blocks.OAK_LOG.defaultBlockState() : this.stateNow(crown);
         for (BlockPos p : order) {
             BlockState s = this.stateNow(p);
-            boolean throwIt = thrown < most && this.flung < MAX_FLUNG && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.4);
+            boolean throwIt = thrown < most && this.flung < MAX_FLUNG && this.load.canFling()
+                && (s.is(BlockTags.LOGS) || this.noise(p.getX(), p.getY(), p.getZ(), 11) < 0.4);
             if (throwIt) {
                 net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, s);
+                this.load.flung(block);
                 block.disableDrop();
                 // thrown harder and further (Adam: "the destruction isnt powerful enough"): the crown flies as a loose cloud
                 double hard = this.jolt == 0 ? 1.6 : 1.0;

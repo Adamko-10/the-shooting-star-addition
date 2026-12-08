@@ -186,22 +186,10 @@ public final class JumboFx {
             this.play(HalleyContent.MOON_SETTLE.get(), camera, 0.8F, 0.7F);
             this.play(HalleyContent.ROCHE_RING.get(), sky, 0.9F, 0.6F);
         }
-        // 2.0.0 (Adam: "an indicator that the remote froze jumbo"): a stream of pale light from the caster's remote up to
-        // the giant as the lock takes hold
-        if (t >= JumboPlan.LOCK - 6 && t < JumboPlan.LOCK + 26) {
-            net.minecraft.world.entity.Entity caster = level.getEntity(this.casterId);
-            Vec3 from = caster != null ? caster.getEyePosition().add(caster.getLookAngle().scale(0.6)).add(0.0, -0.3, 0.0) : this.origin.add(0.0, 1.4, 0.0);
-            Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
-            int n = this.count(t < JumboPlan.LOCK ? 2 : 7);
-            for (int i = 0; i < n; i++) {
-                double s = 2.2 + this.random.nextDouble() * 0.8;
-                Vec3 jitter = new Vec3(this.random.nextGaussian(), this.random.nextGaussian(), this.random.nextGaussian()).scale(0.04);
-                level.addParticle(ParticleTypes.END_ROD, true, from.x, from.y, from.z, up.x * s + jitter.x, up.y * s + jitter.y, up.z * s + jitter.z);
-            }
-            if (t == JumboPlan.LOCK) {
-                level.addParticle(ParticleTypes.FLASH, true, from.x, from.y, from.z, 0.0, 0.0, 0.0);
-            }
-        }
+        // 2.0.0 (Adam: "an indicator that the remote froze jumbo"); round 5 ("make the 3rd person beam much cooler like a
+        // chargeup and wind up"): the remote gathering light over the overload, then a beam up to the giant (our own light)
+        this.bitsTick(level);
+        this.beamTick(level, t);
         this.stormTick(level, camera, t);
         this.quakeTick(level, camera, t);
         this.cloudsTick(camera, t);
@@ -403,10 +391,24 @@ public final class JumboFx {
                     if (ground.isAir()) {
                         ground = Blocks.DIRT.defaultBlockState();
                     }
-                    for (int n = 0; n < this.count(9); n++) {
-                        WindParticles.debris(level, tip.x + this.random.nextGaussian() * 1.5, gy + 0.3, tip.z + this.random.nextGaussian() * 1.5, ground,
-                            0.18F + this.random.nextFloat() * 0.25F, this.random.nextGaussian() * 0.25, 0.55 + this.random.nextDouble() * 0.6,
-                            this.random.nextGaussian() * 0.25, -1);
+                    // 2026-12-08 round 5 (Adam: "the fissures arent cool enough make them less vanilla"): hot shards thrown up
+                    // (our own light, drawn in fissureLight) instead of the game's block bits, and jets of dust bursting up
+                    double fl = f.length();
+                    double fnx = -(f.z1() - f.z0()) / fl;
+                    double fnz = (f.x1() - f.x0()) / fl;
+                    for (int n = 0; n < this.count(4); n++) {
+                        double out = (this.random.nextDouble() - 0.5) * 0.8;
+                        this.shard(tip.x + this.random.nextGaussian() * 1.2, gy + 0.3, tip.z + this.random.nextGaussian() * 1.2, fnx * out, 0.45 + this.random.nextDouble() * 0.7,
+                            fnz * out, 25 + this.random.nextInt(25), 0.1 + this.random.nextDouble() * 0.14);
+                    }
+                    if ((t + side) % 3 == 0) {
+                        for (int n = 0; n < this.count(4); n++) {
+                            WindParticles.Dust jet = WindParticles.dust(level, tip.x + this.random.nextGaussian() * 0.8, gy + 0.5 + n * 1.2,
+                                tip.z + this.random.nextGaussian() * 0.8, 3.0F + this.random.nextFloat() * 3.5F, this.shade(0x7A6E62), 0.5F, 35 + this.random.nextInt(20));
+                            if (jet != null) {
+                                jet.carried(this.random.nextGaussian() * 0.05, 0.32 + this.random.nextDouble() * 0.25, this.random.nextGaussian() * 0.05, 0.01);
+                            }
+                        }
                     }
                     for (int n = 0; n < this.count(3); n++) {
                         WindParticles.Dust puff = WindParticles.dust(level, tip.x + this.random.nextGaussian() * 2.0, gy + 0.5 + this.random.nextDouble() * 2.0,
@@ -440,7 +442,8 @@ public final class JumboFx {
                     steam.rising(0.12 + this.random.nextDouble() * 0.14);
                 }
                 if (lava && this.random.nextFloat() < 0.35F) {
-                    level.addParticle(ParticleTypes.LAVA, p.x, gy - 0.5, p.z, 0.0, 0.0, 0.0);
+                    this.shard(p.x, gy - 0.3, p.z, this.random.nextGaussian() * 0.08, 0.3 + this.random.nextDouble() * 0.3, this.random.nextGaussian() * 0.08, 30,
+                        0.08 + this.random.nextDouble() * 0.06);
                 }
             }
         }
@@ -455,82 +458,576 @@ public final class JumboFx {
         if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST) {
             this.host.shake(camera, 0.7F, 1.0E9);
         }
-        // the surge (2026-12-04, Adam: "the tsunamis and stuff are barely visible"): a roar from the sea, then the water
-        // thrown up in walls of spray along every shore near the camera and over the open water, as the server floods the land
+        // the sea, drawing back and surging in (2026-12-08 round 5: sooner, and plain to see)
+        this.seaTick(level, camera, t);
+    }
+
+    // ---- The sea (2026-12-08 round 5, Adam: "still nothing happening with the water, also make it happen sooner"). -----
+
+    /** How far each water column near the camera is from its shore (blocks, low bits) and which way the shore is. */
+    private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap shoreCache = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    /** The middle of the water near the camera when the sea starts drawing back (its sounds come from there), or null. */
+    @Nullable
+    private Vec3 seaAt;
+    private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /**
+     * As the sky stops the sea draws back from every shore near the camera (the server bares the bed: its waterline is
+     * {@link dev.ss05.halley.JumboWeather#seaFront}), churning white along the falling waterline; a crest of white water
+     * shows far out and races in, faster and faster, a wall of spray; it breaks on the shore in a burst as the flood runs
+     * inland, white water foaming along its edge while it is held, then running back. All before the wall of wind's haze.
+     */
+    private void seaTick(ClientLevel level, Vec3 camera, int t) {
+        int from = dev.ss05.halley.JumboWeather.DRAWBACK;
         int surge = dev.ss05.halley.JumboWeather.SURGE;
-        int surgeEnd = surge + dev.ss05.halley.JumboWeather.SURGE_TICKS;
-        if (t == surge - 24) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(-40.0, 0.0, 0.0), 1.2F, 0.4F);
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-30.0, 0.0, 0.0), 1.5F, 0.35F);
-        }
-        // 2026-12-04 round 3 (Adam: "i dont see ... tsunamis and tides"): the wave itself, a wall of white water racing east
-        // across the open water near the camera for three seconds before it breaks on the shores
-        if (t >= surge - 60 && t < surge + 10) {
-            double crest = camera.x - 150.0 + (t - (surge - 60)) * 2.8;
-            if (t % 10 == 0) {
-                this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, new Vec3(crest, camera.y, camera.z), 1.6F, 0.4F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.MOON_RUMBLE.get(), new Vec3(crest, camera.y, camera.z), 1.0F, 0.35F);
+        int end = dev.ss05.halley.JumboWeather.SURGE_END;
+        if (t < from - 2 || t > end + 30) {
+            if (t > end + 30 && !this.shoreCache.isEmpty()) {
+                this.shoreCache.clear();
             }
-            for (int n = 0; n < this.count(70); n++) {
-                double z = camera.z - 120.0 + this.random.nextDouble() * 240.0;
-                double x = crest - this.random.nextDouble() * 6.0;
-                int bx = Mth.floor(x);
-                int bz = Mth.floor(z);
-                int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
-                if (!level.getFluidState(new BlockPos(bx, wy, bz)).is(net.minecraft.tags.FluidTags.WATER)) {
+            return;
+        }
+        if (t == from - 2 || this.seaAt == null && t < surge) {
+            this.seaAt = this.findSea(level, camera);
+        }
+        if (this.seaAt == null) {
+            return;
+        }
+        Vec3 sea = this.seaAt;
+        double front = dev.ss05.halley.JumboWeather.seaFront(t);
+        double crest = dev.ss05.halley.JumboWeather.crest(t);
+        // sounds: the sea sucked out (a long low roar and hiss), the crest's roar growing, the break on the shore
+        if (t == from + 2) {
+            this.play(HalleyContent.MOON_RUMBLE.get(), sea, 1.4F, 0.38F);
+            this.play(HalleyContent.ROCHE_STEAM.get(), sea, 1.2F, 0.5F);
+            this.play(SoundEvents.ELYTRA_FLYING, sea, 1.2F, 0.3F);
+        }
+        if (crest >= 0.0 && t % 8 == 0) {
+            float k = (float) (1.0 - crest / dev.ss05.halley.JumboWeather.CREST_OUT);
+            this.play(HalleyContent.PROXIMA_WAVE.get(), sea, 0.6F + 1.0F * k, 0.42F + 0.12F * k);
+            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 0.6F + 0.9F * k, 0.4F + this.random.nextFloat() * 0.1F);
+        }
+        if (t == surge) {
+            this.play(HalleyContent.MOON_SHOCKWAVE.get(), sea, 1.4F, 0.5F);
+            this.play(HalleyContent.ROCHE_IMPACT.get(), sea, 1.0F, 0.7F);
+            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 2.0F, 0.45F);
+            if (sea.distanceTo(camera) < 90.0) {
+                this.host.shake(camera, 0.35F, 1.0E9);
+            }
+        }
+        if (t > surge && t < dev.ss05.halley.JumboWeather.SURGE_BACK && t % 9 == 0) {
+            this.play(SoundEvents.GENERIC_SPLASH, sea.add(this.random.nextGaussian() * 10.0, 0.0, this.random.nextGaussian() * 10.0), 1.2F,
+                0.45F + this.random.nextFloat() * 0.2F);
+        }
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // (many while the crest comes in: each column's shore is kept, so a look is cheap; the test run's crest was a few
+        // round puffs, not a wall)
+        int samples = this.count(crest >= 0.0 ? 700 : t < surge ? 110 : 80);
+        for (int n = 0; n < samples; n++) {
+            double r = 112.0 * Math.sqrt(this.random.nextDouble());
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            int x = Mth.floor(camera.x + Math.cos(a) * r);
+            int z = Mth.floor(camera.z + Math.sin(a) * r);
+            if (!level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                continue;
+            }
+            int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            p.set(x, wy, z);
+            net.minecraft.world.level.material.FluidState fluid = level.getFluidState(p);
+            if (!fluid.is(net.minecraft.tags.FluidTags.WATER)) {
+                continue;
+            }
+            if (t < surge) {
+                int shore = this.shore(level, x, z);
+                if (shore < 0) {
                     continue;
                 }
-                double up = this.random.nextDouble();
-                WindParticles.Dust wave = WindParticles.dust(level, x, wy + 0.8 + up * 5.0, z, 5.0F + this.random.nextFloat() * 6.0F,
-                    up > 0.6 ? 0xF6FAFC : 0xBFD6E2, 0.55F, 25 + this.random.nextInt(20));
-                if (wave != null) {
-                    wave.fixedEast(2.8, 0.12 + up * 0.15);
+                int sd = shore >> 2;
+                int[] dir = DIRS[shore & 3];
+                if (crest >= 0.0 && Math.abs(sd - crest) <= 2.2) {
+                    // the crest: a wall of white water racing to the shore
+                    // (as fast as the crest itself: from nothing far out to about 1.4 blocks a tick at the shore)
+                    double grow = 1.0 - crest / dev.ss05.halley.JumboWeather.CREST_OUT;
+                    double speed = 0.2 + 1.2 * Math.pow(grow, 0.375);
+                    for (int m = 0; m < 2; m++) {
+                        double up = this.random.nextDouble();
+                        up *= up;
+                        WindParticles.Dust wave = WindParticles.dust(level, x + this.random.nextDouble(), wy + 0.4 + up * (1.5 + 4.5 * grow), z + this.random.nextDouble(),
+                            2.6F + this.random.nextFloat() * 2.6F + (float) (2.0 * grow), up > 0.3 ? 0xF6FAFC : 0xC8DDE8, 0.7F, 14 + this.random.nextInt(10));
+                        if (wave != null) {
+                            wave.carried(dir[0] * speed, 0.06 + up * 0.12, dir[1] * speed, 0.012);
+                        }
+                    }
+                } else if (sd <= dev.ss05.halley.JumboWeather.DRAW && front < 0.0 && Math.abs(sd + front) <= 1.5) {
+                    // the falling waterline, churning as the water pulls away from the shore
+                    WindParticles.Dust foam = WindParticles.dust(level, x + this.random.nextDouble(), wy + 1.0, z + this.random.nextDouble(),
+                        2.0F + this.random.nextFloat() * 2.5F, 0xE6EEF2, 0.45F, 24 + this.random.nextInt(16));
+                    if (foam != null) {
+                        foam.carried(-dir[0] * 0.22, 0.03, -dir[1] * 0.22, 0.002);
+                    }
                 }
-                if (this.random.nextFloat() < 0.4F) {
-                    level.addParticle(ParticleTypes.SPLASH, x, wy + 1.1, z, 1.0, 1.0, 0.0);
+                continue;
+            }
+            // after the crest: white water along the flood's edge (water with dry land a step away), bursting at the break
+            boolean edge = false;
+            for (int d = 0; d < 4 && !edge; d++) {
+                int sx = x + DIRS[d][0] * 2;
+                int sz = z + DIRS[d][1] * 2;
+                int sy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sx, sz) - 1;
+                edge = sy >= wy - 1 && level.getFluidState(p.set(sx, sy, sz)).isEmpty();
+            }
+            if (!edge) {
+                continue;
+            }
+            boolean breaking = t < surge + 24;
+            float h = breaking ? 1.0F - (t - surge) / 24.0F : 0.0F;
+            WindParticles.Dust spray = WindParticles.dust(level, x + this.random.nextDouble(), wy + 1.0, z + this.random.nextDouble(),
+                (breaking ? 5.0F : 2.5F) + this.random.nextFloat() * (breaking ? 6.0F : 3.0F), 0xF4F8FB, breaking ? 0.6F : 0.4F, 30 + this.random.nextInt(25));
+            if (spray != null) {
+                spray.carried((this.random.nextDouble() - 0.5) * 0.3, 0.12 + h * 0.6 + this.random.nextDouble() * 0.15,
+                    (this.random.nextDouble() - 0.5) * 0.3, 0.02);
+            }
+        }
+    }
+
+    /** The middle of the open water within about a hundred blocks of the camera, or null when there is none. */
+    @Nullable
+    private Vec3 findSea(ClientLevel level, Vec3 camera) {
+        double sx = 0.0;
+        double sy = 0.0;
+        double sz = 0.0;
+        int found = 0;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int n = 0; n < 400; n++) {
+            double r = 112.0 * Math.sqrt(this.random.nextDouble());
+            double a = this.random.nextDouble() * Math.PI * 2.0;
+            int x = Mth.floor(camera.x + Math.cos(a) * r);
+            int z = Mth.floor(camera.z + Math.sin(a) * r);
+            if (!level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                continue;
+            }
+            int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            if (level.getFluidState(p.set(x, wy, z)).is(net.minecraft.tags.FluidTags.WATER) && this.shore(level, x, z) >= 0) {
+                sx += x;
+                sy += wy;
+                sz += z;
+                found++;
+            }
+        }
+        return found < 6 ? null : new Vec3(sx / found, sy / found + 1.0, sz / found);
+    }
+
+    /**
+     * How far this water column is from dry land along x or z (up to 56 blocks), times four, plus which way it is
+     * ({@link #DIRS}); -1 when there is none that near. Kept: the shores don't move while it is worked out.
+     */
+    private int shore(ClientLevel level, int x, int z) {
+        long key = net.minecraft.world.level.ChunkPos.asLong(x, z);
+        int known = this.shoreCache.getOrDefault(key, Integer.MIN_VALUE);
+        if (known != Integer.MIN_VALUE) {
+            return known;
+        }
+        int best = -1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int d = 0; d < 4; d++) {
+            for (int k = 1; k <= 56 && (best < 0 || k < best >> 2); k += k < 12 ? 1 : 2) {
+                int cx = x + DIRS[d][0] * k;
+                int cz = z + DIRS[d][1] * k;
+                if (!level.getChunkSource().hasChunk(cx >> 4, cz >> 4)) {
+                    break;
+                }
+                int cy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, cx, cz) - 1;
+                if (level.getFluidState(p.set(cx, cy, cz)).isEmpty()) {
+                    best = k << 2 | d;
+                    break;
                 }
             }
         }
-        if (t >= surge - 10 && t < surgeEnd + 30) {
-            BlockPos at = BlockPos.containing(camera);
-            float k = t < surge ? 0.3F : t < surgeEnd ? 1.0F : (float) (surgeEnd + 30 - t) / 30.0F;
-            for (int n = 0; n < this.count(Math.round(90 * k)); n++) {
-                int x = at.getX() - 64 + this.random.nextInt(128);
-                int z = at.getZ() - 64 + this.random.nextInt(128);
-                int wy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-                if (!level.getFluidState(new BlockPos(x, wy, z)).is(net.minecraft.tags.FluidTags.WATER)) {
-                    continue;
-                }
-                // at a shore (land within a few blocks): a tall wall of spray; out on the water: lower, wind-blown
-                boolean shore = false;
-                for (int dir = 0; dir < 4 && !shore; dir++) {
-                    int sx = x + (dir == 0 ? 3 : dir == 1 ? -3 : 0);
-                    int sz = z + (dir == 2 ? 3 : dir == 3 ? -3 : 0);
-                    int sy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sx, sz) - 1;
-                    shore = sy >= wy && level.getFluidState(new BlockPos(sx, sy, sz)).isEmpty();
-                }
-                double rise = shore ? 0.25 + this.random.nextDouble() * 0.3 : 0.08 + this.random.nextDouble() * 0.12;
-                WindParticles.Dust spray = WindParticles.dust(level, x + this.random.nextDouble(), wy + 1.0, z + this.random.nextDouble(),
-                    (shore ? 4.0F : 2.5F) + this.random.nextFloat() * (shore ? 6.0F : 3.0F), 0xF4F8FB, shore ? 0.55F : 0.35F, 40 + this.random.nextInt(30));
-                if (spray != null) {
-                    spray.rising(rise).setParticleSpeed(0.5 + this.random.nextDouble() * 0.6, rise, (this.random.nextDouble() - 0.5) * 0.3);
-                }
-                for (int m = 0; m < (shore ? 3 : 1); m++) {
-                    level.addParticle(ParticleTypes.SPLASH, x + this.random.nextDouble(), wy + 1.1, z + this.random.nextDouble(), 0.6, 0.8, 0.0);
-                }
-                if (shore && this.random.nextFloat() < 0.15F) {
-                    level.addParticle(ParticleTypes.CLOUD, x + 0.5, wy + 1.5 + this.random.nextDouble() * 2.0, z + 0.5, 0.3, 0.15, 0.0);
-                }
-            }
-            if (t % 8 == 0 && t < surgeEnd) {
-                this.play(SoundEvents.GENERIC_SPLASH, camera.add(-12.0 + this.random.nextDouble() * 24.0, 0.0, -12.0 + this.random.nextDouble() * 24.0),
-                    1.2F, 0.45F + this.random.nextFloat() * 0.2F);
-            }
-            if (t == surge || t == surge + 30) {
-                this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, camera.add(-20.0, 0.0, 0.0), 1.4F, 0.5F);
-                this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera.add(-30.0, 0.0, 0.0), 0.5F, 0.5F);
+        if (this.shoreCache.size() < 60000) {
+            this.shoreCache.put(key, best);
+        }
+        return best;
+    }
+
+    // ---- Hot shards, the beam's motes and arcs (2026-12-08 round 5: our own light, no vanilla particles). -----------
+
+    /** Hot shards thrown up by the fissures' running tips: x, y, z, last x, y, z, vx, vy, vz, age, life, size. */
+    private final List<double[]> shards = new ArrayList<>();
+    /** Motes of light drawn into the remote as it charges: angle, radius, height, last x, y, z, x, y, z, age, speed. */
+    private final List<double[]> motes = new ArrayList<>();
+    /** Arcs crackling off the remote: points (x, y, z) along it, age, life. */
+    private final List<double[]> arcs = new ArrayList<>();
+
+    private void shard(double x, double y, double z, double vx, double vy, double vz, int life, double size) {
+        if (this.shards.size() < 700) {
+            this.shards.add(new double[]{x, y, z, x, y, z, vx, vy, vz, 0, life, size});
+        }
+    }
+
+    /** The shards fly and cool, the motes spiral in, the arcs flicker out (once a client tick). */
+    private void bitsTick(ClientLevel level) {
+        for (java.util.Iterator<double[]> it = this.shards.iterator(); it.hasNext(); ) {
+            double[] s = it.next();
+            s[3] = s[0];
+            s[4] = s[1];
+            s[5] = s[2];
+            s[7] -= 0.045;
+            s[6] *= 0.985;
+            s[8] *= 0.985;
+            s[0] += s[6];
+            s[1] += s[7];
+            s[2] += s[8];
+            s[9]++;
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(s[0]), Mth.floor(s[2]));
+            if (s[9] > s[10] || s[7] < 0.0 && s[1] < gy) {
+                it.remove();
             }
         }
+        for (java.util.Iterator<double[]> it = this.motes.iterator(); it.hasNext(); ) {
+            double[] m = it.next();
+            m[3] = m[6];
+            m[4] = m[7];
+            m[5] = m[8];
+            m[9]++;
+            m[10] *= 1.09;
+            m[1] = Math.max(0.0, m[1] - m[10]);
+            m[2] *= 0.86;
+            m[0] += 0.45 / Math.max(0.4, m[1]);
+            if (m[1] <= 0.05 || m[9] > 60) {
+                it.remove();
+            }
+        }
+        this.arcs.removeIf(a -> ++a[a.length - 2] > a[a.length - 1]);
+    }
+
+    /** The remote, where the caster holds it (in first person, a little ahead of the eye, low and to the right). */
+    private Vec3 remoteAt(ClientLevel level, float partial) {
+        net.minecraft.world.entity.Entity caster = level.getEntity(this.casterId);
+        if (caster == null) {
+            return this.origin.add(0.0, 1.2, 0.0);
+        }
+        Vec3 eye = caster.getEyePosition(partial);
+        Vec3 look = caster.getViewVector(partial);
+        double yaw = Math.toRadians(caster.getViewYRot(partial));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0.0, -Math.sin(yaw));
+        Minecraft mc = Minecraft.getInstance();
+        boolean firstPerson = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        return firstPerson ? eye.add(look.scale(0.9)).add(right.scale(0.32)).add(0.0, -0.32, 0.0)
+            : eye.add(look.scale(0.45)).add(right.scale(0.36)).add(0.0, -0.55, 0.0);
+    }
+
+    /**
+     * The remote freezing JuMBO, seen by everyone (2026-12-08 round 5, Adam: "make the 3rd person beam much cooler like a
+     * chargeup and wind up and cool vfx non vanilla particles just like a beam that looks real and cool idk but dont
+     * overdo it"; it was a stream of the game's end-rod sparks). Over the overload the remote gathers light: motes drawn in
+     * from round it, a few arcs crackling off it, a glow growing at its tip; a beat of wind-up; then at the lock a beam,
+     * a white core in a soft blue sheath with a shimmer running up it, lighting the land round the caster; it fades over
+     * three seconds. Here the sounds and the motes and arcs; drawn in {@link #beam}.
+     */
+    private void beamTick(ClientLevel level, int t) {
+        if (t < JumboPlan.OVERLOAD || t > JumboPlan.LOCK + 70) {
+            return;
+        }
+        Vec3 at = this.remoteAt(level, 1.0F);
+        float load = Mth.clamp((t - JumboPlan.OVERLOAD) / (float) (JumboPlan.LOCK - JumboPlan.OVERLOAD), 0.0F, 1.0F);
+        boolean charging = t < JumboPlan.LOCK;
+        if (charging) {
+            // motes of light drawn in, more and faster as the load builds
+            int n = this.count(1 + Math.round(5.0F * load * load));
+            for (int i = 0; i < n; i++) {
+                double angle = this.random.nextDouble() * Math.PI * 2.0;
+                double radius = 2.0 + 3.0 * this.random.nextDouble();
+                double height = (this.random.nextDouble() - 0.4) * 3.0;
+                this.motes.add(new double[]{angle, radius, height, at.x, at.y, at.z, at.x, at.y, at.z, 0, 0.05 + 0.06 * load});
+            }
+            // arcs crackling off it from a little after the overload
+            if (t > JumboPlan.OVERLOAD + 30 && this.random.nextFloat() < 0.04F + 0.22F * load) {
+                this.arc(at, 1.2 + 2.8 * this.random.nextDouble());
+            }
+        }
+        // the motes' places this tick, round the remote
+        for (double[] m : this.motes) {
+            m[6] = at.x + Math.cos(m[0]) * m[1];
+            m[7] = at.y + m[2] * Math.min(1.0, m[1] / 2.0);
+            m[8] = at.z + Math.sin(m[0]) * m[1];
+            if (m[9] == 0) {
+                m[3] = m[6];
+                m[4] = m[7];
+                m[5] = m[8];
+            }
+        }
+        // sounds: a rising hum, the wind-up's inhale, the beam's crack
+        if (t == JumboPlan.OVERLOAD + 40 || t == JumboPlan.OVERLOAD + 90) {
+            this.play(HalleyContent.HUM.get(), at, 0.5F + 0.4F * load, 0.9F + 0.5F * load);
+        }
+        if (t == JumboPlan.LOCK - 40) {
+            this.play(HalleyContent.MOON_BUILDUP.get(), at, 0.8F, 1.35F);
+        }
+        if (t == JumboPlan.LOCK - 14) {
+            this.play(HalleyContent.PROXIMA_INHALE.get(), at, 0.9F, 1.2F);
+        }
+        if (t == JumboPlan.LOCK) {
+            this.play(HalleyContent.PROXIMA_FLASH.get(), at, 1.0F, 1.3F);
+            // dust blown out round the caster's feet as it fires
+            for (int i = 0; i < this.count(24); i++) {
+                double a = Math.PI * 2.0 * i / 24.0;
+                WindParticles.Dust puff = WindParticles.dust(level, at.x + Math.cos(a), this.origin.y + 0.4, at.z + Math.sin(a),
+                    2.5F + this.random.nextFloat() * 2.0F, 0xD8DCE0, 0.4F, 30 + this.random.nextInt(15));
+                if (puff != null) {
+                    puff.carried(Math.cos(a) * 0.55, 0.04, Math.sin(a) * 0.55, 0.0);
+                }
+            }
+        }
+        // a few arcs as it fires, then it settles
+        if (!charging && t < JumboPlan.LOCK + 16 && this.random.nextFloat() < 0.35F) {
+            this.arc(at, 2.0 + 3.0 * this.random.nextDouble());
+        }
+    }
+
+    /** One arc off the remote: a jagged line out to a point this far away, gone in two or three ticks. */
+    private void arc(Vec3 from, double length) {
+        Vec3 dir = new Vec3(this.random.nextGaussian(), this.random.nextGaussian() * 0.6 - 0.2, this.random.nextGaussian()).normalize();
+        int points = 6;
+        double[] a = new double[points * 3 + 2];
+        for (int i = 0; i < points; i++) {
+            double k = (double) i / (points - 1);
+            double jag = i == 0 ? 0.0 : 0.18 * length * (1.0 - k * 0.5);
+            Vec3 p = from.add(dir.scale(length * k)).add(this.random.nextGaussian() * jag, this.random.nextGaussian() * jag, this.random.nextGaussian() * jag);
+            a[i * 3] = p.x;
+            a[i * 3 + 1] = p.y;
+            a[i * 3 + 2] = p.z;
+        }
+        a[points * 3] = 0;
+        a[points * 3 + 1] = 2 + this.random.nextInt(2);
+        this.arcs.add(a);
+    }
+
+    /** The beam, its charge-up and the light on the land (see {@link #beamTick}). */
+    private void beam(dev.ss05.halley.client.render.GlowBatch world, float t, float partial, ClientLevel level) {
+        if (t < JumboPlan.OVERLOAD || t > JumboPlan.LOCK + 70) {
+            return;
+        }
+        Vec3 at = this.remoteAt(level, partial);
+        float load = Mth.clamp((t - JumboPlan.OVERLOAD) / (JumboPlan.LOCK - JumboPlan.OVERLOAD), 0.0F, 1.0F);
+        float since = t - JumboPlan.LOCK;
+        // the beam's strength: up in three ticks, held, then fading over two and a half seconds
+        float beam = since < 0.0F ? 0.0F : since < 3.0F ? since / 3.0F : since < 14.0F ? 1.0F : Math.max(0.0F, 1.0F - (since - 14.0F) / 52.0F);
+        beam = beam * beam * (3.0F - 2.0F * beam);
+        // the glow at its tip: growing with the load, pulsing faster, brightest in the wind-up's last beat
+        if (since < 0.0F) {
+            float windUp = Mth.clamp((t - (JumboPlan.LOCK - 20)) / 20.0F, 0.0F, 1.0F);
+            float pulse = 0.75F + 0.25F * Mth.sin(t * (0.35F + 1.4F * load));
+            world.billboard(at, 0.18 + 0.55 * load * load + 0.35 * windUp, dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xCFE4FF,
+                (0.3F + 0.55F * load) * pulse, 0.0);
+            if (windUp > 0.0F) {
+                // a ring drawn in tight round it
+                world.billboard(at, 3.2 * (1.0 - windUp) + 0.25, dev.ss05.halley.client.render.Shapes.SHOCK, 0, 0xE6F2FF, 0.5F * windUp, t * 0.05);
+                // the pilot line flickering on toward the giant
+                if (windUp > 0.5F && this.random.nextFloat() < 0.6F) {
+                    this.beamLine(world, at, t, 0.25F * (windUp - 0.5F), 0.6);
+                }
+            }
+            world.flat(new Vec3(at.x, this.groundUnder(level, at) + 0.06, at.z), new Vec3(1.0, 0.0, 0.0), 2.5 + 4.0 * load, 2.5 + 4.0 * load,
+                dev.ss05.halley.client.render.Shapes.GLOW, dev.ss05.halley.client.render.Shapes.HAZE, 0xAFCBFF, 0.12F + 0.25F * load);
+        } else if (beam > 0.0F) {
+            this.beamLine(world, at, t, beam, 1.0);
+            world.billboard(at, 0.8 + 1.0 * beam, dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xF4F8FF, 0.9F * beam, 0.0);
+            world.rect(at, 2.6 * beam, 0.05, dev.ss05.halley.client.render.Shapes.FLARE, 0, 0xDCEBFF, 0.45F * beam);
+            // the light it throws on the land round the caster
+            world.flat(new Vec3(at.x, this.groundUnder(level, at) + 0.06, at.z), new Vec3(1.0, 0.0, 0.0), 13.0 * beam, 13.0 * beam,
+                dev.ss05.halley.client.render.Shapes.GLOW, dev.ss05.halley.client.render.Shapes.HAZE, 0xBFD6FF, 0.55F * beam);
+            // the first instant: a ring bursting off the remote, and one across the ground
+            if (since < 10.0F) {
+                float k = since / 10.0F;
+                world.billboard(at, 0.6 + 6.0 * k, dev.ss05.halley.client.render.Shapes.SHOCK, 1, 0xF0F6FF, 0.7F * (1.0F - k), 0.0);
+                world.flat(new Vec3(at.x, this.groundUnder(level, at) + 0.1, at.z), new Vec3(1.0, 0.0, 0.0), 1.0 + 16.0 * k, 1.0 + 16.0 * k,
+                    dev.ss05.halley.client.render.Shapes.RING, 0, 0xDDEAFF, 0.6F * (1.0F - k));
+            }
+            // where it meets the giant
+            Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
+            world.billboard(at.add(up.scale(900.0)), 40.0 * beam, dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xE6F0FF, 0.6F * beam, 0.0);
+        }
+        // the motes spiralling in, each a spark with a short trail
+        for (double[] m : this.motes) {
+            Vec3 now = new Vec3(Mth.lerp(partial, m[3], m[6]), Mth.lerp(partial, m[4], m[7]), Mth.lerp(partial, m[5], m[8]));
+            Vec3 last = new Vec3(m[3], m[4], m[5]);
+            float fade = (float) Math.min(1.0, m[9] / 4.0);
+            world.billboard(now, 0.06, dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xBFE6FF, 0.8F * fade, 0.0);
+            if (now.distanceToSqr(last) > 1.0E-4) {
+                world.ribbon(now, last.add(last.subtract(now).scale(1.5)), Vec3.ZERO, 0.035, 0.005, 1, dev.ss05.halley.client.render.Shapes.STREAK,
+                    dev.ss05.halley.client.render.Shapes.ION, 0xA8DCFF, 0.7F * fade);
+            }
+        }
+        // the arcs, flickering
+        for (double[] a : this.arcs) {
+            int points = (a.length - 2) / 3;
+            float s = 0.6F + 0.4F * this.random.nextFloat();
+            for (int i = 0; i + 1 < points; i++) {
+                Vec3 p0 = new Vec3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+                Vec3 p1 = new Vec3(a[i * 3 + 3], a[i * 3 + 4], a[i * 3 + 5]);
+                world.ribbon(p0.add(p0.subtract(p1).scale(0.15)), p1.add(p1.subtract(p0).scale(0.15)), Vec3.ZERO, 0.045, 0.03, 1,
+                    dev.ss05.halley.client.render.Shapes.DASH, 0, 0xE2F0FF, s);
+            }
+            world.billboard(new Vec3(a[(points - 1) * 3], a[(points - 1) * 3 + 1], a[(points - 1) * 3 + 2]), 0.12,
+                dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xD6EAFF, 0.6F * s, 0.0);
+        }
+    }
+
+    /**
+     * The beam itself, from the remote up to the giant: a thin white core and a soft blue sheath on either side (made of
+     * plain light quads, so it is even all the way up), the sheath's width shimmering and two pulses of light running up it.
+     */
+    private void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width) {
+        Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
+        Vec3 camera = world.camera();
+        double[] along = {0.0, 0.6, 1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 26.0, 36.0, 50.0, 70.0, 100.0, 140.0, 200.0, 300.0, 450.0, 650.0, 900.0};
+        Vec3 lastP = null;
+        Vec3 lastSide = null;
+        float lastCore = 0.0F;
+        float lastSheath = 0.0F;
+        double lastW = 0.0;
+        for (double s : along) {
+            Vec3 p = at.add(up.scale(s));
+            Vec3 side = up.cross(camera.subtract(p));
+            double sl = side.length();
+            side = sl < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : side.scale(1.0 / sl);
+            // the sheath's width ripples, and two pulses of light run up it
+            double run = (t - JumboPlan.LOCK) * 22.0;
+            float pulse = (float) (Math.exp(-Math.pow((s - run % 260.0) / 9.0, 2.0)) + Math.exp(-Math.pow((s - (run + 130.0) % 260.0) / 9.0, 2.0)));
+            // (the test run's beam read thin from twenty blocks away: a wider sheath)
+            double w = width * (0.75 + 0.12 * Math.sin(s * 0.35 - t * 1.7) + 0.07 * Math.sin(s * 0.9 + t * 2.3)) * (1.0 + 0.004 * s);
+            float core = strength * (0.95F + 0.45F * pulse);
+            float sheath = strength * (0.32F + 0.06F * Mth.sin((float) (s * 0.21 - t * 1.1)) + 0.3F * pulse);
+            if (lastP != null) {
+                double c0 = 0.1 * width;
+                // the core
+                world.corner(lastP.subtract(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                world.corner(p.subtract(side.scale(c0)), 0xFFFFFF, core);
+                world.corner(p.add(side.scale(c0)), 0xFFFFFF, core);
+                world.corner(lastP.add(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                // the sheath, fading out to its edges on both sides
+                for (int k = -1; k <= 1; k += 2) {
+                    world.corner(lastP.add(lastSide.scale(k * c0)), 0xD6E8FF, lastSheath);
+                    world.corner(p.add(side.scale(k * c0)), 0xD6E8FF, sheath);
+                    world.corner(p.add(side.scale(k * w)), 0x7FA8FF, 0.0F);
+                    world.corner(lastP.add(lastSide.scale(k * lastW)), 0x7FA8FF, 0.0F);
+                }
+            }
+            lastP = p;
+            lastSide = side;
+            lastCore = core;
+            lastSheath = sheath;
+            lastW = w;
+        }
+    }
+
+    /** The ground's height under a point near the camera (where the caster stands). */
+    private double groundUnder(ClientLevel level, Vec3 at) {
+        int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+        return Math.min(at.y - 0.4, gy);
+    }
+
+    /**
+     * The fissures' own light (2026-12-08 round 5, Adam: "the fissures arent cool enough make them less vanilla"): as one
+     * tears open, its two edges glow hot along the freshly torn stretch behind each running tip, cooling from white-orange
+     * to a dull red over a few seconds; a bright point at each tip with a thin crack of light running just ahead of it;
+     * the hot shards it throws up, each a spark with a trail.
+     */
+    private void fissureLight(dev.ss05.halley.client.render.GlowBatch world, float t, float partial, ClientLevel level) {
+        Vec3 camera = world.camera();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (dev.ss05.halley.JumboWeather.Fissure f : this.fissures) {
+            if (t < f.opens() || t > f.opens() + dev.ss05.halley.JumboWeather.FISSURE_OPENS + 60) {
+                continue;
+            }
+            Vec3 mid = f.at(0.5);
+            double len = f.length();
+            if (Math.hypot(mid.x - camera.x, mid.z - camera.z) > 260.0 + len * 0.5) {
+                continue;
+            }
+            double open = f.open(t);
+            double nx = -(f.z1() - f.z0()) / len;
+            double nz = (f.x1() - f.x0()) / len;
+            // how much of the half-length cools in the glow's time (50 ticks)
+            double cool = 50.0 / dev.ss05.halley.JumboWeather.FISSURE_OPENS;
+            double step = 2.5 / (len * 0.5);
+            for (int side = -1; side <= 1; side += 2) {
+                // the tip, and the crack of light just ahead of it
+                if (open < 1.0) {
+                    Vec3 tip = f.at(0.5 + side * open * 0.5);
+                    double ty = this.surface(level, p, tip.x, tip.z);
+                    if (!Double.isNaN(ty)) {
+                        Vec3 tipAt = new Vec3(tip.x, ty + 0.4, tip.z);
+                        float flick = 0.8F + 0.2F * this.random.nextFloat();
+                        world.billboard(tipAt, 1.4, dev.ss05.halley.client.render.Shapes.GLOW, 0, 0xFFC27A, 0.85F * flick, 0.0);
+                        world.billboard(tipAt, 4.0, dev.ss05.halley.client.render.Shapes.GLOW, dev.ss05.halley.client.render.Shapes.HAZE, 0xFF7A2A, 0.35F, 0.0);
+                        Vec3 ahead = f.at(Mth.clamp(0.5 + side * (open * 0.5 + 6.0 / len), 0.0, 1.0));
+                        double ay = this.surface(level, p, ahead.x, ahead.z);
+                        if (!Double.isNaN(ay)) {
+                            world.ribbon(tipAt.add(0.0, -0.25, 0.0), new Vec3(ahead.x, ay + 0.12, ahead.z), Vec3.ZERO, 0.12, 0.03, 1,
+                                dev.ss05.halley.client.render.Shapes.STREAK, dev.ss05.halley.client.render.Shapes.ION, 0xFFD9A0, 0.7F * flick);
+                        }
+                    }
+                }
+                // its two edges along the stretch torn in the last few seconds, hottest nearest the tip
+                for (int lip = -1; lip <= 1; lip += 2) {
+                    Vec3 last = null;
+                    float lastGlow = 0.0F;
+                    for (double u = open; u >= Math.max(0.0, open - cool) - 1.0E-6; u -= step) {
+                        float glow = (float) Mth.clamp(1.0 - (open - u) / cool, 0.0, 1.0);
+                        if (t > f.opens() + dev.ss05.halley.JumboWeather.FISSURE_OPENS) {
+                            glow *= Math.max(0.0F, 1.0F - (t - f.opens() - dev.ss05.halley.JumboWeather.FISSURE_OPENS) / 60.0F);
+                        }
+                        double k = 0.5 + side * u * 0.5;
+                        Vec3 c = f.at(k);
+                        double hw = f.halfWidth(k) + 0.7;
+                        double x = c.x + nx * hw * lip;
+                        double z = c.z + nz * hw * lip;
+                        double y = this.surface(level, p, x, z);
+                        if (Double.isNaN(y)) {
+                            last = null;
+                            continue;
+                        }
+                        Vec3 here = new Vec3(x, y + 0.1, z);
+                        if (last != null && glow + lastGlow > 0.02F) {
+                            int hot = glow > 0.6F ? 0xFFB060 : 0xE0501C;
+                            Vec3 inHere = here.add(-nx * lip * 0.9, -0.05, -nz * lip * 0.9);
+                            Vec3 inLast = last.add(-nx * lip * 0.9, -0.05, -nz * lip * 0.9);
+                            world.corner(last, hot, 0.0F);
+                            world.corner(here, hot, 0.0F);
+                            world.corner(inHere, hot, 0.75F * glow);
+                            world.corner(inLast, hot, 0.75F * lastGlow);
+                        }
+                        last = here;
+                        lastGlow = glow;
+                    }
+                }
+            }
+        }
+        // the hot shards
+        for (double[] s : this.shards) {
+            Vec3 now = new Vec3(Mth.lerp(partial, s[3], s[0]), Mth.lerp(partial, s[4], s[1]), Mth.lerp(partial, s[5], s[2]));
+            float heat = (float) Math.max(0.0, 1.0 - s[9] / s[10]);
+            int rgb = heat > 0.6F ? 0xFFC882 : heat > 0.3F ? 0xFF7A2A : 0xB83A12;
+            world.billboard(now, s[11], dev.ss05.halley.client.render.Shapes.GLOW, 0, rgb, 0.4F + 0.6F * heat, 0.0);
+            Vec3 back = now.subtract(s[6] * 2.5, s[7] * 2.5, s[8] * 2.5);
+            world.ribbon(now, back, Vec3.ZERO, s[11] * 0.5, 0.01, 1, dev.ss05.halley.client.render.Shapes.STREAK,
+                dev.ss05.halley.client.render.Shapes.ION, rgb, 0.5F * heat);
+        }
+    }
+
+    /** The land's top here (on the client), or NaN where it isn't loaded or is water. */
+    private double surface(ClientLevel level, BlockPos.MutableBlockPos p, double x, double z) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) {
+            return Double.NaN;
+        }
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        if (!level.getFluidState(p.set(bx, y - 1, bz)).isEmpty() && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) {
+            return Double.NaN;
+        }
+        return y;
     }
 
     // ---- Streaks: the wind itself, thin pale lines racing east, bending in the eddies (drawn). ----------------------
@@ -966,6 +1463,10 @@ public final class JumboFx {
     public void render(dev.ss05.halley.client.render.GlowBatch world, dev.ss05.halley.client.render.GlowBatch glare, float partial, ClientLevel level) {
         float t = this.host.clock(partial);
         this.streaks(world, partial);
+        if (JumboState.skyPhase() != JumboState.PASSING) {
+            this.beam(world, t, partial, level);
+            this.fissureLight(world, t, partial, level);
+        }
         // (the lava's glow billboards are no longer drawn: 2026-12-04, they showed through the ground as "random glowing
         // stuff" (his words); the fissures' real lava lights itself)
         if (JumboState.skyPhase() != JumboState.NONE || t < JumboPlan.IMPACT) {

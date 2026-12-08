@@ -116,18 +116,73 @@ public final class JumboWeather {
         return out;
     }
 
-    // ---- One of its moons flung past (his pick), and the sea it drags (tide surge, his pick). ------------------------
+    // ---- One of its moons flung past (his pick). ---------------------------------------------------------------------
 
     public static final int FLING_FROM = 700;
-    /** When the flung moon passes closest (and the sea surges onto the coasts). */
+    /** When the flung moon passes closest. */
     public static final int FLING_CLOSEST = 790;
     public static final int FLING_TO = 870;
-    public static final int SURGE = FLING_CLOSEST + 6;
-    /** How long the sea keeps surging in (2026-12-04: 4 s, was 2). */
-    // 2026-12-04 round 3 (Adam: "i dont see ... tsunamis and tides"): 7 s, 26 blocks inland (were 4 s, 16)
-    public static final int SURGE_TICKS = 140;
-    /** How far inland the surge runs, blocks from the sea. */
-    public static final int SURGE_REACH = 26;
+
+    // ---- The sea (2026-12-08 round 5, Adam: "still nothing happening with the water, also make it happen sooner"). ----
+    // As the sky stops the sea is thrown off its shores (Earth stops, the water doesn't): it draws back from every shore near
+    // a player, the sea bed showing, while the wall of wind is still coming; a crest forms out on the water and races in, the
+    // sea comes back over the bared bed and floods the land, held there, then runs back. All before the dust storm's haze (it
+    // was at 796, 40 s after the cast, inside the haze, a thin sheet of water hardly seen). Ticks are the plan's.
+
+    /** The sea starts drawing back (the quake as the sky stops). */
+    public static final int DRAWBACK = JumboPlan.IMPACT + 6;
+    /** How long it takes to draw right back (then the bed lies bare until the crest comes back over it). */
+    public static final int DRAWBACK_TICKS = 32;
+    /** How far out from the shore the water is drawn back, blocks. */
+    public static final int DRAW = 14;
+    /** The crest shows far out on the water and races in. */
+    public static final int CREST = 610;
+    /** How far out the crest starts, blocks from the shore. */
+    public static final double CREST_OUT = 48.0;
+    /** The crest reaches the shore (33 s after the cast; was 796): the flood runs inland. */
+    public static final int SURGE = 664;
+    /** How long it takes to run its whole way inland. */
+    public static final int SURGE_RUN = 56;
+    /** How far inland it runs, blocks from the sea (round 5: 40, was 26). */
+    public static final int SURGE_REACH = 40;
+    /** Held there until this tick, then running back to the shore by {@link #SURGE_END}. */
+    public static final int SURGE_BACK = 820;
+    public static final int SURGE_END = 900;
+
+    /** How far the incoming crest is from the shore at plan tick {@code t} (blocks out on the water), or -1 when none. */
+    public static double crest(double t) {
+        if (t < CREST || t > SURGE) {
+            return -1.0;
+        }
+        double k = (t - CREST) / (double) (SURGE - CREST);
+        // faster and faster as it comes in (about 1.4 blocks a tick as it reaches the shore)
+        return CREST_OUT * (1.0 - Math.pow(k, 1.6));
+    }
+
+    /**
+     * Where the sea's edge is at plan tick {@code t}, in blocks from the old shoreline: negative out on the water (drawn
+     * back), positive inland (flooding). Water columns {@code d} blocks from the shore are bared while it is at or beyond
+     * {@code -d}; land {@code d} blocks inland is under water while it is at or beyond {@code d}.
+     */
+    public static double seaFront(double t) {
+        if (t < DRAWBACK || t >= SURGE_END) {
+            return 0.0;
+        }
+        if (t < SURGE) {
+            double back = -DRAW * smooth((t - DRAWBACK) / DRAWBACK_TICKS);
+            double c = crest(t);
+            // the crest brings the sea back over the bared bed as it comes in
+            return c >= 0.0 && c < DRAW ? Math.max(back, -c) : back;
+        }
+        if (t < SURGE + SURGE_RUN) {
+            double k = (t - SURGE) / SURGE_RUN;
+            return SURGE_REACH * (1.0 - (1.0 - k) * (1.0 - k));
+        }
+        if (t < SURGE_BACK) {
+            return SURGE_REACH;
+        }
+        return SURGE_REACH * (1.0 - smooth((t - SURGE_BACK) / (double) (SURGE_END - SURGE_BACK)));
+    }
 
     /** Where the flung moon is in the land's sky (unit vector; null when it isn't), its width in degrees in {@code size[0]}. */
     public static Vec3 flungMoon(double t, double[] size) {

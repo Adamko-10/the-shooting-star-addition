@@ -281,6 +281,9 @@ public final class WindParticles {
         private double lift;
         /** Carried at this speed east whatever the wind (the wind front's wall), or NaN. */
         private double fixed = Double.NaN;
+        /** Moving on its own whatever the wind (sea spray, a jet of dust: round 5), slowing a little, falling this much a tick. */
+        private boolean carried;
+        private double fall;
 
         Dust(ClientLevel level, double x, double y, double z, float size, int rgb, float alpha, int life, int twister) {
             super(level, x, y, z);
@@ -323,6 +326,16 @@ public final class WindParticles {
             return this;
         }
 
+        /** Moves it on its own at this speed (sea spray, a jet of dust), slowing a little and falling by {@code fall} a tick. */
+        public Dust carried(double vx, double vy, double vz, double fall) {
+            this.carried = true;
+            this.xd = vx;
+            this.yd = vy;
+            this.zd = vz;
+            this.fall = fall;
+            return this;
+        }
+
         @Override
         public ParticleRenderType getRenderType() {
             return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
@@ -340,6 +353,19 @@ public final class WindParticles {
             }
             double t = JumboFx.clock();
             if (this.twister >= 0 && this.funnelTick(t)) {
+                return;
+            }
+            if (this.carried) {
+                this.yd -= this.fall;
+                this.xd *= 0.97;
+                this.zd *= 0.97;
+                this.x += this.xd;
+                this.y += this.yd;
+                this.z += this.zd;
+                this.setPos(this.x, this.y, this.z);
+                this.roll += this.spin;
+                this.quadSize *= this.grow;
+                this.fade();
                 return;
             }
             boolean fixedNow = !Double.isNaN(this.fixed);

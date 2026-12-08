@@ -109,6 +109,9 @@ public final class HalleyAddon {
             }
         });
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> StarBridge.registerCommands(event.getDispatcher()));
+        // (round 5: before the worlds are saved, JuMBO's sea is put back as it was)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
+            event -> dev.ss05.halley.world.JumboStrike.serverStopping());
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             StarBridge.clear();
             MoonStrike.clearLingering();
