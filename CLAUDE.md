@@ -1336,6 +1336,17 @@ brief file instead and give him the one-line prompt).
     5 asks (water visible + sooner, new tick reported back for the previz/game kit; fissures their own look, timing
     kept for the split beat; the beam with a charge-up over 740-880 and a real core/sheath beam, GlowAtlas for packs;
     the 4.85 s spike; the remote screen SA-03A/SA-03B), one harness run (javaw), TEST jar, report. Weekly 18% then.
+    **~23:50: round 5 BUILT** (`e0b2e34`, notes `93ae857`, nothing pushed): sea draws back 586-618, crest from 610,
+    hits the shore at **664** (was 796), floods 40 inland by 720, recedes 820-900, all put back (also on an early end
+    or a stop); fissure floors dark rock + glowing magma, hot edges, a crack of light ahead, sparks and dust jets (own
+    particles); the beam: light spiralling into the remote, arcs, a wind-up, then a white core + blue sheath with pulses
+    to JuMBO, ground lit, fades ~3 s, GlowAtlas for packs; lag: one shared time limit a tick for all JuMBO world work
+    (smaller when the server lags), at most 450 flung blocks falling. Run: no "Can't keep up", slowest blast tick 43 ms;
+    3 tweaks after (denser crest, shallow water drains, wider beam glow) not re-run; not seen: the charge-up, sounds,
+    shaders. Checked here: `JuMBO round 5 TEST` the only SA jar enabled, zip OK (536). **The remote's screen fits 5
+    characters**: "SA-03A" gets cut to "SA-03"; asked him (clickable): "SA-3A"/"SA-3B" on the remote's screen only (his
+    own first words were "SA-3B"; needs re-checking after each TSS update) or keep "SA-03". The game-kit prompt now
+    has the new surge ticks (re-sent to him).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
