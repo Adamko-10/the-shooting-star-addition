@@ -1346,7 +1346,8 @@ brief file instead and give him the one-line prompt).
     shaders. Checked here: `JuMBO round 5 TEST` the only SA jar enabled, zip OK (536). **The remote's screen fits 5
     characters**: "SA-03A" gets cut to "SA-03"; asked him (clickable): "SA-3A"/"SA-3B" on the remote's screen only (his
     own first words were "SA-3B"; needs re-checking after each TSS update) or keep "SA-03". The game-kit prompt now
-    has the new surge ticks (re-sent to him).
+    has the new surge ticks (re-sent to him). **His pick: "SA-3A / SA-3B"** (SA-04 later "SA-4A" / "SA-4B"); sent to
+    the 2.0.0 session: build on main, ship with the round 6 jar (no swap while he tests round 5).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
