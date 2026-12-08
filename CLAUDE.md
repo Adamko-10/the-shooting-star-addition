@@ -14,7 +14,41 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
-- **>>> RESUME HERE FIRST (2026-12-04 ~21:45; weekly ~75% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 4 from his test
+- **>>> BEFORE A COMPACTION (2026-12-08 ~23:20 Berlin; his "write claude md so i can compact"; this session's context
+  92%) <<<** This session = **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` (keeps 1.9.1 + 2.0.0 only;
+  the coordinating session `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` relays his asks; peer messages are not his OK).
+  **State**: main at `9d70550` (code `93a6784` = JuMBO round 4; everything after is CLAUDE.md), nothing pushed, only the
+  untracked `aurora-theme.json` (not ours). In `NeoForge 1.21.1 (1)`: `The Shooting Star Addition SA Series 2.0.0 JuMBO
+  round 4 TEST [NeoForge 1.21.1].jar` (the only SA jar enabled). **He has tested round 4**: his words and log are in
+  the coordinating session's section below ("HIS TEST OF JuMBO ROUND 4 (2026-12-08 ~23:00) = round 5"); that session
+  sends round 5 here after this compaction. **Where round 5's items live**:
+  - **The surge he never sees** (his log: 5,226 water painted in and out, so it runs): `world/JumboStorm.surge` /
+    `seaNear` / `surgeWater` (water PAINTED at LEVEL 1 over low land up to 26 from open water, chunks within 8 of each
+    player, then taken back out); timing `JumboWeather.SURGE` = FLING_CLOSEST + 6 = 796 (his "sooner": move SURGE /
+    the FLING_* window, client sounds/spray in `JumboFx.stormTick` key off the same constants), SURGE_TICKS 140. Likely
+    why unseen: one block of flowing water on land under the thick dust haze, only near open water within 8 chunks of
+    him; check his spot and consider a visible wave/wall of water and a sea-level rise drawn on the client.
+  - **Fissures "less vanilla"**: server cut `JumboStorm.cut` (V profile, lava 2 deep at the bottom of 45%); the client
+    running tips in `JumboFx.stormTick` (vanilla-looking: TerrainParticle bits + our dust). Non-vanilla tools we have:
+    `WindParticles.Dust` (soft puffs, `rising`, `fixedEast`), `GlowBatch.ribbon/billboard` (additive glow; NOTE the lava
+    glow billboards were removed in round 2 because they showed through the ground), `WindParticles.lump` pieces.
+  - **The 3rd-person beam at the lock** (his "chargeup and wind up ... non vanilla ... looks real ... dont overdo it"):
+    today END_ROD + one FLASH particle in `JumboFx.tick` (`LOCK - 6` to `LOCK + 26`, from the caster's remote to
+    `JumboPlan.direction(LOCK)`); a GlowBatch ribbon drawn in `JumboFx.render` is the natural replacement.
+  - **Lag left**: his round 4 run had 4.85 s "Can't keep up" right after the fissures finished (jolt 5) and slowest blast
+    ticks 200/147 ms; fissures cut 1,035,417 blocks (60 fissures, `FISSURE_WAITING` 40 chunks, painted 6 chunks / 6 ms a
+    tick in `JumboStorm.fissures`). Suspect the fissure paints' relight together with jolt 5's walk.
+  - **Remote screen SA-03A/SA-03B** (TO DO in the coordinating section): where the remote's screen code comes from is
+    not looked up yet (`compat/tss/FamilySkill` / `Codenames` are the places to start).
+  - **The split beat** (an impact-frame run ~1-2 s after the wall hits, the first fissures moved to it) waits for his
+    answer after the previz.
+  **Process**: main only, one harness run per round (`..\test scripts\autotest47.sh` = round 4's: a normal world;
+  check `Get-Process javaw` first and wait for it to be gone with a background until-loop, never stop his game), TEST jar
+  into `NeoForge 1.21.1 (1)` (old one `.disabled`, zip check, copy in `..\test builds\`), report with his test list,
+  notes here committed on their own. **Rule learned in round 4**: never `level.getBlockState`/`getFluidState` on a spot
+  that may be outside loaded chunks (it loads or generates the chunk on the server thread): use `JumboStrike.stateNow`
+  / `getChunkNow`, and do nothing that updates neighbours (falling blocks, setBlock flag 3) in edge chunks (`inner`).
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~21:45; weekly ~75% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 4 from his test
   of the round 3 jar (relayed; his words: "not enough fissures and theyre still too small, make them like 5 times as big
   and appear 5x more / make the radius of jumbo's effect like 2 times larger"). His log (2 casts, 21:17 and 21:23):
   "Can't keep up" **31.9 s** at 21:17:55 (during jolt 5, after the surge), 13.2 s at 21:20:57 while held, 5.6 s after the
