@@ -14,6 +14,56 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
+- **>>> JuMBO ROUND 5 (2026-12-08 ~23:59 Berlin; from his test of the round 4 jar, relayed by the coordinating session) <<<**
+  His words: "still nothing happening with the water, also make it happen sooner and the fissures arent cool enough make
+  them less vanilla / make the 3rd person beam much cooler like a chargeup and wind up and cool vfx non vanilla particles
+  just like a beam that looks real and cool idk but dont overdo it". Built on main `e0b2e34`, nothing pushed.
+  - **The sea (new timeline, `JumboWeather`; tell the film previz/game kit)**: DRAWBACK 586 (IMPACT + 6) to 618: the water
+    near every shore within 8 chunks of a player draws back (`JumboWeather.seaFront`), 4 blocks lower at the shore, 3/2/1
+    further out to 14 blocks; CREST 610: a crest of white water shows 48 blocks out and races in, faster and faster (about
+    1.4 b/t at the shore; client spray, `JumboFx.seaTick`), the water coming back over the bared bed from ~653; **SURGE 664**
+    (was 796): it breaks on the shore (burst of spray, boom, shake) and floods inland over 56 ticks to **40 blocks** (was
+    26), 3 deep within 8 of the shore, 2 within 20, 1 beyond, land up to the water + 6; held to 820, back to the shore by
+    900. All before the wall's dust haze (689). Server `JumboStorm.surge` (painted, every block remembered, put back exactly:
+    `putBack()` at the strike's end and on `ServerStoppingEvent`); only the chunks with a shore are worked once the shores
+    are known (pre-pass from 466). Client: `findSea` (the water near the camera), `shore()` (distance to land, cached).
+  - **Fissures, less vanilla**: the cut's floor scorched (basalt/blackstone with magma flecks, more in the lava ones, the
+    floor block of each cut column); client `JumboFx.fissureLight`: the two edges glowing hot behind each running tip
+    (white-orange cooling to red over 2.5 s), a bright point at each tip with a thin crack of light running ahead, hot shards
+    thrown up (our glow sparks with trails, `shards`) and dust jets (our dust, `Dust.carried`) instead of the game's block bits
+    and lava pops. Timing unchanged (the split beat still waits for his answer after the previz).
+  - **The beam at the lock** (`JumboFx.beamTick` / `beam` / `beamLine`, drawn by `CometRenderer`, so also with shader packs):
+    over the overload (740-880) motes of light spiral into the remote, arcs crackle off it from 770, the glow at its tip
+    grows and pulses faster; wind-up from 860 (a ring drawn in, a pilot line flickering on, MOON_BUILDUP + PROXIMA_INHALE);
+    at 880 the beam: a white core in a soft blue sheath (plain light quads, so even all the way up), its width rippling and
+    two pulses running up it, a flare and a ring off the remote, a ring across the ground, light on the land round the
+    caster, a glow where it meets the giant; fades from LOCK+14 to LOCK+66. END_ROD/FLASH gone.
+  - **Lag** (his 4.85 s at 22:56:54 was the server falling behind over ~20 s, not one stall: about 66 ms a tick while jolt 5,
+    the fissures, the sea and the lumps each used a budget of their own, with thousands of flung blocks falling): one shared
+    budget a tick (`world/JumboLoad`): 16 ms at most, less when the rest of the server is slow (it aims at a 42 ms tick,
+    never below 3 ms); the blast's walk first (up to 65%), lumps (to 80%), then the sea, then the fissures' painting; at
+    most 450 flung blocks of a JuMBO falling at once (past that, what would be flung is just removed).
+  - **The remote's screen (SA-03A/B)**: NOT done, needs his pick. The Shooting Star's remote screen (1.6.1, class
+    `iilil1iiil` in the readable copy) shows the title's part before " · ", glyph by glyph into **27 pixels**: letters and
+    digits 5 wide, "-" 3, a 1 px gap. "SA-03" fills it exactly; "SA-03A" (33 px) is cut to "SA-03". Options: "SA-3A"/"SA-3B"
+    on the screen only (the title shown when that class asks: a raw TSS class name, per TSS version), keep "SA-03", or
+    "03A"/"03B".
+  - **One harness run** (`..\test scripts\autotest48.sh`, deep flat world, a lake 160 x 80 just north of the caster,
+    the round 4 mountain and trees; `..\test builds\2026-12-08 auto test 52 jumbo round 5\run\sheet.png`): **no "Can't keep
+    up" at all**; slowest blast ticks 29/18/14/43/7 ms; the sea bared 12,130 water blocks and painted 18,979 flood blocks
+    (75 coast chunks of 289), on time (held at 880, the sea done at 900). Seen: the lake stepping down in terraces near its
+    shores (5 deep, so no bed showed: after the run, water hardly deeper than the drop is taken to the bed), the crest as
+    round puffs of spray coming in (after: about 6x denser, lower), the flood over the near shore after the wall, the
+    fissure floors flecked with glowing magma, the beam (white core, pale sheath, up to the frozen giant; after: a wider
+    sheath). Not seen: the charge-up at the remote (the beam camera aimed too high; fixed in the script), the fissures'
+    glowing edges and shards (no camera on one while it opened), sounds, shaders. The after-run tweaks are not re-run.
+  - **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 JuMBO round 5 TEST [NeoForge 1.21.1].jar`
+    (zip OK, 536; copy in `..\test builds\2026-12-08 2.0.0 JuMBO round 5 (NeoForge 1.21.1)\`), round 4 `.disabled`;
+    Cinematic Apotheosis 0.3.0 untouched. **Waiting on his test.** His test list: (1) the sea near a coast or river, from
+    about 29 s after the cast: drawing back, the crest racing in, the break at ~33 s, the flood held ~8 s then running
+    back; (2) the fissures' glowing edges, tips, shards, scorched floors; (3) the charge-up and beam in third person
+    (F5) and from a second player; (4) lag ("Can't keep up" in his log); (5) the sea put back after (no holes, no
+    leftover water), also after quitting mid-cast.
 - **>>> BEFORE A COMPACTION (2026-12-08 ~23:20 Berlin; his "write claude md so i can compact"; this session's context
   92%) <<<** This session = **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` (keeps 1.9.1 + 2.0.0 only;
   the coordinating session `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` relays his asks; peer messages are not his OK).
