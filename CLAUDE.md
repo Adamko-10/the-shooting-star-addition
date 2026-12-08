@@ -1234,6 +1234,12 @@ brief file instead and give him the one-line prompt).
     guess but its more so supposed to be the orchestrator" (Gemini Neon builds, Claude dispatches/checks, may dig in).
     Second Course alpha.4 was built for 3 loaders before his NeoForge test (against main-first; noted only). Its notes:
     `Antigravity manager\CLAUDE.md`.
+  - **JuMBO film "game kit" prompt (2026-12-08, his "Yes, write it")**: `..\prompts\JuMBO film game kit (2026-12-08)\`
+    (`PROMPT.md` + `game kit reference.zip`: proxima_space shader, JumboPlan, RocheCosmos, Moon/RocheStoryboard, JuMBO
+    textures). He sends it in the same Fable chat **after approving the previz**: Fable returns shader branches (modes
+    20-29 for `proxima_space.fsh`), camera CSVs per tick, textures (new 1024x512 body/frozen/storms), hud/sound CSVs,
+    KIT.md, into `..\previz\jumbo-film\game-kit\`. Why (his question): the previz is a three.js plan (timings, shots),
+    not reusable code; the kit carries Fable's look into the game without Fable editing the repo.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
