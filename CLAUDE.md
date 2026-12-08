@@ -43,7 +43,13 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
     budget a tick (`world/JumboLoad`): 16 ms at most, less when the rest of the server is slow (it aims at a 42 ms tick,
     never below 3 ms); the blast's walk first (up to 65%), lumps (to 80%), then the sea, then the fissures' painting; at
     most 450 flung blocks of a JuMBO falling at once (past that, what would be flung is just removed).
-  - **The remote's screen (SA-03A/B)**: NOT done, needs his pick. The Shooting Star's remote screen (1.6.1, class
+  - **The remote's screen: DONE after his pick "SA-3A / SA-3B" (2026-12-08, relayed), `bfb6755`, built, not in his
+    instance (he is testing round 5; it ships with the round 6 TEST jar)**: when The Shooting Star's item renderer (a
+    `BlockEntityWithoutLevelRenderer` subclass, found on the stack by `FamilySkill.onRemoteScreen`) asks for the SA-03 row's
+    title, it gets "SA-3A · Roche" / "SA-3B · JuMBO" (following G); the H menu and everything else keep "SA-03A"/"SA-03B".
+    SA-04 the same once the CME exists: `new FamilySkill("sa04", "SA-4", FLARE, CME)` gives "SA-4A"/"SA-4B". **Re-check it
+    after every Shooting Star update** (if its screen code moves out of the item renderer, the screen shows the cut "SA-03"
+    again; nothing breaks). Not seen in a game yet. Before his pick: The Shooting Star's remote screen (1.6.1, class
     `iilil1iiil` in the readable copy) shows the title's part before " · ", glyph by glyph into **27 pixels**: letters and
     digits 5 wide, "-" 3, a 1 px gap. "SA-03" fills it exactly; "SA-03A" (33 px) is cut to "SA-03". Options: "SA-3A"/"SA-3B"
     on the screen only (the title shown when that class asks: a raw TSS class name, per TSS version), keep "SA-03", or
