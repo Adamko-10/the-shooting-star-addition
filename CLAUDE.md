@@ -1240,6 +1240,17 @@ brief file instead and give him the one-line prompt).
     20-29 for `proxima_space.fsh`), camera CSVs per tick, textures (new 1024x512 body/frozen/storms), hud/sound CSVs,
     KIT.md, into `..\previz\jumbo-film\game-kit\`. Why (his question): the previz is a three.js plan (timings, shots),
     not reusable code; the kit carries Fable's look into the game without Fable editing the repo.
+  - **HIS TEST OF JuMBO ROUND 4 (2026-12-08 ~23:00) = round 5**, his words: "still nothing happening with the water,
+    also make it happen sooner and the fissures arent cool enough make them less vanilla / make the 3rd person beam much
+    cooler like a chargeup and wind up and cool vfx non vanilla particles just like a beam that looks real and cool idk
+    but dont overdo it" (the beam = the remote's beam up to JuMBO at the lock, today END_ROD particles). **His log**
+    (one cast 22:56:18): surge "5226 water blocks painted in and taken back, 289 chunks looked at" (so it ran, but he
+    saw nothing); fissures cut 1,035,417 blocks (5 by players); "Can't keep up" 2.0 s (jolts 3-4) and **4.85 s at
+    22:56:54** (right after the fissures finished, during jolt 5; round 3 had 31.9 s); slowest blast ticks 200.6 ms
+    (jolt 1), 147.2 ms (jolt 5); jolt 5 393,185 stripped, 112 lumps, 9,995 chunks not loaded; he let it pass at 23:03.
+    Weekly 15%, 5-hour 8%. **Not sent yet**: the 2.0.0 session's context was **92%** (920k): asked him to `/compact`
+    it first. Send then: his words, the log facts, the remote screen SA-03A/SA-03B (TO DO below), the split beat still
+    waits for his previz answer, one harness run (javaw check), TEST jar, report.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
