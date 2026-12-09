@@ -447,6 +447,20 @@ art/                     scripts that generate the textures, thumbnail and sound
 docs/screenshots/        in-game screenshots
 ```
 
+## License
+
+- **The code is MIT** (see `LICENSE`): the addon's Java source, build files, tools and scripts, except the parts below.
+- **All Rights Reserved**:
+  - the parts that work directly with The Shooting Star's obfuscated code: `src/main/java/dev/ss05/halley/compat/tss/`
+    and the name-mapping tools in `tools/tss/`;
+  - the assets: textures, models, icons, sounds and music in `src/main/resources/assets/`, the screenshots in
+    `docs/screenshots/`, and the art the scripts in `art/` make.
+- **Not ours, under their own terms**: The Shooting Star and RimuLib (by rimuru_dev, All Rights Reserved; not included
+  here); the music, by DOM_MusicST and FarzanNB, used with their permission; Earth imagery from NASA (public domain)
+  and Solar System Scope (CC BY 4.0); sounds made from the Sonniss GDC game audio bundle.
+
+The MIT license was added on 2026-12-09; versions released before that were All Rights Reserved.
+
 ## Credits
 
 The Shooting Star and the Stellar Remote are by **rimuru_dev** (All Rights Reserved). This addon is not affiliated
