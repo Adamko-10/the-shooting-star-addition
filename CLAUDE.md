@@ -1354,6 +1354,19 @@ brief file instead and give him the one-line prompt).
     own first words were "SA-3B"; needs re-checking after each TSS update) or keep "SA-03". The game-kit prompt now
     has the new surge ticks (re-sent to him). **His pick: "SA-3A / SA-3B"** (SA-04 later "SA-4A" / "SA-4B"); sent to
     the 2.0.0 session: build on main, ship with the round 6 jar (no swap while he tests round 5).
+  - **LICENSE: the code is MIT now (2026-12-09, his "Just do MIT now")**. He's applying to **Claude for Open Source**
+    (Anthropic's form: name, email, GitHub repo, reach/impact, how he'd use it; he fills in and submits it himself;
+    Claude drafted the texts from real numbers: 127,409 CurseForge downloads since 2026-10-05, 88 files, 7 targets; TON
+    618 Addition 5,379; repo 5 stars, 2 forks). The repo had NO license (and `mod_license=All Rights Reserved`), though
+    he thought "assets ARR, code MIT". Pushed to GitHub main (his word): `1bff9f9` on top of `fc22910` = `LICENSE` (MIT,
+    "Copyright (c) 2026 Adamko-10"), a README "License" section (code MIT except `compat/tss/` and `tools/tss/`, the parts
+    that work with The Shooting Star's obfuscated code, kept All Rights Reserved out of respect for rimuru; every asset
+    ARR; third-party: The Shooting Star/RimuLib, DOM_MusicST/FarzanNB music, NASA + Solar System Scope CC BY 4.0,
+    Sonniss sources; MIT from 2026-12-09, older releases stay ARR), `mod_license=MIT (code), All Rights Reserved
+    (assets)`. GitHub detects MIT. Cherry-picked to local main as `9a0fec2` (kept `mod_version=1.9.0`). **Still to do**:
+    the six other branches' license metadata (mods.toml / fabric.mod.json) with the 2.0.0 ports; **Adam**: the
+    CurseForge project's license field (Custom, same line), ideally a word with rimuru (Claude drafted a message; he
+    skipped it for now; Hamza's only SA commit is a txt file, so no co-owner sign-off was needed for the code).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
