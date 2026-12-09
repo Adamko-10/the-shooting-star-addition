@@ -1379,6 +1379,32 @@ brief file instead and give him the one-line prompt).
     repo `Adamko-10/the-shooting-star-addition`). Confirmation on the page: "Thank you for applying to the Claude for
     Open Source program. If approved, you'll get a link to activate Claude Max on your account for the subscription
     period." (the page itself says 6 months of Claude Ultra). Watch for that email; if approved, note the end date.
+  - **>>> BEFORE A COMPACTION (2026-12-09 ~16:00 Berlin; his "write claude md so i can compact") <<<** This session =
+    coordinating `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. Usage: weekly 29% (resets 2026-12-15 15:00 UTC), 5-hour
+    32%. Nothing running. **State, newest first**:
+    - **Claude for Open Source: submitted** (bullet above; answers as given to him in chat: the reach/impact text with
+      127K downloads, 7 targets, 20 dependents incl. a 71K-download modpack and The TON618 demo, Stellar Quartet,
+      167 comments; the "how I'd use it" list; other info: TON 618 Addition "source on GitHub", four MIT server mods,
+      Discord + website). Waiting on Anthropic's email.
+    - **Licence**: SA code MIT (except `compat/tss/`, `tools/tss/`), assets ARR; GitHub main `1bff9f9`, local main
+      `9a0fec2`; CurseForge = Custom License. Left: the six other branches' metadata with the 2.0.0 ports; optional word
+      with rimuru (draft given); TON 618 Addition's repo still has no licence (ask him if he wants the same there).
+    - **JuMBO round 5 TEST jar is in `NeoForge 1.21.1 (1)` (only SA jar enabled, zip OK, 536): WAITING ON HIS TEST**
+      (sea pulls back ~29 s / crest hits ~33 s near a coast or river; magma fissures; beam charge-up in F5; lag; sea
+      put back). SA-3A/SA-3B on the remote's screen is built (`bfb6755`), ships in the round 6 jar. When he tests:
+      read his latest.log (JuMBO lines), send round 6 to the 2.0.0 session (check its context first; ask him to
+      `/compact` it if high).
+    - **JuMBO film**: previz prompt with Fable (his dad's account); when it comes back to `..\previz\jumbo-film\`: his
+      look/approval, ask him the split beat's timing, then he sends `..\prompts\JuMBO film game kit (2026-12-08)\
+      PROMPT.md` (surge ticks updated to 664) in the same Fable chat; kit back to `..\previz\jumbo-film\game-kit\`;
+      then the 2.0.0 session builds the film (~10-20% of a week).
+    - **Antigravity manager** `local_21333365-9d0f-40a4-888a-9687bd27ed5e`: running his Antigravity projects; his pick
+      Cinematic Apotheosis first (0.3.0 in `NeoForge 1.21.1 (1)`, waiting on how he wants to test it: test world copied
+      in or gradle runClient); Dead Rails: Claude orchestrates (Gemini builds). It reports here by SendMessage.
+    - **Open with him**: Type 95 TEST 4 (since 11-28); the 2.0.0 roadmap date (recommend mid/late December); roadmap
+      v3 post + two player replies; pushing the other local commits (only on his word); Dylan's trial ended 12-10 with
+      the manager taking over: ask whether to remove the Dylan handoff/Orders rules from his personal CLAUDE.md; the
+      discord-setup session's six ideas in `Discord server\notes.md`.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
