@@ -1367,6 +1367,14 @@ brief file instead and give him the one-line prompt).
     the six other branches' license metadata (mods.toml / fabric.mod.json) with the 2.0.0 ports; **Adam**: the
     CurseForge project's license field (Custom, same line), ideally a word with rimuru (Claude drafted a message; he
     skipped it for now; Hamza's only SA commit is a txt file, so no co-owner sign-off was needed for the code).
+    **Then his "mind doing all those please"** (his picks: name "Adam Kharbotly", his Claude account email, his Chrome):
+    the CurseForge license is **Custom License** now (saved, the public page shows it; text = the README split + a link
+    to the repo). The form (`claude.com/contact-sales/claude-for-oss`, open in his Chrome's Claude tab group) is filled
+    in: name, email, the three answers (with the real dependents: **20 CurseForge projects depend on the SA Series**,
+    mostly modpacks, the biggest "the shooting star" 71.1K downloads, plus rbx_dev's "The TON618 demo" addon; 167
+    comments). **Waiting on him**: "Select repo on GitHub" (his GitHub sign-in/authorization), then Submit (his OK
+    given). The program's bars (500 dependent repos, 200k monthly downloads...) aren't met; its "apply anyway" line
+    covers it. The TON 618 Addition repo has no license either (called "source on GitHub" in the form, not open source).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
