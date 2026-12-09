@@ -1375,6 +1375,10 @@ brief file instead and give him the one-line prompt).
     comments). **Waiting on him**: "Select repo on GitHub" (his GitHub sign-in/authorization), then Submit (his OK
     given). The program's bars (500 dependent repos, 200k monthly downloads...) aren't met; its "apply anyway" line
     covers it. The TON 618 Addition repo has no license either (called "source on GitHub" in the form, not open source).
+    **SUBMITTED 2026-12-09** (his "Repo picked"; the form's GitHub step connected on its own, GitHub verified @Adamko-10,
+    repo `Adamko-10/the-shooting-star-addition`). Confirmation on the page: "Thank you for applying to the Claude for
+    Open Source program. If approved, you'll get a link to activate Claude Max on your account for the subscription
+    period." (the page itself says 6 months of Claude Ultra). Watch for that email; if approved, note the end date.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
