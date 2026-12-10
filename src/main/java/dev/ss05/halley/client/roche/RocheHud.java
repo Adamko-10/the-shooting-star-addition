@@ -95,9 +95,16 @@ public final class RocheHud {
         } else if (ct < RochePlan.FILM_LINE) {
             // 2026-12-04 (Adam: "i want roche's text to not say larger then earth, a little smaller"): from its real size in
             // the film; its mass as a ball of ice and rock (about a third of Earth's density)
-            caption = "A LITTLE SMALLER THAN EARTH, AND LIGHTER";
+            // 2026-12-10 (Fable, Adam's pick "0.50" and his words "use the word mass instead of lighter ... half mass
+            // or a quarter of the earths mass"): the caption was "A LITTLE SMALLER THAN EARTH, AND LIGHTER". It now
+            // gives the mass as a share of Earth's, worked out from the radius like the line under it (at 0.50:
+            // 0.125 × 0.33 = 0.041, so "1/24"). "HALF" is only true near 0.50: at any other radius the plain number
+            // is shown instead, so the card cannot say something false after BODY_RADIUS changes again
             double r = RochePlan.BODY_RADIUS;
-            detail = String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH · %.2f× ITS MASS · ICE", r, r * r * r * 0.33);
+            double mass = r * r * r * 0.33;
+            String width = Math.abs(r - 0.5) < 0.03 ? "HALF EARTH'S WIDTH" : String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH", r);
+            caption = width + ", 1/" + Math.round(1.0 / mass) + " OF ITS MASS";
+            detail = String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH · %.2f× ITS MASS · ICE", r, mass);
         } else if (ct < 392) {
             caption = "ROCHE LIMIT · " + distance(RochePlan.LIMIT_RADII * EARTH, miles);
             detail = "INSIDE THIS LINE EARTH'S TIDES BEAT ITS OWN GRAVITY";
