@@ -88,7 +88,7 @@ public final class RochePlan {
 
     /** Blocks to one Earth radius in the land's sky (the previz's scale). */
     public static final double EARTH_RADIUS = 6000.0;
-    /** The ice world's radius, in Earth radii (2.0.0 after his tests: 1.5, then 1.0, now a little smaller than Earth). */
+    /** The ice world's radius, in Earth radii (2.0.0 after his tests: 1.5, then 1.0, then 0.72, now half of Earth's). */
     // 2026-12-10 (Fable, Adam 12-04 "a bit smaller ... a bigger explosion"; his click on 12-10: "0.50"): 0.72 -> 0.50.
     // Still the ONE number for its size: the sky (angularRadius), the film (client/roche/RocheCosmos) and the film's
     // card (client/roche/RocheHud, "HALF EARTH'S WIDTH, 1/24 OF ITS MASS") all work from it. Only the client reads it.

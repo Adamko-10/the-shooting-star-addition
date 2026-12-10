@@ -234,9 +234,12 @@ public final class RocheSky {
             double r = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (1.4 + 2.2 * smooth((t - RochePlan.UNRAVEL) / 40.0)) * big;
             int c = channel(boom * keep);
             quad(out, plan.bodyDirection(t).scale(SKY), left, up, r, c, c, channel(Math.min(1.0, boom * keep * 1.1)));
-            if (big > 1.0) {
+            // (after a helper's audit, 2026-12-10): the hot core and the sparks belong to the BIGGER explosion only, so
+            // they ask BURST_SCALE, not "big": big is also above 1 just because Roche shrank (burstSkyGain puts the old
+            // size back), and with BURST_SCALE 1 the old look must come back whatever the radius is
+            if (big > 1.0 && RochePlan.BURST_SCALE > 1.0F) {
                 // brighter in the middle: a second, smaller flash added over the first
-                int hot = channel(boom * keep * Math.min(1.0, big - 1.0));
+                int hot = channel(boom * keep * Math.min(1.0, RochePlan.burstGain(1.0) - 1.0));
                 quad(out, plan.bodyDirection(t).scale(SKY), left, up, r * 0.45, hot, hot, hot);
                 sparks(plan, t, left, up, out, r, boom * keep);
             }
