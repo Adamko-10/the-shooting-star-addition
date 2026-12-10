@@ -222,11 +222,24 @@ public final class RocheSky {
             return;
         }
         // the explosion's flash where it was, swelling and fading over two seconds
-        double boom = plan.explosion(t);
+        // 2026-12-10 (Fable, Adam 12-04 "a bigger explosion ... both 3rd person and cutscene", his click on 12-10: "2x"):
+        // RochePlan.BURST_SCALE times as wide, fading longer (burstFlash), a hot core and sparks on top. At BURST_SCALE 1
+        // every line here gives the old picture. Megalophobia mode keeps the old size: it is there to keep the sky small
+        // (and the old 44-tick fade: its flash is the old explosion(t) untouched).
+        // 2026-12-10 (Fable, Adam's click "2x today's on screen"): burstSkyGain, not burstGain: twice the flash he
+        // sees today, although Roche's own disc shrank to 0.50 the same day (the sum is in RochePlan.burstSkyGain)
+        double big = cap < Math.PI ? 1.0 : RochePlan.burstSkyGain();
+        double boom = big > 1.0 ? plan.burstFlash(t) : plan.explosion(t);
         if (boom > 0.003) {
-            double r = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (1.4 + 2.2 * smooth((t - RochePlan.UNRAVEL) / 40.0));
+            double r = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (1.4 + 2.2 * smooth((t - RochePlan.UNRAVEL) / 40.0)) * big;
             int c = channel(boom * keep);
             quad(out, plan.bodyDirection(t).scale(SKY), left, up, r, c, c, channel(Math.min(1.0, boom * keep * 1.1)));
+            if (big > 1.0) {
+                // brighter in the middle: a second, smaller flash added over the first
+                int hot = channel(boom * keep * Math.min(1.0, big - 1.0));
+                quad(out, plan.bodyDirection(t).scale(SKY), left, up, r * 0.45, hot, hot, hot);
+                sparks(plan, t, left, up, out, r, boom * keep);
+            }
         }
         double span = Math.toRadians(106.0);
         double width = Math.toRadians(RochePlan.RING_WIDTH) * 0.5;
@@ -259,7 +272,9 @@ public final class RocheSky {
             from = from.add(off).normalize();
             Vec3 to = plan.ringDirection(along, across);
             // the explosion: pieces let go near it are first thrown out, then pulled round into the ring
-            double burst = (release >= RochePlan.UNRAVEL - 30 ? 0.5 : 0.15) * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
+            // (2026-12-10, Fable: those are thrown further with the bigger explosion; not in megalophobia mode)
+            double burst = (release >= RochePlan.UNRAVEL - 30 ? 0.5 * (big > 1.0 ? RochePlan.burstGain(0.6) : 1.0) : 0.15)
+                * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
             Vec3 outward = off.lengthSqr() < 1.0E-9 ? Vec3.ZERO : off.normalize();
             Vec3 dir = from.scale(1.0 - k).add(to.scale(k)).add(outward.scale(burst)).normalize();
             Vec3 at = dir.scale(SKY);
@@ -271,6 +286,36 @@ public final class RocheSky {
             int g = channel(strength * 0.97);
             int b = channel(Math.min(1.0, strength * 1.05));
             quad(out, at, left, up, size, c, g, b);
+        }
+    }
+
+    /**
+     * 2026-12-10 (Fable, Adam 12-04 "a bigger explosion", his click on 12-10: "2x"): the bigger explosion's sparks: bright
+     * bits thrown out across the sky from where it broke, quick at first and slowing, gone with the flash. Only light:
+     * they never join the ring (its pieces are the same as before). Only called when RochePlan.BURST_SCALE is above 1.
+     * {@code reach}: the flash's half width in blocks; {@code light}: the flash's brightness, 0 to 1.
+     */
+    private static void sparks(RochePlan plan, double t, Vector3f left, Vector3f up, VertexConsumer out, double reach, double light) {
+        double s = t - RochePlan.UNRAVEL;
+        int n = Math.round(90.0F * (RochePlan.BURST_SCALE - 1.0F));
+        if (n <= 0 || s <= 0.0) {
+            return;
+        }
+        Vec3 centre = plan.bodyDirection(t);
+        double gone = 1.0 - Math.exp(-s / 14.0);
+        for (int i = 0; i < n; i++) {
+            float u0 = plan.noise(i, 83, 13);
+            float u1 = plan.noise(i, 89, 17);
+            float u2 = plan.noise(i, 97, 19);
+            // a way across the line of sight (the sky is a shell: there is no nearer or further)
+            Vec3 way = new Vec3(u0 - 0.5, u1 - 0.5, u2 - 0.5);
+            Vec3 off = way.subtract(centre.scale(way.dot(centre)));
+            if (off.lengthSqr() < 1.0E-9) {
+                continue;
+            }
+            Vec3 at = centre.scale(SKY).add(off.normalize().scale(reach * (0.2 + 0.4 * u2) * gone)).normalize().scale(SKY);
+            int c = channel(light * (0.5 + 0.5 * u0));
+            quad(out, at, left, up, SKY * Math.toRadians(0.3 + 0.4 * u1), c, c, channel(Math.min(1.0, light * 1.1)));
         }
     }
 

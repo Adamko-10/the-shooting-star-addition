@@ -89,7 +89,25 @@ public final class RochePlan {
     /** Blocks to one Earth radius in the land's sky (the previz's scale). */
     public static final double EARTH_RADIUS = 6000.0;
     /** The ice world's radius, in Earth radii (2.0.0 after his tests: 1.5, then 1.0, now a little smaller than Earth). */
-    public static final double BODY_RADIUS = 0.72;
+    // 2026-12-10 (Fable, Adam 12-04 "a bit smaller ... a bigger explosion"; his click on 12-10: "0.50"): 0.72 -> 0.50.
+    // Still the ONE number for its size: the sky (angularRadius), the film (client/roche/RocheCosmos) and the film's
+    // card (client/roche/RocheHud, "HALF EARTH'S WIDTH, 1/24 OF ITS MASS") all work from it. Only the client reads it.
+    // The menu texts in lang/en_us.json ("half as wide as Earth (with about 1/24 of its mass)") are plain words: if
+    // this number changes again, change them too.
+    public static final double BODY_RADIUS = 0.50;
+    /**
+     * 2026-12-10 (Fable, Adam 12-04 "a bigger explosion when roche gets stretched and torn apart both 3rd person and
+     * cutscene"; his click on 12-10: "2x"): how big the break-up explosion is drawn, in the land's sky
+     * (client/roche/RocheSky) and in the film's space shots (client/roche/RocheCosmos) alike. 1 = exactly the look
+     * before today; 2 = about twice as big (flash, shock ring) and brighter, with sparks, a longer fade and pieces
+     * thrown further. Only a look: no world tick reads it, and nothing the strike does to the land.
+     */
+    public static final float BURST_SCALE = 2.0F;
+    /**
+     * The radius Roche had when the explosion's look was tuned (before 2026-12-10). The explosion is sized in Roche's
+     * own radii, so a smaller Roche alone would make it smaller in the sky; {@link #burstSkyGain} uses this to undo that.
+     */
+    public static final double BURST_TUNED_RADIUS = 0.72;
     /** Where it is first seen, and where it hovers while it unravels (inside the Roche limit, 4.3 Earth radii for it). */
     private static final double FAR = 400.0;
     private static final double HOLD = 4.1;
@@ -319,6 +337,40 @@ public final class RochePlan {
     public double explosion(double t) {
         double s = t - UNRAVEL;
         return s < -3.0 || s > 44.0 ? 0.0 : s < 0.0 ? (s + 3.0) / 3.0 : Math.pow(1.0 - s / 44.0, 1.6);
+    }
+
+    /**
+     * 2026-12-10 (Fable, Adam 12-04 "a bigger explosion"): a multiplier for one part of the explosion's look. 1 when
+     * {@link #BURST_SCALE} is 1 (so the look is exactly the old one); otherwise {@code share} of the way to BURST_SCALE:
+     * share 1 for sizes (the whole of it), less for what should grow more gently (brightness, how long it lasts, how far
+     * the pieces are thrown).
+     */
+    public static double burstGain(double share) {
+        return 1.0 + (BURST_SCALE - 1.0) * share;
+    }
+
+    /**
+     * 2026-12-10 (Fable, Adam's click "2x today's on screen", asked because Roche also shrank to 0.50 that day): how
+     * many times wider the explosion is drawn in the land's sky (client/roche/RocheSky). {@link #BURST_SCALE} times
+     * what it was BEFORE today as the player sees it: the sky's flash is sized from Roche's own disc, which got
+     * smaller, so the old size is first put back ({@link #BURST_TUNED_RADIUS} / {@link #BODY_RADIUS}: 1.44 at 0.50)
+     * and then scaled (2 x 1.44 = 2.88). Exactly 1 at BURST_SCALE 1 with the old radius 0.72.
+     * The film (client/roche/RocheCosmos) does not use this: its close camera stands a set number of Roche radii
+     * away, so there BURST_SCALE alone is already "twice what it was on screen".
+     */
+    public static double burstSkyGain() {
+        return burstGain(1.0) * BURST_TUNED_RADIUS / BODY_RADIUS;
+    }
+
+    /**
+     * 2026-12-10 (Fable, Adam 12-04 "a bigger explosion"): the explosion's flash as it is DRAWN: {@link #explosion}
+     * with its fade made longer by {@link #BURST_SCALE} (44 ticks at 1, 66 at 2). A new method so that explosion(t)
+     * itself keeps its meaning for whoever else reads it.
+     */
+    public double burstFlash(double t) {
+        double s = t - UNRAVEL;
+        double fade = 44.0 * burstGain(0.5);
+        return s < -3.0 || s > fade ? 0.0 : s < 0.0 ? (s + 3.0) / 3.0 : Math.pow(1.0 - s / fade, 1.6);
     }
 
     /** How bright its cracks glow from inside (0 to 1). */
