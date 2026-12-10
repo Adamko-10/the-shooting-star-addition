@@ -14,6 +14,24 @@ documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
+- **>>> FABLE HANDOFF (2026-12-10 ~16:50; Adam: his dad's Fable usage resets at 23:00 tonight, "use fable for this
+  project a bunch") <<<** Zip `C:\Users\adam_\Downloads\Fable handoff 2026-12-10.zip` (48.8 MB, also in Google Drive
+  `G:\My Drive\Fable\`; the unzipped folder next to it). Contents: `00 START HERE.md` (how to launch Fable 5.2 on the
+  dad's account), `01 PROMPT (for Fable).md` (rules: no push, no others' jars, own clones only, never Adam's game, one
+  branch `fable/<task>` per task, stay in allowed files else PROPOSALS, no CLAUDE.md edits, previz first, checkpoints
+  every ~45 min, package by 22:45), `02 HANDOFF.md` (both projects: code map, building incl. copying `libs/` from the
+  live repos on this PC, harness options, film recipe from Roche's, JuMBO's ticks after round 5, traps), `03 TASKS.md`
+  (J1 JuMBO film previz then in game; T1 TON several stars + all-eight film; R1 Roche smaller + bigger break-up; W1 shot
+  lists for L's film and the crash film's open points; V1 review of round 5; C1 CME only if asked), `04 RETURN.md`,
+  `05 ADAM.md` (HABITS.md), `repos/` bundles (SA main `97ac80a`, TON main `8953b43`), `reference/` (JuMBO film previz +
+  game-kit prompts, previz-2.0.0, autotest48/36.sh). **Fable's results come back** as `FABLE RETURN 2026-12-10
+  <HHMM>.zip` in Downloads (copy in `G:\My Drive\Fable\`); take the newest. **To take them in**: read `REPORT.md`,
+  `CHANGES.md`, `QUESTIONS.md`, `PROPOSALS.md`, `CLAUDE-NOTES.md`; `git fetch "<zip>\bundles\sa-fable.bundle"
+  "refs/heads/fable/*:refs/heads/fable/*"` (same for TON); review each branch's diff against its base (only allowed
+  files, no third-party jars, no stray reformatting), build, one harness run, then merge to main only after review
+  (round 6 may have touched JumboFx/JumboStorm meanwhile: Fable was told to keep film code in new files); merge
+  CLAUDE-NOTES into the CLAUDE.md files; TEST jar into his instance as usual (Fable's own jars in `RETURN/jars/` are
+  only for reference). Proposals are applied only on Adam's pick.
 - **>>> JuMBO ROUND 5 (2026-12-08 ~23:59 Berlin; from his test of the round 4 jar, relayed by the coordinating session) <<<**
   His words: "still nothing happening with the water, also make it happen sooner and the fissures arent cool enough make
   them less vanilla / make the 3rd person beam much cooler like a chargeup and wind up and cool vfx non vanilla particles
