@@ -62,7 +62,7 @@ public final class StarClientBridge {
                     startProxima(strike);
                 } else if (strike.skill() == SkillApi.index(TssLink.SA03)) {
                     if ((strike.flags() & StrikeFx.FLAG_VARIANT_B) != 0) {
-                        FxManager.add(new JumboFxAdapter(strike));
+                        startJumbo(strike);
                     } else {
                         startRoche(strike);
                     }
@@ -225,6 +225,26 @@ public final class StarClientBridge {
         }
     }
 
+    /**
+     * SA-03B's effects (and its film, for the caster, or everyone when the caster plays it for everyone).
+     * 2026-12-12 (Fable, J1): until now a JuMBO cast only added its effects; this starts its film the way
+     * {@link #startRoche} does. NOT RUN IN A GAME (written on a PC without The Shooting Star's jars).
+     */
+    private static void startJumbo(StrikeFx strike) {
+        JumboFxAdapter fx = new JumboFxAdapter(strike);
+        FxManager.add(fx);
+        jumboFilm = fx;
+        if (films(fx.jumbo().mine, strike)) {
+            CutsceneDirector.play(JumboCutscene.of(fx));
+        }
+    }
+
+    /**
+     * The newest JuMBO cast, whose film may be playing (there is one JuMBO to a server). {@link #renderFilmHud} draws
+     * its film only while its effect is still among JumboFx.active(), so one left over from another world draws nothing.
+     */
+    private static JumboFxAdapter jumboFilm;
+
     /** SA-04's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startProxima(StrikeFx strike) {
         ProximaFxAdapter fx = new ProximaFxAdapter(strike);
@@ -303,6 +323,24 @@ public final class StarClientBridge {
                 FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
+        // 2026-12-12 (Fable, J1) SA-03B JuMBO's film: its space shots, then its letterbox, captions and cards, like
+        // Roche's above. Everything keys on the film's own clock, so a film that is off or held back draws nothing.
+        JumboFxAdapter jumbo = jumboFilm;
+        if (jumbo != null && dev.ss05.halley.client.jumbo.JumboFx.active().contains(jumbo.jumbo())) {
+            float ct = jumbo.filmTime(partial);
+            float weight = jumbo.filmWeight();
+            if (!Float.isNaN(ct)) {
+                dev.ss05.halley.client.jumbo.JumboCosmos.render(graphics, ct, weight, partial);
+                UiApi.overlay(graphics, () -> {
+                    dev.ss05.halley.client.jumbo.JumboFilmHud.film(graphics, ct, weight, UiApi.width(graphics),
+                        UiApi.height(graphics));
+                    FilmTitle.caption(graphics, dev.ss05.halley.client.jumbo.JumboFilmHud.caption(ct, weight),
+                        UiApi.width(graphics), UiApi.height(graphics), dev.ss05.halley.client.jumbo.JumboFilmHud.INK,
+                        dev.ss05.halley.client.jumbo.JumboFilmHud.PALE);
+                    FilmTitle.jumbo(graphics, ct, weight, UiApi.width(graphics), UiApi.height(graphics));
+                });
+            }
+        }
     }
 
     private static GuiGraphics lastFilmHud;
@@ -326,7 +364,9 @@ public final class StarClientBridge {
      */
     public static void hudRescue(GuiGraphics graphics, float partial) {
         if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
-            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
+            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+            // 2026-12-12 (Fable, J1): JuMBO has a film overlay now too (without this, TON 618 would hide all of it)
+            && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
             return;
         }
         try {

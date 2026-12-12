@@ -4,10 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.ss05.halley.client.HalleyClientConfig;
 import cyou.rimuru.rimulib.mc1211.client.text.TessType;
+import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.MoonPlan;
 import dev.ss05.halley.ProximaPlan;
+import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.HalleyFx;
 import dev.ss05.halley.client.HalleyHud;
+import dev.ss05.halley.client.film.JumboStoryboard;
+import dev.ss05.halley.client.jumbo.JumboFilmHud;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.proxima.ProximaHud;
@@ -464,6 +468,147 @@ final class FilmTitle {
                 TessType.Paint.flat(0xFF000000 | RocheHud.ICE), shown * 0.5F * (1.0F - q * 0.7F), 0.0F);
             letter(g, word.substring(i, i + 1), cx + xs[i], base, scale, 0.0F, ice(0.4F * (1.0F - q)), shown * q, 1.0F + (1.0F - q));
         }
+    }
+
+    // ---- SA-03B JuMBO's film (FABLE'S, 2026-12-12, J1). Never run in a game: every size and place is a guess. ----
+
+    /** JuMBO's code name beside the word; the cold pale of its TIME LOCK card and the grey-blue under it. */
+    private static final int JUMBO_CODE = 0xE9D6BA;
+    private static final int JUMBO_COLD = 0xE6F0FF;
+    private static final int JUMBO_COLD_FOOT = 0xB8CBE6;
+    /** Where the title and the two cards over the land start, from the left edge (the previz's 96 of 1280). */
+    private static final float JUMBO_LEFT = 0.075F;
+
+    /**
+     * 2026-12-12 (Fable, J1): all the lettering of SA-03B JuMBO's film, from StarClientBridge.renderFilmHud's one
+     * call. First the readouts (client/jumbo/JumboFilmHud lists them, with their places: that file may not name
+     * RimuLib, and the lettering is RimuLib's). They are part of the film like its captions, so they do not obey
+     * title_cards. Then the title card of shot 4 and the three scene cards, which do, behind the same guard as
+     * roche() above (HalleyClientConfig.titleCards() only, so they still show in RimuLib's legacy film style).
+     */
+    static void jumbo(GuiGraphics g, float ct, float weight, int w, int h) {
+        float fade = fade(weight);
+        if (Float.isNaN(ct) || fade <= 0.01F || !FilmView.shows(FilmView.JUMBO)) {
+            return;
+        }
+        for (JumboFilmHud.Readout r : JumboFilmHud.readouts(ct, weight)) {
+            // numbers in the fixed-width face, labels tracked wide, as caption() sets a film's two lines
+            TessType.Face face = r.number() ? TessType.Face.MONO : TessType.Face.LABEL;
+            TessType.draw(g, face, r.text(), w * r.x(), h * r.y(), r.align(), h * r.cap() / CAP,
+                r.number() ? 1.0F : 2.5F, TessType.Paint.flat(0xFF000000 | r.rgb()), r.alpha(), 1.0F);
+        }
+        if (!HalleyClientConfig.titleCards()) {
+            return;
+        }
+        jumboTitle(g, ct, fade, w, h);
+        float left = w * JUMBO_LEFT;
+        // the sun stops (580 to 640 today): top left, clear of the land and of the readouts on the right
+        jumboCard(g, "IMPACT \u00B7 THE SUN STOPS", "", ct, JumboPlan.IMPACT, JumboPlan.IMPACT + 60.0F, fade, left,
+            true, h * 0.17F, h * 0.034F, JumboFilmHud.PALE, JumboFilmHud.INK, h);
+        // 2026-12-12 (Fable, Adam's pick "B: at tick 722"): this card comes in with the film's impact frames
+        // (JumboFilmHud) at the second blast, and stays to 790
+        jumboCard(g, "THE SPLIT", "", ct, JumboStoryboard.SPLIT, JumboStoryboard.SPLIT + 68.0F, fade, left, true,
+            h * 0.17F, h * 0.034F, JumboFilmHud.PALE, JumboFilmHud.INK, h);
+        // the time lock, low and centred over shot 12. 2026-12-12 (Fable): the previz holds it to 960, 16 ticks into
+        // the next shot; with the cut to orbit kept it ends 4 ticks before the cut back to the land (886 to 940) so
+        // that it does not ride across the white punch; with that cut off there is no punch and it keeps the 960
+        float lockOut = JumboStoryboard.FREEZE_TO + (JumboStoryboard.FREEZE_ORBIT ? -4.0F : 16.0F);
+        jumboCard(g, "TIME LOCK", "JuMBO ONLY", ct, JumboStoryboard.FREEZE_FROM + 2.0F, lockOut, fade, w * 0.5F, false,
+            h * 0.8F, h * 0.06F, JUMBO_COLD, JUMBO_COLD_FOOT, h);
+    }
+
+    /**
+     * The title card of JuMBO's film, over the shot of Earth as a marble in front of it (JumboStoryboard.TITLE_IN to
+     * TITLE_OUT, 190 to 300 today): low on the left, the label, then SA-03B small and JuMBO large on one baseline, a
+     * rule growing under them from the left. Each letter slides in fast from the right and is braked to a dead stop,
+     * a streak behind it while it moves, and is then held perfectly still: the way JuMBO stops the Earth.
+     */
+    private static void jumboTitle(GuiGraphics g, float ct, float fade, int w, int h) {
+        float in = JumboStoryboard.TITLE_IN;
+        float out = JumboStoryboard.TITLE_OUT;
+        if (ct < in || ct > out) {
+            return;
+        }
+        float cap = h * 0.11F;
+        float scale = cap / CAP;
+        float left = w * JUMBO_LEFT;
+        float base = h * 0.8F;
+        String word = "JuMBO";
+        float[] xs = new float[word.length()];
+        float width = layout(g, word, scale, 2.6F, xs);
+        // Line centres the code name and the word on a point: measured once for their width, then set from the left
+        float total = new Line(g, Codenames.JUMBO, scale, cap, width, 0.0F).total;
+        Line line = new Line(g, Codenames.JUMBO, scale, cap, width, left + total * 0.5F);
+        float shown = fade * window(ct, in, in + 10.0F, out - 10.0F, out);
+        TessType.veil(g, line.centre, base - cap * 0.5F, line.total * 0.85F, cap * 1.4F, 0.4F * shown);
+        TessType.draw(g, TessType.Face.LABEL, "JUPITER-MASS BINARY OBJECT \u00B7 NO STAR", left,
+            base - cap - h * 0.035F, 0.0F, scale * 0.28F, 3.0F, TessType.Paint.flat(0xFF000000 | JumboFilmHud.INK),
+            0.85F * shown * smooth((ct - in - 6.0F) / 18.0F), 1.0F);
+        float ruled = line.total * smooth((ct - in - 10.0F) / 50.0F);
+        TessType.rule(g, left, left + ruled, base + h * 0.02F, Math.max(1.0F, h * 0.003F),
+            (u, v) -> 0xFF000000 | mix(JumboFilmHud.PALE, JumboFilmHud.INK, u), shown);
+        TessType.draw(g, TessType.Face.DISPLAY, Codenames.JUMBO, line.codeLeft, base, 0.0F, line.codeScale,
+            Line.CODE_TRACKING, TessType.Paint.flat(0xFF000000 | JUMBO_CODE), shown * smooth((ct - in) / 14.0F), 1.2F);
+        // how far to the right a letter starts out (the previz's 520 of 1280)
+        float reach = w * 0.4F;
+        TessType.Paint paint = jumboPaint(JumboFilmHud.PALE, JumboFilmHud.INK, 0.0F);
+        for (int i = 0; i < word.length(); i++) {
+            // a letter every 5 ticks, each 26 ticks on its way: the distance left falls as a cube, so it comes in
+            // fast and its speed runs down to nothing exactly as it arrives, with no bounce and no drift after
+            float k = clamp((ct - in - 4.0F - 5.0F * i) / 26.0F);
+            if (k <= 0.0F) {
+                continue;
+            }
+            float away = cube(1.0F - k) * reach;
+            String letter = word.substring(i, i + 1);
+            float x = line.wordCentre + xs[i] + away;
+            if (k < 1.0F) {
+                // the streak behind it (to its right), shrinking to nothing as it stops
+                float edge = x + TessType.width(g, TessType.Face.DISPLAY, letter, scale, 0.0F) * 0.5F;
+                TessType.rule(g, edge, edge + away * 0.5F, base - cap * 0.42F, Math.max(1.0F, h * 0.007F),
+                    (u, v) -> 0xFF000000 | JumboFilmHud.PALE, 0.25F * (1.0F - k) * shown);
+            }
+            letter(g, letter, x, base, scale, 0.0F, paint, shown * k, 1.0F);
+        }
+    }
+
+    /**
+     * One of JuMBO's scene cards, in the form of Roche's A NEW RING above (small, each letter glowing in out of a
+     * blur, a soft veil behind), but set where the previz has it: from {@code x} rightward when {@code left}, else
+     * centred on it; {@code base} is the baseline, {@code under} a smaller line below the word ("" for none).
+     */
+    private static void jumboCard(GuiGraphics g, String word, String under, float ct, float in, float out, float fade,
+                                  float x, boolean left, float base, float cap, int top, int foot, int h) {
+        if (ct < in || ct > out) {
+            return;
+        }
+        float scale = cap / CAP;
+        float[] xs = new float[word.length()];
+        float width = layout(g, word, scale, 3.0F, xs);
+        float cx = left ? x + width * 0.5F : x;
+        float shown = fade * window(ct, in, in + 8.0F, out - 12.0F, out);
+        TessType.veil(g, cx, base - cap * 0.5F, width * 0.9F, cap * 1.5F, 0.3F * shown);
+        if (!under.isEmpty()) {
+            TessType.draw(g, TessType.Face.LABEL, under, cx, base + cap * 0.3F + h * 0.03F, 0.5F, scale * 0.32F, 3.0F,
+                TessType.Paint.flat(0xFF000000 | foot), 0.85F * shown, 1.0F);
+        }
+        for (int i = 0; i < word.length(); i++) {
+            float q = smooth((ct - in - 0.8F * i) / 9.0F);
+            if (q <= 0.0F || word.charAt(i) == ' ') {
+                continue;
+            }
+            String letter = word.substring(i, i + 1);
+            // the blur it glows in out of: a soft, larger copy in the foot's colour, fading as the letter sharpens
+            letter(g, letter, cx + xs[i], base + cap * 0.04F, scale * (1.0F + 0.3F * (1.0F - q)), 0.0F,
+                TessType.Paint.flat(0xFF000000 | foot), shown * 0.5F * (1.0F - q * 0.7F), 0.0F);
+            letter(g, letter, cx + xs[i], base, scale, 0.0F, jumboPaint(top, foot, 0.4F * (1.0F - q)), shown * q,
+                1.0F + (1.0F - q));
+        }
+    }
+
+    /** {@code top} at a letter's head, toward {@code foot} at its foot, lifted to white by {@code flash}. */
+    private static TessType.Paint jumboPaint(int top, int foot, float flash) {
+        return (u, v) -> 0xFF000000 | mix(mix(top, foot, v * 0.5F), 0xFFFFFF, flash);
     }
 
     /** Up from {@code a} to {@code b}, held, down from {@code c} to {@code d}, eased. */

@@ -15,6 +15,8 @@
 //  8 the gate's disc of plasma (uv: -1..1 across it; Param.x: how strong), added
 // 10 plain colour (Color), 11 a lens tile (uv across it; Param.x: its charge)
 // 12 a lit body on its own origin (SA-03A Roche's ice world, the Moon; see the branch below)
+// 20 SA-03B JuMBO's film (client/jumbo/JumboCosmos): the gas giant, a unit sphere on its own origin (see its branch)
+// 22 JuMBO's air seen edge on, on a shell a little bigger than it (Param.x: gain, Param.y: how frozen it is), added
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform float Mode;
@@ -262,6 +264,72 @@ void main() {
         float rim = smoothstep(0.62, 0.95, r);
         vec3 c = vec3(0.06, 0.05, 0.06) + vec3(1.6, 0.5, 0.25) * rim * 0.9 + vec3(2.2, 1.6, 1.9) * Param.x * (0.4 + 0.6 * rim);
         fragColor = vec4(tone(c), 1.0);
+    } else if (mode == 20) {
+        // 2026-12-12 (Fable; compiled and drawn outside the game only, never seen in it). SA-03B JuMBO, a gas giant: a
+        // unit sphere on its own origin, its pole on y (the caller hands CamPos and SunDir over in that frame).
+        // Sampler0: its bands (textures/jumbo/body.png); Sampler1: its storm cells (textures/jumbo/storms.png).
+        // Time: ITS OWN clock in seconds, which the caller stops at the time lock (the streaks and the lightning stop).
+        // Param.x: how bright; Param.y: how frozen (0 to 1: its colour drained to grey-blue); Param.z: how strong the
+        // fine streaks are; Param.w: how far it has turned (in turns)
+        vec3 n = normalize(pos);
+        float frozen = clamp(Param.y, 0.0, 1.0);
+        vec2 st = vec2(fract(uv.x - Param.w), uv.y);
+        float lat = (0.5 - uv.y) * 3.14159265;
+        float lon = (uv.x - Param.w) * 6.2831853;
+        vec3 albedo = texture(Sampler0, st).rgb;
+        // fine detail, the shader's own (the image is 512 wide: close up it is soft): thin stripes along the latitude,
+        // wobbling a little, and streaks carried along each band at the band's own speed. The streaks are two copies
+        // half a cycle apart, each sheared for one 12 s cycle and cross-faded as it resets, so the flow never winds
+        // up. All of it fades out where a pixel covers more than half a stripe (JuMBO far off), or it would shimmer
+        float fine = Param.z * (1.0 - smoothstep(0.2, 0.7, fwidth(lat) * 150.0));
+        float wob = lat + 0.012 * sin(lon * 7.0 + lat * 31.0);
+        float stripes = 0.6 * vnoise(vec3(wob * 60.0, 3.7, 0.0)) + 0.4 * vnoise(vec3(wob * 140.0, 9.1, 0.0));
+        float cycle = Time / 12.0;
+        float shear = 0.5 * sin(lat * 6.0);
+        float cl = cos(lat);
+        float a0 = lon + shear * (fract(cycle) - 0.5);
+        float a1 = lon + shear * (fract(cycle + 0.5) - 0.5) + 2.4;
+        vec3 q0 = vec3(cos(a0) * cl * 26.0, lat * 110.0, sin(a0) * cl * 26.0);
+        vec3 q1 = vec3(cos(a1) * cl * 26.0, lat * 110.0 + 7.3, sin(a1) * cl * 26.0);
+        float s0 = 0.65 * vnoise(q0) + 0.35 * vnoise(q0 * 2.3 + 5.0);
+        float s1 = 0.65 * vnoise(q1) + 0.35 * vnoise(q1 * 2.3 + 5.0);
+        float streaks = mix(s0, s1, abs(fract(cycle) * 2.0 - 1.0));
+        albedo *= max(1.0 + fine * (0.55 * (stripes - 0.5) + 0.6 * (streaks - 0.5)), 0.0);
+        // frozen: the colour drained to grey-blue (the land's sky swaps to frozen.png)
+        albedo = mix(albedo, dot(albedo, vec3(0.3333)) * vec3(0.76, 0.92, 1.15), frozen);
+        // sunlight into deep cloud: a soft terminator, darker toward the limb, a pale haze thickening there
+        float ndl = dot(n, SunDir);
+        float mu = max(dot(n, view), 0.0);
+        float day = smoothstep(-0.12, 0.3, ndl);
+        vec3 c = albedo * (1.15 * max(ndl, 0.0) + 0.1 * day) * (0.4 + 0.6 * pow(mu, 0.5));
+        vec3 air = mix(vec3(1.0, 0.86, 0.68), vec3(0.72, 0.82, 1.0), frozen);
+        c = mix(c, air * day * 0.8, (1.0 - exp(-0.07 / (mu + 0.06))) * 0.6);
+        // its night side: the storm cells glow dull red (cold blue once frozen), and now and then a patch of them is
+        // lit by lightning for a third of a second (held as it is when Time stops)
+        float cells = texture(Sampler1, st).r;
+        float night = 1.0 - smoothstep(-0.25, 0.15, ndl);
+        c += mix(vec3(0.85, 0.22, 0.12), vec3(0.3, 0.42, 0.7), frozen) * cells * 0.3 * night;
+        float beat = Time * 2.857;
+        vec2 tile = st * vec2(22.0, 11.0);
+        float bolt = step(0.965, hash31(vec3(floor(tile), floor(beat)))) * (1.0 - fract(beat))
+            * smoothstep(0.5, 0.1, length(fract(tile) - 0.5));
+        c += vec3(0.9, 0.93, 1.0) * cells * bolt * (0.35 + 0.65 * night) * 1.4;
+        fragColor = vec4(tone(c * max(Param.x, 0.0)), 1.0);
+    } else if (mode == 22) {
+        // 2026-12-12 (Fable; compiled and drawn outside the game only). JuMBO's air seen edge on: as mode 7 for Earth,
+        // on a shell a little bigger than the unit sphere, but far thinner and in JuMBO's colours (Param.x: gain;
+        // Param.y: how frozen, warm tan to cold blue). From inside the shell its far side is drawn, not thrown away
+        vec3 n = normalize(pos);
+        if (dot(n, view) < 0.0 && dot(CamPos, CamPos) > dot(pos, pos)) {
+            discard;
+        }
+        vec3 d = -view;
+        vec3 closest = CamPos + d * max(-dot(CamPos, d), 0.0);
+        float hgt = length(closest);
+        float g = hgt < 1.0 ? exp(-(1.0 - hgt) / 0.012) * 0.5 : exp(-(hgt - 1.0) / 0.005);
+        float sun = dot(normalize(closest), SunDir);
+        vec3 tint = mix(vec3(1.0, 0.72, 0.45), vec3(0.6, 0.72, 0.95), clamp(Param.y, 0.0, 1.0));
+        fragColor = vec4(tint * g * smoothstep(-0.25, 0.3, sun) * Param.x, 1.0);
     } else {
         fragColor = color;
     }

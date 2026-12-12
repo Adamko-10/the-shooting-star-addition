@@ -24,10 +24,17 @@ import net.minecraft.world.phys.Vec3;
  */
 final class JumboFxAdapter extends SpellFx {
     private final JumboFx fx;
+    // 2026-12-12 (Fable, J1: JuMBO's film): the film's subject and the strike's seed are kept for the film
+    // (JumboCutscene, StarClientBridge.renderFilmHud). The subject is the very one the effect's own host asks
+    // RimuLib's director about below, so the film's clock and the effect's can never be about two subjects.
+    private final Subject subject;
+    private final long seed;
 
     JumboFxAdapter(StrikeFx strike) {
         super(StarClientBridge.payload(strike));
         Subject subject = FxSubject.of(this);
+        this.subject = subject;
+        this.seed = strike.seed();
         this.fx = new JumboFx(new MoonFx.Host() {
             @Override
             public float filmWeight() {
@@ -64,6 +71,35 @@ final class JumboFxAdapter extends SpellFx {
 
     JumboFx jumbo() {
         return this.fx;
+    }
+
+    /** The film's subject: the caster, the strike's target and the way they faced. */
+    Subject subject() {
+        return this.subject;
+    }
+
+    /** The remote's speed slider for this cast: the film's clock runs at it too. */
+    float filmSpeed() {
+        return this.speed;
+    }
+
+    /**
+     * The film's own clock, in the strike's ticks (NaN when no film plays for this strike: films off, held back by
+     * Stellar Convergence, or another player's cast). JumboFx keeps its host to itself, so the film's HUD and space
+     * scene are handed these two numbers by StarClientBridge.renderFilmHud.
+     */
+    float filmTime(float partial) {
+        return CutsceneDirector.time(this.subject, partial);
+    }
+
+    /** How much of the view the film holds, 0 to 1. */
+    float filmWeight() {
+        return CutsceneDirector.weight(this.subject);
+    }
+
+    /** The strike's seed: the storyboard finds the fissures with it, as the world does. */
+    long seed() {
+        return this.seed;
     }
 
     @Override
