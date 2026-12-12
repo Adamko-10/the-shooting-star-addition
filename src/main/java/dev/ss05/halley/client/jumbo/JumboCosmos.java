@@ -119,7 +119,8 @@ public final class JumboCosmos {
     /**
      * Where the Earth-size ring's middle is held in shot 3, as shares of the screen's width and height (the previz:
      * 0.33, 0.60): the HUD's label "EARTH, TO SCALE" belongs just above it; the ring is about 0.17 of the height in
-     * radius there (JumboFilmHud.SCALE_X / SCALE_Y put the label at 0.33, 0.39: just over its top).
+     * radius there (JumboFilmHud.SCALE_X / SCALE_Y put the label at 0.33, 0.39: just over its top). On screens wider
+     * than 16:9 both stand nearer the middle: see camera(), shot 3.
      */
     public static final float RING_X = 0.33F;
     public static final float RING_Y = 0.60F;
@@ -542,16 +543,26 @@ public final class JumboCosmos {
 
     /**
      * Shot 12: the time lock's ring, ticking on from the top, clockwise as Earth sees it: 60 marks round JuMBO's rim
-     * (every fifth a long one) and the thin circle inside them, in JumboSky's colours. The ring faces the camera (the
-     * pass's up and right, as scaleRing's does). 2026-12-12: turned to face Earth, as the land's ring does, a third of
-     * the circle and parts of marks 36 to 45 went behind JuMBO's limb seen from 4.6 to 4.8 JuMBO radii
-     * (REVIEW-space S1).
+     * (every fifth a long one) and the thin circle inside them, in JumboSky's colours. The ring faces the eye: the
+     * pass's up, squared to the line from the eye to JuMBO, and the right that goes with it. 2026-12-12: facing Earth,
+     * as the land's ring does, it lost a third of the circle and parts of marks 36 to 45 behind JuMBO's limb seen from
+     * 4.6 to 4.8 JuMBO radii (REVIEW-space S1).
+     * 2026-12-12 (Fable, second check): the first fix laid it in the screen's plane (the pass's own up and right).
+     * Shot 12 holds JuMBO off the middle, more so on wider screens, so that plane leans against the line of sight:
+     * from about 3:1 a part of the thin circle at 1.06 radii went behind the limb again (computed, VERIFY-scene VA1).
+     * Squared to the line of sight none of it does up to 5:1; at 16:9 the ring's plane leans by under 5 degrees, which
+     * moves a mark by a hundredth of the screen's height at most (computed, unseen).
      */
     private static void marks(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
         double on = clamp((ct - JumboStoryboard.FREEZE_FROM) / MARKS_TICKS);
         if (on <= 0.0) {
             return;
         }
+        // up and right of a ring square to the line from the eye; up x toEye is the camera's right, so mark 0 is still
+        // at the top and the marks still run clockwise (the eye is some 58 Earth radii from JuMBO: never a zero vector)
+        Vec3 toEye = p.eye().subtract(b.centre).normalize();
+        Vec3 up = p.up().subtract(toEye.scale(p.up().dot(toEye))).normalize();
+        Vec3 right = up.cross(toEye);
         BufferBuilder marks = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         for (int i = 0; i < 60; i++) {
             float a = (float) clamp(on * 60.0 - i);
@@ -560,7 +571,7 @@ public final class JumboCosmos {
                 break;
             }
             double angle = Math.PI * 2.0 * i / 60.0;
-            Vec3 out = p.up().scale(Math.cos(angle)).add(p.right().scale(Math.sin(angle)));
+            Vec3 out = up.scale(Math.cos(angle)).add(right.scale(Math.sin(angle)));
             boolean hour = i % 5 == 0;
             PAIR[0] = b.centre.add(out.scale(RADIUS * 1.13));
             PAIR[1] = b.centre.add(out.scale(RADIUS * (hour ? 1.24 : 1.19)));
@@ -569,7 +580,7 @@ public final class JumboCosmos {
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.8F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, marks);
         BufferBuilder circle = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        Vec3[] round = ProximaCosmos.circle(b.centre, p.up(), p.right(), RADIUS * 1.06, 180);
+        Vec3[] round = ProximaCosmos.circle(b.centre, up, right, RADIUS * 1.06, 180);
         ProximaCosmos.band(circle, p, round, 0.12, 0xBFDFFF, (float) (0.5 * on), 1.0);
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.2F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, circle);

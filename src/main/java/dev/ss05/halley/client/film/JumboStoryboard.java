@@ -181,8 +181,9 @@ public final class JumboStoryboard {
         }));
         // 3 to 5. CLOUD TOPS, THE MARBLE, THE BRAKE (60 to 500): JumboCosmos covers the screen; the camera waits
         //    where the pull up ended. The land stays loaded (chunk loading follows the player, not the camera), but it
-        //    is not cheap to draw: looking straight down from RISE at fov 55, the camera takes in all the loaded land
-        //    under the scene. If the orbit shots drop frames, look up instead (REVIEW-cameras.md, K5).
+        //    is not cheap to draw: looking straight down from RISE at fov 55, the camera takes in most of the loaded
+        //    land under the scene (all of it at a short render distance). If the orbit shots drop frames, look up
+        //    instead (REVIEW-cameras.md, K5).
         takes.add(Take.cut(FILM_ORBIT, FILM_LAND, (x, p, k) -> aloft(x, p)));
         // 6. THE SUN STOPS (500 to 600): low behind the caster (east of them), a little to their left so they stand
         //    right of the middle, looking JuMBO's way and half as high as it stands, so the land, the caster and the

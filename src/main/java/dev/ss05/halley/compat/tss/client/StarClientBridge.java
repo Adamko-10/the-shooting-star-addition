@@ -240,10 +240,15 @@ public final class StarClientBridge {
         }
     }
 
-    /** A JuMBO strike is sent to the whole dimension: someone else's film plays only where its land is loaded. */
+    /**
+     * A JuMBO strike is sent to the whole dimension: someone else's film plays only when the cast is within this
+     * client's render distance less a chunk, the margin FilmLand.keep uses (the film's land reaches past the cast, and
+     * keep pulls in any camera over land that is still not loaded).
+     * 2026-12-12 (Fable, second check): was the full render distance, measured to the cast only (VERIFY-flat VB1).
+     */
     private static boolean near(StrikeFx strike) {
         Minecraft mc = Minecraft.getInstance();
-        double r = mc.options.getEffectiveRenderDistance() * 16.0;
+        double r = Math.max(0, mc.options.getEffectiveRenderDistance() - 1) * 16.0;
         return mc.player != null && mc.player.position().distanceToSqr(strike.origin()) <= r * r;
     }
 
