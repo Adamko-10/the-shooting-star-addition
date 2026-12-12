@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.jumbo;
 
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.ss05.halley.JumboPlan;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
@@ -22,9 +24,10 @@ import net.minecraft.util.Mth;
  * impact frames at THE SPLIT, the fade to black at the end, and what the captions and readouts say and where they
  * stand.
  *
- * <p><b>How it sits in the film.</b> {@code compat/tss/client/StarClientBridge.renderFilmHud} calls, in RimuLib's
- * overlay units and in this order: {@code JumboCosmos.render} (the space scene), {@link #film} (everything here that
- * is a plain fill), {@code FilmTitle.caption} with {@link #caption}, then {@code FilmTitle.jumbo}, which draws
+ * <p><b>How it sits in the film.</b> {@code compat/tss/client/StarClientBridge.renderFilmHud} calls
+ * {@code JumboCosmos.render} first (the space scene, outside RimuLib's overlay, in window pixels), then inside
+ * UiApi.overlay, in RimuLib's overlay units and in this order: {@link #film} (everything here that is a plain fill),
+ * {@code FilmTitle.caption} with {@link #caption}, then {@code FilmTitle.jumbo}, which draws
  * {@link #readouts} and the title and scene cards. This file may not name RimuLib (only compat/tss may), and the
  * films' lettering is RimuLib's, so the words are only listed here ({@link Readout}) and drawn there.
  *
@@ -43,7 +46,10 @@ public final class JumboFilmHud {
     public static final int PALE = 0xFFF4E2;
     /** A readout that has reached its limit: the spin at nought, the remote's load past 400% (the previz's red). */
     private static final int ALARM = 0xFF8A66;
-    /** The grey-blue of frozen JuMBO, for the punches at the cut to orbit and back as it is locked in time. */
+    /**
+     * The cold pale of frozen JuMBO (the same as FilmTitle.JUMBO_COLD, the TIME LOCK card's), for the punches at the
+     * cut to orbit and back as it is locked in time.
+     */
     private static final int COLD = 0xE6F0FF;
 
     /**
@@ -80,12 +86,11 @@ public final class JumboFilmHud {
     private static final float VALUE2_CAP = 0.035F;
     private static final float NOTE_CAP = 0.014F;
     /**
-     * Where "EARTH, TO SCALE" stands in shot 3: the previz's spot, over a dashed ring as big as Earth that the previz
-     * draws at 0.33 of the width and 0.60 of the height (the ring is the space scene's to draw, JumboCosmos, which
-     * was being written by someone else at the same time as this file: see {@link #readouts}).
+     * Where "EARTH, TO SCALE" stands in shot 3: just over the top of the Earth-size ring JumboCosmos holds at
+     * (RING_X, RING_Y) = (0.33, 0.60), about 0.17 of the height in radius. Move them together.
      */
-    public static final float SCALE_X = 0.33F;
-    public static final float SCALE_Y = 0.39F;
+    public static final float SCALE_X = JumboCosmos.RING_X;
+    public static final float SCALE_Y = JumboCosmos.RING_Y - 0.21F;
 
     private JumboFilmHud() {
     }
@@ -219,15 +224,19 @@ public final class JumboFilmHud {
         if (fade <= 0.01F) {
             return list;
         }
-        // shot 3: the label over the Earth-size ring. 2026-12-12 (Fable): the ring belongs to JumboCosmos, which was
-        // not written when this was, so the label stands at the previz's fixed spot. If the scene draws no ring, or
-        // draws it somewhere else, this label points at nothing: move SCALE_X / SCALE_Y to the ring, or take it out
+        // shot 3: the label over JumboCosmos's Earth-size ring, fading on the ring's own ticks. Wider than 16:9 the
+        // scene solves shot 3 at 16:9, so the ring stands nearer the middle: the label follows by the same sum
+        // (JumboCosmos.camera)
         float scale = Math.min(smooth((ct - (JumboStoryboard.FILM_ORBIT + 15)) / 20.0F),
             1.0F - smooth((ct - (JumboStoryboard.ORBIT_MARBLE - 10)) / 10.0F)) * fade;
         if (scale > 0.01F) {
-            list.add(new Readout("EARTH, TO SCALE", SCALE_X, SCALE_Y, 0.5F, 0.0175F, false, 0xEEF2F8, 0.8F * scale));
+            Window window = Minecraft.getInstance().getWindow();
+            float aspect = (float) window.getWidth() / Math.max(1, window.getHeight());
+            float scaleX = 0.5F + (SCALE_X - 0.5F) * Math.min(1.0F, (16.0F / 9.0F) / aspect);
+            list.add(new Readout("EARTH, TO SCALE", scaleX, SCALE_Y, 0.5F, 0.0175F, false, 0xEEF2F8, 0.8F * scale));
         }
-        // shots 5 and 6: Earth's spin falling and its day growing longer, from the brake to the sun stopping
+        // shots 5 and 6 (440 to 600 today): Earth's spin falling and its day growing longer from the brake, then
+        // STOPPED from the IMPACT to the end of shot 6
         float brake = inOut(ct, JumboPlan.BRAKE, JumboStoryboard.SHOT_WALL, 10.0F) * fade;
         if (brake > 0.01F) {
             double left = spinLeft(ct);
@@ -236,9 +245,10 @@ public final class JumboFilmHud {
             list.add(new Readout(speed(EQUATOR_KMH * left), READ_X, VALUE_Y, 1.0F, VALUE_CAP, true,
                 stopped ? ALARM : PALE, brake));
             list.add(new Readout("DAY LENGTH", READ_X, LABEL2_Y, 1.0F, LABEL_CAP, false, INK, brake));
-            // a day is one turn: at this fraction of the spin it lasts 24 h / the fraction, and never ends at nought
-            list.add(new Readout(stopped ? "STOPPED" : hours(24.0 / left), READ_X, VALUE2_Y, 1.0F, VALUE2_CAP, true,
-                stopped ? ALARM : PALE, brake));
+            // a day is one turn: at this fraction of the spin it lasts 24 h / the fraction; capped at 1,200 h (the
+            // previz's largest), so interpolated frames in the last tick do not flash huge numbers
+            list.add(new Readout(stopped ? "STOPPED" : hours(Math.min(24.0 / left, 1200.0)), READ_X, VALUE2_Y, 1.0F,
+                VALUE2_CAP, true, stopped ? ALARM : PALE, brake));
             if (ct < JumboStoryboard.FILM_LAND) {
                 // only over the space scene, whose Earth is drawn turning far faster than once a day
                 list.add(new Readout("spin shown sped up", READ_X, NOTE_Y, 1.0F, NOTE_CAP, false, PALE, brake * 0.8F));
@@ -272,8 +282,9 @@ public final class JumboFilmHud {
      * How much of Earth's spin is left at film tick {@code ct} (1 to 0): whole until JumboPlan.BRAKE, then falling in
      * a straight line to nothing at JumboPlan.IMPACT, where the sun stops. This is the previz's line for its readout
      * and for its drawn Earth; the world itself has no number for the spin between those two ticks (JumboPlan.lurch
-     * only says how the sky slides over the last 36). Public so that the space scene's Earth can turn by the same
-     * figure the readout shows.
+     * only says how the sky slides over the last 36). Public, but only this file reads it: JumboCosmos.earthTurn draws
+     * the same straight-line slowing on its own (from JumboPlan.lurch), so a change to this line must be made there
+     * too.
      */
     public static double spinLeft(double ct) {
         return Mth.clamp(1.0 - (ct - JumboPlan.BRAKE) / (double) (JumboPlan.IMPACT - JumboPlan.BRAKE), 0.0, 1.0);

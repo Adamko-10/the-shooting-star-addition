@@ -85,8 +85,9 @@ final class JumboFxAdapter extends SpellFx {
 
     /**
      * The film's own clock, in the strike's ticks (NaN when no film plays for this strike: films off, held back by
-     * Stellar Convergence, or another player's cast). JumboFx keeps its host to itself, so the film's HUD and space
-     * scene are handed these two numbers by StarClientBridge.renderFilmHud.
+     * Stellar Convergence, or another player's cast that is not played for everyone or is beyond this client's render
+     * distance). JumboFx keeps its host to itself, so the film's HUD and space scene are handed these two numbers by
+     * StarClientBridge.renderFilmHud.
      */
     float filmTime(float partial) {
         return CutsceneDirector.time(this.subject, partial);

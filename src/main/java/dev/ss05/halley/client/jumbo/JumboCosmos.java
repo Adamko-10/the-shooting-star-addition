@@ -212,7 +212,8 @@ public final class JumboCosmos {
      * stop at the IMPACT along the plan's own curve of the lurch, stretched over that time. (JumboPlan.lurch itself
      * only runs from tick 544, after the film is back on the land; this is the previz's slowing, and the same shape.
      * If the lurch's curve is ever changed so that it does not start at twice its mean speed, Earth's turning would
-     * jump at the BRAKE.)
+     * jump at the BRAKE.) JumboFilmHud.spinLeft (the spin readout) draws the same straight-line slowing on its own: a
+     * change to one must be made in the other.
      */
     private static double earthTurn(double ct) {
         if (ct <= JumboPlan.BRAKE) {
@@ -250,7 +251,8 @@ public final class JumboCosmos {
     }
 
     /**
-     * From the film's overlay pass, before its captions: the space shots, over everything (only while the film shows).
+     * From StarClientBridge.renderFilmHud, before and outside the film's overlay (UiApi.overlay: letterbox, captions,
+     * cards), in window pixels, with its own matrices: the space shots, over everything (only while the film shows).
      * {@code ct} and {@code weight} are the film's clock and how much of the view it holds (JumboFx has no film clock:
      * compat/tss hands them in); {@code partial} is not needed, {@code ct} already carries it.
      */
@@ -307,7 +309,11 @@ public final class JumboCosmos {
             Vec3 over = tops.foot.scale(RADIUS).subtract(tops.ahead.scale(3.9))
                 .add(tops.across.scale(lerp(-0.6, 0.6, k))).normalize();
             Vec3 eye = b.centre.add(over.scale(RADIUS + lerp(9.4, 8.4, smooth(k))));
-            Vec3 look = aim(eye, tops.ring, over, RING_X * 2.0 - 1.0, 1.0 - RING_Y * 2.0, 35.0, aspect);
+            // solved for 16:9 at most: wider, aim() does not converge (it looks down 65 degrees about `over`). On a
+            // wider screen the ring's middle then stands at x = 0.5 + (RING_X - 0.5) * (16/9) / aspect, still at
+            // RING_Y; JumboFilmHud moves its label by the same sum.
+            Vec3 look = aim(eye, tops.ring, over, RING_X * 2.0 - 1.0, 1.0 - RING_Y * 2.0, 35.0,
+                Math.min(aspect, 16.0 / 9.0));
             return new Camera(eye, look, over, 35.0, 0.05, 3000.0);
         }
         if (ct < JumboStoryboard.ORBIT_BRAKE) {
@@ -350,7 +356,8 @@ public final class JumboCosmos {
     /**
      * Where to look from {@code eye} so that {@code hold} lands at ({@code nx}, {@code ny}) of the frame (-1 to 1:
      * right and up). Six passes: each takes out most of what the turn of the frame left over in the one before
-     * (one pass alone is 0.04 of the height off in shot 3; six are within 0.002).
+     * (one pass alone is 0.04 of the height off in shot 3; six are within 0.002). Shot 3 is solved at 16:9 at most
+     * (see camera()): at 21:9 and wider it does not converge.
      */
     private static Vec3 aim(Vec3 eye, Vec3 hold, Vec3 up, double nx, double ny, double fov, double aspect) {
         double tan = Math.tan(Math.toRadians(fov * 0.5));
@@ -432,13 +439,16 @@ public final class JumboCosmos {
         // the land's sky (JumboSky, the same two images) keeps its look
         filter(BODY, GL11.GL_LINEAR);
         filter(STORMS, GL11.GL_LINEAR);
-        RenderSystem.setShaderTexture(0, BODY);
-        RenderSystem.setShaderTexture(1, STORMS);
-        set(program, here, GAS, 1.0F, (float) frozen(ct), 1.0F, (float) turned(ct),
-            new Vec3(SUN.dot(b.near), SUN.dot(b.pole), SUN.dot(b.side)));
-        ProximaCosmos.draw(program, here, bodyMesh);
-        filter(BODY, GL11.GL_NEAREST);
-        filter(STORMS, GL11.GL_NEAREST);
+        try {
+            RenderSystem.setShaderTexture(0, BODY);
+            RenderSystem.setShaderTexture(1, STORMS);
+            set(program, here, GAS, 1.0F, (float) frozen(ct), 1.0F, (float) turned(ct),
+                new Vec3(SUN.dot(b.near), SUN.dot(b.pole), SUN.dot(b.side)));
+            ProximaCosmos.draw(program, here, bodyMesh);
+        } finally {
+            filter(BODY, GL11.GL_NEAREST);
+            filter(STORMS, GL11.GL_NEAREST);
+        }
     }
 
     /** The four moons: small lit balls (Roche's lit-body material), a cold rim on them once JuMBO is frozen. */
@@ -509,7 +519,7 @@ public final class JumboCosmos {
      * sheath, pulses running up it, a glow where it lands; fading to two fifths by the end of the shot (the previz).
      */
     private static void beam(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
-        float a = (float) (1.0 - 0.6 * smooth((ct - (JumboPlan.LOCK + 30)) / 34.0));
+        float a = (float) (1.0 - 0.6 * smooth((ct - (JumboStoryboard.FREEZE_TO - 34)) / 34.0));
         Vec3 lands = b.centre.add(SPOT.subtract(b.centre).normalize().scale(RADIUS));
         PAIR[0] = SPOT;
         PAIR[1] = lands;
@@ -522,7 +532,9 @@ public final class JumboCosmos {
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 2.2F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, core);
         BufferBuilder ends = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        ProximaCosmos.glow(ends, p, lands, 4.0, 0xCFE4FF, 0.7F * a);
+        // lifted one Earth radius toward the eye: centred on the surface, the depth test cut it through its middle
+        Vec3 glowAt = lands.add(p.eye().subtract(lands).normalize());
+        ProximaCosmos.glow(ends, p, glowAt, 4.0, 0xCFE4FF, 0.7F * a);
         ProximaCosmos.glow(ends, p, SPOT, 0.9, 0xCFE4FF, 0.7F * a);
         ProximaCosmos.set(program, p, ProximaCosmos.GLOW, 1.3F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, ends);
@@ -530,8 +542,10 @@ public final class JumboCosmos {
 
     /**
      * Shot 12: the time lock's ring, ticking on from the top, clockwise as Earth sees it: 60 marks round JuMBO's rim
-     * (every fifth a long one) and the thin circle inside them, in JumboSky's colours. The ring faces Earth, as the
-     * land's does: the camera is 18 degrees off that line, so it is seen a little from the side.
+     * (every fifth a long one) and the thin circle inside them, in JumboSky's colours. The ring faces the camera (the
+     * pass's up and right, as scaleRing's does). 2026-12-12: turned to face Earth, as the land's ring does, a third of
+     * the circle and parts of marks 36 to 45 went behind JuMBO's limb seen from 4.6 to 4.8 JuMBO radii
+     * (REVIEW-space S1).
      */
     private static void marks(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
         double on = clamp((ct - JumboStoryboard.FREEZE_FROM) / MARKS_TICKS);
@@ -546,7 +560,7 @@ public final class JumboCosmos {
                 break;
             }
             double angle = Math.PI * 2.0 * i / 60.0;
-            Vec3 out = b.pole.scale(Math.cos(angle)).add(b.right.scale(Math.sin(angle)));
+            Vec3 out = p.up().scale(Math.cos(angle)).add(p.right().scale(Math.sin(angle)));
             boolean hour = i % 5 == 0;
             PAIR[0] = b.centre.add(out.scale(RADIUS * 1.13));
             PAIR[1] = b.centre.add(out.scale(RADIUS * (hour ? 1.24 : 1.19)));
@@ -555,7 +569,7 @@ public final class JumboCosmos {
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.8F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, marks);
         BufferBuilder circle = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        Vec3[] round = ProximaCosmos.circle(b.centre, b.pole, b.right, RADIUS * 1.06, 180);
+        Vec3[] round = ProximaCosmos.circle(b.centre, p.up(), p.right(), RADIUS * 1.06, 180);
         ProximaCosmos.band(circle, p, round, 0.12, 0xBFDFFF, (float) (0.5 * on), 1.0);
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.2F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, circle);

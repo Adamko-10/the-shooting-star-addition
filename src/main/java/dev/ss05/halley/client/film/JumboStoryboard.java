@@ -63,8 +63,9 @@ public final class JumboStoryboard {
      */
     public static final int SHOT_WALL = JumboPlan.IMPACT + 20;
     /**
-     * The tick the pressure wall reaches the caster (689 today): JumboPlan.front is 0 there. The world's own hush,
-     * stopped frame and impact frames (JumboFx) hang from this moment; the film adds none of its own to them.
+     * The first whole tick at which the pressure wall has reached the caster (689 today; JumboPlan.front crosses 0 at
+     * 688.57). The world's own hush, stopped frame and impact frames (JumboFx) hang from this moment; the film adds
+     * none of its own to them.
      */
     public static final int WALL = JumboPlan.IMPACT + (int) Math.ceil(JumboPlan.FRONT_START / JumboPlan.FRONT_SPEED);
     /** Shot 8, THE HIT: behind the caster, very low, locked off, from just before the hush (668). */
@@ -90,7 +91,10 @@ public final class JumboStoryboard {
      */
     public static final boolean FREEZE_ORBIT = true;
     public static final int FREEZE_FROM = JumboPlan.LOCK + 4;
-    /** Shot 13, FROZEN: low and wide behind the caster, frozen JuMBO filling the sky, to {@link #END} (944). */
+    /**
+     * Shot 13, FROZEN, from here (944 today) to {@link #END}: low and wide behind the caster, frozen JuMBO filling the
+     * sky.
+     */
     public static final int FREEZE_TO = JumboPlan.LOCK + 64;
     /** The film fades to black over its last ticks (the previz: 1160 to 1200). */
     public static final int FADE = 40;
@@ -139,9 +143,10 @@ public final class JumboStoryboard {
      * <p><b>The world times its hit on the CAMERA's x, not the caster's.</b> JumboFx.screen starts the hush 18 ticks
      * before the wall reaches the camera's x (JumboFx.frontReaches: a tick sooner for every 7 blocks further west),
      * stops the picture as it gets there and has let go 22 ticks later. So shot 7's camera is never more than 18
-     * blocks west of the caster (the hush would start inside shot 7), shot 8's is 3 blocks east of them (its hit is
-     * half a tick after {@link #WALL}), and shot 9's is not east of them (the stopped frame would still be letting go
-     * after the cut). Whoever moves these cameras east or west moves those moments with them.
+     * blocks west of the caster (the hush would start inside shot 7), shot 8's is 3.2 blocks east of them (the wall
+     * reaches it at 689.03, on the tick of {@link #WALL}, half a tick after it reaches the caster at 688.57), and shot
+     * 9's is not east of them (the stopped frame would still be letting go after the cut). Whoever moves these cameras
+     * east or west moves those moments with them.
      *
      * <p><b>The storm's dust shortens the view.</b> From the wall's hit on, JumboFx.fogDistance pulls the far fog in
      * (to about 130 blocks at render distance 20, less at a lower one), so shots 9 to 11 stay close to what they show.
@@ -175,7 +180,9 @@ public final class JumboStoryboard {
             return new Pose(x.keep(pos, feet), look, (float) l((float) rise, 70.0, 55.0), 0.0F);
         }));
         // 3 to 5. CLOUD TOPS, THE MARBLE, THE BRAKE (60 to 500): JumboCosmos covers the screen; the camera waits
-        //    where the pull up ended, so the world under the scene is cheap to draw and the land stays loaded.
+        //    where the pull up ended. The land stays loaded (chunk loading follows the player, not the camera), but it
+        //    is not cheap to draw: looking straight down from RISE at fov 55, the camera takes in all the loaded land
+        //    under the scene. If the orbit shots drop frames, look up instead (REVIEW-cameras.md, K5).
         takes.add(Take.cut(FILM_ORBIT, FILM_LAND, (x, p, k) -> aloft(x, p)));
         // 6. THE SUN STOPS (500 to 600): low behind the caster (east of them), a little to their left so they stand
         //    right of the middle, looking JuMBO's way and half as high as it stands, so the land, the caster and the
@@ -200,7 +207,7 @@ public final class JumboStoryboard {
             Vec3 pos = feet.add(l(k, -14.0, 16.0), 60.0, 90.0);
             return new Pose(x.keep(pos, feet), feet.add(-80.0, 20.0, -25.0), 60.0F, 0.0F);
         }));
-        // 8. THE HIT (668 to 711): behind the caster (3 blocks east), very low, looking west a little above level
+        // 8. THE HIT (668 to 711): behind the caster (3.2 blocks east), very low, looking west a little above level
         //    with a very wide lens, locked off: the caster stands against the wall as it fills the frame. The hush,
         //    the stopped frame, the impact frames and the flash are the world's (JumboFx.screen) and the camera does
         //    nothing under them. Only once the stopped frame starts to let go (WALL + HELD) it rolls once and the

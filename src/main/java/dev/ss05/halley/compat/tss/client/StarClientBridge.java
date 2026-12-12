@@ -226,7 +226,8 @@ public final class StarClientBridge {
     }
 
     /**
-     * SA-03B's effects (and its film, for the caster, or everyone when the caster plays it for everyone).
+     * SA-03B's effects (and its film, for the caster, or for everyone within render distance of the cast when the
+     * caster plays it for everyone: a JuMBO strike is sent to the whole dimension).
      * 2026-12-12 (Fable, J1): until now a JuMBO cast only added its effects; this starts its film the way
      * {@link #startRoche} does. NOT RUN IN A GAME (written on a PC without The Shooting Star's jars).
      */
@@ -234,9 +235,16 @@ public final class StarClientBridge {
         JumboFxAdapter fx = new JumboFxAdapter(strike);
         FxManager.add(fx);
         jumboFilm = fx;
-        if (films(fx.jumbo().mine, strike)) {
+        if (films(fx.jumbo().mine, strike) && (fx.jumbo().mine || near(strike))) {
             CutsceneDirector.play(JumboCutscene.of(fx));
         }
+    }
+
+    /** A JuMBO strike is sent to the whole dimension: someone else's film plays only where its land is loaded. */
+    private static boolean near(StrikeFx strike) {
+        Minecraft mc = Minecraft.getInstance();
+        double r = mc.options.getEffectiveRenderDistance() * 16.0;
+        return mc.player != null && mc.player.position().distanceToSqr(strike.origin()) <= r * r;
     }
 
     /**

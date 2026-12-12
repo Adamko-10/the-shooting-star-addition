@@ -478,6 +478,8 @@ final class FilmTitle {
     private static final int JUMBO_COLD_FOOT = 0xB8CBE6;
     /** Where the title and the two cards over the land start, from the left edge (the previz's 96 of 1280). */
     private static final float JUMBO_LEFT = 0.075F;
+    /** The cap of TessType's LABEL and MONO faces at scale 1 (size 9.5 x 0.7; CAP is DISPLAY's, 16 x 0.7). */
+    private static final float SMALL_CAP = 6.65F;
 
     /**
      * 2026-12-12 (Fable, J1): all the lettering of SA-03B JuMBO's film, from StarClientBridge.renderFilmHud's one
@@ -494,7 +496,7 @@ final class FilmTitle {
         for (JumboFilmHud.Readout r : JumboFilmHud.readouts(ct, weight)) {
             // numbers in the fixed-width face, labels tracked wide, as caption() sets a film's two lines
             TessType.Face face = r.number() ? TessType.Face.MONO : TessType.Face.LABEL;
-            TessType.draw(g, face, r.text(), w * r.x(), h * r.y(), r.align(), h * r.cap() / CAP,
+            TessType.draw(g, face, r.text(), w * r.x(), h * r.y(), r.align(), h * r.cap() / SMALL_CAP,
                 r.number() ? 1.0F : 2.5F, TessType.Paint.flat(0xFF000000 | r.rgb()), r.alpha(), 1.0F);
         }
         if (!HalleyClientConfig.titleCards()) {
