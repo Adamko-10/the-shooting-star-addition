@@ -1434,6 +1434,22 @@ brief file instead and give him the one-line prompt).
     (`Type 95 Addition\claude\REVIEW-1.4.0.md`), (5) project skill drafts (`..\skills (drafts)\`), (6) a design
     proposal for the SA-03 global setting + Roche through chunk generation (`..\plans\`). **Scheduled task
     `sa-resume-work-2026-12-15`** (one run, 2026-12-15 16:15 Berlin, auto mode): reads the queue and finishes it.
+  - **2026-12-15 ~19:00 Berlin: FABLE ROUND 2 HANDOFF** (his words: "give the next task for the other claude, give a
+    ton of them ... whatever was on the list is done ... give a new list with all the files and the jar files just
+    everything"): `C:\Users\adam_\Downloads\Fable handoff 2026-12-15.zip` (493 MB, 187 entries; copy in
+    `G:\My Drive\Fable\`; unzipped folder beside it). 24 tasks in `03 TASKS.md` (J2 JuMBO film fixes + split beat as
+    an option, L1 LET IT PASS film, C2/C3 CME previz then build, X1/X2 crash film previz + new-world design, P1/P2
+    Proxima's sphere interior + sky gate, SND1 JuMBO's Sonniss recipes, E1 educational mode, G1 Storm Glass, RV2 SA
+    review since Codex, RV3 Type 95 review, O1 SA-03 global proposal, S1 SA-05/06 films, CV1 split-screen perf, RC1
+    survival recipe, IC1 icons, W2 2.0.0 texts, WP1 wallpapers, SAX brainstorm, T2 Doppler, T3 TON lists SA locked,
+    T4 TON polish); `06 WHAT CHANGED.md` (bases SA `658fd25`, TON `0d7b977`, Type 95 `6a12246`; build jars now
+    included in `libs/` for building there only; Drive rule). Fable's round 1 `fable/*` branches are still only on
+    its PC (Adam called off the Parsec fetch): it re-bundles them in every RETURN. **Returns**: `FABLE RETURN
+    2026-12-15 <HHMM>.zip` in `G:\My Drive\Fable\`; take them in as the 12-10 bullet at the top says. Today's queue
+    items 3, 4, 6 went to Fable; items 1 (H-menu changelog) and 2 (C26/C6) stay here (agents cut off by the 5-hour
+    limit, nothing committed). **New global rule (his words: "put instructions globally to always upload stuff to my
+    drive")**: in his personal CLAUDE.md: everything made for him also goes to `G:\My Drive\<project>\`; the handoff
+    tells Fable the same.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
