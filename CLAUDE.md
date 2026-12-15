@@ -1423,6 +1423,17 @@ brief file instead and give him the one-line prompt).
       v3 post + two player replies; pushing the other local commits (only on his word); Dylan's trial ended 12-10 with
       the manager taking over: ask whether to remove the Dylan handoff/Orders rules from his personal CLAUDE.md; the
       discord-setup session's six ideas in `Discord server\notes.md`.
+  - **2026-12-15 ~10:45 Berlin (his words: "nvm the parsec thing just do whatever wasnt given to that claude and do
+    work please", and "do what u can to reach 100% weekly usage and set a scheduled task in 5 and a half hours to resume
+    work and use more usage run as many subagents as u need")**: weekly 45% (resets 2026-12-15 15:00 UTC), 5-hour 19%.
+    Fable's return (on his dad's PC, over Parsec) is NOT fetched (he called it off). He hasn't played the round 5 jar
+    (no log since 12-08), so JuMBO round 6 waits. **The day's list: `..\WORK QUEUE (2026-12-15).md`** (ticked as things
+    finish): subagents on (1) the in-game H-menu changelog and (2) Codex's C26 + C6 + CI Proxima-mark fixes, each in its
+    own worktree branch (reviewed and merged here, then one harness run + TEST jar); read-only (3) a Claude review of
+    the 2.0.0 code since Codex's base (`..\reviews\claude-2.0.0-since-codex\REVIEW.md`), (4) the Type 95 1.4.0 review
+    (`Type 95 Addition\claude\REVIEW-1.4.0.md`), (5) project skill drafts (`..\skills (drafts)\`), (6) a design
+    proposal for the SA-03 global setting + Roche through chunk generation (`..\plans\`). **Scheduled task
+    `sa-resume-work-2026-12-15`** (one run, 2026-12-15 16:15 Berlin, auto mode): reads the queue and finishes it.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
