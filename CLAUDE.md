@@ -1449,7 +1449,24 @@ brief file instead and give him the one-line prompt).
     items 3, 4, 6 went to Fable; items 1 (H-menu changelog) and 2 (C26/C6) stay here (agents cut off by the 5-hour
     limit, nothing committed). **New global rule (his words: "put instructions globally to always upload stuff to my
     drive")**: in his personal CLAUDE.md: everything made for him also goes to `G:\My Drive\<project>\`; the handoff
-    tells Fable the same.
+    tells Fable the same. **Then (his words: "always include all project files like jars claude mds everything ...
+    i need the entire proxima to be handed off and any extra stuff")**: a second global rule (handoffs carry ALL project
+    files: bundles, libs jars, test jars, every CLAUDE.md incl. his personal one, prompts/previz/plans/reviews/
+    announcements/test scripts/notes; only too-big things left out, said why); the zip remade (510 MB, 389 entries,
+    `reference/project/`), **task PX: Fable owns ALL of SA-04 Proxima** (Flare + CME, family row SA-4A/SA-4B, sounds and
+    music recipes, extra film ideas, residue economy doc, `docs/SS-07-PROXIMA.md`), extras DEF1 (Defense skill), INC1
+    (Incursion), CT1 (CelesTech), XM1 (Christmas). Told him the size: ~40-75 h of Fable work (S1 alone 10-20 h).
+  - **>>> BEFORE A COMPACTION (2026-12-15 ~19:20 Berlin; his "write claude md so i can compact and then i will tell u
+    to restart the agents") <<<** This session = coordinating `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. Usage:
+    weekly 9% (new week, resets 2026-12-22 15:00 UTC), 5-hour ~70% (resets ~21:40 Berlin). **When he says restart**:
+    the two code agents of `..\WORK QUEUE (2026-12-15).md` items 1 (H-menu changelog) and 2 (C26 + C6 + CI Proxima
+    mark), their worktrees `.claude\worktrees\agent-a5910a682ab95cf16` and `agent-a75ee760c216355f8` (nothing
+    committed; after a compaction the agent ids may not resume: start fresh agents with the same briefs, pointing them
+    at those worktrees' uncommitted work), then review, merge to main, one harness run, a TEST jar (`javaw` check),
+    his test list. Fable round 2 is his to start on his dad's account; its returns land in `G:\My Drive\Fable\`.
+    The scheduled task `sa-resume-work-2026-12-15` (16:15) left no trace. Still open with him: his round 5 test,
+    Type 95 TEST 4, the 2.0.0 roadmap date, roadmap v3 post + two player replies, the Claude for Open Source email,
+    TON's licence, the Dylan rules (ask), Cinematic Apotheosis test (antigravity-manager).
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
