@@ -5,6 +5,7 @@ import cyou.rimuru.rimulib.mc1211.skill.Skill;
 import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.MoonConfig;
 import dev.ss05.halley.MoonPlan;
+import dev.ss05.halley.net.ServerSettings;
 import dev.ss05.halley.world.MoonInfo;
 
 /** SS-06 as an entry on the Stellar Remote. The values themselves live in {@link MoonInfo} and the config. */
@@ -49,7 +50,7 @@ public final class MoonSkill implements Skill {
      */
     @Override
     public Power power() {
-        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, MoonConfig.tuning().moonRadius() * 2.0F);
+        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, ServerSettings.widths().luna() * 2.0F);
     }
 
     /** Above this power the remote's menu warns that the cast is very heavy. */
