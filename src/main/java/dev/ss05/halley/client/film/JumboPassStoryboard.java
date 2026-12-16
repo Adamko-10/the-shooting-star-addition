@@ -118,7 +118,10 @@ public final class JumboPassStoryboard {
 
     /** Their feet, or the land's own level over them when they stand well under it (the second run: in a quake's crack). */
     private static Vec3 above(Vec3 feet) {
-        return new Vec3(feet.x, Math.max(feet.y, FilmLand.level(feet) - 1.5), feet.z);
+        double land = FilmLand.level(feet);
+        // (from a block and a half under it they are lifted little by little, so nothing jumps as someone falls in)
+        double deep = JumboPass.smooth((land - feet.y - 1.5) / 2.5);
+        return new Vec3(feet.x, Math.max(feet.y, land - 1.5 * (1.0 - deep)), feet.z);
     }
 
     /** Whether they are at the bottom of a crack, where a camera beside them would be in its wall (or its lava). */

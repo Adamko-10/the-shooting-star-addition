@@ -909,11 +909,16 @@ public final class JumboFx {
      * plain light quads, so it is even all the way up), the sheath's width shimmering and two pulses of light running up it.
      */
     private void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width) {
-        this.beamLine(world, at, t, strength, width, JumboPlan.direction(JumboPlan.LOCK), 0xD6E8FF, 0x7FA8FF);
+        this.beamLine(world, at, t, strength, width, JumboPlan.direction(JumboPlan.LOCK), 0xD6E8FF, 0x7FA8FF, 0.0);
     }
 
-    /** The same toward {@code up}, its sheath in these two colours, near the core and at its edge (2026-12-16: the push's is gold). */
-    void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width, Vec3 up, int near, int edge) {
+    /**
+     * The same toward {@code up}, its sheath in these two colours, near the core and at its edge (2026-12-16: the push's is
+     * gold). Nearer to the eye than {@code slim} blocks it is drawn thinner, or a beam out of one's own hand is a wedge over
+     * half the screen (0: never).
+     */
+    void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width, Vec3 up, int near, int edge,
+                  double slim) {
         Vec3 camera = world.camera();
         double[] along = {0.0, 0.6, 1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 26.0, 36.0, 50.0, 70.0, 100.0, 140.0, 200.0, 300.0, 450.0, 650.0, 900.0};
         Vec3 lastP = null;
@@ -921,6 +926,7 @@ public final class JumboFx {
         float lastCore = 0.0F;
         float lastSheath = 0.0F;
         double lastW = 0.0;
+        double lastThin = 1.0;
         for (double s : along) {
             Vec3 p = at.add(up.scale(s));
             Vec3 side = up.cross(camera.subtract(p));
@@ -931,18 +937,21 @@ public final class JumboFx {
             float pulse = (float) (Math.exp(-Math.pow((s - run % 260.0) / 9.0, 2.0)) + Math.exp(-Math.pow((s - (run + 130.0) % 260.0) / 9.0, 2.0)));
             // (the test run's beam read thin from twenty blocks away: a wider sheath)
             double w = width * (0.75 + 0.12 * Math.sin(s * 0.35 - t * 1.7) + 0.07 * Math.sin(s * 0.9 + t * 2.3)) * (1.0 + 0.004 * s);
+            double thin = slim <= 0.0 ? 1.0 : Math.min(1.0, p.distanceTo(camera) / slim);
+            w *= thin;
             float core = strength * (0.95F + 0.45F * pulse);
             float sheath = strength * (0.32F + 0.06F * Mth.sin((float) (s * 0.21 - t * 1.1)) + 0.3F * pulse);
             if (lastP != null) {
-                double c0 = 0.1 * width;
+                double c0 = 0.1 * width * thin;
+                double c1 = 0.1 * width * lastThin;
                 // the core
-                world.corner(lastP.subtract(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                world.corner(lastP.subtract(lastSide.scale(c1)), 0xFFFFFF, lastCore);
                 world.corner(p.subtract(side.scale(c0)), 0xFFFFFF, core);
                 world.corner(p.add(side.scale(c0)), 0xFFFFFF, core);
-                world.corner(lastP.add(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                world.corner(lastP.add(lastSide.scale(c1)), 0xFFFFFF, lastCore);
                 // the sheath, fading out to its edges on both sides
                 for (int k = -1; k <= 1; k += 2) {
-                    world.corner(lastP.add(lastSide.scale(k * c0)), near, lastSheath);
+                    world.corner(lastP.add(lastSide.scale(k * c1)), near, lastSheath);
                     world.corner(p.add(side.scale(k * c0)), near, sheath);
                     world.corner(p.add(side.scale(k * w)), edge, 0.0F);
                     world.corner(lastP.add(lastSide.scale(k * lastW)), edge, 0.0F);
@@ -953,6 +962,7 @@ public final class JumboFx {
             lastCore = core;
             lastSheath = sheath;
             lastW = w;
+            lastThin = thin;
         }
     }
 

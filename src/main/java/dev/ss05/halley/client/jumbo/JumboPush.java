@@ -154,7 +154,7 @@ final class JumboPush {
             double radius = 3.0 + 22.0 * Math.sqrt(this.random.nextDouble());
             double x = feet.x + Math.cos(angle) * radius;
             double z = feet.z + Math.sin(angle) * radius;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             BlockState state = level.getBlockState(new BlockPos(Mth.floor(x), top - 1, Mth.floor(z)));
             if (!state.isAir() && state.getFluidState().isEmpty()) {
                 Minecraft.getInstance().particleEngine.add(new Lifted(level, x, top + 0.1, z, feet, state,
@@ -183,7 +183,7 @@ final class JumboPush {
             double a = Math.PI * 2.0 * (i + this.random.nextDouble()) / n;
             double x = feet.x + Math.cos(a) * radius;
             double z = feet.z + Math.sin(a) * radius;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             if (Math.abs(top - Math.max(feet.y, this.land)) > 40.0) {
                 continue;
             }
@@ -248,7 +248,7 @@ final class JumboPush {
         double since = s - JumboPass.PUSH;
         // a light this close to the eye fills the screen (no film, in their own hand: half of it was white for a second)
         double close = Mth.clamp(tip.distanceTo(world.camera()) / 5.0, 0.22, 1.0);
-        Vec3 ground = new Vec3(tip.x, this.fx.groundUnder(level, tip) + 0.06, tip.z);
+        Vec3 ground = new Vec3(tip.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(tip.x), Mth.floor(tip.z)) + 0.06, tip.z);
         if (since < 0.0) {
             float hush = (float) JumboPass.smooth((s - JumboPass.HUSH) / 17.0);
             float pulse = s >= JumboPass.HUSH ? 1.0F : 0.8F + 0.2F * Mth.sin((float) s * (0.4F + 1.5F * charge));
@@ -266,7 +266,7 @@ final class JumboPush {
                 }
             }
             if (charge > 0.6F && hush < 0.5F && this.random.nextFloat() < 0.7F) {
-                this.fx.beamLine(world, tip, (float) s, 0.3F * (charge - 0.6F), 0.7, JumboPass.direction(s), GOLD, 0xFFB35C);
+                this.fx.beamLine(world, tip, (float) s, 0.3F * (charge - 0.6F), 0.7, JumboPass.direction(s), GOLD, 0xFFB35C, 14.0);
             }
             for (double[] m : this.motes) {
                 Vec3 now = new Vec3(Mth.lerp(partial, m[3], m[6]), Mth.lerp(partial, m[4], m[7]), Mth.lerp(partial, m[5], m[8]));
@@ -283,7 +283,7 @@ final class JumboPush {
         float beam = (float) (since < 24.0 ? 1.0 : Math.max(0.0, 1.0 - (since - 24.0) / 18.0));
         if (beam > 0.0F) {
             Vec3 up = JumboPass.direction(s);
-            this.fx.beamLine(world, tip, (float) s, 1.15F * beam, 2.4 - 1.0 * Math.min(1.0, since / 24.0), up, GOLD, 0xFFA043);
+            this.fx.beamLine(world, tip, (float) s, 1.15F * beam, 2.4 - 1.0 * Math.min(1.0, since / 24.0), up, GOLD, 0xFFA043, 14.0);
             world.billboard(tip, close * (1.4 + 1.6 * beam), Shapes.GLOW, 0, 0xFFF6E4, beam, 0.0);
             world.rect(tip, 5.0 * close * beam, 0.07 * close, Shapes.FLARE, 0, WARM, 0.6F * beam);
             world.flat(ground, new Vec3(1.0, 0.0, 0.0), 26.0 * beam, 26.0 * beam, Shapes.GLOW, Shapes.HAZE, GOLD, 0.75F * beam);

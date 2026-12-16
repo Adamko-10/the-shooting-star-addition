@@ -101,7 +101,8 @@ public final class FilmLand {
             int x = Mth.floor(at.x + Math.cos(Math.PI * i / 8.0) * 10.0);
             int z = Mth.floor(at.z + Math.sin(Math.PI * i / 8.0) * 10.0);
             if (level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
-                heights[n++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // (never the map without the leaves: the server does not send that one, and here it is empty)
+                heights[n++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
             }
         }
         if (n == 0) {
