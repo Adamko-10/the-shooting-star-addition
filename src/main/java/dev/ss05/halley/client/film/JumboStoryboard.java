@@ -294,8 +294,8 @@ public final class JumboStoryboard {
         //     2026-12-16 (Fable, J2, seen in two test runs): the blasts can dig the ground out from under the caster, and
         //     the sea's flood can still stand here as the shot begins. The camera then stands just over the land or
         //     the water (clear(...), closer to it than Stage.keep), and looks a little lower with a wider lens, so
-        //     the remote, the caster and JuMBO are still all in the frame. Once the water leaves it sinks back, at SINK
-        //     blocks a tick at most.
+        //     the caster and JuMBO are still in the frame (the remote hardly is); over deep water lower again (that last
+        //     part is computed, not seen). Once the water leaves it sinks back, at SINK blocks a tick at most.
         final double[] over = {0.0, SHOT_LIMIT};
         takes.add(Take.cut(SHOT_LIMIT, FREEZE_ORBIT ? FREEZE_FROM : FREEZE_TO, (x, p, k) -> {
             Vec3 feet = x.feet(p);
@@ -312,7 +312,7 @@ public final class JumboStoryboard {
             double rack = smooth((t - (JumboPlan.LOCK - RACK)) / RACK);
             // both ends of the turn are put equally far off, so it turns evenly
             double up = Math.min(1.0, over[0] / 0.9);
-            Vec3 remote = pos.add(hand.subtract(wanted).add(0.0, -0.2 * up, 0.0).normalize().scale(FAR));
+            Vec3 remote = pos.add(hand.subtract(wanted).add(0.0, -0.2 * up - 0.6 * Math.max(0.0, over[0] - 0.9), 0.0).normalize().scale(FAR));
             Vec3 look = remote.lerp(pos.add(JumboPlan.direction(t).scale(FAR)), rack);
             return new Pose(pos, look, (float) (l((float) rack, 40.0, 46.0) + 26.0 * up), jolt(t));
         }));
