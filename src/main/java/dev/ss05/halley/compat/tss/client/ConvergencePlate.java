@@ -95,7 +95,8 @@ public final class ConvergencePlate {
 
     /** A key pressed while the menu is open: true if it was one of the card's (only while SA-00 is selected). */
     public static boolean key(int key) {
-        if (!selected() || HalleyClientConfig.platesFolded()) {
+        // (2.0.0: not while the changelog covers the card)
+        if (!selected() || HalleyClientConfig.platesFolded() || dev.ss05.halley.client.ChangelogPanel.isOpen()) {
             return false;
         }
         if (key == KEY_RING) {

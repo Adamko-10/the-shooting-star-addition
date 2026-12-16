@@ -1,0 +1,109 @@
+# The in-game changelog: Tab in the Stellar Remote's menu (H) opens it (client/ChangelogPanel.java).
+# Newest version first. "## <version>" starts a version, "> " is a short note shown next to it,
+# "### " a group inside a version, "- " a line. Lines starting with "# " are comments.
+# Keep the lines short and plain: players skim. A line too long for the panel wraps.
+# The first "## " version is the newest: when it changes, the plate's What's new bar shows NEW until it is opened.
+# Before a release: update the version's note (2.0.0 was written from main before it came out).
+
+## 2.0.0
+> not out yet
+### SA-03A · Roche
+- A rogue ice world crosses Earth's Roche limit and is torn apart into a ring.
+- Its burning pieces rain down round your mark, big ones with impact frames.
+- A crater of ice and dark rock, smaller craters round it, frost over the land.
+- Ice and rock thrown out by the hits. Steam and waves where pieces hit water.
+- The new ring stays in the sky for days: meteor nights, and its shadow once a day.
+- Ring Shards in the bowls. Its own film, music and sounds.
+### SA-03B · JuMBO
+- A starless giant bigger than Jupiter stops Earth's spin: the sun stops dead.
+- A shockwave from the west, then a storm: wind, tornadoes, racing clouds.
+- Trees uprooted, mountains torn apart, glowing fissures, the land stripped far out.
+- The sea pulls back from the shore, then surges in over the land.
+- The remote freezes JuMBO in time. L on its card lets it pass.
+- With Distant Horizons, its far land waits so the damage comes faster (a setting).
+### SA-03: one row, two skills
+- Roche and JuMBO share one row and one key (V). G on its card switches them.
+- Each keeps its own sliders. The remote's screen shows SA-3A or SA-3B.
+### Also new
+- What's new: this page (Tab in the remote's menu).
+- Holding right-click casts once now. Hold to cast on the plate brings the old way back.
+- Megalophobia mode (9 on Roche's and JuMBO's cards): they stay small in the sky.
+- Every SA skill works with shader packs (Complementary).
+- Luna no longer flickers with a shader pack, and looks smoother without one.
+- Crouch + right-click with the remote now reaches SA-03 too.
+- Protected blocks keep their data in a crater (a command block keeps its command).
+- Needs The Shooting Star 1.6.1 and RimuLib 1.3.1.
+
+## 1.9.1
+> for The Shooting Star 1.6.1
+- Works with The Shooting Star 1.6.1 and RimuLib 1.3.1. Nothing else changed.
+
+## 1.9.0
+> for The Shooting Star 1.6.0
+### New settings menu
+- This plate is redone: the general settings, and a card for the selected skill.
+- Each setting is explained under it. Rare ones sit behind Less used (0).
+- Backspace collapses the plates. Right-click a skill to read what it does.
+### Skills
+- Halley: a bigger blast, a hush before the hit, the Comet Heart always placed.
+- Luna: a build-up before the fall, reworked films, Epic mode synced to its music.
+- With a shader pack, the moon, the comet and Proxima's gate sit behind its clouds.
+### Stellar Convergence
+- Lists the addons it can fire, installed or missing. Pages of nine weapons (0).
+- Sounds as its film's panels pop in. A split-screen film (experimental, F).
+### Also
+- TON 618 no longer hides our film overlays and title cards.
+- TON 618 Addition's skills show locked when it isn't installed.
+- Your own music: luna.ogg, luna_epic.ogg or proxima.ogg in config/shooting_star_addition/music.
+
+## 1.8.3
+> for The Shooting Star 1.6.0
+- The mod list shows the right requirements.
+
+## 1.8.2
+> for The Shooting Star 1.6.0
+- Works with The Shooting Star 1.6.0 and RimuLib 1.3.0.
+- Close on pick ([ on the plate): picking a skill closes this menu.
+- /ssa zones list or clear (operators): Proxima's radiation zones.
+- Strikes never remove Corpse graves or Create contraptions (tag never_removed).
+- Halley at high power no longer freezes the server.
+- Proxima needs open sky, keeps your drops, and shows with shader packs.
+- End gateways are protected. Big strikes are seen and heard from further away.
+
+## 1.8.1
+> for The Shooting Star 1.5.2
+- Renamed The Shooting Star Addition: SA Series, with a new icon.
+- Our skills show in the menu again next to SS-21 Quasar and other addons.
+- Stellar Convergence: Quasar and SX-01 Solar Flare land with the rest.
+- menu_plates in the client config hides these plates.
+
+## 1.8.0
+> for The Shooting Star 1.5.2
+### SA-04 · Proxima (new, key Z)
+- A red dwarf in a Dyson sphere fires a solar flare, focused onto your mark.
+- A flash burn, a coronal front, then a glassy bowl and a slow shock wave.
+- Three blocks over your head keep you safe. Compasses spin, auroras after.
+- Solar Residue, Flare Ash, and a radiation zone that fades.
+- Its own 36-second film and music. Random solar flares (off by default).
+### Also
+- = on the plate: music stacking. - switches km and miles.
+
+## 1.7.0
+> for The Shooting Star 1.5.2
+### SA-00 · Stellar Convergence (new)
+- Fires every weapon you tick at once, timed so they all land together.
+- On the crosshair or in a ring round it. Its own comic-panel film.
+- Unlocks with Stellar Quartet (by ikun520), which inspired it.
+### Also new
+- Title cards in Halley's and Luna's films.
+- /ssa strike (operators): fire any remote skill, anywhere.
+- Luna: Epic mode (G) and Keep the moon (L). Impact frames full, soft or off (F).
+- A key for Gravitia. No cooldown covers The Shooting Star's own skills too.
+- Protected blocks (tag unbreakable). Reworked, punchier sounds.
+- Luna's big strikes no longer stall the server.
+
+## 1.6.0
+> for The Shooting Star 1.5.0
+- Works with The Shooting Star 1.5.0. RimuLib is now needed.
+- Halley and Luna show with RimuLib's marker for other mods' skills.
+- A caster standing where a strike lands is set down outside the crater.

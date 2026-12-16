@@ -37,6 +37,7 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
     private static final ModConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
+    private static final ModConfigSpec.ConfigValue<String> CHANGELOG_SEEN;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
     private static final ModConfigSpec.BooleanValue CLOSE_ON_PICK;
@@ -145,6 +146,8 @@ public final class HalleyClientConfig {
             .define("sa03_sliders_jumbo", "");
         FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
             .define("family_tips_seen", "");
+        CHANGELOG_SEEN = b.comment("The newest version whose changelog you have opened (Tab in the remote's menu; written by the game).")
+            .define("changelog_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -454,6 +457,15 @@ public final class HalleyClientConfig {
             String was = get(FAMILY_TIPS_SEEN);
             set(FAMILY_TIPS_SEEN, was.isEmpty() ? id : was + "," + id);
         }
+    }
+
+    /** The newest version whose changelog has been opened here ("" for none). */
+    public static String changelogSeen() {
+        return get(CHANGELOG_SEEN);
+    }
+
+    public static void setChangelogSeen(String version) {
+        set(CHANGELOG_SEEN, version);
     }
 
     private static <T> void set(ModConfigSpec.ConfigValue<T> value, T on) {
