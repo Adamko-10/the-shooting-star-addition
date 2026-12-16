@@ -41,7 +41,16 @@ released code is older, so port by hand, don't cherry-pick the feature commits):
 9. Optional, ask him: the **hold-to-cast** setting (`2b3f09f`: `compat/mixin/HoldToCastMixin`, config, plate row) and
    the **in-game changelog** (`80abc44`, `1d72afa`: `client/ChangelogPanel`, `changelog.txt` with a 1.9.2 entry instead
    of 2.0.0's).
-Not for 1.9.2 (2.0.0 only): C6 (JuMBO joiners), every Roche/JuMBO/SA-03 fix, the crouch-cycle fix.
+Not for 1.9.2 (2.0.0 only): C6 (JuMBO joiners), every Roche/JuMBO/SA-03 fix, the crouch-cycle fix, the plate title
+running into "collapse" (`fffad97`; 1.9.1 says "fold").
+**Started 2026-12-16 ~12:20**: worktree `..\ports\main-1.9.2`, branch `patch/1.9.2` from origin/main `1bff9f9` (libs
+copied in); an agent ports fixes 1-5 + version 1.9.2 there (one `fix:` commit each, build only). Then: one harness run,
+TEST jar, his test; items 6-7 come with the six ports; item 8 (RimuLib 1.3.4) needs his OK to download its jars.
+**Same day, 2.0.0 side**: TEST jar `...2.0.0 JuMBO round 5 + changelog TEST [NeoForge 1.21.1].jar` (main `fffad97`:
+round 5, SA-3A/SA-3B screen, changelog, C26, C6, title fix) in `NeoForge 1.21.1 (1)` (round 5 jar `.disabled`, zip OK
+543), copies in `..\test builds\2026-12-16 2.0.0 round 5 + changelog, C26, C6 (NeoForge 1.21.1)\` and
+`G:\My Drive\Shooting Star Addition\`. Test run 53: the changelog draws (plate bar, page 1 with NEW, PgDn page 2); the
+charge-up beam still not clearly seen in stills (sparks at the remote at 895, no beam line visible).
 
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
