@@ -36,7 +36,7 @@ public final class JumboPassStoryboard {
         takes.add(Take.cut(0, JumboPass.SPACE_THAW, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 pos = frame(x, feet, lerp(k, 1.15, 0.95), lerp(k, 1.66, 1.54), lerp(k, 1.75, 1.5));
-            if (sunk(feet, pos)) {
+            if (sunk(feet, frame(x, feet, 1.15, 1.66, 1.75), frame(x, feet, 0.95, 1.54, 1.5))) {
                 return rim(x, p, k);
             }
             return new Pose(pos, frame(x, feet, 0.36, 1.32, 0.6), (float) lerp(k, 46.0, 42.0), 0.0F);
@@ -57,7 +57,7 @@ public final class JumboPassStoryboard {
         takes.add(Take.cut(JumboPass.HUSH, JumboPass.PUSH, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 pos = frame(x, feet, lerp(k, 1.15, 0.95), 1.02, lerp(k, 1.75, 1.5));
-            if (sunk(feet, pos)) {
+            if (sunk(feet, frame(x, feet, 1.15, 1.02, 1.75), frame(x, feet, 0.95, 1.02, 1.5))) {
                 return rim(x, p, k);
             }
             return new Pose(x.keep(pos, feet), frame(x, feet, 0.12, 1.42, 0.2), (float) lerp(k, 50.0, 43.0), 0.0F);
@@ -86,7 +86,7 @@ public final class JumboPassStoryboard {
         takes.add(Take.cut(JumboPass.HAND, JumboPass.FILM_END, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 pos = frame(x, feet, lerp(k, 1.45, 1.38), lerp(k, 1.50, 1.44), lerp(k, 1.0, 0.95));
-            if (sunk(feet, pos)) {
+            if (sunk(feet, frame(x, feet, 1.45, 1.50, 1.0), frame(x, feet, 1.38, 1.44, 0.95))) {
                 return rim(x, p, k);
             }
             return new Pose(pos, frame(x, feet, 0.36, 1.22, 0.55), (float) lerp(k, 44.0, 42.0), 0.0F);
@@ -125,11 +125,12 @@ public final class JumboPassStoryboard {
     }
 
     /**
-     * Whether they are at the bottom of a crack too narrow for a camera beside them at {@code pos}: it would be in the wall, or
-     * in its lava. Where there is room for it, the shot is as ever.
+     * Whether they are at the bottom of a crack too narrow for a camera beside them, where the shot starts or where it ends
+     * (asked for both, so that it never changes its mind half way): it would be in the wall, or in its lava. Where there is room for it, the shot is as ever.
      */
-    private static boolean sunk(Vec3 feet, Vec3 pos) {
-        return feet.y < FilmLand.level(feet) - 4.0 && !FilmLand.sees(pos, feet.add(0.0, 1.5, 0.0));
+    private static boolean sunk(Vec3 feet, Vec3 from, Vec3 to) {
+        Vec3 face = feet.add(0.0, 1.5, 0.0);
+        return feet.y < FilmLand.level(feet) - 4.0 && !(FilmLand.sees(from, face) && FilmLand.sees(to, face));
     }
 
     /** The shots of the hand for someone in such a crack: from over them, down its middle, sinking closer; else from its edge. */
