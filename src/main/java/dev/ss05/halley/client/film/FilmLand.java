@@ -8,8 +8,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Keeps a film's camera where there is something to see: this game only has the land the server has sent it round the
@@ -110,6 +113,13 @@ public final class FilmLand {
         }
         java.util.Arrays.sort(heights, 0, n);
         return heights[n / 2];
+    }
+
+    /** Whether a camera at {@code from} sees {@code to}: no block, water or lava between them (2026-12-16, L1). */
+    public static boolean sees(Vec3 from, Vec3 to) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null || level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
+            CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 
     /** Whether the chunk under the camera and the ones next to it are loaded. */
