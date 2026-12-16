@@ -44,7 +44,8 @@ released code is older, so port by hand, don't cherry-pick the feature commits):
 Not for 1.9.2 (2.0.0 only): C6 (JuMBO joiners), every Roche/JuMBO/SA-03 fix, the crouch-cycle fix, the plate title
 running into "collapse" (`fffad97`; 1.9.1 says "fold").
 **Started 2026-12-16 ~12:20**: worktree `..\ports\main-1.9.2`, branch `patch/1.9.2` from origin/main `1bff9f9` (libs
-copied in); an agent ports fixes 1-5 + version 1.9.2 there (one `fix:` commit each, build only). Then: one harness run,
+copied in); an agent ports fixes 1-5 + version 1.9.2 there (one `fix:` commit each, build only). **His pick for item
+9: "Yes, both"**: hold-to-cast and the changelog page (with a 1.9.2 entry instead of 2.0.0's) go in 1.9.2 too. Then: one harness run,
 TEST jar, his test; items 6-7 come with the six ports; item 8 (RimuLib 1.3.4) needs his OK to download its jars.
 **Same day, 2.0.0 side**: TEST jar `...2.0.0 JuMBO round 5 + changelog TEST [NeoForge 1.21.1].jar` (main `fffad97`:
 round 5, SA-3A/SA-3B screen, changelog, C26, C6, title fix) in `NeoForge 1.21.1 (1)` (round 5 jar `.disabled`, zip OK
