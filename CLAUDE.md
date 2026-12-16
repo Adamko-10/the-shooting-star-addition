@@ -1477,6 +1477,23 @@ brief file instead and give him the one-line prompt).
     No Fable return yet. The 12-15 scheduled resume (16:15) left no trace. **~11:20 his "Yes, restart them"**: two fresh
     agents started in those two worktrees (changelog; C26 finish + C6 + CI proxima on world=flat), build only, commit
     there; then this session reviews, merges, one harness run, TEST jar + Drive copy.
+    **~11:50 both MERGED into main** (`3352c59` changelog, `5ce1e6f` C26 + C6 + CI; built, 49 TSS refs clean):
+    - **In-game changelog**: **Tab** in the remote's menu (no letter was free; RimuLib never uses Tab) opens "What's
+      new" in the plates' place; PgUp/PgDn scroll, Tab/Esc/Backspace close; a gold "WHAT'S NEW · new: 2.0.0" bar at the
+      bottom of the general plate breathes until opened (client config `changelog_seen`). Text in
+      `assets/shooting_star_addition/changelog.txt` (`## ver`, `> note`, `### group`, `- line`), 2.0.0 back to 1.6.0;
+      **at release: change 2.0.0's "> not out yet" note**, and add U/unpause only once the crash is built. Risks: the
+      plate is ~10 px taller (Halley's card with Less used open may touch RimuLib's hint bar at 1080p, GUI scale 3-4);
+      our plate keys run before RimuLib's slider number box (old issue). `ChangelogPanel`, `AdditionPanel`.
+    - **C26**: `net/Widths` (5 base radii) in `SettingsPayload` (network "6"), sent on join + config reload; the skills'
+      `power()` hint reads `ServerSettings.widths()`. Test: dedicated server, `[roche_size] main_crater_radius = 100`.
+    - **C6**: `JumboStrike.joined` on login, dimension change, respawn -> `JumboJoinFx` (the cast's StrikeFx + its
+      tick); the client starts `JumboFxAdapter` at that tick, skips past one-shot cues, ignores a JuMBO it already shows
+      (seed). Needs two clients to test. **Roche, Luna, Proxima, Halley have the same gap** (and Roche's ring /
+      Proxima's zones aren't sent to joiners): not fixed.
+    - **CI**: Proxima's test on `world=deep`. Convergence's CI test (world=normal, `at 150 ~ 0`) can still hit B3.
+    - Harness run `..\test scripts\autotest49.sh` (= autotest48 + changelog menu views) ->
+      `..\test builds\2026-12-16 auto test 53 changelog, round 5 beam\`.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
