@@ -120,6 +120,7 @@ public final class TssLink implements StarLink {
         NetApi.toClient(JumboStateFx.PACKET);
         NetApi.toClient(JumboLumpFx.PACKET);
         NetApi.toClient(JumboFissureFx.PACKET);
+        NetApi.toClient(BaldSkyFx.PACKET);
         NetApi.toServer(JumboChoiceFx.PACKET);
         NetApi.receive(JumboChoiceFx.PACKET, (choice, context) -> context.server().execute(() -> {
             if (context.player() != null) {
@@ -338,9 +339,17 @@ public final class TssLink implements StarLink {
     }
 
     @Override
-    public void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
+    public void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                           int pusher, Vec3 at, float yaw, boolean film) {
         if (NetApi.canSend(player, JumboStateFx.PACKET)) {
-            NetApi.send(player, new JumboStateFx(phase, world, sinceLock, sincePass, timeOut));
+            NetApi.send(player, new JumboStateFx(phase, world, sinceLock, sincePass, timeOut, pushed, pusher, at.x, at.y, at.z, yaw, film));
+        }
+    }
+
+    @Override
+    public void baldSky(ServerPlayer player, String world, double x, double z, int age) {
+        if (NetApi.canSend(player, BaldSkyFx.PACKET)) {
+            NetApi.send(player, new BaldSkyFx(world, x, z, age));
         }
     }
 

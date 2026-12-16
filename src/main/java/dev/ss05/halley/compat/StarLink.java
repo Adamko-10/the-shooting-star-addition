@@ -59,7 +59,11 @@ public interface StarLink {
     void startJumbo(ServerPlayer caster, long seed, CastTuning tuning);
 
     /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
-    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut);
+    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                    int pusher, Vec3 at, float yaw, boolean film);
+
+    /** Tells {@code player} of the bald spot in this world's clouds (2026-12-16, L1; {@code age} below 0: there is none). */
+    void baldSky(ServerPlayer player, String world, double x, double z, int age);
 
     /** Tells every player in the world about a fissure torn open next to a player (they draw it running). */
     void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure);

@@ -2,6 +2,7 @@ package dev.ss05.halley.world;
 
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.JumboConfig;
+import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.compat.StarBridge;
@@ -77,6 +78,14 @@ public final class JumboStrike {
     private long lockedAt;
     private long passAt;
     private long dayAtPass;
+    /** 2026-12-16 (Fable, L1), the push (see {@link dev.ss05.halley.JumboPass}): from a held JuMBO only. */
+    private boolean pushed;
+    /** Whether its film plays: someone pressed L (not when the time-out passed). */
+    private boolean passFilm;
+    private int pusher = -1;
+    private Vec3 pushAt = Vec3.ZERO;
+    private float pushYaw;
+    private boolean pushDone;
     /** The jolt under way works ring by ring out from where JuMBO was called: the ring, the place in it, the last ring. */
     private int ring = -1;
     private int ringStep;
@@ -196,15 +205,19 @@ public final class JumboStrike {
             }
         } else if (this.phase == Phase.HELD) {
             if (this.ticksLeft() <= 0) {
-                this.letPass();
+                this.letPass(null);
             }
         } else if (this.phase == Phase.PASSING) {
             long since = this.level.getGameTime() - this.passAt;
-            // as it goes, Earth spins up again: the day slides on a little, then the day cycle is back
-            double k = Mth.clamp(since / (double) JumboPlan.DRIFT, 0.0, 1.0);
-            overworld.setDayTime(this.dayAtPass + Math.round(JumboPlan.PASS_DAY_TICKS * k * k));
-            if (since >= JumboPlan.DRIFT) {
-                restoreDay(this.level.getServer());
+            if (this.pushed) {
+                this.pushTick(overworld, since);
+            } else {
+                // as it goes, Earth spins up again: the day slides on a little, then the day cycle is back
+                double k = Mth.clamp(since / (double) JumboPlan.DRIFT, 0.0, 1.0);
+                overworld.setDayTime(this.dayAtPass + Math.round(JumboPlan.PASS_DAY_TICKS * k * k));
+                if (since >= JumboPlan.DRIFT) {
+                    restoreDay(this.level.getServer());
+                }
             }
             if (since >= Math.max(JumboPlan.DRIFT, JumboPlan.WIND_DIES)) {
                 this.end();
@@ -276,8 +289,37 @@ public final class JumboStrike {
         }
     }
 
-    /** LET IT PASS (a row on the remote, the command, or the time-out): it thaws and drifts away; the day comes back. */
-    public void letPass() {
+    /**
+     * 2026-12-16 (Fable, L1): the push, world ticks since L was pressed (dev.ss05.halley.JumboPass). At the push itself the
+     * scorched ring and the bald spot in the clouds; later the day slides on by 9 degrees of sky in ten seconds (Adam's
+     * pick "a visible slide") and the day cycle is back on from there, not only as JuMBO has set.
+     */
+    private void pushTick(ServerLevel overworld, long since) {
+        if (!this.pushDone && since >= JumboPass.PUSH) {
+            this.pushDone = true;
+            BaldSky.make(this.level, this.pushAt.x, this.pushAt.z);
+            int burnt = this.reach > 0.0 ? JumboScorch.ring(this.level, this.pushAt, this.seed) : 0;
+            HalleyAddon.LOG.info("SA-03B JuMBO is pushed away: {} blocks of ground scorched round {}, {}; the clouds open over it.", burnt,
+                Mth.floor(this.pushAt.x), Mth.floor(this.pushAt.z));
+        }
+        long slid = since - JumboPass.DAY_FROM;
+        if (slid < 0L) {
+            // Earth still stands: nothing else moves the clock while the day cycle is off
+            return;
+        }
+        if (slid <= JumboPass.DAY_TICKS) {
+            overworld.setDayTime(this.dayAtPass
+                + Math.round(JumboPass.DAY_SLIDE * JumboPass.smooth(slid / (double) JumboPass.DAY_TICKS)));
+        } else {
+            restoreDay(this.level.getServer());
+        }
+    }
+
+    /**
+     * LET IT PASS (a row on the remote, the command, or the time-out): it thaws and drifts away; the day comes back.
+     * {@code by}: whoever pressed it, null for the time-out (the push is then the caster's, if they are still there).
+     */
+    public void letPass(@Nullable ServerPlayer by) {
         if (this.phase != Phase.HELD && this.phase != Phase.RUNNING) {
             return;
         }
@@ -285,6 +327,17 @@ public final class JumboStrike {
             // let it pass before the lock (the command): the day is stopped at once if it hadn't been
             stopDay(this.level.getServer());
             this.lockedAt = this.level.getGameTime();
+        } else {
+            this.pushed = true;
+            this.passFilm = by != null;
+            ServerPlayer from = by != null ? by : this.level.getServer().getPlayerList().getPlayer(this.caster);
+            if (from != null && from.serverLevel() == this.level) {
+                this.pusher = from.getId();
+                this.pushAt = from.position();
+                this.pushYaw = from.getYRot();
+            } else {
+                this.pushAt = this.origin;
+            }
         }
         this.phase = Phase.PASSING;
         this.passAt = this.level.getGameTime();
@@ -328,7 +381,7 @@ public final class JumboStrike {
         int sinceLock = this.phase == Phase.HELD || this.phase == Phase.PASSING ? (int) Math.min(Integer.MAX_VALUE, now - this.lockedAt) : 0;
         int sincePass = this.phase == Phase.PASSING ? (int) Math.min(Integer.MAX_VALUE, now - this.passAt) : 0;
         StarBridge.jumboState(player, this.statePhase(), this.level.dimension().location().toString(), sinceLock, sincePass,
-            this.config.timeOutTicks());
+            this.config.timeOutTicks(), this.pushed, this.pusher, this.pushAt, this.pushYaw, this.passFilm);
     }
 
     /** A player joins (or changes world): if JuMBO is held or passing, they are told. */

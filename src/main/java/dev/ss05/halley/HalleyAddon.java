@@ -93,6 +93,13 @@ public final class HalleyAddon {
                 AddonNetwork.sendSettings(player);
                 NoCooldown.greet(player);
                 dev.ss05.halley.world.JumboStrike.joined(player);
+                dev.ss05.halley.world.BaldSky.tell(player);
+            }
+        });
+        // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.BaldSky.tell(player);
             }
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {

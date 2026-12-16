@@ -44,7 +44,7 @@ public final class JumboCasting {
         if (!open(player, strike, PASS_TITLE)) {
             return false;
         }
-        strike.letPass();
+        strike.letPass(player);
         player.getServer().getPlayerList().broadcastSystemMessage(
             Component.literal("[SA Series] " + player.getGameProfile().getName() + " let JuMBO pass. The day turns again."), false);
         return true;

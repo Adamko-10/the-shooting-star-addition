@@ -158,8 +158,14 @@ public final class StarBridge {
         link().startJumbo(caster, seed, tuning);
     }
 
-    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
-        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
+    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                                  int pusher, Vec3 at, float yaw, boolean film) {
+        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut, pushed, pusher, at, yaw, film);
+    }
+
+    /** 2026-12-16 (Fable, L1): where this world's bald spot in the clouds is. */
+    public static void baldSky(ServerPlayer player, String world, double x, double z, int age) {
+        link().baldSky(player, world, x, z, age);
     }
 
     public static void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure) {
