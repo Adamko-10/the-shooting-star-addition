@@ -36,11 +36,17 @@ public final class JumboHud {
                 Component hint = Component.translatable("gui.shooting_star_addition.jumbo_hud.hint");
                 g.drawString(font, hint, (w - font.width(hint)) / 2, y + 11, 0xFF000000 | HINT, true);
             }
-        } else if (JumboState.phase() == JumboState.PASSING && JumboState.sincePass() < 120.0) {
-            float a = (float) Mth.clamp(1.0 - (JumboState.sincePass() - 80.0) / 40.0, 0.0, 1.0);
+        } else if (JumboState.phase() == JumboState.PASSING && !JumboPassHud.watching
+            && since() >= 0.0 && since() < 120.0) {
+            float a = (float) Mth.clamp(1.0 - (since() - 80.0) / 40.0, 0.0, 1.0);
             Component line = Component.translatable("gui.shooting_star_addition.jumbo_hud.passing").withStyle(ChatFormatting.BOLD);
             int alpha = Math.max(8, Math.round(a * 255.0F));
             g.drawString(font, line, (w - font.width(line)) / 2, y, alpha << 24 | FROZEN, true);
         }
+    }
+
+    /** Ticks since the day began to turn: at once, or (2026-12-16, L1) when the sun moves again after the push. */
+    private static double since() {
+        return JumboState.sincePass() - (JumboState.pushed() ? dev.ss05.halley.JumboPass.DAY_FROM : 0);
     }
 }

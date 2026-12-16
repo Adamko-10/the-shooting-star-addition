@@ -54,6 +54,8 @@ public final class JumboFx {
     private final List<dev.ss05.halley.JumboWeather.Fissure> fissures;
     /** The plan tick of the last client tick. */
     private double nowT;
+    /** 2026-12-16 (Fable, L1): the push that sends it off, while it passes. */
+    private final JumboPush push = new JumboPush(this);
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -82,6 +84,7 @@ public final class JumboFx {
     public static void clearAll() {
         ACTIVE.clear();
         JumboState.clear();
+        BaldClouds.clear();
         FarLandHold.want(false);
     }
 
@@ -198,6 +201,9 @@ public final class JumboFx {
         // chargeup and wind up"): the remote gathering light over the overload, then a beam up to the giant (our own light)
         this.bitsTick(level);
         this.beamTick(level, t);
+        if (this.pushing()) {
+            this.push.tick(level, camera);
+        }
         this.stormTick(level, camera, t);
         this.quakeTick(level, camera, t);
         this.cloudsTick(camera, t);
@@ -708,11 +714,28 @@ public final class JumboFx {
         this.arcs.removeIf(a -> ++a[a.length - 2] > a[a.length - 1]);
     }
 
-    /** The remote, where the caster holds it (in first person, a little ahead of the eye, low and to the right). */
+    /** Whether it is being pushed away in the world this game is in (2026-12-16, L1; the newest JuMBO's doing only). */
+    private boolean pushing() {
+        return this == current() && JumboState.pushed() && JumboState.skyPhase() == JumboState.PASSING;
+    }
+
+    /** The Shooting Star's camera kick, wherever the camera is. */
+    void kick(Vec3 camera, float amount) {
+        this.host.shake(camera, amount, 1.0E9);
+    }
+
     private Vec3 remoteAt(ClientLevel level, float partial) {
-        net.minecraft.world.entity.Entity caster = level.getEntity(this.casterId);
+        return this.remoteAt(level, partial, this.casterId, this.origin.add(0.0, 1.2, 0.0));
+    }
+
+    /**
+     * The remote, where its holder has it (in first person, a little ahead of the eye, low and to the right); {@code gone}
+     * when they are not in this game's sight.
+     */
+    Vec3 remoteAt(ClientLevel level, float partial, int holder, Vec3 gone) {
+        net.minecraft.world.entity.Entity caster = level.getEntity(holder);
         if (caster == null) {
-            return this.origin.add(0.0, 1.2, 0.0);
+            return gone;
         }
         Vec3 eye = caster.getEyePosition(partial);
         Vec3 look = caster.getViewVector(partial);
@@ -886,7 +909,11 @@ public final class JumboFx {
      * plain light quads, so it is even all the way up), the sheath's width shimmering and two pulses of light running up it.
      */
     private void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width) {
-        Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
+        this.beamLine(world, at, t, strength, width, JumboPlan.direction(JumboPlan.LOCK), 0xD6E8FF, 0x7FA8FF);
+    }
+
+    /** The same toward {@code up}, its sheath in these two colours, near the core and at its edge (2026-12-16: the push's is gold). */
+    void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width, Vec3 up, int near, int edge) {
         Vec3 camera = world.camera();
         double[] along = {0.0, 0.6, 1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 26.0, 36.0, 50.0, 70.0, 100.0, 140.0, 200.0, 300.0, 450.0, 650.0, 900.0};
         Vec3 lastP = null;
@@ -915,10 +942,10 @@ public final class JumboFx {
                 world.corner(lastP.add(lastSide.scale(c0)), 0xFFFFFF, lastCore);
                 // the sheath, fading out to its edges on both sides
                 for (int k = -1; k <= 1; k += 2) {
-                    world.corner(lastP.add(lastSide.scale(k * c0)), 0xD6E8FF, lastSheath);
-                    world.corner(p.add(side.scale(k * c0)), 0xD6E8FF, sheath);
-                    world.corner(p.add(side.scale(k * w)), 0x7FA8FF, 0.0F);
-                    world.corner(lastP.add(lastSide.scale(k * lastW)), 0x7FA8FF, 0.0F);
+                    world.corner(lastP.add(lastSide.scale(k * c0)), near, lastSheath);
+                    world.corner(p.add(side.scale(k * c0)), near, sheath);
+                    world.corner(p.add(side.scale(k * w)), edge, 0.0F);
+                    world.corner(lastP.add(lastSide.scale(k * lastW)), edge, 0.0F);
                 }
             }
             lastP = p;
@@ -930,7 +957,7 @@ public final class JumboFx {
     }
 
     /** The ground's height under a point near the camera (where the caster stands). */
-    private double groundUnder(ClientLevel level, Vec3 at) {
+    double groundUnder(ClientLevel level, Vec3 at) {
         int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
         return Math.min(at.y - 0.4, gy);
     }
@@ -1360,6 +1387,12 @@ public final class JumboFx {
             event.setGreen(Mth.lerp(red, event.getGreen(), 0.13F));
             event.setBlue(Mth.lerp(red, event.getBlue(), 0.09F));
         }
+        float windUp = windUpDim();
+        if (windUp > 0.0F) {
+            event.setRed(event.getRed() * (1.0F - windUp));
+            event.setGreen(event.getGreen() * (1.0F - windUp));
+            event.setBlue(event.getBlue() * (1.0F - windUp));
+        }
         double h = haze();
         if (h <= 0.0 || event.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
             return;
@@ -1367,6 +1400,11 @@ public final class JumboFx {
         event.setRed((float) Mth.lerp(h, event.getRed(), DUST.x));
         event.setGreen((float) Mth.lerp(h, event.getGreen(), DUST.y));
         event.setBlue((float) Mth.lerp(h, event.getBlue(), DUST.z));
+    }
+
+    /** How far the push's wind-up darkens the sky, the land and the clouds now, 0 to 1 (2026-12-16, L1; ClientLevelMixin). */
+    public static float windUpDim() {
+        return JumboState.pushed() ? JumboPush.dim(JumboState.sincePass()) : 0.0F;
     }
 
     public static void fogDistance(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
@@ -1385,6 +1423,9 @@ public final class JumboFx {
 
     public void screen(MoonFx.Screen screen, float partial) {
         float t = this.host.clock(partial);
+        if (this.pushing()) {
+            this.push.screen(screen);
+        }
         // 2.0.0 (Adam, 2026-11-29: "kinda too little screenshake", his pick "Hard hits + steady rumble"): about half as
         // strong again at every moment, plus the front's hit, the jolts', the lock's, and a steady rumble while the wind is
         // full (the camera kicks are in tick())
@@ -1484,6 +1525,8 @@ public final class JumboFx {
         if (JumboState.skyPhase() != JumboState.PASSING) {
             this.beam(world, t, partial, level);
             this.fissureLight(world, t, partial, level);
+        } else if (this.pushing()) {
+            this.push.render(world, partial, level);
         }
         // (the lava's glow billboards are no longer drawn: 2026-12-04, they showed through the ground as "random glowing
         // stuff" (his words); the fissures' real lava lights itself)
@@ -1506,7 +1549,11 @@ public final class JumboFx {
 
     /** The ring of light bursting across the sky from under JuMBO, {@code k} 0 to 1 over two and a half seconds. */
     private void skyRing(dev.ss05.halley.client.render.GlowBatch world, Vec3 camera, float k) {
-        Vec3 d = JumboPlan.direction(JumboPlan.IMPACT);
+        this.skyRing(world, camera, k, JumboPlan.direction(JumboPlan.IMPACT), 0xF4F8FF, 0xC8DCFF);
+    }
+
+    /** The same round {@code d}, in these two colours: its bright edge and its soft inside (2026-12-16: the push's is gold). */
+    void skyRing(dev.ss05.halley.client.render.GlowBatch world, Vec3 camera, float k, Vec3 d, int bright, int soft) {
         Vec3 u = d.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
         Vec3 v = u.cross(d).normalize();
         double angle = Math.toRadians(4.0 + 150.0 * (1.0 - (1.0 - k) * (1.0 - k)));
@@ -1524,12 +1571,12 @@ public final class JumboFx {
             Vec3 out0 = onSky(camera, d, u, v, angle + width * 0.4, a0, far);
             Vec3 out1 = onSky(camera, d, u, v, angle + width * 0.4, a1, far);
             // a soft inner side, a hard bright outer edge
-            world.corner(in0, 0xC8DCFF, 0.0F);
-            world.corner(in1, 0xC8DCFF, 0.0F);
-            world.corner(mid1, 0xF4F8FF, strength);
-            world.corner(mid0, 0xF4F8FF, strength);
-            world.corner(mid0, 0xF4F8FF, strength);
-            world.corner(mid1, 0xF4F8FF, strength);
+            world.corner(in0, soft, 0.0F);
+            world.corner(in1, soft, 0.0F);
+            world.corner(mid1, bright, strength);
+            world.corner(mid0, bright, strength);
+            world.corner(mid0, bright, strength);
+            world.corner(mid1, bright, strength);
             world.corner(out1, 0xFFFFFF, 0.0F);
             world.corner(out0, 0xFFFFFF, 0.0F);
         }
@@ -1613,7 +1660,7 @@ public final class JumboFx {
 
     // ---- Helpers. --------------------------------------------------------------------------------------------------
 
-    private void play(SoundEvent event, Vec3 at, float volume, float pitch) {
+    void play(SoundEvent event, Vec3 at, float volume, float pitch) {
         float speed = Mth.clamp(this.host.speed(), 0.5F, 2.0F);
         SoundInstance sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume * 16.0F, Mth.clamp(pitch * speed, 0.5F, 2.0F),
             SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false);
@@ -1629,12 +1676,12 @@ public final class JumboFx {
         }
     }
 
-    private int count(int n) {
+    int count(int n) {
         return n <= 0 ? 0 : Math.max(1, Math.round(n * this.particles));
     }
 
     /** Impact frames, a step every {@code frameSeconds} (the plate's F switch: full, fainter or none; as Luna's). */
-    private static void impactSequence(MoonFx.Screen screen, float since, Vec3 focus, float strength, float frameSeconds, int... modes) {
+    static void impactSequence(MoonFx.Screen screen, float since, Vec3 focus, float strength, float frameSeconds, int... modes) {
         strength *= dev.ss05.halley.client.HalleyClientConfig.impactFrames().strength;
         if (since < 0.0F || strength <= 0.0F) {
             return;

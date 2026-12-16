@@ -23,6 +23,11 @@ abstract class ClientLevelMixin {
         if (shade > 0.0F) {
             darkened *= 1.0F - 0.55F * shade;
         }
+        // JuMBO pushed away (2026-12-16, L1): the wind-up dims the land, the sky and the clouds
+        float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+        if (windUp > 0.0F) {
+            darkened *= 1.0F - 0.6F * windUp;
+        }
         if (darkened != vanilla) {
             cir.setReturnValue(darkened);
         }
@@ -35,6 +40,10 @@ abstract class ClientLevelMixin {
             Vec3 c = cir.getReturnValue();
             cir.setReturnValue(new Vec3(c.x * (1.0 - 0.5 * shade), c.y * (1.0 - 0.45 * shade), c.z * (1.0 - 0.3 * shade)));
         }
+        float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+        if (windUp > 0.0F) {
+            cir.setReturnValue(cir.getReturnValue().scale(1.0 - windUp));
+        }
     }
 
     @Inject(method = "getCloudColor(F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true, require = 0)
@@ -44,6 +53,10 @@ abstract class ClientLevelMixin {
         float shade = dev.ss05.halley.client.roche.RocheRings.shade((ClientLevel) (Object) this, partialTick);
         if (shade > 0.0F) {
             changed = changed.scale(1.0 - 0.45 * shade);
+        }
+        float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+        if (windUp > 0.0F) {
+            changed = changed.scale(1.0 - 0.9 * windUp);
         }
         if (changed != vanilla) {
             cir.setReturnValue(changed);
