@@ -74,10 +74,10 @@ public final class JumboStoryboard {
     public static final int SHOT_TORN = WALL + 22;
     /**
      * THE SPLIT (722, the second blast; Adam's pick on 2026-12-10, "B: at tick 722"): the film's own impact frames
-     * and the card "THE SPLIT". Moving the world's first fissures to this beat is a gameplay change and the home
-     * session's to make; until then two fissures still tear open by each player at 728 and 737 (JumboStorm).
+     * and the card "THE SPLIT". The world's first fissures open on this beat only with the config's jumbo_split_beat
+     * (JumboWeather.SPLIT, the same tick); JumboFx then draws the impact frames and the film leaves its own out.
      */
-    public static final int SPLIT = JumboPlan.JOLTS[1];
+    public static final int SPLIT = JumboWeather.SPLIT;
     /** How long the film's impact frames at the split run. */
     public static final int SPLIT_FRAMES = 10;
     /** Shot 10, THE LAND SPLITS: a high wide vista along the fissures (764). */
@@ -164,14 +164,17 @@ public final class JumboStoryboard {
         }));
         // 2. LIFT-OFF (30 to 60), as Roche's: a whip turn to look straight down, then the pull straight up, faster and
         //    faster through the real clouds; at FILM_ORBIT it cuts to JumboCosmos's scene under JumboFilmHud's white
-        //    punch. The climb is over 1.3 s into the shot, 4 ticks before the cut, which the punch covers.
+        //    punch. 2026-12-16 (Fable, J2, after the first run): the climb lasts to the cut itself (Roche's is over 4
+        //    ticks before it). It stood at its full height for those ticks, the land out of sight below it and the
+        //    game's own moon in the middle of the frame. Now it enters the clouds about 7 ticks before the cut, as the
+        //    punch begins.
         takes.add(Take.cut(LIFT, FILM_ORBIT, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 fw = x.forward();
             Vec3 across = new Vec3(-fw.z, 0.0, fw.x);
             double secs = k * (FILM_ORBIT - LIFT) / 20.0;
             double whip = smooth(secs / 0.15);
-            double rise = Math.min(1.0, Math.max(0.0, (secs - 0.1) / 1.2));
+            double rise = Math.min(1.0, Math.max(0.0, (secs - 0.1) / 1.4));
             double height = 2.2 + (RISE - 2.2) * (Math.exp(5.0 * rise) - 1.0) / (Math.exp(5.0) - 1.0);
             Vec3 pos = feet.add(fw.scale(-1.2 * (1.0 - whip))).add(across.scale(20.0 * rise * rise))
                 .add(0.0, height, 0.0);

@@ -3,6 +3,7 @@ package dev.ss05.halley.client.jumbo;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.ss05.halley.JumboConfig;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboWeather;
 import dev.ss05.halley.client.FilmView;
@@ -306,9 +307,12 @@ public final class JumboFilmHud {
 
     // ---- The cuts to and from the space scene. ----------------------------------------------------------------------
 
-    /** The punch at the cut to orbit (FILM_ORBIT), as Roche's: white from 6 ticks before it to 9 after. */
+    /**
+     * The punch at the cut to orbit (FILM_ORBIT), as Roche's: white from 8 ticks before it to 9 after. 2026-12-16
+     * (Fable, J2): was 6; it now starts as the camera reaches the clouds (JumboStoryboard, shot 2).
+     */
     private static float toOrbit(float ct) {
-        return punch(ct, JumboStoryboard.FILM_ORBIT, 6.0F);
+        return punch(ct, JumboStoryboard.FILM_ORBIT, 8.0F);
     }
 
     /** And back down to the land (FILM_LAND). */
@@ -351,7 +355,8 @@ public final class JumboFilmHud {
      * 2026-12-12 (Fable, Adam's pick "B: at tick 722"): the film's own impact frames at THE SPLIT, the second blast.
      * Five frames over SPLIT_FRAMES ticks, black and white by turns, each with speed lines and a crack torn across
      * the frame in the other colour, then a short white flash as they let go. All of it is multiplied by the client
-     * setting impact_frames (full, fainter or none), as the game's own impact frames are.
+     * setting impact_frames (full, fainter or none), as the game's own impact frames are. 2026-12-16 (Fable, J2): not
+     * drawn with the config's jumbo_split_beat on, because JumboFx then has the game's real impact frames on this beat.
      *
      * <p>These are plain fills over the picture, as the build plan asks; they do not drain the picture's colour or
      * invert it the way the previz's frames and JumboFx's real ones (MoonFx.Screen.impact) do. If they turn out
@@ -361,7 +366,8 @@ public final class JumboFilmHud {
     private static void split(GuiGraphics g, float ct, float fade, int w, int h) {
         float strength = HalleyClientConfig.impactFrames().strength * fade;
         float since = ct - JumboStoryboard.SPLIT;
-        if (strength <= 0.0F || since < 0.0F || since >= JumboStoryboard.SPLIT_FRAMES + 8.0F) {
+        if (strength <= 0.0F || since < 0.0F || since >= JumboStoryboard.SPLIT_FRAMES + 8.0F
+            || JumboConfig.tuning().splitBeat()) {
             return;
         }
         int frame = (int) (since * 5.0F / JumboStoryboard.SPLIT_FRAMES);

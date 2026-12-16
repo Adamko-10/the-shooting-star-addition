@@ -93,9 +93,19 @@ public final class JumboWeather {
         }
     }
 
-    /** The fissures of one JuMBO: the first three as the sky stops, the rest with the blasts. */
+    /**
+     * The tick the ground splits with the config's {@code jumbo_split_beat} on: the second blast (722), about a second and
+     * a half after the pressure wall has hit the caster (2026-12-16, Fable, J2; Adam's pick "B: at tick 722").
+     */
+    public static final int SPLIT = JumboPlan.JOLTS[1];
+
+    /**
+     * The fissures of one JuMBO: the first twelve as the sky stops, the rest with the blasts. With jumbo_split_beat on,
+     * none opens before {@link #SPLIT}: the first twelve and the first blast's start from there instead.
+     */
     public static List<Fissure> fissures(long seed, Vec3 origin) {
         List<Fissure> out = new ArrayList<>();
+        boolean split = JumboConfig.tuning().splitBeat();
         for (int i = 0; i < FISSURES; i++) {
             double ang = Math.PI * 2.0 * hash(seed, i, 11);
             // the first two close enough to the caster to be seen tearing open (2026-12-04), the rest anywhere out to 640
@@ -110,6 +120,11 @@ public final class JumboWeather {
             // twelve as the sky stops, the rest with the five blasts, a few ticks apart
             int opens = i < 12 ? JumboPlan.IMPACT + 4 + i * 6
                 : JumboPlan.JOLTS[(i - 12) % JumboPlan.JOLTS.length] + 3 + 7 * ((i - 12) / JumboPlan.JOLTS.length);
+            if (split && i < 12) {
+                opens += SPLIT - (JumboPlan.IMPACT + 4);
+            } else if (split && (i - 12) % JumboPlan.JOLTS.length == 0) {
+                opens += SPLIT - JumboPlan.JOLTS[0];
+            }
             out.add(new Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half, cz + Math.sin(dir) * half,
                 4.8 + 5.7 * hash(seed, i, 15), 18.0 + 20.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
         }

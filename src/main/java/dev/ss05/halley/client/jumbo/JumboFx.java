@@ -1414,6 +1414,16 @@ public final class JumboFx {
             screen.flash(0xFFF6E8, 0.85F * Math.max(0.0F, 1.0F - hit / 0.7F));
             screen.aberration(0.5F * Math.max(0.0F, 1.0F - hit));
         }
+        // 2026-12-16 (Fable, J2; Adam: "like earth splitting and cracking a little"): the ground splitting, only with the
+        // config's jumbo_split_beat. A shorter run than the wall's, each frame a little longer, no stopped time; the
+        // strokes run out of a point low in front of the camera, where the land tears. A first guess, like its flash
+        float split = (t - dev.ss05.halley.JumboWeather.SPLIT) / 20.0F;
+        if (JumboState.skyPhase() == JumboState.NONE && split >= 0.0F && split < 0.8F
+            && dev.ss05.halley.JumboConfig.tuning().splitBeat()) {
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, Minecraft.getInstance().gameRenderer.getMainCamera().getYRot());
+            impactSequence(screen, split, camera.add(ahead.scale(20.0)).add(0.0, -5.0, 0.0), 1.0F, 0.08F, 3, 1, 3, 0, 3);
+            screen.flash(0xFFF6E8, split < 0.4F ? 0.0F : 0.4F * (1.0F - (split - 0.4F) / 0.4F));
+        }
         for (int jolt : JumboPlan.JOLTS) {
             float since = (t - jolt) / 20.0F;
             if (since >= 0.0F && since < 1.0F) {

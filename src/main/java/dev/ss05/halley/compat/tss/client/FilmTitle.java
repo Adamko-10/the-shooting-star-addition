@@ -48,7 +48,9 @@ final class FilmTitle {
         if (c == null || c.alpha() <= 0.01F) {
             return;
         }
-        float scale = h * 0.0145F / CAP;
+        // 2026-12-16 (Fable; Adam's pick "Bigger in all films"): measured by these two faces' own cap. It was divided by
+        // the titles' CAP, which drew every film's caption at about 0.6 of the height given here
+        float scale = h * 0.0145F / SMALL_CAP;
         float y = h * 0.895F;
         TessType.draw(g, TessType.Face.LABEL, c.caption(), w * 0.5F, y, 0.5F, scale, 2.5F,
             TessType.Paint.flat(0xFF000000 | ink), c.alpha(), 1.0F);
