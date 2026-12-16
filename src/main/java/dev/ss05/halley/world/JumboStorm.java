@@ -247,8 +247,10 @@ final class JumboStorm {
     private void fissures(int t) {
         // 2026-12-04 (Adam: "i dont see fissures cracks earthquakes"): torn open right next to every player in reach as the
         // sky stops (three, round 4), and two more with the second blast
-        if (t == JumboPlan.IMPACT + 2 || t == JumboPlan.JOLTS[1]) {
-            for (int n = 0; n < (t == JumboPlan.IMPACT + 2 ? 3 : 2); n++) {
+        // 2026-12-16 (Fable, J2): all five with the second blast when the config's jumbo_split_beat is on
+        boolean split = this.config.splitBeat();
+        if (t == JumboPlan.IMPACT + 2 && !split || t == JumboPlan.JOLTS[1]) {
+            for (int n = 0; n < (split ? 5 : t == JumboPlan.IMPACT + 2 ? 3 : 2); n++) {
                 this.fissuresNearPlayers(t + n * 9);
             }
         }
