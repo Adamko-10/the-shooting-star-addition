@@ -75,7 +75,17 @@ public final class StarClientBridge {
                 () -> dev.ss05.halley.client.jumbo.WindParticles.lump(lump.x(), lump.y(), lump.z(), lump.radius(), lump.vx(), lump.vy(), lump.vz(),
                     net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
-                () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
+                () -> {
+                    dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut());
+                    dev.ss05.halley.JumboState.push(state.pushed(), state.pusher(), new net.minecraft.world.phys.Vec3(state.x(), state.y(), state.z()), state.yaw());
+                    // 2026-12-16 (Fable, L1): its film, for everyone near whoever pressed L, as it begins (not for one who
+                    // joins while JuMBO is already on its way)
+                    if (state.phase() == dev.ss05.halley.JumboState.PASSING && state.film() && state.sincePass() < 5) {
+                        JumboPassCutscene.start();
+                    }
+                }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.BaldSkyFx.PACKET, (sky, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.BaldClouds.received(sky.world(), sky.x(), sky.z(), sky.age())));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
             AdditionPanel.onJumboChoice = unpause -> {
@@ -354,6 +364,24 @@ public final class StarClientBridge {
                 });
             }
         }
+        renderPassHud(graphics, partial);
+    }
+
+    /** 2026-12-16 (Fable, L1): LET IT PASS's film, as JuMBO's own above; its clock is the world's, since L was pressed. */
+    private static void renderPassHud(GuiGraphics graphics, float partial) {
+        float weight = JumboPassCutscene.weight(partial);
+        dev.ss05.halley.client.jumbo.JumboPassHud.watching = weight > 0.0F;
+        if (weight <= 0.0F) {
+            return;
+        }
+        float s = (float) dev.ss05.halley.JumboState.sincePass();
+        dev.ss05.halley.client.jumbo.JumboPassCosmos.render(graphics, s, weight);
+        UiApi.overlay(graphics, () -> {
+            dev.ss05.halley.client.jumbo.JumboPassHud.film(graphics, s, weight, UiApi.width(graphics), UiApi.height(graphics));
+            FilmTitle.caption(graphics, dev.ss05.halley.client.jumbo.JumboPassHud.caption(s, weight), UiApi.width(graphics),
+                UiApi.height(graphics), dev.ss05.halley.client.jumbo.JumboFilmHud.INK, dev.ss05.halley.client.jumbo.JumboFilmHud.PALE);
+            FilmTitle.jumboPass(graphics, s, weight, UiApi.width(graphics), UiApi.height(graphics));
+        });
     }
 
     private static GuiGraphics lastFilmHud;

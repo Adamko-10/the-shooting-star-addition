@@ -345,7 +345,7 @@ public final class JumboFilmHud {
      * A punch that hides a hard cut at tick {@code at}: up over the {@code lead} ticks before it (full one tick
      * before the cut), held across it, gone 9 ticks after (Roche's two punches, with their numbers).
      */
-    private static float punch(float ct, float at, float lead) {
+    static float punch(float ct, float at, float lead) {
         return smooth((ct - (at - lead)) / Math.max(1.0F, lead - 1.0F)) * (1.0F - smooth((ct - (at + 1.0F)) / 8.0F));
     }
 
@@ -439,19 +439,19 @@ public final class JumboFilmHud {
     }
 
     /** The whole frame in one colour, {@code alpha} strong (0 to 1); nothing when it would not show. */
-    private static void fill(GuiGraphics g, int w, int h, int rgb, float alpha) {
+    static void fill(GuiGraphics g, int w, int h, int rgb, float alpha) {
         if (alpha > 0.01F) {
             g.fill(0, 0, w, h, (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24 | rgb);
         }
     }
 
     /** The film overlay's own fade (as RocheHud.film). */
-    private static float fade(float weight) {
+    static float fade(float weight) {
         return Mth.clamp(weight * 1.6F - 0.3F, 0.0F, 1.0F);
     }
 
     /** Up over the first {@code f} ticks after {@code from}, down over the last {@code f} before {@code to}. */
-    private static float inOut(float t, float from, float to, float f) {
+    static float inOut(float t, float from, float to, float f) {
         if (t < from || t >= to) {
             return 0.0F;
         }
@@ -464,7 +464,7 @@ public final class JumboFilmHud {
     }
 
     /** An L-shaped corner mark, its arms {@code arm} long, opening toward (dx, dy). */
-    private static void corner(GuiGraphics g, int x, int y, int arm, int dx, int dy, int argb) {
+    static void corner(GuiGraphics g, int x, int y, int arm, int dx, int dy, int argb) {
         g.fill(Math.min(x, x + dx * arm), y, Math.max(x, x + dx * arm), y + dy, argb);
         g.fill(x, Math.min(y, y + dy * arm), x + dx, Math.max(y, y + dy * arm), argb);
     }

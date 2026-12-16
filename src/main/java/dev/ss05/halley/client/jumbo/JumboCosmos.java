@@ -63,13 +63,13 @@ public final class JumboCosmos {
     private static final ResourceLocation MOON = HalleyAddon.id("textures/luna/surface.png");
     /** The shader's materials (proxima_space.fsh): JuMBO's gas, its air seen edge on, and Roche's lit body. */
     private static final int GAS = 20;
-    private static final int RIM = 22;
+    static final int RIM = 22;
     private static final int LIT_BODY = 12;
 
     /** The caster's spot on Earth, as in Proxima's and Roche's films (the Atlantic toward the camera). */
-    private static final Vec3 SPOT = new Vec3(-0.62, 0.62, 0.48).normalize();
-    private static final Vec3 EAST = new Vec3(0.0, 1.0, 0.0).cross(SPOT).normalize();
-    private static final Vec3 NORTH = SPOT.cross(EAST).normalize();
+    static final Vec3 SPOT = new Vec3(-0.62, 0.62, 0.48).normalize();
+    static final Vec3 EAST = new Vec3(0.0, 1.0, 0.0).cross(SPOT).normalize();
+    static final Vec3 NORTH = SPOT.cross(EAST).normalize();
     /**
      * The film's own Sun, as a way in the scene. 2026-12-12 (Fable): in the caster's sky it has just risen, 2 degrees
      * up and 17 south of east, with JuMBO in the west: behind the cameras of shots 4, 5 and 12 and to their left, so
@@ -82,7 +82,7 @@ public final class JumboCosmos {
     /** JumboSky's "up" for JuMBO's pole (its frame()), as a way in the scene: the pole is this, squared to our view. */
     private static final Vec3 POLE_HINT = toScene(new Vec3(0.25, 1.0, 0.1).normalize());
 
-    private static final double RADIUS = JumboPlan.BODY_RADII;
+    static final double RADIUS = JumboPlan.BODY_RADII;
     /** How far JuMBO stands from the caster at the lock, by how wide the land sees it then (30.1 Earth radii). */
     private static final double LOCK_DISTANCE = seenFrom(JumboPlan.LOCK);
     /**
@@ -144,7 +144,7 @@ public final class JumboCosmos {
     // ---- Where things are (Earth radii, Earth on the origin). -------------------------------------------------------
 
     /** A way in the land's frame (x east, y up, z south, as JumboPlan.direction gives it) as a way in the scene. */
-    private static Vec3 toScene(Vec3 land) {
+    static Vec3 toScene(Vec3 land) {
         return EAST.scale(land.x).add(SPOT.scale(land.y)).add(NORTH.scale(-land.z));
     }
 
@@ -154,7 +154,7 @@ public final class JumboCosmos {
     }
 
     /** How far JuMBO has turned at film tick {@code ct}, in turns. */
-    private static double turned(double ct) {
+    static double turned(double ct) {
         return TURNED_AT_CAST + SPIN * clock(ct);
     }
 
@@ -168,7 +168,7 @@ public final class JumboCosmos {
      * way from it toward Earth, and the two ways that finish its frame: {@code side} for its image (near, pole, side
      * are the x, y, z of its sphere) and {@code right}, the right of a camera that looks at it from Earth, pole up.
      */
-    private record Body(Vec3 centre, Vec3 away, Vec3 pole, Vec3 near, Vec3 side, Vec3 right) {
+    record Body(Vec3 centre, Vec3 away, Vec3 pole, Vec3 near, Vec3 side, Vec3 right) {
     }
 
     /** How far from the caster JuMBO is when the land sees it JumboPlan.width(t) degrees across. */
@@ -179,7 +179,12 @@ public final class JumboCosmos {
     private static Body body(double ct) {
         double t = clock(ct);
         double distance = LOCK_DISTANCE + (seenFrom(t) - LOCK_DISTANCE) * SQUEEZE;
-        Vec3 centre = SPOT.add(toScene(JumboPlan.direction(t)).scale(distance));
+        return body(JumboPlan.direction(t), distance);
+    }
+
+    /** JuMBO this way in the land's sky, this far from the caster's spot. */
+    static Body body(Vec3 land, double distance) {
+        Vec3 centre = SPOT.add(toScene(land).scale(distance));
         Vec3 away = centre.normalize();
         Vec3 pole = POLE_HINT.subtract(away.scale(POLE_HINT.dot(away))).normalize();
         Vec3 near = away.scale(-1.0);
@@ -200,8 +205,8 @@ public final class JumboCosmos {
     }
 
     /** Moon {@code m}'s centre: on its ring near JuMBO's equator, tipped a little, as the sky's rings are. */
-    private static Vec3 moon(Body b, double ct, int m) {
-        double angle = Math.toRadians(MOON_START[m]) + clock(ct) * MOON_SPEED[m];
+    private static Vec3 moon(Body b, double time, int m) {
+        double angle = Math.toRadians(MOON_START[m]) + time * MOON_SPEED[m];
         double c = Math.cos(angle);
         double s = Math.sin(angle);
         Vec3 out = b.near.scale(c).add(b.side.scale(s)).add(b.pole.scale(0.18 * s));
@@ -347,7 +352,7 @@ public final class JumboCosmos {
      * shot 12): {@code beta} degrees to the right of the line from JuMBO through Earth, {@code rise} degrees above
      * the plane of JuMBO's equator.
      */
-    private static Vec3 stand(Body b, double distance, double beta, double rise) {
+    static Vec3 stand(Body b, double distance, double beta, double rise) {
         double be = Math.toRadians(beta);
         double ri = Math.toRadians(rise);
         return b.near.scale(Math.cos(be) * Math.cos(ri)).add(b.right.scale(Math.sin(be) * Math.cos(ri)))
@@ -360,7 +365,7 @@ public final class JumboCosmos {
      * (one pass alone is 0.04 of the height off in shot 3; six are within 0.002). Shot 3 is solved at 16:9 at most
      * (see camera()): at 21:9 and wider it does not converge.
      */
-    private static Vec3 aim(Vec3 eye, Vec3 hold, Vec3 up, double nx, double ny, double fov, double aspect) {
+    static Vec3 aim(Vec3 eye, Vec3 hold, Vec3 up, double nx, double ny, double fov, double aspect) {
         double tan = Math.tan(Math.toRadians(fov * 0.5));
         Vec3 to = hold.subtract(eye);
         Vec3 f0 = to.normalize();
@@ -425,6 +430,15 @@ public final class JumboCosmos {
      * are handed over in that frame). The shader's clock is JuMBO's own, which stops at the lock.
      */
     private static void jumbo(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
+        jumbo(program, p, b, (float) frozen(ct), 1.0F, turned(ct), clock(ct), SUN);
+    }
+
+    /**
+     * The same, from the numbers themselves (2026-12-16, L1: the film of it passing has its own clock and Sun).
+     * {@code detail}: the shader's fine streaks, 1; or from 2 to 3: they are whole, and its colour has come back (2: not yet,
+     * 3: all over) from the spot that faces Earth outward. {@code time} in ticks of its own clock.
+     */
+    static void jumbo(ShaderInstance program, ProximaCosmos.Pass p, Body b, float frozen, float detail, double turned, double time, Vec3 sun) {
         if (bodyMesh == null) {
             bodyMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 128, 256, 0.0));
         }
@@ -434,7 +448,7 @@ public final class JumboCosmos {
             (float) b.centre.x, (float) b.centre.y, (float) b.centre.z, 1.0F).scale((float) RADIUS);
         Vec3 eye = p.eye().subtract(b.centre).scale(1.0 / RADIUS);
         ProximaCosmos.Pass here = new ProximaCosmos.Pass(new Matrix4f(p.view()).mul(model), p.proj(),
-            new Vec3(eye.dot(b.near), eye.dot(b.pole), eye.dot(b.side)), p.right(), p.up(), (float) (clock(ct) / 20.0));
+            new Vec3(eye.dot(b.near), eye.dot(b.pole), eye.dot(b.side)), p.right(), p.up(), (float) (time / 20.0));
         ProximaCosmos.opaque();
         // seen this close the 512-wide images would show their texels as blocks: smooth here, and put back after, so
         // the land's sky (JumboSky, the same two images) keeps its look
@@ -443,8 +457,8 @@ public final class JumboCosmos {
         try {
             RenderSystem.setShaderTexture(0, BODY);
             RenderSystem.setShaderTexture(1, STORMS);
-            set(program, here, GAS, 1.0F, (float) frozen(ct), 1.0F, (float) turned(ct),
-                new Vec3(SUN.dot(b.near), SUN.dot(b.pole), SUN.dot(b.side)));
+            set(program, here, GAS, 1.0F, frozen, detail, (float) turned,
+                new Vec3(sun.dot(b.near), sun.dot(b.pole), sun.dot(b.side)));
             ProximaCosmos.draw(program, here, bodyMesh);
         } finally {
             filter(BODY, GL11.GL_NEAREST);
@@ -454,16 +468,19 @@ public final class JumboCosmos {
 
     /** The four moons: small lit balls (Roche's lit-body material), a cold rim on them once JuMBO is frozen. */
     private static void moons(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
+        moons(program, p, b, clock(ct), (float) (0.8 * frozen(ct)), SUN);
+    }
+
+    static void moons(ShaderInstance program, ProximaCosmos.Pass p, Body b, double time, float cold, Vec3 sun) {
         if (moonMesh == null) {
             moonMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 32, 64, 0.0));
         }
         ProximaCosmos.opaque();
         RenderSystem.setShaderTexture(0, MOON);
         RenderSystem.setShaderTexture(1, MOON);
-        float cold = (float) (0.8 * frozen(ct));
         for (int m = 0; m < MOON_RING.length; m++) {
-            ProximaCosmos.Pass here = placed(p, moon(b, ct, m), MOON_SIZE[m] * RADIUS);
-            set(program, here, LIT_BODY, 0.0F, 1.0F, cold, 0.0F, SUN);
+            ProximaCosmos.Pass here = placed(p, moon(b, time, m), MOON_SIZE[m] * RADIUS);
+            set(program, here, LIT_BODY, 0.0F, 1.0F, cold, 0.0F, sun);
             ProximaCosmos.draw(program, here, moonMesh);
         }
     }
@@ -592,7 +609,7 @@ public final class JumboCosmos {
      * ProximaCosmos.set, then the Sun as this film has it ({@code sun}: in the frame of what is drawn next; set()
      * always writes Proxima's own, as its backdrop writes its heading there).
      */
-    private static void set(ShaderInstance program, ProximaCosmos.Pass p, int mode, float a, float b, float c, float d,
+    static void set(ShaderInstance program, ProximaCosmos.Pass p, int mode, float a, float b, float c, float d,
                             Vec3 sun) {
         ProximaCosmos.set(program, p, mode, a, b, c, d);
         program.safeGetUniform("SunDir").set((float) sun.x, (float) sun.y, (float) sun.z);
@@ -605,7 +622,7 @@ public final class JumboCosmos {
     }
 
     /** The pass for a unit sphere moved to {@code centre} and made {@code size} in radius (not turned). */
-    private static ProximaCosmos.Pass placed(ProximaCosmos.Pass p, Vec3 centre, double size) {
+    static ProximaCosmos.Pass placed(ProximaCosmos.Pass p, Vec3 centre, double size) {
         Matrix4f view = new Matrix4f(p.view()).translate((float) centre.x, (float) centre.y, (float) centre.z)
             .scale((float) size);
         Vec3 eye = p.eye().subtract(centre).scale(1.0 / size);

@@ -522,6 +522,31 @@ final class FilmTitle {
     }
 
     /**
+     * 2026-12-16 (Fable, L1): the lettering of LET IT PASS's film, {@code s} ticks since L was pressed: its readouts
+     * (client/jumbo/JumboPassHud lists them) and its three cards, by the same rules as {@link #jumbo}'s.
+     */
+    static void jumboPass(GuiGraphics g, float s, float weight, int w, int h) {
+        float fade = fade(weight);
+        if (fade <= 0.01F) {
+            return;
+        }
+        for (JumboFilmHud.Readout r : dev.ss05.halley.client.jumbo.JumboPassHud.readouts(s, weight)) {
+            TessType.draw(g, r.number() ? TessType.Face.MONO : TessType.Face.LABEL, r.text(), w * r.x(), h * r.y(), r.align(),
+                h * r.cap() / SMALL_CAP, r.number() ? 1.0F : 2.5F, TessType.Paint.flat(0xFF000000 | r.rgb()), r.alpha(), 1.0F);
+        }
+        if (!HalleyClientConfig.titleCards()) {
+            return;
+        }
+        float left = w * JUMBO_LEFT;
+        jumboCard(g, "TIME LOCK RELEASED", "JuMBO ONLY", s, 38.0F, 94.0F, fade, left, true, h * 0.17F, h * 0.034F, JUMBO_COLD,
+            JUMBO_COLD_FOOT, h);
+        jumboCard(g, "THE DAY TURNS AGAIN", "", s, 380.0F, 434.0F, fade, w * 0.5F, false, h * 0.8F, h * 0.06F, JumboFilmHud.PALE,
+            JumboFilmHud.INK, h);
+        jumboCard(g, "JuMBO \u00B7 ON ITS WAY", "", s, 438.0F, 462.0F, fade, left, true, h * 0.86F, h * 0.026F, JumboFilmHud.PALE,
+            JumboFilmHud.INK, h);
+    }
+
+    /**
      * The title card of JuMBO's film, over the shot of Earth as a marble in front of it (JumboStoryboard.TITLE_IN to
      * TITLE_OUT, 190 to 300 today): low on the left, the label, then SA-03B small and JuMBO large on one baseline, a
      * rule growing under them from the left. Each letter slides in fast from the right and is braked to a dead stop,
