@@ -19,9 +19,12 @@ import net.minecraft.world.phys.Vec3;
  * speed slider, so a film tick is always a world tick.
  *
  * <p>2026-12-12 (Fable, J1): written on a PC without The Shooting Star's jars. Compiled with plain javac against
- * NeoForge and RimuLib (no errors), never built as a mod and NEVER RUN IN A GAME.
+ * NeoForge and RimuLib (no errors). First built and run on 2026-12-16 (RETURN/parts/J1-film/FIRST-RUN.md).
  */
 final class JumboCutscene {
+    /** The furthest a shot's look-at point is handed to RimuLib, in blocks (see {@link #of}). */
+    private static final double NEAR = 1.5;
+
     private JumboCutscene() {
     }
 
@@ -54,7 +57,13 @@ final class JumboCutscene {
             MoonStoryboard.Path path = take.path();
             shots.add(new Shot(take.start(), take.end(), take.blendIn(), (x, partial, k) -> {
                 MoonStoryboard.Pose pose = path.pose(stage, partial, k);
-                return new CameraPose(pose.position(), pose.look(), pose.fov(), pose.roll());
+                // 2026-12-16 (Fable, J2, seen in two test runs): the look-at point is drawn in to at most NEAR blocks,
+                // the direction stays the same. With blocks between the camera and a far point (a tree in shot 9, the
+                // ground behind the remote in shot 11) the camera was moved forward along its look, past them, once
+                // into the ground
+                Vec3 way = pose.look().subtract(pose.position());
+                Vec3 look = way.length() > NEAR ? pose.position().add(way.normalize().scale(NEAR)) : pose.look();
+                return new CameraPose(pose.position(), look, pose.fov(), pose.roll());
             }));
         }
         return new Cutscene(subject, TssLink.JUMBO.tier(), TssLink.JUMBO.title(), TssLink.JUMBO.color(), 0, shots)

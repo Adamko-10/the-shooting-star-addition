@@ -1,13 +1,21 @@
 package dev.ss05.halley.client.film;
 
+import dev.ss05.halley.JumboConfig;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboWeather;
 import dev.ss05.halley.client.film.MoonStoryboard.Path;
 import dev.ss05.halley.client.film.MoonStoryboard.Pose;
 import dev.ss05.halley.client.film.MoonStoryboard.Stage;
 import dev.ss05.halley.client.film.MoonStoryboard.Take;
+import dev.ss05.halley.client.jumbo.JumboFx;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -30,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
  * home session raises FILM_END to 1200 (Adam's open question 5), and 60 s from then on, with no edit here.
  *
  * <p>2026-12-12 (Fable): written on a PC without The Shooting Star's jars. It was compiled with plain javac against
- * NeoForge and RimuLib (no errors in this file), never built as a mod and NEVER RUN IN A GAME. Every camera number
- * is a first guess.
+ * NeoForge and RimuLib. First built and run on 2026-12-16 (the test harness, 854 x 480): the cameras are first guesses
+ * corrected where that run showed a fault; Adam has not judged them yet.
  */
 public final class JumboStoryboard {
     /** When the last shot ends: the remote hands the view back to the caster from there. */
@@ -99,7 +107,7 @@ public final class JumboStoryboard {
     /** The film fades to black over its last ticks (the previz: 1160 to 1200). */
     public static final int FADE = 40;
 
-    // ---- the cameras' own numbers (each a first guess: no frame of this film has been seen) -------------------------
+    // ---- the cameras' own numbers (first guesses; first seen running on 2026-12-16) ---------------------------------
     /** How high the pull up off the caster's shoulder goes (through the clouds) before the cut to orbit: Roche's. */
     private static final double RISE = 480.0;
     /** How far off a look-at point in the sky is put: a Pose looks at a world POINT, never along a direction. */
@@ -122,6 +130,8 @@ public final class JumboStoryboard {
      * camera inside 150 blocks of the caster (Adam plays at render distance 20).
      */
     private static final double REACH = 110.0;
+    /** How fast shot 11's camera sinks back once the flood it was lifted over is gone, in blocks a tick. */
+    private static final double SINK = 0.1;
 
     private JumboStoryboard() {
     }
@@ -167,12 +177,13 @@ public final class JumboStoryboard {
         //    punch. 2026-12-16 (Fable, J2, after the first run): the climb lasts to the cut itself (Roche's is over 4
         //    ticks before it). It stood at its full height for those ticks, the land out of sight below it and the
         //    game's own moon in the middle of the frame. Now it enters the clouds about 7 ticks before the cut, as the
-        //    punch begins.
+        //    punch begins. Timed on the clock, not on k: RimuLib hands k eased (slow, fast, slow), which had the climb
+        //    at its top well before the end.
         takes.add(Take.cut(LIFT, FILM_ORBIT, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 fw = x.forward();
             Vec3 across = new Vec3(-fw.z, 0.0, fw.x);
-            double secs = k * (FILM_ORBIT - LIFT) / 20.0;
+            double secs = (x.time(p) - LIFT) / 20.0;
             double whip = smooth(secs / 0.15);
             double rise = Math.min(1.0, Math.max(0.0, (secs - 0.1) / 1.4));
             double height = 2.2 + (RISE - 2.2) * (Math.exp(5.0 * rise) - 1.0) / (Math.exp(5.0) - 1.0);
@@ -230,7 +241,10 @@ public final class JumboStoryboard {
         //    left. A jolt with the blasts at 722 and 758.
         //    2026-12-12 (Fable, Adam's pick "B: at tick 722"): at SPLIT the lens punches out a little under the
         //    film's impact frames and the card THE SPLIT (JumboFilmHud's); the camera adds nothing else to that beat.
-        takes.add(Take.cut(SHOT_TORN, SHOT_SPLITS, (x, p, k) -> {
+        //    2026-12-16 (Fable, J2): with jumbo_split_beat on, shot 10 takes over 12 ticks after the split (734), to see
+        //    the first crack run: it opens at 728.
+        final int splits = JumboConfig.tuning().splitBeat() ? SPLIT + 12 : SHOT_SPLITS;
+        takes.add(Take.cut(SHOT_TORN, splits, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             double t = x.time(p);
             double split = t - SPLIT;
@@ -239,32 +253,28 @@ public final class JumboStoryboard {
             return new Pose(x.keep(pos, feet), feet.add(l(k, 8.0, 28.0), 2.5, 0.0), fov, jolt(t));
         }));
         // 10. THE LAND SPLITS (764 to 830): high over a fissure, looking west along it; a slow push.
-        //     The fissure is the one of this cast (JumboWeather.fissures: the same list the server cuts and every
-        //     client draws) whose middle is nearest the caster, within REACH, and that has begun to open when the
-        //     shot begins. Its middle is where it is widest and where it opens from. With none in reach the same
-        //     camera stands over the torn land round the caster, looking due west. Nothing of the world is read: the
-        //     ground at the fissure is taken to be as high as the caster's feet.
+        //     The fissure is picked by crack(...) as the shot begins. Its middle is where it is widest and where it
+        //     opens from. With none in reach the same camera stands over the torn land round the caster, looking due
+        //     west. The ground at the fissure is taken to be as high as the caster's feet.
         //     2026-12-12 (Fable): a fissure runs any way (JumboWeather gives each a random heading), so "west" and
         //     "along it" cannot both always hold: the camera looks between the two, the fissure's own line (the way
         //     of it that runs west) and due west weighed 1 to 0.8. It is then never more than about 50 degrees off
         //     west nor 40 off the fissure's line.
         //     2026-12-12 (Fable): 32 blocks up and 36 back, not the previz's 45 up: the storm's dust (see above)
         //     would hide a fissure seen from further off.
-        JumboWeather.Fissure pick = null;
-        double best = REACH;
-        for (JumboWeather.Fissure f : JumboWeather.fissures(seed, origin)) {
-            Vec3 middle = f.at(0.5);
-            double away = Math.hypot(middle.x - origin.x, middle.z - origin.z);
-            if (f.open(SHOT_SPLITS) > 0.0 && away < best) {
-                best = away;
-                pick = f;
+        final Vec3[] shot = new Vec3[2];
+        takes.add(Take.cut(splits, SHOT_LIMIT, (x, p, k) -> {
+            if (shot[1] == null) {
+                // once, on the shot's first frame: by now the server has told of the fissures it tore next to players
+                JumboWeather.Fissure pick = crack(origin, seed, splits);
+                Vec3 run = pick == null ? WEST : new Vec3(pick.x1() - pick.x0(), 0.0, pick.z1() - pick.z0()).normalize();
+                shot[0] = pick == null ? null : pick.at(0.5);
+                // of its two ways the one that runs west (into the wind, JuMBO's side of the sky), then turned toward
+                // due west
+                shot[1] = (run.x > 0.0 ? run.scale(-1.0) : run).add(WEST.scale(0.8)).normalize();
             }
-        }
-        final Vec3 crack = pick == null ? null : pick.at(0.5);
-        Vec3 run = pick == null ? WEST : new Vec3(pick.x1() - pick.x0(), 0.0, pick.z1() - pick.z0()).normalize();
-        // of its two ways the one that runs west (into the wind, JuMBO's side of the sky), then turned toward due west
-        final Vec3 view = (run.x > 0.0 ? run.scale(-1.0) : run).add(WEST.scale(0.8)).normalize();
-        takes.add(Take.cut(SHOT_SPLITS, SHOT_LIMIT, (x, p, k) -> {
+            Vec3 crack = shot[0];
+            Vec3 view = shot[1];
             Vec3 feet = x.feet(p);
             Vec3 mid = crack == null ? feet : new Vec3(crack.x, feet.y, crack.z);
             Vec3 side = new Vec3(-view.z, 0.0, view.x);
@@ -281,6 +291,10 @@ public final class JumboStoryboard {
         //     hand is on, so the caster's body is never between the camera and the hand whichever way they face.
         //     It is kept out of the ground (Stage.keep) because it is that low; the other close shot (1) is not.
         //     With FREEZE_ORBIT off this shot runs on to FREEZE_TO, looking up at JuMBO freezing.
+        //     2026-12-16 (Fable, J2, seen in the first run): the sea's flood can still stand here as the shot begins, and
+        //     keep puts the camera over it. As the water left, the camera dropped by 1.7 blocks in one frame: now it
+        //     sinks at SINK blocks a tick at most.
+        final double[] over = {0.0, SHOT_LIMIT};
         takes.add(Take.cut(SHOT_LIMIT, FREEZE_ORBIT ? FREEZE_FROM : FREEZE_TO, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             double t = x.time(p);
@@ -289,7 +303,10 @@ public final class JumboStoryboard {
             Vec3 across = new Vec3(-to.z, 0.0, to.x);
             double side = (hand.x - feet.x) * across.x + (hand.z - feet.z) * across.z < 0.0 ? -0.5 : 0.5;
             Vec3 low = new Vec3(hand.x, feet.y + 0.45, hand.z);
-            Vec3 pos = x.keep(low.add(to.scale(-l(k, 1.3, 1.05))).add(across.scale(side)), feet);
+            Vec3 wanted = low.add(to.scale(-l(k, 1.3, 1.05))).add(across.scale(side));
+            over[0] = Math.max(x.keep(wanted, feet).y - wanted.y, over[0] - SINK * Math.max(0.0, t - over[1]));
+            over[1] = t;
+            Vec3 pos = wanted.add(0.0, Math.max(0.0, over[0]), 0.0);
             double rack = smooth((t - (JumboPlan.LOCK - RACK)) / RACK);
             // both ends of the turn are put equally far off, so it turns evenly
             Vec3 remote = pos.add(hand.subtract(pos).normalize().scale(FAR));
@@ -319,6 +336,43 @@ public final class JumboStoryboard {
         };
         takes.add(FREEZE_ORBIT ? Take.cut(FREEZE_TO, END, frozen) : Take.sweep(FREEZE_TO, END, 8, frozen));
         return takes;
+    }
+
+    /**
+     * The fissure shot 10 looks at (2026-12-16, Fable, J2): one that opens by the time the shot has run half a second,
+     * with its middle within REACH of the cast. One with water over its middle comes last (the server cuts nothing under
+     * water: in a test run the shot showed the lake), one torn open next to a player comes first (close, and sure to be
+     * cut), then the nearest. Null with none in reach.
+     */
+    @Nullable
+    private static JumboWeather.Fissure crack(Vec3 origin, long seed, int from) {
+        JumboFx fx = JumboFx.current();
+        JumboWeather.Fissure pick = null;
+        double best = Double.MAX_VALUE;
+        for (JumboWeather.Fissure f : fx != null ? fx.fissures() : JumboWeather.fissures(seed, origin)) {
+            Vec3 middle = f.at(0.5);
+            double away = Math.hypot(middle.x - origin.x, middle.z - origin.z);
+            if (f.opens() > from + 10 || away > REACH) {
+                continue;
+            }
+            double cost = away + (f.index() >= 100 ? 0.0 : 200.0) + (wet(middle) ? 1000.0 : 0.0);
+            if (cost < best) {
+                best = cost;
+                pick = f;
+            }
+        }
+        return pick;
+    }
+
+    /** Whether the land's top here is water, as far as this client has the land. */
+    private static boolean wet(Vec3 at) {
+        ClientLevel level = Minecraft.getInstance().level;
+        BlockPos column = BlockPos.containing(at);
+        if (level == null || !level.getChunkSource().hasChunk(column.getX() >> 4, column.getZ() >> 4)) {
+            return false;
+        }
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below();
+        return level.getFluidState(top).is(FluidTags.WATER);
     }
 
     /** Where the world camera waits while JumboCosmos's scene covers the screen: where shot 2's pull up ended. */

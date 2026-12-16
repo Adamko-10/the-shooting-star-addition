@@ -100,6 +100,14 @@ public final class JumboFx {
         }
     }
 
+    /**
+     * Every fissure of this JuMBO this client knows of: the ones worked out from the seed and the ones the server tore
+     * open next to players (index 100 and up). 2026-12-16 (Fable, J2): for the film's shot of the land splitting.
+     */
+    public List<dev.ss05.halley.JumboWeather.Fissure> fissures() {
+        return this.fissures;
+    }
+
     /** The strike's clock (ticks since the cast, at the remote's speed slider). */
     public float time(float partial) {
         return this.host.clock(partial);
