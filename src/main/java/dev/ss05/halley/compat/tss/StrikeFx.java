@@ -20,7 +20,7 @@ public record StrikeFx(int skill, int casterId, Vec3 origin, Vec3 target, float 
     public static final RimuPacket<StrikeFx> PACKET = NetApi.packet(HalleyAddon.id("strike_fx"), StrikeFx.class,
         StrikeFx::write, StrikeFx::read);
 
-    private void write(FriendlyByteBuf buf) {
+    void write(FriendlyByteBuf buf) {
         buf.writeVarInt(this.skill);
         buf.writeVarInt(this.casterId);
         buf.writeVec3(this.origin);
@@ -33,7 +33,7 @@ public record StrikeFx(int skill, int casterId, Vec3 origin, Vec3 target, float 
         buf.writeFloat(this.speed);
     }
 
-    private static StrikeFx read(FriendlyByteBuf buf) {
+    static StrikeFx read(FriendlyByteBuf buf) {
         return new StrikeFx(buf.readVarInt(), buf.readVarInt(), buf.readVec3(), buf.readVec3(), buf.readFloat(),
             buf.readLong(), buf.readVarIntArray(), buf.readVarInt(), buf.readFloat(), buf.readFloat());
     }

@@ -331,10 +331,20 @@ public final class JumboStrike {
             this.config.timeOutTicks());
     }
 
-    /** A player joins (or changes world): if JuMBO is held or passing, they are told. */
+    /**
+     * A player joins, changes world or respawns: if JuMBO is held or passing, they are told; if it runs in the world they
+     * are now in, they are sent the strike itself from where it is (Codex C6: the giant on its way and the wind; the state
+     * goes first, so their game knows it is held before the effect asks).
+     */
     public static void joined(ServerPlayer player) {
-        if (live != null && live.phase != Phase.RUNNING) {
+        if (live == null) {
+            return;
+        }
+        if (live.phase != Phase.RUNNING) {
             live.tell(player);
+        }
+        if (live.phase != Phase.DONE && player.serverLevel() == live.level) {
+            StarBridge.jumboJoined(player);
         }
     }
 

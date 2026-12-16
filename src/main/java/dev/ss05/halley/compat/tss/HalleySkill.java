@@ -5,6 +5,7 @@ import cyou.rimuru.rimulib.mc1211.skill.Skill;
 import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.HalleyConfig;
 import dev.ss05.halley.HalleyPlan;
+import dev.ss05.halley.net.ServerSettings;
 import dev.ss05.halley.world.HalleyInfo;
 
 /** SS-05 as an entry on the Stellar Remote. The values themselves live in {@link HalleyInfo} and the config. */
@@ -49,7 +50,7 @@ public final class HalleySkill implements Skill {
      */
     @Override
     public Power power() {
-        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, HalleyConfig.tuning().craterRadius() * 2.0F);
+        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, ServerSettings.widths().halley() * 2.0F);
     }
 
     /** Above this power the remote's menu warns that the cast is very heavy. */

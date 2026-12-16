@@ -162,6 +162,10 @@ public final class StarBridge {
         link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
     }
 
+    public static void jumboJoined(ServerPlayer player) {
+        link().jumboJoined(player);
+    }
+
     public static void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure) {
         link().jumboFissure(level, fissure);
     }

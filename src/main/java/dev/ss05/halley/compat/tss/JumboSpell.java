@@ -1,5 +1,6 @@
 package dev.ss05.halley.compat.tss;
 
+import cyou.rimuru.rimulib.mc1211.api.NetApi;
 import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.world.JumboStrike;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,5 +62,20 @@ final class JumboSpell extends Spell {
     @Override
     protected void onEnd() {
         this.strike.end();
+    }
+
+    /**
+     * A player entering a world (logging in, changing dimension, respawning) while a JuMBO runs in it: sent the strike
+     * and the plan tick it is at, so their game shows the giant on its way and the wind (Codex C6: only the cast's packet
+     * made the effect, so a late joiner had the frozen sky but no approach, no wind). Their game skips a strike it
+     * already shows.
+     */
+    static void joined(ServerPlayer player) {
+        for (Spell spell : Spell.all()) {
+            if (spell instanceof JumboSpell && spell.level == player.serverLevel() && !spell.finished()
+                && NetApi.canSend(player, JumboJoinFx.PACKET)) {
+                NetApi.send(player, new JumboJoinFx(spell.lateFx(), spell.nextTick()));
+            }
+        }
     }
 }

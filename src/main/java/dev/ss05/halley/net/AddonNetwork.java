@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * The addon's own two small packets (NeoForge's networking): the server's no-cooldown settings to each player, and
+ * The addon's own two small packets (NeoForge's networking): the server's settings to each player (no cooldown, the skills' sizes), and
  * each player's own switch back. Optional both ways, so a game without the addon on the other side still connects.
  */
 public final class AddonNetwork {
@@ -26,10 +26,10 @@ public final class AddonNetwork {
 
     private static void payloads(RegisterPayloadHandlersEvent event) {
         // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
-        // 5 (2.0.0): and SA-03's pick (Roche or JuMBO)
-        PayloadRegistrar registrar = event.registrar("5").optional();
-        registrar.playToClient(SettingsPayload.TYPE, SettingsPayload.CODEC,
-            (payload, context) -> context.enqueueWork(() -> ServerSettings.received(payload.noCooldown(), payload.survival())));
+        // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2.0.0): SettingsPayload carries the skills' sizes (Codex C26)
+        PayloadRegistrar registrar = event.registrar("6").optional();
+        registrar.playToClient(SettingsPayload.TYPE, SettingsPayload.CODEC, (payload, context) -> context.enqueueWork(
+            () -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths())));
         registrar.playToServer(ChoicePayload.TYPE, ChoicePayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
                 NoCooldown.choose(player, payload.noCooldown());
@@ -44,7 +44,8 @@ public final class AddonNetwork {
     /** Tells a player the server's settings (as they join, and whenever the config file changes). */
     public static void sendSettings(ServerPlayer player) {
         if (player.connection.hasChannel(SettingsPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival()));
+            PacketDistributor.sendToPlayer(player, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(),
+                Widths.local()));
         }
     }
 
