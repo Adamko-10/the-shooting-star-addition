@@ -298,7 +298,9 @@ public final class JumboStrike {
         if (!this.pushDone && since >= JumboPass.PUSH) {
             this.pushDone = true;
             BaldSky.make(this.level, this.pushAt.x, this.pushAt.z);
-            int burnt = this.reach > 0.0 ? JumboScorch.ring(this.level, this.pushAt, this.seed) : 0;
+            // anyone may press L, from anywhere: the ground is only burnt where the storm itself could have reached
+            boolean near = Math.hypot(this.pushAt.x - this.origin.x, this.pushAt.z - this.origin.z) <= this.reach;
+            int burnt = this.reach > 0.0 && near ? JumboScorch.ring(this.level, this.pushAt, this.seed) : 0;
             HalleyAddon.LOG.info("SA-03B JuMBO is pushed away: {} blocks of ground scorched round {}, {}; the clouds open over it.", burnt,
                 Mth.floor(this.pushAt.x), Mth.floor(this.pushAt.z));
         }
@@ -329,7 +331,8 @@ public final class JumboStrike {
             this.lockedAt = this.level.getGameTime();
         } else {
             this.pushed = true;
-            this.passFilm = by != null;
+            // (pressed from another world: nobody stands here to film)
+            this.passFilm = by != null && by.serverLevel() == this.level;
             ServerPlayer from = by != null ? by : this.level.getServer().getPlayerList().getPlayer(this.caster);
             if (from != null && from.serverLevel() == this.level) {
                 this.pusher = from.getId();

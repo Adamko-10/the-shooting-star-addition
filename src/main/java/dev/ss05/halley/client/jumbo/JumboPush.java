@@ -39,6 +39,8 @@ final class JumboPush {
     private final RandomSource random = RandomSource.create();
     /** The tick of the last call: what happens at a tick happens once, whatever the speed slider does to the calls. */
     private int last = -1;
+    /** Where the day stood before it slides on (below 0: not seen, joined since). */
+    private long dayStood = -1L;
     /** Motes drawn into the remote: angle, radius, height, the last place, this place, age, pull (as JumboFx's). */
     private final List<double[]> motes = new ArrayList<>();
 
@@ -59,7 +61,8 @@ final class JumboPush {
 
     void tick(ClientLevel level, Vec3 camera) {
         int s = (int) JumboState.sincePass();
-        if (s == this.last) {
+        // (or before it: the server's word on the time can set this game's clock back a tick, and nothing may happen twice)
+        if (s <= this.last) {
             return;
         }
         if (this.last < 0) {
@@ -76,6 +79,7 @@ final class JumboPush {
             this.fx.play(HalleyContent.ROCHE_GROAN.get(), camera.add(JumboPass.direction(0.0).scale(40.0)), 0.8F, 0.8F);
             this.fx.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.6F, 0.8F);
         }
+        this.slideDay(level, s);
         this.windUp(level, s, tip, feet);
         if (this.at(s, JumboPass.PUSH)) {
             this.fire(level, camera, tip, feet);
@@ -103,6 +107,19 @@ final class JumboPush {
         }
         this.stepMotes(tip);
         this.last = s;
+    }
+
+    /**
+     * The sun's slide, every tick: the server moves the day by the same sum (JumboStrike.pushTick) but tells its players the
+     * time only once a second, and with the day cycle off this game would not move it in between: the sun went in steps.
+     */
+    private void slideDay(ClientLevel level, int s) {
+        if (s < JumboPass.DAY_FROM) {
+            this.dayStood = level.getDayTime();
+        } else if (this.dayStood >= 0L && s <= JumboPass.DAY_FROM + JumboPass.DAY_TICKS) {
+            double k = JumboPass.smooth((s - JumboPass.DAY_FROM) / (double) JumboPass.DAY_TICKS);
+            level.getLevelData().setDayTime(this.dayStood + Math.round(JumboPass.DAY_SLIDE * k));
+        }
     }
 
     private void windUp(ClientLevel level, int s, Vec3 tip, Vec3 feet) {

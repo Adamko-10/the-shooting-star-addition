@@ -6,10 +6,12 @@ import dev.ss05.halley.compat.StarBridge;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -43,7 +45,8 @@ final class JumboScorch {
                     continue;
                 }
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-                if (chunk == null) {
+                // (nor where another mod's shield keeps the strikes off)
+                if (chunk == null || StarBridge.spares(level, x, z)) {
                     continue;
                 }
                 // (a chunk's height is the top block's own y: round 2's lesson)
@@ -63,8 +66,13 @@ final class JumboScorch {
                         continue;
                     }
                     blocks.put(ground.above(), Blocks.AIR.defaultBlockState());
+                    // tall grass and the tall flowers are two blocks high, and painting tells no neighbour
+                    BlockState tip = chunk.getBlockState(ground.above(2));
+                    if (over.getBlock() instanceof DoublePlantBlock && tip.is(over.getBlock())) {
+                        blocks.put(ground.above(2), Blocks.AIR.defaultBlockState());
+                    }
                 }
-                boolean deep = off < 0.55 && n < 0.5;
+                boolean deep = off < 0.55 && n < 0.5 && dry(level, ground);
                 BlockPos floor = deep ? ground.below() : ground;
                 if (deep) {
                     if (!burns(chunk.getBlockState(floor))) {
@@ -81,6 +89,18 @@ final class JumboScorch {
             StarBridge.paint(level, blocks);
         }
         return blocks.size();
+    }
+
+    /** No water or lava beside it (or land not loaded, which might hold some): a pit there would fill. */
+    private static boolean dry(ServerLevel level, BlockPos ground) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos next = ground.relative(side);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(next.getX() >> 4, next.getZ() >> 4);
+            if (chunk == null || !chunk.getBlockState(next).getFluidState().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Natural ground (the storm's own list is JumboStrike.ground's; this adds stone, which the blasts may have bared). */

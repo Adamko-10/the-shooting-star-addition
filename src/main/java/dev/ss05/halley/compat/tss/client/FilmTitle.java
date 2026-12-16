@@ -527,7 +527,7 @@ final class FilmTitle {
      */
     static void jumboPass(GuiGraphics g, float s, float weight, int w, int h) {
         float fade = fade(weight);
-        if (fade <= 0.01F) {
+        if (fade <= 0.01F || !FilmView.shows(FilmView.JUMBO)) {
             return;
         }
         for (JumboFilmHud.Readout r : dev.ss05.halley.client.jumbo.JumboPassHud.readouts(s, weight)) {

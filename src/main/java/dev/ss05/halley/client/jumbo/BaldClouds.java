@@ -91,7 +91,11 @@ public final class BaldClouds {
     // ---- What the clouds are doing now. ---------------------------------------------------------------------------------
 
     /** The clouds round (x, z): a bald spot {@code bald} blocks wide each way, or pulled in and turned by {@code pull}. */
-    private record Work(double x, double z, double bald, double pull, boolean moving) {
+    private record Work(double x, double z, double bald, double pull, boolean moving, @Nullable Work before) {
+        /** Whether its clouds can be seen from here at all. */
+        boolean near(double camX, double camZ) {
+            return Math.hypot(camX - this.x, camZ - this.z) <= this.bald * EDGE + REACH * CELL + 64.0;
+        }
     }
 
     @Nullable
@@ -102,10 +106,14 @@ public final class BaldClouds {
                 return spot();
             }
             Vec3 at = JumboState.pushAt();
-            double pull = since < JumboPass.PUSH ? JumboPass.charge(since) : 0.0;
+            // what the wind-up turned swings back as the push throws it out, not in one frame
+            double pull = since < JumboPass.PUSH ? JumboPass.charge(since) : 1.0 - JumboPass.smooth((since - JumboPass.PUSH) / 14.0);
             double bald = JumboPass.bald(since - JumboPass.PUSH);
-            if (pull > 0.001 || bald > 1.0) {
-                return new Work(at.x, at.z, bald, pull, true);
+            if (pull > 0.001 || since >= JumboPass.PUSH) {
+                // an older push's bald spot closes over as this one winds up (a world has only the one)
+                Work old = since < JumboPass.PUSH ? spot() : null;
+                double left = old == null ? 0.0 : old.bald * (1.0 - JumboPass.charge(since));
+                return new Work(at.x, at.z, bald, pull, true, left > 1.0 ? new Work(old.x, old.z, left, 0.0, true, null) : null);
             }
         }
         return spot();
@@ -121,7 +129,7 @@ public final class BaldClouds {
         if (bald <= 1.0) {
             return null;
         }
-        return new Work(spotX, spotZ, bald, 0.0, age < 400.0);
+        return new Work(spotX, spotZ, bald, 0.0, age < 400.0, null);
     }
 
     /**
@@ -149,6 +157,14 @@ public final class BaldClouds {
         return new double[]{Math.cos(a + turn) * q, Math.sin(a + turn) * q, turn, pile};
     }
 
+    /**
+     * How much of a cloud block is left: one drifting right over the middle of a bald spot would race round half its rim in a
+     * few seconds, so those that come from there are small, down to nothing.
+     */
+    private static double whole(Work w, double x, double z) {
+        return Mth.lerp(Math.min(1.0, Math.max(0.0, w.bald - 1.0) / 60.0), 1.0, JumboPass.smooth(Math.hypot(x, z) / 36.0));
+    }
+
     // ---- Drawing. -------------------------------------------------------------------------------------------------------
 
     /**
@@ -165,7 +181,7 @@ public final class BaldClouds {
         }
         float height = level.effects().getCloudHeight();
         Work w = Float.isNaN(height) ? null : work();
-        if (w == null || Math.hypot(camX - w.x, camZ - w.z) > w.bald * EDGE + REACH * CELL + 64.0) {
+        if (w == null || !w.near(camX, camZ) && (w.before == null || !w.before.near(camX, camZ))) {
             return false;
         }
         try {
@@ -233,11 +249,24 @@ public final class BaldClouds {
                 }
                 double x = (cx + i + 0.5) * CELL - drift - w.x;
                 double z = (cz + j + 0.5 - 0.33) * CELL - w.z;
+                double size = whole(w, x, z);
+                double hadPile = 0.0;
+                double wasX = x;
+                double wasZ = z;
+                if (w.before != null) {
+                    double[] first = place(w.before, x + w.x - w.before.x, z + w.z - w.before.z);
+                    size *= whole(w.before, x + w.x - w.before.x, z + w.z - w.before.z);
+                    hadPile = first[3];
+                    x = first[0] + w.before.x - w.x;
+                    z = first[1] + w.before.z - w.z;
+                }
                 double[] at = place(w, x, z);
-                boolean still = at[2] == 0.0 && Math.abs(at[0] - x) < 0.01 && Math.abs(at[1] - z) < 0.01;
-                double pile = at[3];
+                x = wasX;
+                z = wasZ;
+                boolean still = size > 0.999 && at[2] == 0.0 && Math.abs(at[0] - x) < 0.01 && Math.abs(at[1] - z) < 0.01;
+                double pile = Math.max(at[3], hadPile);
                 // in the rim they are crowded: each a little smaller, taller, and at heights of their own
-                double half = CELL * 0.5 * (still ? 1.0 : 1.0 - 0.2 * pile);
+                double half = CELL * 0.5 * size * (still ? 1.0 : 1.0 - 0.2 * pile);
                 float lift = (float) (pile * 14.0 * ((px * 37 + pz * 91 & 63) / 63.0));
                 float tall = (float) (4.0 + pile * 9.0);
                 float u = (px + 0.5F) / n;
@@ -303,11 +332,12 @@ public final class BaldClouds {
     /** The cloud picture's dots (a resource pack's own, if it has one). */
     private static boolean[][] read(Minecraft minecraft) {
         try (InputStream in = minecraft.getResourceManager().open(PICTURE); NativeImage image = NativeImage.read(in)) {
-            int n = Math.min(image.getWidth(), image.getHeight());
+            // the game lays the picture over 256 blocks of cloud whatever its size (a resource pack's may be bigger)
+            int n = 256;
             boolean[][] map = new boolean[n][n];
             for (int x = 0; x < n; x++) {
                 for (int z = 0; z < n; z++) {
-                    map[x][z] = (image.getPixelRGBA(x, z) >>> 24) > 25;
+                    map[x][z] = (image.getPixelRGBA((int) ((x + 0.5) * image.getWidth() / n), (int) ((z + 0.5) * image.getHeight() / n)) >>> 24) > 25;
                 }
             }
             return map;

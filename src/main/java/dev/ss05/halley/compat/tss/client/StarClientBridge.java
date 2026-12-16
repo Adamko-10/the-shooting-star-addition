@@ -80,6 +80,11 @@ public final class StarClientBridge {
                     dev.ss05.halley.JumboState.push(state.pushed(), state.pusher(), new net.minecraft.world.phys.Vec3(state.x(), state.y(), state.z()), state.yaw());
                     // 2026-12-16 (Fable, L1): its film, for everyone near whoever pressed L, as it begins (not for one who
                     // joins while JuMBO is already on its way)
+                    if (dev.ss05.halley.JumboState.pushed() && dev.ss05.halley.JumboState.skyPhase() == dev.ss05.halley.JumboState.PASSING
+                        && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
+                        // whoever joined while it was held never had the strike's effect, and the push is drawn by it
+                        FxManager.add(JumboFxAdapter.late());
+                    }
                     if (state.phase() == dev.ss05.halley.JumboState.PASSING && state.film() && state.sincePass() < 5) {
                         JumboPassCutscene.start();
                     }
@@ -349,7 +354,9 @@ public final class StarClientBridge {
         // 2026-12-12 (Fable, J1) SA-03B JuMBO's film: its space shots, then its letterbox, captions and cards, like
         // Roche's above. Everything keys on the film's own clock, so a film that is off or held back draws nothing.
         JumboFxAdapter jumbo = jumboFilm;
-        if (jumbo != null && dev.ss05.halley.client.jumbo.JumboFx.active().contains(jumbo.jumbo())) {
+        // (not under LET IT PASS's film, which may be started while this one is on its last shots)
+        if (jumbo != null && JumboPassCutscene.weight(partial) <= 0.0F
+            && dev.ss05.halley.client.jumbo.JumboFx.active().contains(jumbo.jumbo())) {
             float ct = jumbo.filmTime(partial);
             float weight = jumbo.filmWeight();
             if (!Float.isNaN(ct)) {
@@ -407,7 +414,7 @@ public final class StarClientBridge {
         if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
             && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
             // 2026-12-12 (Fable, J1): JuMBO has a film overlay now too (without this, TON 618 would hide all of it)
-            && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
+            && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty() && JumboPassCutscene.weight(partial) <= 0.0F) {
             return;
         }
         try {

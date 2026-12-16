@@ -99,7 +99,7 @@ float pushedClouds(vec3 n, vec3 at, vec2 st, float lod) {
     vec3 m = PUSHED * cos(from) + (out1 * cos(turn) + side * sin(turn)) * sin(from);
     float lon = atan(m.z, -m.x) - atan(at.z, -at.x);
     vec2 place = vec2(st.x + lon / 6.2831853, acos(clamp(m.y, -1.0, 1.0)) / 3.14159265);
-    float c = smoothstep(0.06, 0.8, textureLod(Sampler1, place, lod).a);
+    float c = smoothstep(0.02, 0.95, textureLod(Sampler1, place, lod).a);
     // the sky over the spot is overcast, so that there is something to blow away
     c = max(c, smoothstep(1.05, 0.2, away) * smoothstep(0.36, 0.68, fbm(m * 7.0)) * (0.7 + 0.5 * fbm(m * 31.0)));
     c *= smoothstep(hole * 0.94, hole * 1.04, away);
@@ -376,7 +376,7 @@ void main() {
         // how bright the wave is, Param.w: the swirl the wind-up left in them. Lit as mode 6, with the relief of a wall
         vec3 n = normalize(pos);
         vec2 spread = fwidth(uv) * vec2(textureSize(Sampler1, 0));
-        float lod = max(0.0, log2(max(spread.x, spread.y) + 0.0001));
+        float lod = max(0.0, log2(max(spread.x, spread.y) + 0.0001)) + 0.8;
         float c = pushedClouds(n, n, uv, lod);
         float shade = clamp(0.82 + (c - pushedClouds(normalize(n - SunDir * 0.012), n, uv, lod)) * 0.9, 0.45, 1.25);
         float ndl = dot(n, SunDir);

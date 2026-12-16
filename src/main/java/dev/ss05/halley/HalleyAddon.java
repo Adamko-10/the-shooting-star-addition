@@ -102,6 +102,12 @@ public final class HalleyAddon {
                 dev.ss05.halley.world.BaldSky.tell(player);
             }
         });
+        // (dying in one world and waking in another is not a change of world to the game)
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.BaldSky.tell(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
             StarBridge.tick(event.getServer());
             MoonStrike.tickLingering();

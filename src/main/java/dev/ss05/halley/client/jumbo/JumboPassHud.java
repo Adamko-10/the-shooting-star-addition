@@ -2,6 +2,7 @@ package dev.ss05.halley.client.jumbo;
 
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.jumbo.JumboFilmHud.Readout;
 import dev.ss05.halley.client.proxima.ProximaHud;
 import java.util.ArrayList;
@@ -26,9 +27,14 @@ public final class JumboPassHud {
     }
 
     public static void film(GuiGraphics g, float s, float weight, int w, int h) {
-        float fade = JumboFilmHud.fade(weight);
+        float fade = FilmView.shows(FilmView.JUMBO) ? JumboFilmHud.fade(weight) : 0.0F;
         if (fade <= 0.01F) {
             return;
+        }
+        // a shade under the caption: in the first run the Earth's clouds swallowed it
+        ProximaHud.Caption words = caption(s, weight);
+        if (words != null && words.alpha() > 0.01F) {
+            g.fillGradient(0, (int) (h * 0.78F), w, h, 0, (int) (words.alpha() * 0.8F * 255.0F) << 24);
         }
         JumboFilmHud.fill(g, w, h, 0xE6F0FF, JumboFilmHud.punch(s, JumboPass.SPACE_THAW, 4.0F) * 0.85F * fade);
         JumboFilmHud.fill(g, w, h, 0xFFF4E2, JumboFilmHud.punch(s, JumboPass.WINDUP, 4.0F) * 0.8F * fade);
@@ -66,7 +72,7 @@ public final class JumboPassHud {
 
     @Nullable
     public static ProximaHud.Caption caption(float s, float weight) {
-        float fade = JumboFilmHud.fade(weight);
+        float fade = FilmView.shows(FilmView.JUMBO) ? JumboFilmHud.fade(weight) : 0.0F;
         if (fade <= 0.01F) {
             return null;
         }
@@ -94,7 +100,7 @@ public final class JumboPassHud {
 
     public static List<Readout> readouts(float s, float weight) {
         List<Readout> list = new ArrayList<>();
-        float fade = JumboFilmHud.fade(weight);
+        float fade = FilmView.shows(FilmView.JUMBO) ? JumboFilmHud.fade(weight) : 0.0F;
         if (fade <= 0.01F) {
             return list;
         }

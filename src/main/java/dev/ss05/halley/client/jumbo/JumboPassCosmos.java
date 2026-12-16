@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
+import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.film.JumboPassStoryboard;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
 import net.minecraft.client.Minecraft;
@@ -65,7 +66,7 @@ public final class JumboPassCosmos {
     /** From StarClientBridge.renderPassHud, under the film's captions. */
     public static void render(GuiGraphics graphics, float s, float weight) {
         ShaderInstance program = ProximaCosmos.shader();
-        if (program == null || !JumboPassStoryboard.inSpace(s) || weight <= 0.5F) {
+        if (program == null || !JumboPassStoryboard.inSpace(s) || weight <= 0.5F || !FilmView.shows(FilmView.JUMBO)) {
             return;
         }
         graphics.flush();
@@ -118,12 +119,13 @@ public final class JumboPassCosmos {
         double k = JumboPass.smooth((s - JumboPass.SPACE_SENT) / (JumboPass.DAY - JumboPass.SPACE_SENT));
         Vec3 away = b.away();
         Vec3 over = spot.subtract(away.scale(spot.dot(away))).normalize();
-        Vec3 eye = away.scale(-0.30).add(over.scale(0.85)).add(away.cross(over).scale(0.43)).normalize().scale(lerp(k, 4.3, 5.0));
+        // (the first run had the two 73 degrees apart in a 65 degree lens, which drew both as eggs: 54 in 52 here)
+        Vec3 eye = away.scale(-0.59).add(over.scale(0.77)).add(away.cross(over).scale(0.25)).normalize().scale(lerp(k, 5.2, 6.0));
         Vec3 toEarth = eye.scale(-1.0).normalize();
         Vec3 toJumbo = b.centre().subtract(eye).normalize();
         Vec3 forward = toEarth.add(toJumbo).normalize();
         Vec3 up = toJumbo.subtract(toEarth).normalize().cross(forward).normalize();
-        return new Camera(eye, eye.add(forward), up, 65.0);
+        return new Camera(eye, eye.add(forward), up, 52.0);
     }
 
     private static void scene(ShaderInstance program, ProximaCosmos.Pass p, JumboCosmos.Body b, double s) {

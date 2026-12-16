@@ -57,6 +57,10 @@ public final class BaldSky extends SavedData {
 
     /** A player joins or changes world: told of this world's, if it has one that is not over (else that it has none). */
     public static void tell(ServerPlayer player) {
+        if (!StarBridge.installed()) {
+            // (every player joins through here: with the remote missing or too new it must not throw)
+            return;
+        }
         ServerLevel level = player.serverLevel();
         BaldSky sky = of(level);
         long age = sky.made < 0L ? -1L : level.getGameTime() - sky.made;

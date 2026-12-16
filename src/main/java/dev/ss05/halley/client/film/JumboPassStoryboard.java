@@ -46,7 +46,8 @@ public final class JumboPassStoryboard {
             double s = x.time(p);
             double charge = JumboPass.charge(s);
             Vec3 pos = behind(x, p, lerp(k, 9.5, 5.0), lerp(k, 2.6, 0.9), lerp(k, -3.2, -1.5));
-            return new Pose(pos, up(pos, s, 0.60), (float) lerp(k, 74.0, 82.0), (float) (1.7 * charge * Math.sin(s * 0.9)));
+            // (seen in the first run: looking any higher, whoever stands there is under the frame's foot)
+            return new Pose(pos, up(pos, s, 0.48), (float) lerp(k, 78.0, 86.0), (float) (1.7 * charge * Math.sin(s * 0.9)));
         }));
         // 4. THE HELD BREATH (165 to 187): close, from in front and below, the point of light at the remote between the
         //    camera and their face. Nothing moves but a slow drift in.
@@ -62,7 +63,7 @@ public final class JumboPassStoryboard {
             double since = Math.max(0.0, s - JumboPass.PUSH);
             double back = 1.0 - Math.exp(-since / 7.0);
             Vec3 pos = behind(x, p, lerp(back, 5.0, 12.5), lerp(back, 1.1, 2.6), lerp(back, -1.6, -4.4));
-            return new Pose(pos, up(pos, s, 0.62), (float) lerp(back, 98.0, 86.0),
+            return new Pose(pos, up(pos, s, 0.50), (float) lerp(back, 100.0, 88.0),
                 (float) (5.0 * Math.exp(-since / 9.0) * Math.sin(since * 1.9)));
         }));
         // 6 and 7. SEEN FROM SPACE, SENT OFF (228 to 368): space.
@@ -72,7 +73,7 @@ public final class JumboPassStoryboard {
         takes.add(Take.cut(JumboPass.DAY, JumboPass.HAND, (x, p, k) -> {
             Vec3 pos = behind(x, p, lerp(k, 6.5, 17.0), lerp(k, 1.8, 8.5), lerp(k, -2.6, -7.0));
             Vec3 to = jumboWay(x.time(p));
-            double rise = Math.toRadians(lerp(k, 19.0, 10.0));
+            double rise = Math.toRadians(lerp(k, 17.0, 5.0));
             return new Pose(pos, pos.add(to.scale(Math.cos(rise) * FAR)).add(0.0, Math.sin(rise) * FAR, 0.0), 76.0F, 0.0F);
         }));
         // 9. END BEAT (436 to 460): the remote in their hand again, from its other side, a tiny settle.
