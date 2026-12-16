@@ -1474,7 +1474,9 @@ brief file instead and give him the one-line prompt).
     log, or he looks at drive.google.com) before he starts Fable on his dad's PC. Then ask him to bin the "(failed
     upload)" copy and the lost-and-found copies. Worktree state: H-menu changelog (`agent-a5910a682ab95cf16`) has
     nothing; C26/C6 (`agent-a75ee760c216355f8`) has 8 files of C26 half done (`net/Widths.java`, settings payload).
-    No Fable return yet. The 12-15 scheduled resume (16:15) left no trace.
+    No Fable return yet. The 12-15 scheduled resume (16:15) left no trace. **~11:20 his "Yes, restart them"**: two fresh
+    agents started in those two worktrees (changelog; C26 finish + C6 + CI proxima on world=flat), build only, commit
+    there; then this session reviews, merges, one harness run, TEST jar + Drive copy.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
