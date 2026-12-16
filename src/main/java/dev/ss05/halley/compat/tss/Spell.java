@@ -121,11 +121,35 @@ abstract class Spell {
         return this.finished();
     }
 
+    /** The strike's effect packet, naming {@code casterEntity} as its caster. */
+    private StrikeFx fx(int casterEntity) {
+        return new StrikeFx(SkillSet.indexOf(this.fxSkill()), casterEntity, this.origin, this.target, this.yaw, this.seed,
+            this.fxTargets(), (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags(), this.tuning.power(),
+            this.tuning.speed());
+    }
+
+    /**
+     * The cast's effect packet again, for a player entering this strike's world after it began (Codex C6), naming the
+     * caster as they are now (a caster who logged in again has a new entity id).
+     */
+    StrikeFx lateFx() {
+        ServerPlayer now = this.level.getServer().getPlayerList().getPlayer(this.casterId);
+        return this.fx(now != null && now.level() == this.level ? now.getId() : this.fxCaster);
+    }
+
+    /** The plan tick this strike runs next: where a client starting its effects now begins. */
+    int nextTick() {
+        return this.age;
+    }
+
+    /** The strikes running now (for a player entering a world; Codex C6). */
+    static List<Spell> all() {
+        return List.copyOf(ACTIVE);
+    }
+
     static void start(Spell spell) {
         ACTIVE.add(spell);
-        StrikeFx fx = new StrikeFx(SkillSet.indexOf(spell.fxSkill()), spell.fxCaster, spell.origin, spell.target, spell.yaw,
-            spell.seed, spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags(),
-            spell.tuning.power(), spell.tuning.speed());
+        StrikeFx fx = spell.fx(spell.fxCaster);
         // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
         double range = Math.max(512.0, spell.reach() + 64.0);
         for (ServerPlayer player : spell.level.players()) {

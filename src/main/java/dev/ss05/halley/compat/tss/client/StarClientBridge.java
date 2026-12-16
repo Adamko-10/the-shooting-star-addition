@@ -76,6 +76,8 @@ public final class StarClientBridge {
                     net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboJoinFx.PACKET, (join, context) -> Minecraft.getInstance().execute(
+                () -> joinJumbo(join)));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
             AdditionPanel.onJumboChoice = unpause -> {
@@ -233,6 +235,30 @@ public final class StarClientBridge {
         if (films(fx.proxima().mine, strike) && !fx.proxima().plan.params.natural()) {
             CutsceneDirector.play(ProximaCutscene.of(fx));
         }
+    }
+
+    /**
+     * SA-03B JuMBO for this player, who entered its world after the cast (Codex C6): its effects started at the plan tick
+     * the server is at, unless this game already shows that JuMBO (a respawn in the same world keeps it). No film.
+     */
+    private static void joinJumbo(dev.ss05.halley.compat.tss.JumboJoinFx join) {
+        StrikeFx strike = join.strike();
+        List<Object> list = running();
+        if (list != null) {
+            for (Object fx : list) {
+                if (fx instanceof JumboFxAdapter jumbo && jumbo.jumbo().seed() == strike.seed()) {
+                    return;
+                }
+            }
+        } else {
+            // (the remote's effect list not found: our own list of JuMBOs shown, which each leaves as it is removed)
+            for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {
+                if (fx.seed() == strike.seed()) {
+                    return;
+                }
+            }
+        }
+        FxManager.add(new JumboFxAdapter(strike, join.tick()));
     }
 
     /** SS-06's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */

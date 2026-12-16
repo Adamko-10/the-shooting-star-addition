@@ -61,6 +61,9 @@ public interface StarLink {
     /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
     void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut);
 
+    /** Sends {@code player}, who just entered a world, the JuMBO running there, from where it is now (Codex C6). */
+    void jumboJoined(ServerPlayer player);
+
     /** Tells every player in the world about a fissure torn open next to a player (they draw it running). */
     void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure);
 

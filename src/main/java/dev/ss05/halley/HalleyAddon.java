@@ -95,6 +95,17 @@ public final class HalleyAddon {
                 dev.ss05.halley.world.JumboStrike.joined(player);
             }
         });
+        // Codex C6: a player entering JuMBO's world after the cast (from another dimension, or respawning there) is sent it too
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.JumboStrike.joined(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.JumboStrike.joined(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
             StarBridge.tick(event.getServer());
             MoonStrike.tickLingering();

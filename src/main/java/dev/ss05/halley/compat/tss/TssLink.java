@@ -118,6 +118,7 @@ public final class TssLink implements StarLink {
         NetApi.toServer(Convergence.Picks.PACKET);
         NetApi.toClient(ConvergenceFx.PACKET);
         NetApi.toClient(JumboStateFx.PACKET);
+        NetApi.toClient(JumboJoinFx.PACKET);
         NetApi.toClient(JumboLumpFx.PACKET);
         NetApi.toClient(JumboFissureFx.PACKET);
         NetApi.toServer(JumboChoiceFx.PACKET);
@@ -342,6 +343,11 @@ public final class TssLink implements StarLink {
         if (NetApi.canSend(player, JumboStateFx.PACKET)) {
             NetApi.send(player, new JumboStateFx(phase, world, sinceLock, sincePass, timeOut));
         }
+    }
+
+    @Override
+    public void jumboJoined(ServerPlayer player) {
+        JumboSpell.joined(player);
     }
 
     @Override
