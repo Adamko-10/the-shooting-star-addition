@@ -317,7 +317,13 @@ public final class AdditionPanel {
         for (String key : new String[] {"no_cooldown.disabled", "no_cooldown.not_survival", "card.help"}) {
             w = Math.max(w, font.width(Component.translatable("gui.shooting_star_addition." + key)) + 22);
         }
-        return w;
+        // the title row: the name, then "collapse" and its key cap on the right (they ran into each other once
+        // "fold" became "collapse")
+        Component title = Component.translatable("gui.shooting_star_addition.panel").withStyle(ChatFormatting.BOLD);
+        String cap = keyName(KEY_FOLD);
+        int header = 11 + font.width(title) + 10 + font.width(Component.translatable("gui.shooting_star_addition.fold"))
+            + 4 + capWidth(font, cap) + 10;
+        return Math.max(w, header);
     }
 
     private static void folded(GuiGraphics g, Font font) {
