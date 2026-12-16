@@ -289,11 +289,13 @@ public final class JumboStoryboard {
         //     The hand is where JumboFx.remoteAt roots the motes and the beam for a caster seen from outside and
         //     looking level. The camera is on the far side of the hand from JuMBO, and off that line to the side the
         //     hand is on, so the caster's body is never between the camera and the hand whichever way they face.
-        //     It is kept out of the ground (Stage.keep) because it is that low; the other close shot (1) is not.
+        //     It is kept out of the ground because it is that low; the other close shot (1) is not.
         //     With FREEZE_ORBIT off this shot runs on to FREEZE_TO, looking up at JuMBO freezing.
-        //     2026-12-16 (Fable, J2, seen in the first run): the sea's flood can still stand here as the shot begins, and
-        //     keep puts the camera over it. As the water left, the camera dropped by 1.7 blocks in one frame: now it
-        //     sinks at SINK blocks a tick at most.
+        //     2026-12-16 (Fable, J2, seen in two test runs): the blasts can dig the ground out from under the caster, and
+        //     the sea's flood can still stand here as the shot begins. The camera then stands just over the land or
+        //     the water (clear(...), closer to it than Stage.keep), and looks a little lower with a wider lens, so
+        //     the remote, the caster and JuMBO are still all in the frame. Once the water leaves it sinks back, at SINK
+        //     blocks a tick at most.
         final double[] over = {0.0, SHOT_LIMIT};
         takes.add(Take.cut(SHOT_LIMIT, FREEZE_ORBIT ? FREEZE_FROM : FREEZE_TO, (x, p, k) -> {
             Vec3 feet = x.feet(p);
@@ -304,14 +306,15 @@ public final class JumboStoryboard {
             double side = (hand.x - feet.x) * across.x + (hand.z - feet.z) * across.z < 0.0 ? -0.5 : 0.5;
             Vec3 low = new Vec3(hand.x, feet.y + 0.45, hand.z);
             Vec3 wanted = low.add(to.scale(-l(k, 1.3, 1.05))).add(across.scale(side));
-            over[0] = Math.max(x.keep(wanted, feet).y - wanted.y, over[0] - SINK * Math.max(0.0, t - over[1]));
+            over[0] = Math.max(clear(wanted).y - wanted.y, over[0] - SINK * Math.max(0.0, t - over[1]));
             over[1] = t;
             Vec3 pos = wanted.add(0.0, Math.max(0.0, over[0]), 0.0);
             double rack = smooth((t - (JumboPlan.LOCK - RACK)) / RACK);
             // both ends of the turn are put equally far off, so it turns evenly
-            Vec3 remote = pos.add(hand.subtract(pos).normalize().scale(FAR));
+            double up = Math.min(1.0, over[0] / 0.9);
+            Vec3 remote = pos.add(hand.subtract(wanted).add(0.0, -0.2 * up, 0.0).normalize().scale(FAR));
             Vec3 look = remote.lerp(pos.add(JumboPlan.direction(t).scale(FAR)), rack);
-            return new Pose(pos, look, (float) l((float) rack, 40.0, 46.0), jolt(t));
+            return new Pose(pos, look, (float) (l((float) rack, 40.0, 46.0) + 26.0 * up), jolt(t));
         }));
         // 12. TIME LOCK (884 to 944), only if it is kept: JumboCosmos covers the screen; the camera waits over the
         //     clouds again.
@@ -362,6 +365,25 @@ public final class JumboStoryboard {
             }
         }
         return pick;
+    }
+
+    /**
+     * {@code pos}, or a third of a block over the blocks or the water it is in (looked for at most four blocks up): for
+     * shot 11, whose camera stands at knee height.
+     */
+    private static Vec3 clear(Vec3 pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        BlockPos at = BlockPos.containing(pos);
+        if (level == null || !level.getChunkSource().hasChunk(at.getX() >> 4, at.getZ() >> 4)) {
+            return pos;
+        }
+        for (int i = 0; i <= 4; i++) {
+            BlockPos here = at.above(i);
+            if (level.getBlockState(here).getCollisionShape(level, here).isEmpty() && level.getFluidState(here).isEmpty()) {
+                return i == 0 ? pos : new Vec3(pos.x, here.getY() + 0.35, pos.z);
+            }
+        }
+        return pos;
     }
 
     /** Whether the land's top here is water, as far as this client has the land. */
