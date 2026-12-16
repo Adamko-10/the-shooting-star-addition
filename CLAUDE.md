@@ -1467,6 +1467,14 @@ brief file instead and give him the one-line prompt).
     The scheduled task `sa-resume-work-2026-12-15` (16:15) left no trace. Still open with him: his round 5 test,
     Type 95 TEST 4, the 2.0.0 roadmap date, roadmap v3 post + two player replies, the Claude for Open Source email,
     TON's licence, the Dylan rules (ask), Cinematic Apotheosis test (antigravity-manager).
+  - **2026-12-16 ~11:00 Berlin: the round 2 zip NEVER reached Drive's cloud** (his bad wifi: the Drive app's log shows
+    the upload failing offline and reverted at 20:30 the night before; both copies sit in
+    `%LOCALAPPDATA%\Google\DriveFS\lost_and_found\`, ~1 GB). Re-uploaded: the old Drive entry renamed `Fable handoff
+    2026-12-15 (failed upload).zip`, a fresh copy put in `G:\My Drive\Fable\` at 11:01. **Check it finished** (Drive's
+    log, or he looks at drive.google.com) before he starts Fable on his dad's PC. Then ask him to bin the "(failed
+    upload)" copy and the lost-and-found copies. Worktree state: H-menu changelog (`agent-a5910a682ab95cf16`) has
+    nothing; C26/C6 (`agent-a75ee760c216355f8`) has 8 files of C26 half done (`net/Widths.java`, settings payload).
+    No Fable return yet. The 12-15 scheduled resume (16:15) left no trace.
   - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
     write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
     picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
