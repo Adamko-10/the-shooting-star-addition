@@ -12,6 +12,37 @@ weapon at once (§18).
 Everything here was true of the code at that point; if the code disagrees, the code wins. The player-facing
 documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`.
 
+## >>> PATCH QUEUE + 1.9.2 (Adam, 2026-12-16: "yes lets do it ... save this rn so we dont have to spend another few sessions to move back code") <<<
+
+**Rule (his, also in his personal CLAUDE.md "Big updates: always be ready to patch")**: while 2.0.0 (or any big
+update) is built on main, every fix that also applies to the released version is its own small `fix:` commit and is
+listed here, with how it applies to the released code. Then a patch never needs code dug back out of feature commits.
+
+**1.9.2 = 1.9.1 + these fixes (his "yes lets do it", 2026-12-16)**. Base: the 1.9.1 release heads (main `fc22910` on
+local `release/1.9.1`, worktree `..\ports\main-1.9.1`; the six others `release/1.9.1-<branch>` in `..\ports\<branch>-1.9.1`).
+NeoForge first, his test, then the six ports, CI, release on his word. Where each fix lives on main (2.0.0 code: the
+released code is older, so port by hand, don't cherry-pick the feature commits):
+1. **Luna flickers with a shader pack** (his report 2026-11-26): `078fba8`, `client/luna/render/MoonSphere.java` only
+   (`Frame.lift`: crack/glow/fire layers lifted 0.2% of the radius off the rock when a pack is on).
+2. **Luna without a pack: the pole's pinched starburst smoothed, a light char once down**: `9928825` (`art/luna_poles.js`,
+   `textures/luna/surface.png` + `seams.png`, `MoonSphere.java` +17).
+3. **Codex C22: protected block entities keep their data in a crater** (a command block kept its block, lost its
+   command): `2b2926b`, `compat/tss/TssLink.java` `keepProtectedData` (each column's floor stays at or above its highest
+   protected block entity), used by every strike's carving.
+4. **Codex C19: pets and armour stands spared after the caster leaves**: `2b2926b`, but only in `world/RocheStrike.immune`;
+   check Halley/Luna/Proxima's strikes in 1.9.1 for the same `caster != null && !affects` pattern and fix there.
+5. **Codex C26: the power slider's size hint shows the server's sizes**: `feb8b69` (`net/Widths`, `SettingsPayload`,
+   `ServerSettings.widths()`, the skills' `power()`): only Halley, Luna, Proxima in 1.9.2 (no Roche/JuMBO).
+6. **Fabric jars ask for RimuLib `>=1.2.2`** but need 1.3.1 (`fabric.mod.json`, the four Fabric branches).
+7. **Licence metadata**: the six other branches still say All Rights Reserved in `mods.toml`/`fabric.mod.json`; main says
+   `MIT (code), All Rights Reserved (assets)` (GitHub main `1bff9f9`).
+8. **Check RimuLib 1.3.4** (out 2026-12-06: NeoForge/Forge/Fabric): 1.9.1's range `[1.3.1,2.0)` lets it load; run
+   `dev/tools/RefCheck.java` against it (and a game start) before 1.9.2 ships.
+9. Optional, ask him: the **hold-to-cast** setting (`2b3f09f`: `compat/mixin/HoldToCastMixin`, config, plate row) and
+   the **in-game changelog** (`80abc44`, `1d72afa`: `client/ChangelogPanel`, `changelog.txt` with a 1.9.2 entry instead
+   of 2.0.0's).
+Not for 1.9.2 (2.0.0 only): C6 (JuMBO joiners), every Roche/JuMBO/SA-03 fix, the crouch-cycle fix.
+
 ## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
 
 - **>>> FABLE HANDOFF (2026-12-10 ~16:50; Adam: his dad's Fable usage resets at 23:00 tonight, "use fable for this
