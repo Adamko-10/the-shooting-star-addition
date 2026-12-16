@@ -85,7 +85,7 @@ public final class JumboPassCosmos {
         try {
             ProximaCosmos.backdropFrame(forward, 0.0);
             ProximaCosmos.backdrop(program, pass, 0.0F, 0.8F);
-            scene(program, pass, body, s);
+            scene(program, pass, body, s, forward);
         } catch (RuntimeException broken) {
             HalleyAddon.LOG.error("LET IT PASS's space shots stopped drawing", broken);
         } finally {
@@ -119,45 +119,71 @@ public final class JumboPassCosmos {
         double k = JumboPass.smooth((s - JumboPass.SPACE_SENT) / (JumboPass.DAY - JumboPass.SPACE_SENT));
         Vec3 away = b.away();
         Vec3 over = spot.subtract(away.scale(spot.dot(away))).normalize();
-        // (the first run had the two 73 degrees apart in a 65 degree lens, which drew both as eggs: 54 in 52 here)
-        Vec3 eye = away.scale(-0.59).add(over.scale(0.77)).add(away.cross(over).scale(0.25)).normalize().scale(lerp(k, 5.2, 6.0));
+        // (they stand 73 degrees apart, or the bald spot would be round the edge: see round() for what the lens does to them)
+        Vec3 eye = away.scale(-0.30).add(over.scale(0.85)).add(away.cross(over).scale(0.43)).normalize().scale(lerp(k, 4.6, 5.3));
         Vec3 toEarth = eye.scale(-1.0).normalize();
         Vec3 toJumbo = b.centre().subtract(eye).normalize();
         Vec3 forward = toEarth.add(toJumbo).normalize();
         Vec3 up = toJumbo.subtract(toEarth).normalize().cross(forward).normalize();
-        return new Camera(eye, eye.add(forward), up, 52.0);
+        return new Camera(eye, eye.add(forward), up, 65.0);
     }
 
-    private static void scene(ShaderInstance program, ProximaCosmos.Pass p, JumboCosmos.Body b, double s) {
+    /**
+     * The pass with the ball at {@code centre} squeezed just as much as a wide lens draws it out, away from the picture's
+     * middle, so that it is round (in the first two test runs both planets were eggs in shot 7). Only where it is drawn is
+     * moved: its light is worked out from the round one.
+     */
+    private static ProximaCosmos.Pass round(ProximaCosmos.Pass p, Vec3 centre, Vec3 forward) {
+        Vec3 sight = centre.subtract(p.eye()).normalize();
+        double cos = sight.dot(forward);
+        Vec3 side = forward.subtract(sight.scale(cos));
+        if (cos < 0.5 || side.lengthSqr() < 1.0E-6) {
+            return p;
+        }
+        Vec3 d = side.normalize();
+        float q = (float) (cos - 1.0);
+        float x = (float) d.x;
+        float y = (float) d.y;
+        float z = (float) d.z;
+        Matrix4f squeeze = new Matrix4f(1.0F + q * x * x, q * x * y, q * x * z, 0.0F, q * x * y, 1.0F + q * y * y, q * y * z, 0.0F,
+            q * x * z, q * y * z, 1.0F + q * z * z, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F);
+        Matrix4f view = new Matrix4f(p.view()).translate((float) centre.x, (float) centre.y, (float) centre.z).mul(squeeze)
+            .translate((float) -centre.x, (float) -centre.y, (float) -centre.z);
+        return new ProximaCosmos.Pass(view, p.proj(), p.eye(), p.right(), p.up(), p.time());
+    }
+
+    private static void scene(ShaderInstance program, ProximaCosmos.Pass p, JumboCosmos.Body b, double s, Vec3 forward) {
+        ProximaCosmos.Pass earth = round(p, Vec3.ZERO, forward);
+        ProximaCosmos.Pass giant = round(p, b.centre(), forward);
         boolean pushed = s >= JumboPass.PUSH;
         ProximaCosmos.textures();
         ProximaCosmos.opaque();
         RenderSystem.setShaderTexture(0, ProximaCosmos.EARTH_DAY);
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
-        JumboCosmos.set(program, p, ProximaCosmos.EARTH, 1.0F, 0.0F, 0.0F, 0.0F, SUN);
-        ProximaCosmos.draw(program, p, ProximaCosmos.earthMesh());
+        JumboCosmos.set(program, earth, ProximaCosmos.EARTH, 1.0F, 0.0F, 0.0F, 0.0F, SUN);
+        ProximaCosmos.draw(program, earth, ProximaCosmos.earthMesh());
 
         // its colour floods back from the spot the beam had held (the side that faces Earth); its own clock starts again
         double thaw = JumboPass.thawed(s);
         double time = JumboPlan.LOCK + JumboPass.motion(s);
-        JumboCosmos.jumbo(program, p, b, thaw >= 1.0 ? 0.0F : 1.0F, thaw >= 1.0 ? 1.0F : (float) (2.0 + thaw),
+        JumboCosmos.jumbo(program, giant, b, thaw >= 1.0 ? 0.0F : 1.0F, thaw >= 1.0 ? 1.0F : (float) (2.0 + thaw),
             JumboCosmos.turned(JumboPlan.LOCK) - 0.0001125 * JumboPass.motion(s), time, SUN);
-        JumboCosmos.moons(program, p, b, time, (float) (0.8 * (1.0 - thaw)), SUN);
+        JumboCosmos.moons(program, giant, b, time, (float) (0.8 * (1.0 - thaw)), SUN);
 
         ProximaCosmos.blended();
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
         if (pushed) {
             float strength = (float) (1.3 * (1.0 - JumboPass.smooth((s - 330.0) / 34.0)));
-            JumboCosmos.set(program, p, PUSHED_CLOUDS, (float) hole(s), (float) wave(s), strength,
+            JumboCosmos.set(program, earth, PUSHED_CLOUDS, (float) hole(s), (float) wave(s), strength,
                 (float) (0.5 * Math.exp(-(s - JumboPass.SPACE_WAVE) / 16.0)), SUN);
         } else {
-            JumboCosmos.set(program, p, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
+            JumboCosmos.set(program, earth, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
         }
-        ProximaCosmos.draw(program, p, ProximaCosmos.cloudMesh());
+        ProximaCosmos.draw(program, earth, ProximaCosmos.cloudMesh());
         ProximaCosmos.additive();
-        JumboCosmos.set(program, p, ProximaCosmos.AIR, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
-        ProximaCosmos.draw(program, p, ProximaCosmos.airMesh());
-        ProximaCosmos.Pass shell = JumboCosmos.placed(p, b.centre(), JumboCosmos.RADIUS);
+        JumboCosmos.set(program, earth, ProximaCosmos.AIR, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
+        ProximaCosmos.draw(program, earth, ProximaCosmos.airMesh());
+        ProximaCosmos.Pass shell = JumboCosmos.placed(giant, b.centre(), JumboCosmos.RADIUS);
         JumboCosmos.set(program, shell, JumboCosmos.RIM, 1.0F, (float) (1.0 - thaw), 0.0F, 0.0F, SUN);
         ProximaCosmos.draw(program, shell, ProximaCosmos.airMesh());
 
@@ -169,7 +195,7 @@ public final class JumboPassCosmos {
         } else {
             // the ring the push knocked out of it, still spreading
             double since = s - JumboPass.PUSH;
-            float a = (float) (0.8 * (1.0 - JumboPass.smooth((s - 300.0) / 66.0)));
+            float a = (float) (0.8 * (1.0 - JumboPass.smooth((s - 290.0) / 40.0)));
             BufferBuilder ring = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
             ProximaCosmos.band(ring, p, ProximaCosmos.circle(b.centre(), up, right, JumboCosmos.RADIUS * (1.1 + 0.035 * since), 180),
                 0.5 + 0.012 * since, 0xFFE2AE, a, 1.0);

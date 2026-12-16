@@ -3,7 +3,9 @@ package dev.ss05.halley.world;
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboWeather;
 import dev.ss05.halley.compat.StarBridge;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,6 +34,7 @@ final class JumboScorch {
         int out = Mth.ceil(JumboPass.SCORCH + JumboPass.SCORCH_HALF) + 2;
         int cx = Mth.floor(at.x);
         int cz = Mth.floor(at.z);
+        double land = land(level, at);
         for (int dx = -out; dx <= out; dx++) {
             for (int dz = -out; dz <= out; dz++) {
                 double r = Math.hypot(dx, dz);
@@ -51,7 +54,7 @@ final class JumboScorch {
                 }
                 // (a chunk's height is the top block's own y: round 2's lesson)
                 int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                if (Math.abs(top - at.y) > 8.0) {
+                if (Math.abs(top - land) > 8.0) {
                     continue;
                 }
                 BlockPos ground = new BlockPos(x, top, z);
@@ -89,6 +92,21 @@ final class JumboScorch {
             StarBridge.paint(level, blocks);
         }
         return blocks.size();
+    }
+
+    /** The land's own level where the ring goes, the middle one of its heights (whoever pushes may stand in a crack). */
+    private static double land(ServerLevel level, Vec3 at) {
+        List<Integer> heights = new ArrayList<>();
+        for (int i = 0; i < 24; i++) {
+            int x = Mth.floor(at.x + Math.cos(Math.PI * i / 12.0) * JumboPass.SCORCH);
+            int z = Mth.floor(at.z + Math.sin(Math.PI * i / 12.0) * JumboPass.SCORCH);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk != null) {
+                heights.add(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+            }
+        }
+        heights.sort(null);
+        return heights.isEmpty() ? at.y : heights.get(heights.size() / 2);
     }
 
     /** No water or lava beside it (or land not loaded, which might hold some): a pit there would fill. */

@@ -86,6 +86,31 @@ public final class FilmLand {
         return minecraft.level.effects().getCloudHeight();
     }
 
+    /**
+     * The height of the land round {@code at} (the middle one of a ring of heights 10 blocks out), or its own where none of
+     * it is loaded. 2026-12-16 (Fable, L1): whoever pushes JuMBO away may stand at the bottom of a crack the quake tore open.
+     */
+    public static double level(Vec3 at) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return at.y;
+        }
+        double[] heights = new double[16];
+        int n = 0;
+        for (int i = 0; i < heights.length; i++) {
+            int x = Mth.floor(at.x + Math.cos(Math.PI * i / 8.0) * 10.0);
+            int z = Mth.floor(at.z + Math.sin(Math.PI * i / 8.0) * 10.0);
+            if (level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                heights[n++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            }
+        }
+        if (n == 0) {
+            return at.y;
+        }
+        java.util.Arrays.sort(heights, 0, n);
+        return heights[n / 2];
+    }
+
     /** Whether the chunk under the camera and the ones next to it are loaded. */
     private static boolean loadedAround(ClientChunkCache chunks, Vec3 at, Vec3 viewer, int viewRadius) {
         int cx = Mth.floor(at.x) >> 4;

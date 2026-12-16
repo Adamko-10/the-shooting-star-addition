@@ -35,6 +35,9 @@ public final class JumboPassStoryboard {
         // 1. THE PRESS (0 to 30): close on the remote in their hand, a slow push in (JuMBO's own first shot's camera).
         takes.add(Take.cut(0, JumboPass.SPACE_THAW, (x, p, k) -> {
             Vec3 feet = x.feet(p);
+            if (sunk(feet)) {
+                return rim(x, p, k);
+            }
             Vec3 pos = frame(x, feet, lerp(k, 1.15, 0.95), lerp(k, 1.66, 1.54), lerp(k, 1.75, 1.5));
             return new Pose(pos, frame(x, feet, 0.36, 1.32, 0.6), (float) lerp(k, 46.0, 42.0), 0.0F);
         }));
@@ -53,6 +56,9 @@ public final class JumboPassStoryboard {
         //    camera and their face. Nothing moves but a slow drift in.
         takes.add(Take.cut(JumboPass.HUSH, JumboPass.PUSH, (x, p, k) -> {
             Vec3 feet = x.feet(p);
+            if (sunk(feet)) {
+                return rim(x, p, k);
+            }
             Vec3 pos = frame(x, feet, lerp(k, 1.15, 0.95), 1.02, lerp(k, 1.75, 1.5));
             return new Pose(x.keep(pos, feet), frame(x, feet, 0.12, 1.42, 0.2), (float) lerp(k, 50.0, 43.0), 0.0F);
         }));
@@ -79,6 +85,9 @@ public final class JumboPassStoryboard {
         // 9. END BEAT (436 to 460): the remote in their hand again, from its other side, a tiny settle.
         takes.add(Take.cut(JumboPass.HAND, JumboPass.FILM_END, (x, p, k) -> {
             Vec3 feet = x.feet(p);
+            if (sunk(feet)) {
+                return rim(x, p, k);
+            }
             Vec3 pos = frame(x, feet, lerp(k, 1.45, 1.38), lerp(k, 1.50, 1.44), lerp(k, 1.0, 0.95));
             return new Pose(pos, frame(x, feet, 0.36, 1.22, 0.55), (float) lerp(k, 44.0, 42.0), 0.0F);
         }));
@@ -100,11 +109,28 @@ public final class JumboPassStoryboard {
 
     /** {@code back} blocks from them on the side away from JuMBO, {@code up} up, {@code side} to the right of the way to it. */
     private static Vec3 behind(Stage x, float p, double back, double up, double side) {
-        Vec3 feet = x.feet(p);
+        Vec3 feet = above(x.feet(p));
         // the way to it as the push is made, so the camera does not swing as JuMBO goes
         Vec3 to = jumboWay(JumboPass.PUSH);
         Vec3 right = new Vec3(-to.z, 0.0, to.x);
         return x.keep(feet.add(to.scale(-back)).add(right.scale(side)).add(0.0, up, 0.0), feet);
+    }
+
+    /** Their feet, or the land's own level over them when they stand well under it (the second run: in a quake's crack). */
+    private static Vec3 above(Vec3 feet) {
+        return new Vec3(feet.x, Math.max(feet.y, FilmLand.level(feet) - 1.5), feet.z);
+    }
+
+    /** Whether they are at the bottom of a crack, where a camera beside them would be in its wall (or its lava). */
+    private static boolean sunk(Vec3 feet) {
+        return feet.y < FilmLand.level(feet) - 4.0;
+    }
+
+    /** The shots of the hand, for someone in a crack: from over its edge, down at them, creeping closer. */
+    private static Pose rim(Stage x, float p, double k) {
+        Vec3 feet = x.feet(p);
+        Vec3 pos = behind(x, p, lerp(k, 5.0, 3.5), lerp(k, 5.5, 4.5), 0.0);
+        return new Pose(pos, feet.add(0.0, 1.4, 0.0), (float) lerp(k, 58.0, 50.0), 0.0F);
     }
 
     /** A point toward JuMBO, at {@code share} of its height in the sky, so the land stays in the frame's foot. */

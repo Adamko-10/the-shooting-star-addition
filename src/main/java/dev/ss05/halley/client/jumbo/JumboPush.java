@@ -3,6 +3,7 @@ package dev.ss05.halley.client.jumbo;
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.film.FilmLand;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.render.GlowBatch;
 import dev.ss05.halley.client.render.Shapes;
@@ -41,6 +42,8 @@ final class JumboPush {
     private int last = -1;
     /** Where the day stood before it slides on (below 0: not seen, joined since). */
     private long dayStood = -1L;
+    /** The land's level round them: they may stand in a crack, and the ring runs over the land. */
+    private double land = Double.NEGATIVE_INFINITY;
     /** Motes drawn into the remote: angle, radius, height, the last place, this place, age, pull (as JumboFx's). */
     private final List<double[]> motes = new ArrayList<>();
 
@@ -79,6 +82,7 @@ final class JumboPush {
             this.fx.play(HalleyContent.ROCHE_GROAN.get(), camera.add(JumboPass.direction(0.0).scale(40.0)), 0.8F, 0.8F);
             this.fx.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.6F, 0.8F);
         }
+        this.land = FilmLand.level(feet);
         this.slideDay(level, s);
         this.windUp(level, s, tip, feet);
         if (this.at(s, JumboPass.PUSH)) {
@@ -180,7 +184,7 @@ final class JumboPush {
             double x = feet.x + Math.cos(a) * radius;
             double z = feet.z + Math.sin(a) * radius;
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
-            if (Math.abs(top - feet.y) > 40.0) {
+            if (Math.abs(top - Math.max(feet.y, this.land)) > 40.0) {
                 continue;
             }
             WindParticles.Dust puff = WindParticles.dust(level, x, top + 0.6, z, 3.0F + this.random.nextFloat() * 3.5F, 0xC2AE94, 0.42F,
@@ -242,14 +246,16 @@ final class JumboPush {
         Vec3 tip = this.tip(level, partial);
         float charge = (float) JumboPass.charge(s);
         double since = s - JumboPass.PUSH;
+        // a light this close to the eye fills the screen (no film, in their own hand: half of it was white for a second)
+        double close = Mth.clamp(tip.distanceTo(world.camera()) / 5.0, 0.22, 1.0);
         Vec3 ground = new Vec3(tip.x, this.fx.groundUnder(level, tip) + 0.06, tip.z);
         if (since < 0.0) {
             float hush = (float) JumboPass.smooth((s - JumboPass.HUSH) / 17.0);
             float pulse = s >= JumboPass.HUSH ? 1.0F : 0.8F + 0.2F * Mth.sin((float) s * (0.4F + 1.5F * charge));
             // the glow grows through the wind-up, and shrinks to one hard white point in the held breath
-            world.billboard(tip, Mth.lerp(hush, 0.2 + 1.1 * charge * charge, 0.10), Shapes.GLOW, 0, WARM,
+            world.billboard(tip, close * Mth.lerp(hush, 0.2 + 1.1 * charge * charge, 0.10), Shapes.GLOW, 0, WARM,
                 (0.35F + 0.65F * charge) * pulse, 0.0);
-            world.billboard(tip, Mth.lerp(hush, 0.08 + 0.25 * charge, 0.07), Shapes.GLOW, 0, 0xFFFFFF, 0.9F * charge, 0.0);
+            world.billboard(tip, close * Mth.lerp(hush, 0.08 + 0.25 * charge, 0.07), Shapes.GLOW, 0, 0xFFFFFF, 0.9F * charge, 0.0);
             world.flat(ground, new Vec3(1.0, 0.0, 0.0), 3.0 + 9.0 * charge, 3.0 + 9.0 * charge, Shapes.GLOW, Shapes.HAZE, GOLD,
                 0.45F * charge * (1.0F - 0.7F * hush));
             // rings drawn in, one after another, faster as it fills
@@ -278,8 +284,8 @@ final class JumboPush {
         if (beam > 0.0F) {
             Vec3 up = JumboPass.direction(s);
             this.fx.beamLine(world, tip, (float) s, 1.15F * beam, 2.4 - 1.0 * Math.min(1.0, since / 24.0), up, GOLD, 0xFFA043);
-            world.billboard(tip, 1.4 + 1.6 * beam, Shapes.GLOW, 0, 0xFFF6E4, beam, 0.0);
-            world.rect(tip, 5.0 * beam, 0.07, Shapes.FLARE, 0, WARM, 0.6F * beam);
+            world.billboard(tip, close * (1.4 + 1.6 * beam), Shapes.GLOW, 0, 0xFFF6E4, beam, 0.0);
+            world.rect(tip, 5.0 * close * beam, 0.07 * close, Shapes.FLARE, 0, WARM, 0.6F * beam);
             world.flat(ground, new Vec3(1.0, 0.0, 0.0), 26.0 * beam, 26.0 * beam, Shapes.GLOW, Shapes.HAZE, GOLD, 0.75F * beam);
             world.billboard(world.camera().add(up.scale(900.0)), 130.0 * beam + 60.0, Shapes.GLOW, 0, 0xFFF2DC, 0.8F * beam, 0.0);
         }
@@ -287,7 +293,7 @@ final class JumboPush {
         double r = ringRadius(since);
         float fade = (float) (1.0 - JumboPass.smooth((since - 14.0) / 22.0));
         if (fade > 0.0F) {
-            world.flat(new Vec3(tip.x, JumboState.pushAt().y + 0.4, tip.z), new Vec3(1.0, 0.0, 0.0), r, r, Shapes.RING, 0, WARM, 0.9F * fade);
+            world.flat(new Vec3(tip.x, Math.max(JumboState.pushAt().y, this.land) + 0.4, tip.z), new Vec3(1.0, 0.0, 0.0), r, r, Shapes.RING, 0, WARM, 0.9F * fade);
         }
         if (since < 50.0) {
             this.fx.skyRing(world, world.camera(), (float) (since / 50.0), JumboPass.direction(JumboPass.PUSH), 0xFFF3DC, GOLD);
