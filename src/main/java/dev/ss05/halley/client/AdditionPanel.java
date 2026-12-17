@@ -3,6 +3,7 @@ package dev.ss05.halley.client;
 import dev.ss05.halley.net.ChoicePayload;
 import dev.ss05.halley.net.ServerSettings;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -13,6 +14,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -20,7 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The addon's settings in the Stellar Remote's menu (H), "look B" of 1.9.0 (the user's pick of 2026-11-12, built after
  * his OK of the mock-up on 2026-11-19): in the menu's top left, a plate with the general settings (music, stacking,
- * units, title cards, close on pick, no cooldown), and under it a card with only the selected skill's own settings,
+ * units, title cards, Extended cutscenes, Educational, close on pick, no cooldown), and under it a card with only the selected skill's own settings,
  * grouped, the less used ones folded into a group of their own (0 opens it). Stellar Convergence's card is drawn by
  * {@code compat/tss/client/ConvergencePlate} in the same place. Backspace folds everything to a small tag (the
  * in-game switch players asked for on CurseForge; {@code menu_plates = false} still hides it all).
@@ -87,6 +89,13 @@ public final class AdditionPanel {
     public static final int KEY_HOLD = 93;
     /** . : the films' title cards. */
     public static final int KEY_TITLES = 46;
+    /**
+     * 2026-12-17 (Fable, C3): ; for Extended cutscenes and ' for Educational, the two keys right of L: free in the menu (the
+     * letters are the skills', the digits the cards' and Stellar Convergence's 1-9, the arrows, Enter and Escape RimuLib's, and
+     * comma was TON 618 Addition's TA-02 in Adam's game).
+     */
+    public static final int KEY_EXTENDED = 59;
+    public static final int KEY_EDUCATIONAL = 39;
     /** Backspace folds the plates (RimuLib uses it only while a key is being rebound, when ours stand aside). */
     public static final int KEY_FOLD = 259;
     /** 0 opens and closes the selected skill's "Less used" group; 1-6 the rows that had no key (Halley's card). */
@@ -137,6 +146,14 @@ public final class AdditionPanel {
         }
         if (key == KEY_HOLD) {
             return flip("hold_to_cast", () -> HalleyClientConfig.setHoldToCast(!HalleyClientConfig.holdToCast()), false);
+        }
+        // 2026-12-17 (Fable, C3): the films' two modes, apart so any mix works (Adam: "make sure u can mix and match the 2 modes").
+        // Extended changes the clock of the strikes this player casts, so the server hears it; Educational is this screen's only
+        if (key == KEY_EXTENDED) {
+            return flip("extended_films", () -> HalleyClientConfig.setExtendedFilms(!HalleyClientConfig.extendedFilms()), true);
+        }
+        if (key == KEY_EDUCATIONAL) {
+            return flip("educational", () -> HalleyClientConfig.setEducational(!HalleyClientConfig.educational()), false);
         }
         if (key == KEY_COOLDOWN) {
             if (!allowedHere()) {
@@ -254,7 +271,7 @@ public final class AdditionPanel {
         if (connection != null && connection.hasChannel(ChoicePayload.TYPE)) {
             PacketDistributor.sendToServer(new ChoicePayload(HalleyClientConfig.noCooldown(), HalleyClientConfig.evacLift(),
                 HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere(), HalleyClientConfig.sa03Jumbo(),
-                HalleyClientConfig.sa04Cme()));
+                HalleyClientConfig.sa04Cme(), HalleyClientConfig.extendedFilms()));
         }
     }
 
@@ -348,7 +365,8 @@ public final class AdditionPanel {
                 ? "gui.shooting_star_addition.no_cooldown.everyone" : "gui.shooting_star_addition.no_cooldown.creative"));
             statusColor = INK;
         }
-        int h = 26 + 7 * LINE + 14 + 13 + 12;
+        // 2026-12-17 (Fable, C3): two rows more, whose explanations may wrap (Extended's is long), so the plate grows with them
+        int h = 26 + 9 * LINE + DESC * (descLines(font, "extended_films", w) - 1 + descLines(font, "educational", w) - 1) + 14 + 13 + 12;
         plate(g, 2, 3, w + 2, h + 3, 0x26000000);
         plate(g, 0, 0, w, h, 0xF4000000 | PLATE);
         g.fill(0, 2, 3, h - 2, 0xFF000000 | GOLD);
@@ -369,6 +387,8 @@ public final class AdditionPanel {
         y += LINE;
         row(g, font, y, "title_cards", keyName(KEY_TITLES), HalleyClientConfig.titleCards(), true, w);
         y += LINE;
+        y += wrappedRow(g, font, y, "extended_films", keyName(KEY_EXTENDED), HalleyClientConfig.extendedFilms(), w);
+        y += wrappedRow(g, font, y, "educational", keyName(KEY_EDUCATIONAL), HalleyClientConfig.educational(), w);
         row(g, font, y, "close_on_pick", keyName(KEY_CLOSE), HalleyClientConfig.closeMenuOnPick(), true, w);
         y += LINE;
         row(g, font, y, "hold_to_cast", keyName(KEY_HOLD), HalleyClientConfig.holdToCast(), true, w);
@@ -415,7 +435,20 @@ public final class AdditionPanel {
         g.fill(11, y - 3, w - 10, y - 2, 0xFF000000 | RULE);
         boolean recent = lastHint != null && Util.getMillis() - lastHintAt < HINT_MILLIS;
         Component line = Component.translatable(recent ? "gui.shooting_star_addition." + lastHint + ".hint" : "gui.shooting_star_addition.card.help");
-        g.drawString(font, line, 11, y + 1, 0xFF000000 | (recent ? INK : GREY), false);
+        int color = 0xFF000000 | (recent ? INK : GREY);
+        if (font.width(line) <= w - 22) {
+            g.drawString(font, line, 11, y + 1, color, false);
+            return;
+        }
+        // 2026-12-17 (Fable, C3): a line too long for the card (Extended cutscenes' is) goes smaller, on two lines
+        List<FormattedCharSequence> lines = font.split(line, (int) ((w - 22) / 0.8F));
+        g.pose().pushPose();
+        g.pose().translate(11.0F, y - 1.0F, 0.0F);
+        g.pose().scale(0.8F, 0.8F, 1.0F);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            g.drawString(font, lines.get(i), 0, i * 10, color, false);
+        }
+        g.pose().popPose();
     }
 
     private static int lessUsedRows(Card card) {
@@ -514,11 +547,16 @@ public final class AdditionPanel {
     /** 2026-12-17 (Fable, C3): SA-04B's card: which of SA-04's two it is set to, and its impact frames. */
     private static void proximaCme(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
-        int h = 36 + 2 * 11 + 6 + LINE + 12 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int h = 36 + 3 * 11 + 6 + LINE + 12 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.proxima_cme", 0xFF5A2E);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima_cme.general"), 11, y, 0xFF000000 | GREY, false);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima_cme.general2"), 11, y + 11, 0xFF000000 | GREY, false);
-        y += 2 * 11 + 6;
+        // 2026-12-17 (Fable, C3): which of its two films is on (the plate's Extended cutscenes), from the clocks themselves
+        boolean extended = HalleyClientConfig.extendedFilms();
+        Component length = Component.translatable("gui.shooting_star_addition.card.proxima_cme." + (extended ? "length.long" : "length.short"),
+            seconds(dev.ss05.halley.ProximaCmeClock.of(extended)), seconds(dev.ss05.halley.ProximaCmeClock.of(!extended)), keyName(KEY_EXTENDED));
+        fitted(g, font, length, y + 22, w, INK);
+        y += 3 * 11 + 6;
         row(g, font, y, "variant_sa04", "G", true, true, w, "variant.cme", "variant.flare");
         y += LINE;
         y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
@@ -556,6 +594,50 @@ public final class AdditionPanel {
     /** A label, its state, a key cap and a switch, on one line; {@code onText}/{@code offText} name its two states. */
     private static void row(GuiGraphics g, Font font, int y, String id, String key, boolean on, boolean enabled, int w, String onText,
                             String offText) {
+        switchLine(g, font, y, id, key, on, enabled, w, onText, offText);
+        describe(g, font, y, id);
+    }
+
+    /** 2026-12-17 (Fable, C3): a row whose explanation wraps onto more lines if it must; returns the step to the next row. */
+    private static int wrappedRow(GuiGraphics g, Font font, int y, String id, String key, boolean on, int w) {
+        switchLine(g, font, y, id, key, on, true, w, "on", "off");
+        List<FormattedCharSequence> lines = descSplit(font, id, w);
+        g.pose().pushPose();
+        g.pose().translate(11.0F, y + 12.0F, 0.0F);
+        g.pose().scale(0.8F, 0.8F, 1.0F);
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(font, lines.get(i), 0, Math.round(i * DESC / 0.8F), 0xFF000000 | GREY, false);
+        }
+        g.pose().popPose();
+        return LINE + DESC * (Math.max(1, lines.size()) - 1);
+    }
+
+    /** A row's explanation cut to the card's width at its small size. */
+    private static List<FormattedCharSequence> descSplit(Font font, String id, int w) {
+        return font.split(Component.translatable("gui.shooting_star_addition." + id + ".hint"), (int) ((w - 22) / 0.8F));
+    }
+
+    private static int descLines(Font font, String id, int w) {
+        return Math.max(1, descSplit(font, id, w).size());
+    }
+
+    /** One line of text across the card, made smaller if it would not fit. */
+    private static void fitted(GuiGraphics g, Font font, Component text, int y, int w, int color) {
+        float k = Math.min(1.0F, (w - 22) / (float) Math.max(1, font.width(text)));
+        g.pose().pushPose();
+        g.pose().translate(11.0F, y, 0.0F);
+        g.pose().scale(k, k, 1.0F);
+        g.drawString(font, text, 0, 0, 0xFF000000 | color, false);
+        g.pose().popPose();
+    }
+
+    /** A film's length in whole seconds (to its last frame, at speed 1). */
+    private static int seconds(dev.ss05.halley.ProximaCmeClock clock) {
+        return Math.round(clock.FILM_END / 20.0F);
+    }
+
+    private static void switchLine(GuiGraphics g, Font font, int y, String id, String key, boolean on, boolean enabled, int w, String onText,
+                                   String offText) {
         g.drawString(font, Component.translatable("gui.shooting_star_addition." + id), 11, y + 1, 0xFF000000 | (enabled ? INK : GREY), false);
         int sw = 26;
         int sx = w - 12 - sw;
@@ -571,7 +653,6 @@ public final class AdditionPanel {
         plate(g, knob, y + 1, knob + 8, y + 9, 0xFF000000 | (enabled ? 0xFFFFFF : 0xF0F1F3));
         Component state = Component.translatable("gui.shooting_star_addition." + (on ? onText : offText));
         g.drawString(font, state, capX - 4 - font.width(state), y + 1, 0xFF000000 | (on ? GOLD : GREY), false);
-        describe(g, font, y, id);
     }
 
     /** 1.9.0: what a row's setting does, small and grey under it (its hint). */

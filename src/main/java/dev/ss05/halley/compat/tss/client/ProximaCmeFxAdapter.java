@@ -6,7 +6,6 @@ import cyou.rimuru.rimulib.mc1211.client.render.ScreenFx;
 import cyou.rimuru.shootingstardemo.mc1211.client.fx.FxManager;
 import cyou.rimuru.shootingstardemo.mc1211.client.fx.Frame;
 import cyou.rimuru.shootingstardemo.mc1211.client.fx.SpellFx;
-import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.proxima.ProximaCmeFx;
 import dev.ss05.halley.compat.tss.StrikeFx;
@@ -89,7 +88,8 @@ final class ProximaCmeFxAdapter extends SpellFx {
 
     @Override
     public int duration() {
-        return ProximaCmePlan.DURATION - this.start;
+        // 2026-12-17 (Fable, C3): the strike's own clock, 59 s or 102 s of film (the caster's Extended cutscenes)
+        return this.fx.plan.at.DURATION - this.start;
     }
 
     @Override
