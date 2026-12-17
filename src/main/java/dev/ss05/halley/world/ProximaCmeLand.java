@@ -194,6 +194,9 @@ final class ProximaCmeLand {
                     continue;
                 }
                 boolean charred = r < this.plan.params.charRadius() * edge;
+                if (houses && charred) {
+                    this.ruins.boil(chunk, blocks, x, z);
+                }
                 if (houses && this.ruins.houseAt(x, z)) {
                     // 2026-12-17 (Fable, C3; Adam: "Yes, wreck them"): a house, wrecked or scorched; where nothing of it is left, the land burns
                     int under = this.ruins.wreck(chunk, blocks, x, z, r, charred);

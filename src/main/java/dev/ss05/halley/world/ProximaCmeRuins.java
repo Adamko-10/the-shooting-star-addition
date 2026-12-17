@@ -13,11 +13,13 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -74,6 +76,7 @@ final class ProximaCmeRuins {
             this.house[i] = false;
             this.kept[i] = NONE;
             this.land[i] = NONE;
+            int floor = NONE;
             for (int y = top; y > minY; y--) {
                 if (!this.house[i] && y <= top - DEEP) {
                     break;
@@ -86,7 +89,17 @@ final class ProximaCmeRuins {
                     continue;
                 }
                 if (!was.getFluidState().isEmpty() || !this.built(chunk, was, at)) {
-                    this.land[i] = y;
+                    if ((was.is(Blocks.SANDSTONE) || this.house[i] && (was.is(BlockTags.TERRACOTTA) || was.is(BlockTags.BASE_STONE_OVERWORLD)))
+                        && this.hollow(chunk, x, y, z, minY)) {
+                        // a floor or a flat roof of natural rock (a desert tower's): the land is further down. Never soil: that may be
+                        // the thin ground over a cave, and the house would fall into it
+                        this.house[i] = true;
+                        any = true;
+                        floor = Math.max(floor, y);
+                        continue;
+                    }
+                    // (so far down that it must be a cave under thin ground: the ground it is, then)
+                    this.land[i] = floor != NONE && floor - y > 32 ? floor : y;
                     break;
                 }
                 this.house[i] = true;
@@ -103,6 +116,33 @@ final class ProximaCmeRuins {
         return any;
     }
 
+    /** Whether there is room under this block: air within the three below it. */
+    private boolean hollow(LevelChunk chunk, int x, int y, int z, int minY) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int d = 1; d <= 3 && y - d > minY; d++) {
+            if (chunk.getBlockState(at.set(x, y - d, z)).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * In the char: the water of a well or a fountain (what stands higher than the land round it) boils away. A pond or a river lies level with its
+     * banks and stays.
+     */
+    void boil(LevelChunk chunk, Map<BlockPos, BlockState> blocks, int x, int z) {
+        int i = (z & 15) << 4 | x & 15;
+        int low = this.lowest(i);
+        if (this.land[i] == NONE || low >= this.land[i]) {
+            return;
+        }
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = this.land[i]; y > low && y > this.land[i] - 8 && chunk.getBlockState(at.set(x, y, z)).is(Blocks.WATER); y--) {
+            blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
+        }
+    }
+
     /** Whether something is built in this column of the chunk last surveyed. */
     boolean houseAt(int x, int z) {
         return this.house[(z & 15) << 4 | x & 15];
@@ -114,7 +154,13 @@ final class ProximaCmeRuins {
      */
     private int under(int i) {
         int here = this.land[i];
-        int low = here;
+        int low = this.lowest(i);
+        return here - low > 2 && here - low < 24 ? low : here;
+    }
+
+    /** The lowest land within two blocks of this column. */
+    private int lowest(int i) {
+        int low = this.land[i];
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
                 int x = (i & 15) + dx;
@@ -124,7 +170,7 @@ final class ProximaCmeRuins {
                 }
             }
         }
-        return here - low > 2 && here - low < 24 ? low : here;
+        return low;
     }
 
     /**
@@ -151,8 +197,11 @@ final class ProximaCmeRuins {
         for (int y = base + 1; y <= roof; y++) {
             BlockState was = chunk.getBlockState(at.set(x, y, z));
             if (y <= this.kept[i]) {
-                // a chest, and what it stands on
-                if (!was.isAir()) {
+                // a chest, and what it stands on: in the char a burnt pile up to it, so that nothing hangs in the air
+                if (charred && !holds(was) && !Protected.is(was)) {
+                    blocks.put(at.immutable(), this.plan.noise(x, y, z) < 0.5F ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.SMOOTH_BASALT.defaultBlockState());
+                    stands = y;
+                } else if (!was.isAir()) {
                     stands = y;
                 }
                 continue;
@@ -164,25 +213,30 @@ final class ProximaCmeRuins {
                 continue;
             }
             if (!was.getFluidState().isEmpty() || Protected.is(was)) {
+                if (charred && was.is(Blocks.WATER)) {
+                    blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
+                }
                 held = false;
                 dropped = false;
                 continue;
             }
             float n = this.plan.noise(x, y, z);
+            // soot lies in patches a few blocks wide that run on round corners and up walls
+            double soot = 0.82 * this.plan.field(x + y * 0.6, z - y * 0.6, 3.2, 98) + 0.18 * n;
             BlockState now;
             if (ProximaCmeLand.burnsAway(was)) {
                 now = null;
                 held = false;
             } else if (charred) {
                 boolean post = was.is(BlockTags.LOGS) && (!was.hasProperty(RotatedPillarBlock.AXIS) || was.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y);
-                boolean stays = held && y - base <= stump + (post ? 3 : 0) && !this.fragile(chunk, was, at);
-                now = stays ? this.burnt(was, n, 1.0) : null;
+                boolean stays = held && y - base <= stump + (post ? 3 : 0) && !this.fragile(chunk, was, at) && !straw(was);
+                now = stays ? burnt(chunk, was, at, n, soot, 1.0) : null;
                 if (!stays) {
                     held = false;
                     felled++;
                 }
             } else {
-                now = this.scorched(chunk, was, at, n, k, hole && inside, dropped);
+                now = this.scorched(chunk, was, at, n, soot, k, hole && inside, dropped);
             }
             dropped = now == null;
             if (now == null) {
@@ -204,9 +258,9 @@ final class ProximaCmeRuins {
             }
         }
         this.top = stands != NONE && this.whole(chunk, blocks, new BlockPos(x, stands, z)) ? stands : NONE;
-        // (out in the scorch also where only a roof's edge hangs over it: the fire ran in under there)
+        // (out in the scorch also where only a roof's edge hangs over it or a fence stands on it)
         BlockPos over = new BlockPos(x, base + 1, z);
-        return stands == NONE || !charred && blocks.getOrDefault(over, chunk.getBlockState(over)).isAir() ? base : NONE;
+        return stands == NONE || !charred && !this.whole(chunk, blocks, over) ? base : NONE;
     }
 
     /**
@@ -245,7 +299,17 @@ final class ProximaCmeRuins {
         if (ProximaCmeLand.natural(was) || was.is(BlockTags.TERRACOTTA) || was.is(Blocks.SANDSTONE) || was.is(BlockTags.ICE) || Protected.is(was)) {
             return false;
         }
-        return was.ignitedByLava() || was.hasBlockEntity() || masonry(was) || !was.isCollisionShapeFullBlock(chunk, at);
+        return burns(chunk, was, at) || was.hasBlockEntity() || masonry(was) || !was.isCollisionShapeFullBlock(chunk, at);
+    }
+
+    /** Wood, wool, hay: what fire takes. */
+    private static boolean burns(LevelChunk chunk, BlockState was, BlockPos at) {
+        return was.ignitedByLava() || was.isFlammable(chunk, at, Direction.UP);
+    }
+
+    /** What burns up without leaving anything. */
+    private static boolean straw(BlockState was) {
+        return was.is(Blocks.HAY_BLOCK) || was.is(BlockTags.WOOL) || was.is(BlockTags.WOOL_CARPETS) || was.is(Blocks.DRIED_KELP_BLOCK);
     }
 
     private static boolean masonry(BlockState was) {
@@ -262,7 +326,8 @@ final class ProximaCmeRuins {
     /** It may hold somebody's things: anything with a block entity that isn't just furnishing. */
     private static boolean holds(BlockState was) {
         Block block = was.getBlock();
-        return was.hasBlockEntity() && !(block instanceof BedBlock || block instanceof SignBlock || block instanceof AbstractBannerBlock || block instanceof BellBlock);
+        return was.hasBlockEntity() && !(block instanceof BedBlock || block instanceof SignBlock || block instanceof AbstractBannerBlock || block instanceof BellBlock
+            || block instanceof CampfireBlock || block instanceof LecternBlock && !was.getValue(LecternBlock.HAS_BOOK));
     }
 
     private static boolean glass(BlockState was) {
@@ -284,11 +349,14 @@ final class ProximaCmeRuins {
     }
 
     /** The scorch's share; null: gone. {@code hole}: the roof is open here; {@code dropped}: what it stood on has gone. */
-    private BlockState scorched(LevelChunk chunk, BlockState was, BlockPos at, float n, double k, boolean hole, boolean dropped) {
+    private BlockState scorched(LevelChunk chunk, BlockState was, BlockPos at, float n, double soot, double k, boolean hole, boolean dropped) {
         Block block = was.getBlock();
-        boolean burns = was.ignitedByLava();
+        boolean burns = burns(chunk, was, at);
         if (glass(was)) {
             return n < 1.0 - 0.7 * k ? null : was;
+        }
+        if (straw(was)) {
+            return n < 0.9 - 0.5 * k ? null : was;
         }
         if (block instanceof BedBlock || hole && (burns || was.is(BlockTags.LOGS))) {
             return null;
@@ -300,23 +368,24 @@ final class ProximaCmeRuins {
         if (burns && (hangs(chunk, was, at) || block instanceof FenceBlock)) {
             return n < 0.5 * (1.0 - k) ? null : was;
         }
-        return burns || masonry(was) ? this.burnt(was, n, burns ? 0.75 * (1.0 - k) : 0.2 * (1.0 - k)) : was;
+        return burns || masonry(was) ? burnt(chunk, was, at, n, soot, (burns ? 0.75 : 0.35) * (1.0 - k)) : was;
     }
 
-    /** Charred: wood to basalt and blackstone, masonry blackened and cracked, for this {@code share} of the blocks. */
-    private BlockState burnt(BlockState was, float n, double share) {
-        if (n >= share) {
-            return was;
+    /**
+     * Charred: wood to basalt and blackstone, masonry blackened, about this {@code share} of it (masonry less), where the {@code soot} lies
+     * thickest; {@code n} only picks between blocks of one shade.
+     */
+    private static BlockState burnt(LevelChunk chunk, BlockState was, BlockPos at, float n, double soot, double share) {
+        boolean burns = burns(chunk, was, at);
+        boolean all = share >= 1.0;
+        double line = 0.15 + 0.7 * share * (burns ? 1.0 : 0.65);
+        if (share <= 0.0 || soot >= line && !(burns && all)) {
+            return all && was.is(Blocks.STONE_BRICKS) && n < 0.6F ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : was;
         }
-        double m = n / share;
         Block block = was.getBlock();
         if (was.is(BlockTags.LOGS)) {
             BlockState basalt = Blocks.BASALT.defaultBlockState();
             return was.hasProperty(RotatedPillarBlock.AXIS) ? basalt.setValue(RotatedPillarBlock.AXIS, was.getValue(RotatedPillarBlock.AXIS)) : basalt;
-        }
-        boolean burns = was.ignitedByLava();
-        if (!burns && m > 0.6) {
-            return was.is(Blocks.STONE_BRICKS) ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : was;
         }
         if (block instanceof StairBlock) {
             return Blocks.BLACKSTONE_STAIRS.withPropertiesOf(was);
@@ -328,8 +397,8 @@ final class ProximaCmeRuins {
             return Blocks.BLACKSTONE_WALL.withPropertiesOf(was);
         }
         if (!burns) {
-            return m < 0.3 ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            return n < 0.5F ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
         }
-        return m > 0.975 ? Blocks.MAGMA_BLOCK.defaultBlockState() : m < 0.55 ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.SMOOTH_BASALT.defaultBlockState();
+        return all && n > 0.975F ? Blocks.MAGMA_BLOCK.defaultBlockState() : n < 0.55F ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.SMOOTH_BASALT.defaultBlockState();
     }
 }
