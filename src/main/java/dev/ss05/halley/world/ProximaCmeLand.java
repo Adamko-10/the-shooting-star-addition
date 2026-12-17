@@ -298,9 +298,13 @@ final class ProximaCmeLand {
             || state.is(BlockTags.REPLACEABLE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW);
     }
 
-    /** Soil on top of leaves: a village's path runs over a tree that way. It is no land, and goes with the leaves. */
+    /** Soil on top of a tree: a village's path runs over one that way. It is no land, and goes with the leaves. */
     static boolean onLeaves(LevelChunk chunk, BlockState was, BlockPos at) {
-        return soil(was) && chunk.getBlockState(at.below()).is(BlockTags.LEAVES);
+        if (!soil(was)) {
+            return false;
+        }
+        BlockState under = chunk.getBlockState(at.below());
+        return under.is(BlockTags.LEAVES) || under.is(BlockTags.LOGS);
     }
 
     /** Ground nobody laid: soil, sand, gravel, rock, clay (badlands and desert rock apart, see {@link #ground}). */

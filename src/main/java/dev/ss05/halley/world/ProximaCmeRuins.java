@@ -89,7 +89,7 @@ final class ProximaCmeRuins {
                     continue;
                 }
                 if (!was.getFluidState().isEmpty() || !this.built(chunk, was, at)) {
-                    if ((was.is(Blocks.SANDSTONE) || this.house[i] && (was.is(BlockTags.TERRACOTTA) || was.is(BlockTags.BASE_STONE_OVERWORLD)))
+                    if ((was.is(Blocks.SANDSTONE) || was.is(BlockTags.TERRACOTTA) || this.house[i] && was.is(BlockTags.BASE_STONE_OVERWORLD))
                         && this.hollow(chunk, x, y, z, minY)) {
                         // a floor or a flat roof of natural rock (a desert tower's): the land is further down. Never soil: that may be
                         // the thin ground over a cave, and the house would fall into it
@@ -116,11 +116,12 @@ final class ProximaCmeRuins {
         return any;
     }
 
-    /** Whether there is room under this block: air within the three below it. */
+    /** Whether there is room or something built under this block: within the three below it. */
     private boolean hollow(LevelChunk chunk, int x, int y, int z, int minY) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int d = 1; d <= 3 && y - d > minY; d++) {
-            if (chunk.getBlockState(at.set(x, y - d, z)).isAir()) {
+            BlockState under = chunk.getBlockState(at.set(x, y - d, z));
+            if (under.isAir() || under.getFluidState().isEmpty() && this.built(chunk, under, at)) {
                 return true;
             }
         }
@@ -301,7 +302,7 @@ final class ProximaCmeRuins {
         if (ProximaCmeLand.natural(was) || was.is(BlockTags.TERRACOTTA) || was.is(Blocks.SANDSTONE) || was.is(BlockTags.ICE) || Protected.is(was)) {
             return false;
         }
-        return burns(chunk, was, at) || was.hasBlockEntity() || masonry(was) || !was.isCollisionShapeFullBlock(chunk, at);
+        return burns(chunk, was, at) || straw(was) || was.hasBlockEntity() || masonry(was) || !was.isCollisionShapeFullBlock(chunk, at);
     }
 
     /** Wood, wool, hay: what fire takes. */
@@ -311,7 +312,8 @@ final class ProximaCmeRuins {
 
     /** What burns up without leaving anything. */
     private static boolean straw(BlockState was) {
-        return was.is(Blocks.HAY_BLOCK) || was.is(BlockTags.WOOL) || was.is(BlockTags.WOOL_CARPETS) || was.is(Blocks.DRIED_KELP_BLOCK);
+        return was.is(Blocks.HAY_BLOCK) || was.is(BlockTags.WOOL) || was.is(BlockTags.WOOL_CARPETS) || was.is(Blocks.DRIED_KELP_BLOCK)
+            || was.is(Blocks.PUMPKIN) || was.is(Blocks.CARVED_PUMPKIN) || was.is(Blocks.JACK_O_LANTERN) || was.is(Blocks.MELON);
     }
 
     private static boolean masonry(BlockState was) {
