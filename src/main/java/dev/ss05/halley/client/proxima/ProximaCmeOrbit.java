@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
@@ -129,6 +130,10 @@ public final class ProximaCmeOrbit {
             ProximaCosmos.backdropFrame(forward, v.streaks());
             ProximaCosmos.backdrop(space, pass, 0.0F, 0.8F);
             scene(space, orbit, pass, forward, ct);
+            if (v.streaks() > 0.002) {
+                double k = ProximaCmePlan.ramp(ct, ProximaCmePlan.TRANSIT, ProximaCmePlan.STAR);
+                ProximaCmeCosmos.streaks(ct / 20.0, v.fov(), aspect, 0.05 + 1.2 * k * k, v.streaks() / (0.3 + 0.7 * k * k));
+            }
         } catch (RuntimeException failed) {
             broken = true;
             HalleyAddon.LOG.error("The Proxima CME's film near Earth stopped drawing", failed);
@@ -166,7 +171,8 @@ public final class ProximaCmeOrbit {
             Vec3 eye = SPOT.scale(d).add(SUN.scale(d * 0.25));
             double far = eye.length();
             double on = ProximaCmePlan.smooth((t - 6.4) / 1.1) * (1.0 - ProximaCmePlan.smooth((t - 9.25) / 0.25));
-            return new View(eye, Vec3.ZERO, ProximaCosmos.UP, 42.0, 0.5 * ProximaCmePlan.smooth(k), Math.max(0.0005, (far - 1.1) * 0.2),
+            // (never nearer a near plane than the deep sky's cube, 40 units round the camera: in the first test run it was cut away at the end)
+            return new View(eye, Vec3.ZERO, ProximaCosmos.UP, 42.0, 0.5 * ProximaCmePlan.smooth(k), Mth.clamp((far - 1.1) * 0.2, 0.0005, 10.0),
                 far + 210.0, on * (0.3 + 0.7 * k * k));
         }
         if (ct < ProximaCmePlan.FLASH) {
@@ -311,7 +317,7 @@ public final class ProximaCmeOrbit {
         double shock = s > 0.0 ? 3.2 * Math.exp(-s / 1.6) : 0.0;
         if (shock > 0.01) {
             ProximaCosmos.Pass shell = placed(p, GATE_AT, 0.3 + s);
-            set(orbit, shell, SHELL, (float) shock, 0.0F, 0.0F, 0.0F);
+            set(orbit, shell, SHELL, (float) (0.55 * shock), 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(orbit, shell, ball());
         }
 

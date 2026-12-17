@@ -770,9 +770,34 @@ public final class ProximaCmeCosmos {
         archMesh = bake(VertexFormat.Mode.QUADS, 5000000, ProximaCmeCosmos::arches);
         streamMesh = bake(VertexFormat.Mode.QUADS, 330000, ProximaCmeCosmos::streams);
         infallMesh = bake(VertexFormat.Mode.QUADS, 110000, ProximaCmeCosmos::infall);
-        warpMesh = bake(VertexFormat.Mode.QUADS, 80000, ProximaCmeCosmos::warp);
+        warpMesh();
         shockMesh = bake(VertexFormat.Mode.QUADS, 520000, (b) -> sphere(b, 1.0, 48, 96));
         relayFrameMesh = bake(VertexFormat.Mode.QUADS, 120000, ProximaCmeCosmos::relayFrame);
+    }
+
+    private static VertexBuffer warpMesh() {
+        if (warpMesh == null) {
+            warpMesh = bake(VertexFormat.Mode.QUADS, 80000, ProximaCmeCosmos::warp);
+        }
+        return warpMesh;
+    }
+
+    /**
+     * The stars streaking past, over whatever is drawn, for the film's transit ({@link ProximaCmeOrbit}) too: they live in the camera's own space, so
+     * they only need its lens ({@code fov} in degrees). {@code length}: how long they are, {@code strength} 0 to 1.
+     */
+    static void streaks(double seconds, double fov, float aspect, double length, double strength) {
+        ShaderInstance program = shader;
+        if (program == null || broken || strength <= 0.002) {
+            return;
+        }
+        Matrix4f lens = new Matrix4f().perspective((float) Math.toRadians(fov), aspect, 0.05F, 100.0F);
+        ProximaCosmos.Pass p = new ProximaCosmos.Pass(new Matrix4f(), lens, Vec3.ZERO, new Vec3(1.0, 0.0, 0.0), ProximaCosmos.UP, (float) seconds);
+        exposure = 1.0;
+        light();
+        RenderSystem.disableDepthTest();
+        use(program, p, WARP, (float) seconds, (float) length, (float) strength, 0.0F);
+        ProximaCosmos.draw(program, p, warpMesh());
     }
 
     /** A shape into a vertex buffer of its own, through memory of its own that is freed after (the shared one would stay that big). */

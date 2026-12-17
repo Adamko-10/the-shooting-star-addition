@@ -7,6 +7,7 @@ import dev.ss05.halley.client.film.MoonStoryboard.Stage;
 import dev.ss05.halley.client.film.MoonStoryboard.Take;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,19 +40,18 @@ public final class ProximaCmeStoryboard {
         // the previz's sizes are power 1's
         double wide = plan.params.scorchRadius() / (double) ProximaCmeParams.SCORCH;
 
-        // 1. Uplink: over the shoulder, close on the remote in their hand, a slow push in; the button at tick 7.
+        // 1. Uplink: over the shoulder, close on the remote in their hand, a slow push in; the button at tick 7. (The flare's own camera:
+        //    from before them, where the game really holds the remote; the previz's, from behind, only saw grass in the first test run)
         takes.add(Take.cut(0, ProximaCmePlan.LEAVE, (x, p, k) -> {
             double e = eased(x, p, 0, ProximaCmePlan.LEAVE);
             Vec3 feet = x.feet(p);
-            Vec3 fw = x.forward();
             Vec3 hand = frame(x, feet, 0.36, 1.38, 0.62);
-            Vec3 pos = hand.add(fw.scale(lerp(e, -1.25, -1.0))).add(new Vec3(-fw.z, 0.0, fw.x).scale(lerp(e, 0.62, 0.5)))
-                .add(0.0, lerp(e, 0.5, 0.42), 0.0);
+            Vec3 pos = frame(x, feet, lerp(e, 1.3, 1.08), lerp(e, 1.72, 1.56), lerp(e, 2.0, 1.75));
             if (!FilmLand.sees(pos, hand)) {
-                // in a hole too tight for a camera at their shoulder: from over their head instead
-                pos = feet.add(fw.scale(-0.3)).add(0.0, 2.6, 0.0);
+                // in a hole too tight for a camera before them: from over their head instead
+                pos = feet.add(x.forward().scale(-0.3)).add(0.0, 2.6, 0.0);
             }
-            return new Pose(pos, hand.add(fw.scale(0.25)).add(0.0, -0.02, 0.0), (float) lerp(e, 38.0, 31.0), 0.0F);
+            return new Pose(pos, hand, (float) lerp(e, 44.0, 35.0), 0.0F);
         }));
 
         // 2. Leaving Earth (camLeave): a whip turn to look straight down, then straight up off the shoulder, faster and faster,
@@ -95,7 +95,7 @@ public final class ProximaCmeStoryboard {
         takes.add(Take.cut(ProximaCmePlan.IMPACT, ProximaCmePlan.ORBIT, (x, p, k) -> {
             double e = eased(x, p, ProximaCmePlan.IMPACT, ProximaCmePlan.ORBIT);
             Vec3 at = mark.add(f.scale(lerp(e, -400.0, -430.0) * wide)).add(r.scale(lerp(e, 150.0, 165.0) * wide));
-            Vec3 pos = over(x, p, at, mark.y + lerp(e, 46.0, 58.0) * wide, 3.0);
+            Vec3 pos = over(x, p, near(at, mark), mark.y + lerp(e, 46.0, 58.0) * wide * drawn(at, mark), 3.0);
             return new Pose(pos, mark.add(0.0, 60.0 * wide, 0.0), 72.0F, 0.0F);
         }));
         // 16. Seen from orbit (ProximaCmeOrbit): the camera waits.
@@ -120,8 +120,8 @@ public final class ProximaCmeStoryboard {
             // the way back from the mark toward the caster's side, turned (the previz's atan2 angle plus the turn)
             Vec3 away = new Vec3(-f.x * c + f.z * s, 0.0, -f.x * s - f.z * c);
             Vec3 at = mark.add(away.scale(lerp(e, 400.0, 520.0) * wide));
-            Vec3 pos = over(x, p, at, mark.y + lerp(e, 170.0, 240.0) * wide, 4.0);
-            return new Pose(pos, mark.add(0.0, 45.0 * wide, 0.0), 68.0F, 0.0F);
+            Vec3 pos = over(x, p, near(at, mark), mark.y + lerp(e, 170.0, 240.0) * wide * drawn(at, mark), 4.0);
+            return new Pose(pos, mark.add(0.0, 45.0 * wide * drawn(at, mark) * drawn(at, mark), 0.0), 68.0F, 0.0F);
         }));
         return takes;
     }
@@ -152,6 +152,19 @@ public final class ProximaCmeStoryboard {
         double up = Math.atan2(lerp(q, 250.0, 165.0) * wide - 4.0, 337.3 * wide);
         Vec3 to = flat(mark.subtract(pos), f);
         return new Pose(pos, pos.add(to.scale(Math.cos(up) * FAR)).add(0.0, Math.sin(up) * FAR, 0.0), 84.0F, 0.0F);
+    }
+
+    /**
+     * How much of the way from the mark a wide camera at {@code at} may stand, 0 to 1: the fog hides the land past the view distance, and a
+     * camera further off than most of that films only haze (the whole last shot of the first test run). It comes down with it.
+     */
+    private static double drawn(Vec3 at, Vec3 mark) {
+        double sight = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0 * 0.78;
+        return Math.min(1.0, sight / Math.max(1.0, Math.hypot(at.x - mark.x, at.z - mark.z)));
+    }
+
+    private static Vec3 near(Vec3 at, Vec3 mark) {
+        return mark.lerp(at, drawn(at, mark));
     }
 
     /**
