@@ -154,7 +154,8 @@ public final class ProximaCmeHud {
             // the point and the bounce: nothing on the screen but them
             return null;
         } else if (ct < ProximaCmePlan.RELAY_SHOT) {
-            caption = "CORONAL MASS EJECTION \u00B7 FIRED";
+            // (its name stands over it just then: CmeTitle)
+            caption = "FIRED";
             double left = 4.24 * (1.0 - ProximaCmePlan.ramp(ct, ProximaCmePlan.FIRE, ProximaCmePlan.CATCH));
             detail = String.format(Locale.ROOT, "%.2f LIGHT YEARS TO EARTH", left);
         } else if (ct < ProximaCmePlan.GATE) {

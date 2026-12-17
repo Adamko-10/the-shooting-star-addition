@@ -30,7 +30,7 @@ public final class JumboConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("SA-03B JuMBO: a starless giant bigger than Jupiter brakes Earth's spin. The sun stops for the whole world (the",
                 "day cycle is switched off), a wind from the west strips the land round the caster, and the remote freezes JuMBO in",
-                "time until someone picks UNPAUSE? (the crash) or LET IT PASS? on the remote, or the time-out passes.").push("jumbo");
+                "time until someone picks UNPAUSE? (the crash) or REPEL? on the remote, or the time-out passes.").push("jumbo");
         enabled = b.comment("Allow JuMBO at all. If false the remote refuses it.")
             .define("enabled", true);
         cooldownSeconds = b.comment("Seconds before JuMBO can be called again (only one JuMBO can be in a world at a time).")

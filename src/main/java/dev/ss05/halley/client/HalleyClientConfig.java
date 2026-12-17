@@ -117,7 +117,7 @@ public final class HalleyClientConfig {
                 "AUTO only sees Iris (and ports that keep Iris's API). With OptiFine's shaders, set ALWAYS.")
             .defineEnum("shader_packs", PackMode.AUTO);
         TITLE_CARDS = b.comment("The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
-                "DYSON SPHERE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
+                "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
             .define("title_cards", true);
         b.pop();
 

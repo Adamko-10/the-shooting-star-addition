@@ -87,7 +87,7 @@ public final class JumboPassCosmos {
             ProximaCosmos.backdrop(program, pass, 0.0F, 0.8F);
             scene(program, pass, body, s, forward);
         } catch (RuntimeException broken) {
-            HalleyAddon.LOG.error("LET IT PASS's space shots stopped drawing", broken);
+            HalleyAddon.LOG.error("REPEL's space shots stopped drawing", broken);
         } finally {
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             RenderSystem.enableCull();

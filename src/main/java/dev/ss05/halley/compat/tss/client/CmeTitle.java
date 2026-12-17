@@ -1,6 +1,7 @@
 package dev.ss05.halley.compat.tss.client;
 
 import cyou.rimuru.rimulib.mc1211.client.text.TessType;
+import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.jumbo.JumboFilmHud;
@@ -53,6 +54,8 @@ final class CmeTitle {
         }
         centauri(g, ct, fade, w, h);
         dyson(g, ct, fade, w, h);
+        // its name in SA-04A's plasma lettering, bigger, and shaking till the shot tears it apart (2026-12-17, Adam asked for it)
+        FilmTitle.plasma(g, "CORONAL MASS EJECTION", ct, ProximaCmePlan.FIRE - 19.0F, ProximaCmePlan.FIRE, fade, 0.082F, 0.05F, w, h);
         proxima(g, ct, fade, w, h);
     }
 

@@ -299,25 +299,40 @@ final class FilmTitle {
         }
     }
 
-    /** CORONAL MASS EJECTION as the lens charges: half-formed flickering plasma, torn apart as the beam fires. */
-    static void cme(GuiGraphics g, ProximaFx fx, float partial, int w, int h) {
+    /**
+     * SOLAR FLARE as SA-04A's lens charges, torn apart as the beam fires. (2026-12-17, Adam: it said CORONAL MASS EJECTION, which is
+     * SA-04B's name now; the lettering is as it was.)
+     */
+    static void solarFlare(GuiGraphics g, ProximaFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
-        float in = ProximaPlan.BEAM - 18.0F;
-        float tearAt = ProximaPlan.BEAM;
-        if (Float.isNaN(ct) || ct < in || ct > in + 28.0F || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
+        if (Float.isNaN(ct) || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
             return;
         }
-        float cap = h * 0.07F;
+        plasma(g, "SOLAR FLARE", ct, ProximaPlan.BEAM - 18.0F, ProximaPlan.BEAM, fade, 0.07F, 0.0F, w, h);
+    }
+
+    /**
+     * Words of half-formed, flickering plasma, coming in letter by letter from tick {@code in} and torn apart from {@code tearAt} on, as
+     * the shot goes (SA-04A's SOLAR FLARE, SA-04B's CORONAL MASS EJECTION). {@code size}: the capitals' height, of the screen's;
+     * {@code shake}: how hard the letters jitter until then (of that height; SA-04A's only flicker, 0).
+     */
+    static void plasma(GuiGraphics g, String word, float ct, float in, float tearAt, float fade, float size, float shake, int w, int h) {
+        float held = tearAt - in;
+        if (ct < in || ct > tearAt + 10.0F) {
+            return;
+        }
+        float cap = h * size;
         float scale = cap / CAP;
         float cx = w * 0.5F;
         float base = h * PROXIMA_BASE;
-        String word = "CORONAL MASS EJECTION";
         float[] xs = new float[word.length()];
         layout(g, word, scale, 1.6F, xs);
         float tear = smooth((ct - tearAt) / 9.0F);
-        float shown = fade * window(ct, in, in + 5.0F, in + 21.0F, in + 28.0F);
+        float shown = fade * window(ct, in, in + 5.0F, tearAt + 3.0F, tearAt + 10.0F);
         float mid = (word.length() - 1) * 0.5F;
+        // it shakes harder and harder toward the shot
+        float jitter = cap * shake * (0.35F + 0.65F * clamp((ct - in) / held)) * (1.0F - tear);
         for (int i = 0; i < word.length(); i++) {
             float since = ct - in - 0.4F * i;
             if (since < 0.0F || word.charAt(i) == ' ') {
@@ -326,8 +341,8 @@ final class FilmTitle {
             // half-formed: each letter flickers in and out of its filaments
             float flicker = 0.55F + 0.45F * Mth.sin(ct * 1.1F + i * 1.7F);
             float side = i < mid ? -1.0F : 1.0F;
-            float x = cx + xs[i] + (i - mid) * tear * tear * cap * 0.9F;
-            float y = base + Mth.sin(i * 2.1F) * tear * cap * 1.2F;
+            float x = cx + xs[i] + (i - mid) * tear * tear * cap * 0.9F + jitter * Mth.sin(ct * 5.3F + i * 2.9F);
+            float y = base + Mth.sin(i * 2.1F) * tear * cap * 1.2F + jitter * Mth.sin(ct * 6.7F + i * 4.1F);
             float alpha = shown * clamp(since / 3.0F) * flicker * (1.0F - tear);
             TessType.Paint plasma = (u, v) -> 0xFF000000 | mix(0xFFF0F5, 0xFF5A8C, v * 0.8F + 0.2F * tear);
             letter(g, word.substring(i, i + 1), x, y, scale, side * tear * 22.0F, plasma, alpha, 1.6F);

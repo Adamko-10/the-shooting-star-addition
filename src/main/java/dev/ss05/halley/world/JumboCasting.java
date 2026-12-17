@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class JumboCasting {
     public static final String UNPAUSE_TITLE = Codenames.JUMBO + " · UNPAUSE?";
-    public static final String PASS_TITLE = Codenames.JUMBO + " · LET IT PASS?";
+    public static final String PASS_TITLE = Codenames.JUMBO + " · REPEL?";
 
     private JumboCasting() {
     }
@@ -61,7 +61,7 @@ public final class JumboCasting {
             return false;
         }
         // 2.0.0 stage 3: the crash itself is built next (stage 4)
-        StarBridge.deny(player, UNPAUSE_TITLE + " the crash comes in the next test build; pick LET IT PASS? for now");
+        StarBridge.deny(player, UNPAUSE_TITLE + " the crash comes in the next test build; pick REPEL? for now");
         return false;
     }
 
