@@ -14,6 +14,7 @@ public final class ProximaCmeConfig {
     private static ModConfigSpec.IntValue scorchRadius;
     private static ModConfigSpec.IntValue bowlDepth;
     private static ModConfigSpec.BooleanValue carveTerrain;
+    private static ModConfigSpec.BooleanValue wreckBuildings;
     private static ModConfigSpec.IntValue solarResidue;
     private static ModConfigSpec.IntValue shelterBlocks;
     private static ModConfigSpec.DoubleValue playerKnockback;
@@ -56,6 +57,10 @@ public final class ProximaCmeConfig {
         carveTerrain = b.comment("Change the land (the bowl, its rim, the char, the scorch, the ash). If false it is purely visual and only hurts",
                 "creatures.")
             .define("carve_terrain", true);
+        wreckBuildings = b.comment("Wreck what is built round the bowl: burnt stumps of wall out to char_radius; further out, to scorch_radius, broken windows,",
+                "holes burnt in roofs and charred wood. Chests, furnaces and other blocks that hold things are left. If false buildings stand",
+                "untouched outside the bowl (inside it everything is erased either way).")
+            .define("wreck_buildings", true);
         solarResidue = b.comment("Clusters of Solar Residue left in the bowl's floor. 0 = none.")
             .defineInRange("solar_residue_clusters", 25, 0, 200);
         shelterBlocks = b.comment("Solid blocks over a creature's head that shelter it from the flash and the wave of fire (glass doesn't count).",
@@ -75,10 +80,10 @@ public final class ProximaCmeConfig {
 
     /** A snapshot of the config, taken once per cast. Defaults before the config loads. */
     public record Tuning(boolean enabled, int cooldownTicks, int bowlRadius, int charRadius, int scorchRadius, int bowlDepth,
-                         boolean carveTerrain, int residueClusters, int shelterBlocks, double playerKnockback, double mobKnockback,
+                         boolean carveTerrain, boolean wreckBuildings, int residueClusters, int shelterBlocks, double playerKnockback, double mobKnockback,
                          int radiationMinutes, boolean permanentRadiation, boolean keepInSky) {
         public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, ProximaCmeParams.BOWL, ProximaCmeParams.CHAR,
-            ProximaCmeParams.SCORCH, ProximaCmeParams.DEPTH, true, 25, 4, 0.8, 1.0, 25, false, true);
+            ProximaCmeParams.SCORCH, ProximaCmeParams.DEPTH, true, true, 25, 4, 0.8, 1.0, 25, false, true);
     }
 
     public static Tuning tuning() {
@@ -87,7 +92,7 @@ public final class ProximaCmeConfig {
         }
         try {
             return new Tuning(enabled.get(), cooldownSeconds.get() * 20, bowlRadius.get(), charRadius.get(), scorchRadius.get(),
-                bowlDepth.get(), carveTerrain.get(), solarResidue.get(), shelterBlocks.get(), playerKnockback.get(),
+                bowlDepth.get(), carveTerrain.get(), wreckBuildings.get(), solarResidue.get(), shelterBlocks.get(), playerKnockback.get(),
                 mobKnockback.get(), radiationMinutes.get(), permanentRadiation.get(), keepInSky.get());
         } catch (IllegalStateException notLoadedYet) {
             return Tuning.DEFAULTS;

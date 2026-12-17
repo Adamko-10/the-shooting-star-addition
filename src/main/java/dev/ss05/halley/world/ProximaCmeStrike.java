@@ -47,7 +47,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@link ProximaCmePlan#IMPACT}: the bowl, everything in it erased (or the damage slider's hit), a rim thrown up round it, its
  *   floor glass, obsidian, threads of magma and clusters of Solar Residue.</li>
  *   <li>The wall of fire from the rim to the scorch's edge: what it reaches is hurt, set alight and thrown as it passes, the land
- *   burns close behind it ({@link ProximaCmeLand}).</li>
+ *   burns close behind it and houses are wrecked ({@link ProximaCmeLand}).</li>
  * </ul>
  * Only loaded land is touched; the rest as it loads. What it leaves in the sky is {@link ProximaCmeSky}'s.
  */
@@ -217,7 +217,7 @@ public final class ProximaCmeStrike {
         this.clusters();
         this.bowl = StarBridge.excavate(this.level, this.plan.target, bowl * 1.08 + 3.0, this::bowlFloor,
             (x, y, z, was) -> this.bowlSurface(x, y, z), this.spared, "SA-04B Proxima CME bowl", HalleyConfig.chunksPerTick(), null);
-        this.land = new ProximaCmeLand(this.level, this.plan);
+        this.land = new ProximaCmeLand(this.level, this.plan, this.config.wreckBuildings());
     }
 
     /** Everything in the bowl erased (the damage slider below infinity: its hit instead), loose things burnt up. */
