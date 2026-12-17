@@ -378,7 +378,8 @@ public final class TssLink implements StarLink {
 
     @Override
     public boolean proximaCmeRunning(ServerPlayer player) {
-        return Spell.onItsWay(PROXIMA_CME, player.getUUID(), dev.ss05.halley.ProximaCmePlan.FILM_END);
+        // 2026-12-17 (Fable, C3 review): until the film of the strike's own clock ends, not always the long one's
+        return Spell.onItsWay(PROXIMA_CME, player.getUUID(), ProximaCmeSpell.filmEnd(player.getUUID()));
     }
 
     @Override

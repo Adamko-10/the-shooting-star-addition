@@ -94,21 +94,21 @@ public final class ProximaCmeStrike {
     /** One tick of the plan (several a server tick at a high speed slider). */
     public void tick(int t, @Nullable ServerPlayer caster) {
         // (a ward lasts two seconds: every ten ticks of the plan is often enough at the slowest speed too, and the first comes before the flash)
-        if (caster != null && t >= ProximaCmePlan.FLASH - 5 && t <= ProximaCmePlan.AFTER + 5 && (t - ProximaCmePlan.FLASH + 5) % 10 == 0) {
+        if (caster != null && t >= this.plan.at.FLASH - 5 && t <= this.plan.at.AFTER + 5 && (t - this.plan.at.FLASH + 5) % 10 == 0) {
             StarBridge.ward(caster);
         }
-        if (t == ProximaCmePlan.PILLAR && caster != null) {
+        if (t == this.plan.at.PILLAR && caster != null) {
             this.evacuate(caster);
         }
-        if (t == ProximaCmePlan.FLASH) {
+        if (t == this.plan.at.FLASH) {
             this.flash(caster);
         }
-        if (t == ProximaCmePlan.IMPACT) {
+        if (t == this.plan.at.IMPACT) {
             this.impact(caster);
         }
         if (this.landed && t % 2 == 0) {
             // (every other tick: looking through a kilometre of land for creatures is not free)
-            if (t < ProximaCmePlan.IMPACT + BOWL_BURNS) {
+            if (t < this.plan.at.IMPACT + BOWL_BURNS) {
                 this.erase(caster);
             }
             double wave = this.plan.waveRadius(t);
@@ -171,7 +171,7 @@ public final class ProximaCmeStrike {
             return;
         }
         Vec3 from = caster.position();
-        if (StarBridge.liftClear(caster, this.plan.target, zone, zone + 36.0, ProximaCmePlan.FILM_END - ProximaCmePlan.PILLAR, Evac.lifts(caster))) {
+        if (StarBridge.liftClear(caster, this.plan.target, zone, zone + 36.0, this.plan.at.FILM_END - this.plan.at.PILLAR, Evac.lifts(caster))) {
             for (Vec3 at : new Vec3[] {from, caster.position()}) {
                 this.level.playSound(null, at.x, at.y, at.z, HalleyContent.EVAC.get(), SoundSource.PLAYERS, 1.2F, 1.0F);
             }

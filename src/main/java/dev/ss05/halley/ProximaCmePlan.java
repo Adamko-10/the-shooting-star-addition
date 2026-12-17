@@ -12,58 +12,9 @@ import net.minecraft.world.phys.Vec3;
 public final class ProximaCmePlan {
     /** The remote's button (as for the other skills). */
     public static final int PRESS = 7;
-    // ---- the film's shots (space ones: only the film shows them) ---------------------------------------------------------
-    public static final int LEAVE = 60;
-    /** Within the pull up: the white punch through the clouds, and Earth from orbit. */
-    public static final int ORBIT_VIEW = 87;
-    public static final int TRANSIT = 120;
-    public static final int STAR = 190;
-    /** The same shot: from skimming the surface to climbing away from it. */
-    public static final int CLIMB = 260;
-    public static final int INSIDE = 330;
-    public static final int IRIS_SHOT = 460;
-    public static final int IRIS = 468;
-    public static final int GATHER = 512;
-    /** The long charge: Proxima's power drawn into the lens, full at {@link #FULL}, then overcharged. */
-    public static final int CHARGE = 580;
-    public static final int FULL = 720;
-    /** Adam, 2026-11-27: "a little implosion effect with a shockwave when proxima is about to fire". */
-    public static final int IMPLOSION = 780;
-    /** All of it in one white point... */
-    public static final int POINT = 812;
-    /** ...and it bounces: the shock wave, the star back, blazing from {@link #FIRE} on. */
-    public static final int BOUNCE = 820;
-    public static final int FIRE = 840;
-    /** The film rides beside the bolt. */
-    public static final int RIDE = 874;
-    public static final int RELAY_SHOT = 920;
-    public static final int RELAY_HIT = 936;
-    /** The gate over the land (and the film's, near Earth) starts to unfold. */
-    public static final int GATE = 1000;
-    /** The gate catches the bolt, and holds it, heating. */
-    public static final int CATCH = 1060;
-    /** The first shock wave: the gate vents into space, a ring of light across everyone's sky. */
-    public static final int SHOCK = 1170;
-    public static final int GATE_FIRES = 1190;
-    // ---- the world -------------------------------------------------------------------------------------------------------
-    /** The flash: the sky burns crimson, what stands in the open burns. */
-    public static final int FLASH = 1210;
-    /** The pillar of plasma comes down from the gate... */
-    public static final int PILLAR = 1280;
-    /** ...near-silence, the colour drained... */
-    public static final int HUSH = 1408;
-    /** ...and it lands: the bowl. */
-    public static final int IMPACT = 1420;
     /** The wall of fire leaves the bowl's rim this long after the impact, and takes this long to the scorch's edge. */
     public static final int WAVE_DELAY = 12;
     public static final int WAVE_TICKS = 248;
-    /** The film: the impact seen from orbit, the wave, afterwards, the end. */
-    public static final int ORBIT = 1470;
-    public static final int WAVE_SHOT = 1550;
-    public static final int AFTER = 1680;
-    public static final int FILM_END = 1800;
-    /** The running effect's end: what stays in the sky after it is {@link Sky}'s. */
-    public static final int DURATION = 1860;
 
     /** The air's shock runs ahead of the fire, in blocks a tick (330 a second). Only seen, heard and felt. */
     public static final double AIR_SPEED = 16.5;
@@ -77,6 +28,8 @@ public final class ProximaCmePlan {
     public final Vec3 target;
     public final long seed;
     public final ProximaCmeParams params;
+    /** When everything happens: the 59 s film's clock or the extended one's. */
+    public final ProximaCmeClock at;
     /** From the caster to the mark, level, and the way to the right of it. */
     public final Vec3 forward;
     public final Vec3 right;
@@ -87,6 +40,7 @@ public final class ProximaCmePlan {
         this.target = target;
         this.seed = seed;
         this.params = params;
+        this.at = ProximaCmeClock.of(params.extended());
         double yaw = Math.toRadians(params.bearing10() / 10.0);
         this.forward = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         this.right = new Vec3(-this.forward.z, 0.0, this.forward.x);
@@ -120,7 +74,7 @@ public final class ProximaCmePlan {
 
     /** How far out the wall of fire is at {@code t}: at the bowl's rim, then fast, slowing as it nears the scorch's edge (0 before it). */
     public double waveRadius(double t) {
-        double since = t - IMPACT - WAVE_DELAY;
+        double since = t - this.at.IMPACT - WAVE_DELAY;
         if (since < 0.0) {
             return 0.0;
         }
@@ -130,16 +84,17 @@ public final class ProximaCmePlan {
 
     /** How far out the air's shock is at {@code t} (0 before the impact). */
     public double airRadius(double t) {
-        return Math.max(0.0, t - IMPACT) * AIR_SPEED;
+        return Math.max(0.0, t - this.at.IMPACT) * AIR_SPEED;
     }
 
     /** The clouds stand open this far round the mark: the pillar shoves them aside as it comes through, the impact throws them back. */
     public double cloudsOpen(double t) {
-        double through = PILLAR + (IMPACT - PILLAR) * 0.62;
-        return t < IMPACT ? this.cloudsWide() * 0.431 * smooth((t - through + 22.0) / 46.0) : Sky.clouds(t - IMPACT, this.cloudsWide());
+        double down = this.at.IMPACT - this.at.PILLAR;
+        double through = this.at.PILLAR + down * 0.62;
+        return t < this.at.IMPACT ? this.cloudsWide() * 0.517 * smooth((t - through + 0.12 * down) / (0.34 * down)) : Sky.clouds(t - this.at.IMPACT, this.cloudsWide());
     }
 
-    /** The hole in the clouds at its widest: 580 blocks round the mark at power 1 (250 as the pillar comes through). */
+    /** The hole in the clouds at its widest: 580 blocks round the mark at power 1 (300 as the pillar comes through). */
     public double cloudsWide() {
         return 580.0 * Mth.clamp(Math.sqrt(this.params.power()), 0.4, 2.0);
     }
@@ -193,76 +148,50 @@ public final class ProximaCmePlan {
 
     /** How far down the pillar has come at {@code t}, 0 (the gate) to 1 (the mark, at the impact). */
     public double pillarFill(double t) {
-        return Math.pow(ramp(t, PILLAR, IMPACT), 1.35);
+        return Math.pow(ramp(t, this.at.PILLAR, this.at.IMPACT), 1.35);
     }
 
     /** How strongly the pillar shows: from the moment it starts until a few seconds after it landed. */
     public double pillarShown(double t) {
-        return t <= PILLAR ? 0.0 : 1.0 - smooth((t - IMPACT - 10.0) / 58.0);
+        return t <= this.at.PILLAR ? 0.0 : 1.0 - smooth((t - this.at.IMPACT - 10.0) / 58.0);
     }
-
-    /** How far the gate has unfolded, 0 to 1. */
-    public static double gateOpen(double t) {
-        return smooth((t - GATE - 8.0) / 44.0);
-    }
-
-    /** The gate's hold on the bolt, 0 as it catches it, 1 as it vents. */
-    public static double gateHold(double t) {
-        return ramp(t, CATCH, SHOCK);
-    }
-
-    /** How hard the gate rattles, 0 to 1. */
-    public static double gateShake(double t) {
-        return t < GATE_FIRES ? gateHold(t) : 0.0;
-    }
-
-    /** How hot the gate's panels are, 0 (dark) to 1 (white-hot); after the impact they cool over {@link Sky#GATE_COOLS}. */
-    public static double gateHeat(double t) {
-        return Math.pow(gateHold(t), 1.3) * (t < IMPACT ? 1.0 : Sky.gateHeat(t - IMPACT));
-    }
-
-    // ---- Proxima in everyone's sky, and the lens far away. ------------------------------------------------------------------
 
     /** The way to Proxima Centauri from the land: high, a little behind the caster and to their right. It does not turn with the sky. */
     public Vec3 starDirection() {
         return this.forward.scale(-0.25).add(this.right.scale(0.45)).add(0.0, 0.82, 0.0).normalize();
     }
 
-    /** The lens's charge, 0 to 1 ({@link #FULL}). */
-    public static double charge(double t) {
-        return ramp(t, CHARGE + 10, FULL);
-    }
+    // ---- The gate's shock wave, for everyone. --------------------------------------------------------------------------------
 
-    /** The overcharge, 0 to 1, just before the implosion. */
-    public static double over(double t) {
-        return ramp(t, FULL, IMPLOSION - 4);
-    }
-
-    /** The implosion: 0 nothing, 1 everything in one point; it lets go at {@link #BOUNCE}, within a third of a second. */
-    public static double cave(double t) {
-        if (t < IMPLOSION) {
-            return 0.0;
-        }
-        if (t < POINT) {
-            return Math.pow(ramp(t, IMPLOSION, POINT), 2.2);
-        }
-        if (t < BOUNCE) {
-            return 1.0;
-        }
-        double k = ramp(t, BOUNCE, BOUNCE + 6);
-        return Math.pow(1.0 - k, 3.0);
-    }
+    /** How fast it swells, in blocks a tick: slow enough to be followed (the first build's, at 130, nobody saw). */
+    public static final double SHOCK_SPEED = 30.0;
+    /** It is gone this long after it left. */
+    public static final double SHOCK_LASTS = 68.0;
 
     /**
-     * How bright Proxima is in the real sky: it kindles from tick 140, pulses through the charge, goes out in the implosion, then
-     * blazes (about 1) from {@link #FIRE}, and after the impact settles to the bright red star {@link Sky} keeps for a game day.
+     * How far from the gate its shock wave is at {@code t} (0 before {@link ProximaCmeClock#SHOCK}): a shell of light, through the clouds, which it
+     * leaves where they are (Adam, 2026-12-17: "the big beam will actually move the clouds"), onto the land and out over it. Looks only.
      */
-    public static double starBright(double t) {
-        if (t < FIRE) {
-            double pulse = 0.8 + 0.2 * Math.sin(t * 0.35);
-            return (0.25 * smooth((t - 140.0) / 160.0) + 0.45 * smooth(charge(t)) * pulse + 0.3 * smooth(over(t))) * (1.0 - 0.97 * cave(t));
-        }
-        return t < IMPACT ? 1.0 + 0.9 * Math.exp(-(t - FIRE) / 12.0) : Sky.star(t - IMPACT);
+    public double shockRadius(double t) {
+        return t < this.at.SHOCK ? 0.0 : this.gateRadius() + (t - this.at.SHOCK) * SHOCK_SPEED;
+    }
+
+    /** How strongly it shows, 1 as it leaves to 0. */
+    public double shockShown(double t) {
+        double since = t - this.at.SHOCK;
+        return since <= 0.0 ? 0.0 : Math.exp(-since / 22.0) * (1.0 - smooth((since - 52.0) / 16.0));
+    }
+
+    /** The tick it passes a place. */
+    public double shockPasses(Vec3 place) {
+        return this.at.SHOCK + Math.max(0.0, this.gatePosition().distanceTo(place) - this.gateRadius()) / SHOCK_SPEED;
+    }
+
+    /** How far out from under the gate it meets the level {@code y} (the clouds', the land's): the ring it draws there; 0: it has not come to it. */
+    public double shockRing(double t, double y) {
+        double r = this.shockRadius(t);
+        double h = this.gatePosition().y - y;
+        return r > Math.abs(h) ? Math.sqrt(r * r - h * h) : 0.0;
     }
 
     /**
@@ -311,7 +240,7 @@ public final class ProximaCmePlan {
 
         /** The hole in the clouds {@code since} the impact, {@code wide} blocks round the mark at its widest. */
         public static double clouds(double since, double wide) {
-            return since < 0.0 || since >= CLOUDS_LAST ? 0.0 : wide * (1.0 - 0.569 * Math.exp(-since / 32.0))
+            return since < 0.0 || since >= CLOUDS_LAST ? 0.0 : wide * (1.0 - 0.483 * Math.exp(-since / 32.0))
                 * (1.0 - smooth((since - CLOUDS_LAST + CLOUDS_CLOSE) / CLOUDS_CLOSE));
         }
     }

@@ -15,6 +15,8 @@ public final class Families {
     private static final Map<UUID, Boolean> SA03_JUMBO = new ConcurrentHashMap<>();
     /** 2026-12-17 (Fable, C3): SA-04's: the solar flare (by default) or the CME. */
     private static final Map<UUID, Boolean> SA04_CME = new ConcurrentHashMap<>();
+    /** 2026-12-17 (Fable, C3): each player's setting "Extended cutscenes", as their game last told the server (off by default). */
+    private static final Map<UUID, Boolean> EXTENDED = new ConcurrentHashMap<>();
     /** On a client: whether SA-03's card is set to JuMBO. */
     public static volatile BooleanSupplier clientSa03Jumbo = () -> false;
     /** On a client: whether SA-04's card is set to the CME. */
@@ -35,7 +37,13 @@ public final class Families {
         return SA04_CME.getOrDefault(player.getUUID(), false);
     }
 
-    public static void choose(ServerPlayer player, boolean sa03Jumbo, boolean sa04Cme) {
+    /** Whether this player's casts run on the long film's clock, for the skills that have one (SA-04B's {@link ProximaCmeClock}). */
+    public static boolean extended(ServerPlayer player) {
+        return EXTENDED.getOrDefault(player.getUUID(), false);
+    }
+
+    public static void choose(ServerPlayer player, boolean sa03Jumbo, boolean sa04Cme, boolean extended) {
+        EXTENDED.put(player.getUUID(), extended);
         SA03_JUMBO.put(player.getUUID(), sa03Jumbo);
         SA04_CME.put(player.getUUID(), sa04Cme);
     }
@@ -43,5 +51,6 @@ public final class Families {
     public static void forget(ServerPlayer player) {
         SA03_JUMBO.remove(player.getUUID());
         SA04_CME.remove(player.getUUID());
+        EXTENDED.remove(player.getUUID());
     }
 }

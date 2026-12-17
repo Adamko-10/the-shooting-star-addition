@@ -78,6 +78,6 @@ public final class ProximaCmeSky extends SavedData {
             since = -1L;
         }
         StarBridge.proximaCmeSky(player, level.dimension().location().toString(), sky.target, sky.seed,
-            since < 0L ? ProximaCmeParams.of(1.0F, 0.0F).encode() : sky.params, (int) Math.min(since, Integer.MAX_VALUE));
+            since < 0L ? ProximaCmeParams.of(1.0F, 0.0F, false).encode() : sky.params, (int) Math.min(since, Integer.MAX_VALUE));
     }
 }

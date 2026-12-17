@@ -4,7 +4,7 @@ import cyou.rimuru.rimulib.mc1211.skill.Power;
 import cyou.rimuru.rimulib.mc1211.skill.Skill;
 import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.ProximaCmeConfig;
-import dev.ss05.halley.ProximaCmePlan;
+import dev.ss05.halley.ProximaCmeClock;
 import dev.ss05.halley.world.ProximaCmeInfo;
 import dev.ss05.halley.world.ProximaInfo;
 
@@ -43,7 +43,8 @@ public final class ProximaCmeSkill implements Skill {
 
     @Override
     public int duration() {
-        return ProximaCmePlan.DURATION;
+        // (the longer of its two clocks: the menu asks before anyone casts)
+        return ProximaCmeClock.LONG.DURATION;
     }
 
     /** The power slider: the whole strike from 0.1x to 10x as wide. The menu's hint shows the scorch across, in blocks. */
