@@ -1,10 +1,9 @@
 #version 150
 
-// SA-04B Proxima CME's film far from Earth (client/proxima/ProximaCmeCosmos), in the previz's units (the star's radius is 1).
-// Most materials are drawn where their mesh puts them; four move their vertices here, so that their meshes are built once:
-//  8 the 3,600 mirrors (Position: the mirror's middle, as a direction from the star; UV0: its corner; Color.rg: its number),
-//    each trimmed toward the star, nodding slowly
-// 15 the light falling in (Position: its direction; UV0: its corner, x along it 0 to 1, y across -1 to 1; Color.rg: its
+// SA-04B Proxima CME's film far from Earth (client/proxima/ProximaCmeCosmos), in the previz's units (the star's radius is 1): what
+// the CME adds to SA-04A's sphere (which is drawn with SA-04A's own proxima_space). Most materials are drawn where their mesh puts
+// them; three move their vertices here, so that their meshes are built once:
+// 15 the light falling into the star (Position: its direction; UV0: its corner, x along it 0 to 1, y across -1 to 1; Color.rg: its
 //    number; Param.x: its clock)
 // 17 the stars streaking past the camera (Position: the corner, x 0 to 1, y -0.5 to 0.5; UV0: its angle round the
 //    picture's middle and its phase; Color.rg: its speed; Param.x: its clock, Param.y: its length), in the camera's own space
@@ -37,26 +36,15 @@ void main() {
     uv = UV0;
     color = Color;
     normal = Normal;
-    if (mode == 8) {
+    if (mode == 15) {
+        // each streak runs in from far out toward the star's middle, speeding up and thinning; dimmed right by the camera
+        // (2026-12-17, Fable, C3: everything falls into the star itself now, not into the lens)
         float w = seedOf(Color);
-        vec3 d = normalize(Position);
-        vec3 c1 = cross(d, vec3(0.31, 0.9, 0.3));
-        vec3 t1 = c1 / max(length(c1), 0.00001);
-        vec3 t2 = cross(d, t1);
-        vec3 nn = normalize(-d + t1 * (w - 0.5) * 0.5 + t2 * (fract(w * 7.0) - 0.5) * 0.5 + t1 * 0.05 * sin(Time * 0.6 + w * 40.0));
-        vec3 u1 = normalize(cross(nn, t2));
-        vec3 u2 = cross(nn, u1);
-        pos = d * 1.80 + (u1 * UV0.x + u2 * UV0.y) * 0.058;
-        normal = nn;
-    } else if (mode == 15) {
-        // each streak runs in from far out toward the lens's middle, speeding up and thinning; dimmed right by the camera
-        float w = seedOf(Color);
-        vec3 mid = normalize(vec3(0.55, 0.32, 4.6)) * 3.1;
         float q = fract(w * 7.31 + Param.x * (0.55 + 0.5 * w));
         float far = 1.0 - q * q;
         float r = 0.12 + (1.6 + 4.6 * fract(w * 3.7)) * far;
         float len = 0.10 + 0.9 * q * far;
-        vec3 p = mid + Position * (r + UV0.x * len);
+        vec3 p = Position * (r + UV0.x * len);
         vec3 sc = cross(Position, CamPos - p);
         p += sc / max(length(sc), 0.000001) * UV0.y * 0.009 * (0.4 + far);
         float a = smoothstep(0.0, 0.25, q) * (1.0 - smoothstep(0.92, 1.0, q)) * smoothstep(0.7, 2.0, distance(p, CamPos));

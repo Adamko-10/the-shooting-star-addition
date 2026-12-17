@@ -5,7 +5,11 @@
 //    into streaks away from where the camera heads, SunDir), a cube round the camera
 //  1 Proxima Centauri's surface: great convection cells swirling, fine granules boiling in them, starspots with dark
 //    cores and grey rims, bright faculae, darker toward its limb with a thin hot rim (Param.x: how bright)
+//    2026-12-17 (Fable, C3), for SA-04B's film only: Param.z: how far it is squeezed (proxima_space.vsh; SunDir: the axis),
+//    Param.w: finer granules where the camera skims it. Both 0 for SA-04A: its star stays as it was
 //  2 the Dyson sphere's panels (uv: the corner weights, for the glowing seams; Color.r: each panel's own number)
+//    2026-12-17 (Fable, C3), for SA-04B's windup only: Param.x: the strain opening the seams, Param.y: the inside going dark
+//    with the star. Both 0 for SA-04A
 //  3 a soft round glow (uv across it; Color: its colour, Color.a: how strong; Param.x: a gain past 1), added
 //  4 a band of light (uv.x across it, uv.y along it; Param.x: gain, Param.y: flowing noise along it, Param.z: dashes
 //    along it), added
@@ -31,6 +35,8 @@ in vec3 pos;
 in vec2 uv;
 in vec4 color;
 in vec3 normal;
+// the unit sphere's own point (only the squeezed star reads it)
+in vec3 sphere;
 
 out vec4 fragColor;
 
@@ -135,7 +141,7 @@ void main() {
         }
         fragColor = vec4(c, 1.0);
     } else if (mode == 1) {
-        vec3 n = normalize(pos);
+        vec3 n = normalize(Param.z > 0.0 ? sphere : pos);
         float slow = Time * 0.05;
         // the great convection cells, their flow swirled by a warp of the space they're drawn in
         vec3 q = n * 2.2;
@@ -155,7 +161,13 @@ void main() {
         c += vec3(1.0, 0.45, 0.18) * faculae * 0.5;
         c *= 1.0 - 0.5 * penumbra - 0.45 * umbra;
         // darker toward the limb, then a thin hot rim (the chromosphere)
-        float mu = clamp(dot(n, view), 0.0, 1.0);
+        // 2026-12-17 (Fable, C3): a squeezed star's limb is its new outline's; where a pixel holds a hair of it, finer granules
+        float mu = clamp(dot(Param.z > 0.0 ? normalize(normal) : n, view), 0.0, 1.0);
+        float foot = length(dFdx(pos));
+        if (Param.w > 0.0) {
+            float nearK = 1.0 - smoothstep(0.0006, 0.004, foot);
+            c *= 1.0 + Param.w * nearK * (1.5 * (fbm(n * 150.0 + vec3(Time * 0.5)) - 0.47) + 0.9 * (fbm(n * 420.0 - vec3(Time * 0.8)) - 0.47));
+        }
         c *= 0.22 + 0.78 * pow(mu, 0.5);
         c += vec3(1.0, 0.22, 0.08) * pow(1.0 - mu, 7.0) * 0.9;
         fragColor = vec4(tone(c * Param.x), 1.0);
@@ -187,8 +199,12 @@ void main() {
             float vent = step(0.9, hash31(cell * 1.7 + vec3(seed * 13.0))) * (0.7 + 0.3 * sin(Time * 2.5 + shade * 20.0));
             c += vec3(1.5, 0.6, 0.22) * vent * smoothstep(0.08, 0.3, subEdge);
             c += vec3(1.0, 0.4, 0.16) * pow(1.0 - abs(facing), 4.0) * 0.5;
+            // 2026-12-17 (Fable, C3): dark as the CME's star caves in
+            c *= 1.0 - 0.93 * Param.y;
         }
-        c += vec3(1.2, 0.32, 0.12) * seam * (0.35 + 0.2 * sin(Time * 1.7 + seed * 30.0));
+        c += vec3(1.2, 0.32, 0.12) * seam * (0.35 + 0.2 * sin(Time * 1.7 + seed * 30.0)) * (1.0 - Param.y);
+        // 2026-12-17 (Fable, C3): the CME's windup straining the seams open, more light through them
+        c += vec3(1.6, 0.62, 0.3) * (seam + 0.25 * (1.0 - smoothstep(0.0, 0.10, edge))) * Param.x;
         fragColor = vec4(tone(c), 1.0);
     } else if (mode == 3) {
         float r = length(uv * 2.0 - 1.0);

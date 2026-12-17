@@ -102,17 +102,19 @@ public final class ProximaCosmos {
     /** Earth's turn, so the Atlantic, Europe and Africa face the camera (as in the previz). */
     private static final double EARTH_TURN = -1.95;
 
+    // 2026-12-17 (Fable, C3): the sphere's shapes are open to the package: SA-04B's film (ProximaCmeCosmos) draws this very sphere
+    // (Adam: "it has to look identical to the SA-04A one"), so it reads them from here instead of keeping copies that could drift apart
     /** The Dyson sphere's panels: an icosphere's faces (20 x 7 x 7 = 980), corners a, b, c and a number of their own. */
-    private static final Vec3[][] PANELS;
-    private static final float[] PANEL_SEED;
+    static final Vec3[][] PANELS;
+    static final float[] PANEL_SEED;
     /** Prominences: a quadratic arc off the limb each (from, over, to), how thick, its own phase. */
-    private static final Vec3[][] PROMINENCES;
-    private static final double[] PROMINENCE_WIDTH;
-    private static final double[] PROMINENCE_PHASE;
+    static final Vec3[][] PROMINENCES;
+    static final double[] PROMINENCE_WIDTH;
+    static final double[] PROMINENCE_PHASE;
     /** The lens's hex tiles: where each starts on the shell, where it locks in, when it sets off. */
-    private static final Vec3[] TILE_START;
-    private static final Vec3[] TILE_END;
-    private static final double[] TILE_DELAY;
+    static final Vec3[] TILE_START;
+    static final Vec3[] TILE_END;
+    static final double[] TILE_DELAY;
 
     @Nullable
     private static ShaderInstance shader;
