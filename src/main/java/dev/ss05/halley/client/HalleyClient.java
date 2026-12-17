@@ -33,6 +33,7 @@ public final class HalleyClient {
     /** During mod construction. */
     public static void init(IEventBus modBus) {
         dev.ss05.halley.Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
+        dev.ss05.halley.Families.clientSa04Cme = HalleyClientConfig::sa04Cme;
         // SA-03's row: its page the first time it is picked (only once a world is open: the skill keys are made at start,
         // and RimuLib leaves a skill with a page without a key), and "[G]" after its name (G switches it on its card; the
         // first try, "· G: JuMBO", was cut off in the menu's list: "SA-03A · Roche · G: J...", test 44)
@@ -45,7 +46,7 @@ public final class HalleyClient {
         // its code the answer is "no page"; RimuLib's menu (which shows the page) still gets the text
         dev.ss05.halley.Families.clientTip = id -> net.minecraft.client.Minecraft.getInstance().level != null && !askedByTheShootingStar()
             ? net.minecraft.client.resources.language.I18n.get("gui.shooting_star_addition.family_tip." + id) : null;
-        dev.ss05.halley.Families.clientMark = id -> "sa03".equals(id) ? "  [G]" : "";
+        dev.ss05.halley.Families.clientMark = id -> "  [G]";
         // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
         dev.ss05.halley.JumboState.clock = () -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -69,6 +70,12 @@ public final class HalleyClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderFrameEvent.Post.class, event -> FilmPanels.endOfFrame());
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, HalleySky::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, ProximaCosmos::renderSky);
+        // 2026-12-17 (Fable, C3): the CME's star, gate, pillar and wave; what it leaves; its storm
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, dev.ss05.halley.client.proxima.ProximaCmeHeavens::render);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class,
+            event -> dev.ss05.halley.client.proxima.ProximaCmeHeavens.renderLate());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
+            event -> dev.ss05.halley.client.proxima.ProximaCmeFx.tickAfter());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class,
             event -> ProximaCosmos.renderSkyLate());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, HalleySky::fog);
@@ -88,6 +95,8 @@ public final class HalleyClient {
             HalleyFx.clearAll();
             MoonFx.clearAll();
             dev.ss05.halley.client.proxima.ProximaFx.clearAll();
+            dev.ss05.halley.client.proxima.ProximaCmeFx.clearAll();
+            dev.ss05.halley.client.proxima.ProximaCmeAfter.clear();
             dev.ss05.halley.client.roche.RocheFx.clearAll();
             dev.ss05.halley.client.jumbo.JumboFx.clearAll();
             ConvergenceView.clearAll();
@@ -110,6 +119,7 @@ public final class HalleyClient {
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
                 || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+                || dev.ss05.halley.client.proxima.ProximaCmeAfter.sight(0.0F) != null
                 || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
                 || dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level)
                 || ConvergenceView.any())) {
@@ -118,6 +128,7 @@ public final class HalleyClient {
         }
         // Proxima's gate behind a pack's clouds (1.9.0): painted now, drawn in the sky pass (or nothing this frame)
         ProximaCosmos.paintSkyCard(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+        dev.ss05.halley.client.proxima.ProximaCmeHeavens.paint(event.getPartialTick().getGameTimeDeltaPartialTick(true));
     }
 
     /** Once every mod is constructed (The Shooting Star has set up its client by then). */
@@ -147,6 +158,20 @@ public final class HalleyClient {
         } catch (IOException failed) {
             HalleyAddon.LOG.error("SA-04 Proxima's space shader didn't load, so its film's space shots will be empty", failed);
             ProximaCosmos.setShader(null);
+        }
+        // 2026-12-17 (Fable, C3): one for each of the CME's scenes, so that one that fails takes only its own with it
+        cmeShader(event, "cme_heavens", dev.ss05.halley.client.proxima.ProximaCmeHeavens::setShader);
+        cmeShader(event, "cme_deep", dev.ss05.halley.client.proxima.ProximaCmeCosmos::setShader);
+        cmeShader(event, "cme_orbit", dev.ss05.halley.client.proxima.ProximaCmeOrbit::setShader);
+    }
+
+    private static void cmeShader(RegisterShadersEvent event, String name, java.util.function.Consumer<ShaderInstance> set) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), HalleyAddon.id(name),
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), set);
+        } catch (IOException failed) {
+            HalleyAddon.LOG.error("SA-04B Proxima CME's {} shader didn't load, so what it draws won't be seen", name, failed);
+            set.accept(null);
         }
     }
 

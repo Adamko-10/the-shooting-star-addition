@@ -359,6 +359,10 @@ public final class Convergence {
             // its flash burns out to a quarter past the scorch
             return ProximaParams.of(tuning.power()).scorchRadius() * 1.25;
         }
+        if (skill == TssLink.PROXIMA_CME) {
+            // 2026-12-17 (Fable, C3): the same, at the CME's scorch
+            return dev.ss05.halley.ProximaCmeParams.of(tuning.power(), 0.0F).scorchRadius() * 1.25;
+        }
         double base = TSS_REACH.getOrDefault(skill.id(), 48.0);
         cyou.rimuru.rimulib.mc1211.skill.Power power = skill.power();
         double times = power != null && power.initial() > 0.0F ? tuning.power() / power.initial() : 1.0;
@@ -381,6 +385,8 @@ public final class Convergence {
             base = dev.ss05.halley.JumboPlan.IMPACT;
         } else if (skill == TssLink.PROXIMA) {
             base = ProximaPlan.IMPACT;
+        } else if (skill == TssLink.PROXIMA_CME) {
+            base = dev.ss05.halley.ProximaCmePlan.IMPACT;
         } else if (SkillSet.of(skill) == SkillSet.of(TssLink.SKILL) && TSS_IMPACT.containsKey(skill.id())) {
             base = TSS_IMPACT.get(skill.id());
         } else if (ADDON_IMPACT.containsKey(skill.id())) {
@@ -404,7 +410,7 @@ public final class Convergence {
      */
     private static boolean othersDone(ServerLevel level, UUID caster) {
         if (Spell.busy(TssLink.SKILL, caster) || Spell.busy(TssLink.MOON, caster) || Spell.busy(TssLink.ROCHE, caster)
-            || Spell.busy(TssLink.PROXIMA, caster)) {
+            || Spell.busy(TssLink.PROXIMA, caster) || Spell.busy(TssLink.PROXIMA_CME, caster)) {
             return false;
         }
         try {

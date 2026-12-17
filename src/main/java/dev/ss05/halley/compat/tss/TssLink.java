@@ -88,9 +88,18 @@ public final class TssLink implements StarLink {
     /** JuMBO (2.0.0) and its two rows, shown right after it. */
     public static final JumboSkill JUMBO = new JumboSkill();
     /** 2.0.0 (Adam: "Group them"): SA-03 is one row, Roche or JuMBO as its card is set (G). */
-    public static final FamilySkill SA03 = new FamilySkill("sa03", "SA-3", ROCHE, JUMBO);
-    /** Proxima as The Shooting Star sees it. */
+    public static final FamilySkill SA03 = new FamilySkill("sa03", "SA-3", ROCHE, JUMBO,
+        () -> dev.ss05.halley.Families.clientSa03Jumbo.getAsBoolean(), dev.ss05.halley.Families::sa03Jumbo);
+    /** Proxima's solar flare as The Shooting Star sees it. */
     public static final ProximaSkill PROXIMA = new ProximaSkill();
+    /** 2026-12-17 (Fable, C3): the Proxima CME. */
+    public static final ProximaCmeSkill PROXIMA_CME = new ProximaCmeSkill();
+    /**
+     * 2026-12-17 (Fable, C3): SA-04 is one row, the flare or the CME as its card is set (G), as SA-03 is. The row keeps the flare's id on purpose: the
+     * remote keeps a skill's key, sliders and icon by its row's id, so nobody's key or sliders are lost.
+     */
+    public static final FamilySkill SA04 = new FamilySkill(dev.ss05.halley.world.ProximaInfo.ID, "SA-4", PROXIMA, PROXIMA_CME,
+        () -> dev.ss05.halley.Families.clientSa04Cme.getAsBoolean(), dev.ss05.halley.Families::sa04Cme);
     /** Stellar Convergence (every ticked weapon at once) as The Shooting Star sees it. */
     public static final ConvergenceSkill CONVERGENCE = new ConvergenceSkill();
 
@@ -121,6 +130,7 @@ public final class TssLink implements StarLink {
         NetApi.toClient(JumboLumpFx.PACKET);
         NetApi.toClient(JumboFissureFx.PACKET);
         NetApi.toClient(BaldSkyFx.PACKET);
+        NetApi.toClient(ProximaCmeSkyFx.PACKET);
         NetApi.toServer(JumboChoiceFx.PACKET);
         NetApi.receive(JumboChoiceFx.PACKET, (choice, context) -> context.server().execute(() -> {
             if (context.player() != null) {
@@ -144,7 +154,7 @@ public final class TssLink implements StarLink {
             // The remote hands every cast a Tuning: the sliders under the skill in its menu (power, damage, speed),
             // clamped to the skill's range. Halley and Luna get theirs as the addon's own CastTuning; Stellar
             // Convergence scales every weapon it fires (each with its own sliders) by its own.
-            SkillApi.extend(set, new Skill[]{SKILL, MOON, SA03, PROXIMA, CONVERGENCE}, TssLink::castOurs);
+            SkillApi.extend(set, new Skill[]{SKILL, MOON, SA03, SA04, CONVERGENCE}, TssLink::castOurs);
             // 1.9.0: TON 618 Addition's skills, locked, while it isn't installed (they say what to install)
             List<LockedSkill> locked = LockedSkill.toList();
             if (!locked.isEmpty()) {
@@ -154,7 +164,7 @@ public final class TssLink implements StarLink {
                 });
             }
             showInMenu(set);
-            for (Skill ours : List.<Skill>of(SKILL, MOON, SA03, PROXIMA, CONVERGENCE)) {
+            for (Skill ours : List.<Skill>of(SKILL, MOON, SA03, SA04, CONVERGENCE)) {
                 HalleyAddon.LOG.info("{} joined the Stellar Remote as skill #{} (key slot {}).", ours.title(), set.skills.indexOf(ours) + 1,
                     SkillApi.index(ours));
             }
@@ -198,25 +208,26 @@ public final class TssLink implements StarLink {
         }
     }
 
-    /** Casts one of ours: a family (SA-03) as the caster's pick, a variant (Roche, JuMBO) as itself. */
+    /** Casts one of ours: a family (SA-03, SA-04) as the caster's pick, a variant (Roche, JuMBO...) as itself. */
     static boolean castOurs(ServerPlayer player, Skill skill, Tuning tuning) {
-        if (skill == SA03) {
-            skill = SA03.forPlayer(player);
+        if (skill instanceof FamilySkill family) {
+            skill = family.forPlayer(player);
         }
         return skill == SKILL ? HalleyCasting.cast(player, tune(tuning)) : skill == MOON ? MoonCasting.cast(player, tune(tuning))
             : skill == ROCHE ? dev.ss05.halley.world.RocheCasting.cast(player, tune(tuning))
             : skill == JUMBO ? dev.ss05.halley.world.JumboCasting.cast(player, tune(tuning))
-            : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning);
+            : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning))
+            : skill == PROXIMA_CME ? dev.ss05.halley.world.ProximaCmeCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning);
     }
 
     /** Casts any remote skill: a family's variant (not on the list itself) through ours, the rest through the remote. */
     static boolean castAny(SkillSet set, ServerPlayer player, Skill skill, Tuning tuning) {
-        return skill == ROCHE || skill == JUMBO ? castOurs(player, skill, tuning) : set.cast(player, skill, tuning);
+        return tuned(skill) != skill ? castOurs(player, skill, tuning) : set.cast(player, skill, tuning);
     }
 
     /** The skill whose sliders a variant uses (its family row's; RimuLib keeps sliders per row). */
     public static Skill tuned(Skill skill) {
-        return skill == ROCHE || skill == JUMBO ? SA03 : skill;
+        return skill == ROCHE || skill == JUMBO ? SA03 : skill == PROXIMA || skill == PROXIMA_CME ? SA04 : skill;
     }
 
     /** The remote's skills, each family opened into its variants (what Stellar Convergence and /ssa strike list). */
@@ -347,10 +358,27 @@ public final class TssLink implements StarLink {
     }
 
     @Override
-    public void baldSky(ServerPlayer player, String world, double x, double z, int age) {
+    public void baldSky(ServerPlayer player, String world, double x, double z, double wide, int age) {
         if (NetApi.canSend(player, BaldSkyFx.PACKET)) {
-            NetApi.send(player, new BaldSkyFx(world, x, z, age));
+            NetApi.send(player, new BaldSkyFx(world, x, z, wide, age));
         }
+    }
+
+    @Override
+    public void proximaCmeSky(ServerPlayer player, String world, Vec3 target, long seed, int[] params, int since) {
+        if (NetApi.canSend(player, ProximaCmeSkyFx.PACKET)) {
+            NetApi.send(player, new ProximaCmeSkyFx(world, target, seed, params, since));
+        }
+    }
+
+    @Override
+    public void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
+        Spell.start(new ProximaCmeSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public boolean proximaCmeRunning(ServerPlayer player) {
+        return Spell.onItsWay(PROXIMA_CME, player.getUUID(), dev.ss05.halley.ProximaCmePlan.FILM_END);
     }
 
     @Override

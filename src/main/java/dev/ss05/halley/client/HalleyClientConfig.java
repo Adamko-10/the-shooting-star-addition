@@ -36,6 +36,9 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue SA03_JUMBO;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
+    private static final ModConfigSpec.BooleanValue SA04_CME;
+    private static final ModConfigSpec.ConfigValue<String> SA04_SLIDERS_FLARE;
+    private static final ModConfigSpec.ConfigValue<String> SA04_SLIDERS_CME;
     private static final ModConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
@@ -143,6 +146,13 @@ public final class HalleyClientConfig {
             .define("sa03_sliders_roche", "");
         SA03_SLIDERS_JUMBO = b.comment("SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).")
             .define("sa03_sliders_jumbo", "");
+        SA04_CME = b.comment("SA-04's row on the remote: false fires SA-04A, Proxima's solar flare, true SA-04B, the CME. G on its card",
+                "switches it.")
+            .define("sa04_cme", false);
+        SA04_SLIDERS_FLARE = b.comment("SA-04's sliders kept for the solar flare while the row is set to the CME (written by the game).")
+            .define("sa04_sliders_flare", "");
+        SA04_SLIDERS_CME = b.comment("SA-04's sliders kept for the CME while the row is set to the solar flare (written by the game).")
+            .define("sa04_sliders_cme", "");
         FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
             .define("family_tips_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
@@ -376,6 +386,24 @@ public final class HalleyClientConfig {
 
     public static void setSa03Sliders(boolean jumbo, String values) {
         set(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE, values);
+    }
+
+    /** SA-04's row (2026-12-17 (Fable, C3)): the CME (true) or the solar flare (false). */
+    public static boolean sa04Cme() {
+        return get(SA04_CME);
+    }
+
+    public static void setSa04Cme(boolean cme) {
+        set(SA04_CME, cme);
+    }
+
+    /** The sliders kept for one of SA-04's two, as {@link #sa03Sliders}. */
+    public static String sa04Sliders(boolean cme) {
+        return get(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE);
+    }
+
+    public static void setSa04Sliders(boolean cme, String values) {
+        set(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE, values);
     }
 
     public static ImpactFrames impactFrames() {

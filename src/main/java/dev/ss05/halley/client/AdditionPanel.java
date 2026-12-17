@@ -71,6 +71,9 @@ public final class AdditionPanel {
     /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
     public static Runnable onVariant = () -> {
     };
+    /** 2026-12-17 (Fable, C3): G on SA-04's card switches the solar flare and the CME. */
+    public static Runnable onVariantSa04 = () -> {
+    };
     public static java.util.function.Consumer<Boolean> onJumboChoice = unpause -> {
     };
     private static long unpauseArmed;
@@ -90,7 +93,7 @@ public final class AdditionPanel {
     public static final int KEY_0 = 48;
 
     /** Which of our skills is selected in the menu (the caller knows: compat/tss reads RimuLib's selection). */
-    public enum Card { NONE, HALLEY, LUNA, ROCHE, JUMBO, PROXIMA, CONVERGENCE, LOCKED }
+    public enum Card { NONE, HALLEY, LUNA, ROCHE, JUMBO, PROXIMA, PROXIMA_CME, CONVERGENCE, LOCKED }
 
     /** Draws Stellar Convergence's card (or a locked skill's: what to install) at {@code top} in the plate's space, {@code width} wide; returns its height. */
     public interface CardBody {
@@ -151,6 +154,10 @@ public final class AdditionPanel {
         if (key == KEY_EPIC && (card == Card.ROCHE || card == Card.JUMBO)) {
             return flip("variant", onVariant, true);
         }
+        // 2026-12-17 (Fable, C3): SA-04's card the same, the solar flare or the CME
+        if (key == KEY_EPIC && (card == Card.PROXIMA || card == Card.PROXIMA_CME)) {
+            return flip("variant_sa04", onVariantSa04, true);
+        }
         if (card == Card.JUMBO && dev.ss05.halley.JumboState.choosable() && (key == KEY_KEEP_MOON || key == KEY_UNPAUSE)) {
             if (key == KEY_KEEP_MOON) {
                 onJumboChoice.accept(false);
@@ -171,7 +178,7 @@ public final class AdditionPanel {
         if (key == KEY_KEEP_MOON && card == Card.LUNA) {
             return flip("keep_moon", () -> HalleyClientConfig.setKeepMoon(!HalleyClientConfig.keepMoon()), false);
         }
-        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE)) {
+        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.PROXIMA_CME)) {
             HalleyClientConfig.ImpactFrames was = HalleyClientConfig.impactFrames();
             HalleyClientConfig.setImpactFrames(was.next());
             // the switch only slides between on and off (FULL -> SOFT stays on)
@@ -237,7 +244,8 @@ public final class AdditionPanel {
     }
 
     private static boolean hasLessUsed(Card card) {
-        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.JUMBO || card == Card.PROXIMA;
+        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.JUMBO || card == Card.PROXIMA
+            || card == Card.PROXIMA_CME;
     }
 
     /** Tells the server this player's own switches (as they join, and whenever they flip one). */
@@ -245,7 +253,8 @@ public final class AdditionPanel {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection != null && connection.hasChannel(ChoicePayload.TYPE)) {
             PacketDistributor.sendToServer(new ChoicePayload(HalleyClientConfig.noCooldown(), HalleyClientConfig.evacLift(),
-                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere(), HalleyClientConfig.sa03Jumbo()));
+                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere(), HalleyClientConfig.sa03Jumbo(),
+                HalleyClientConfig.sa04Cme()));
         }
     }
 
@@ -290,6 +299,7 @@ public final class AdditionPanel {
                 case ROCHE -> roche(g, font, top, w);
                 case JUMBO -> jumbo(g, font, top, w);
                 case PROXIMA -> proxima(g, font, top, w);
+                case PROXIMA_CME -> proximaCme(g, font, top, w);
                 case CONVERGENCE, LOCKED -> body.draw(g, font, top, w);
                 default -> {
                 }
@@ -409,7 +419,7 @@ public final class AdditionPanel {
     }
 
     private static int lessUsedRows(Card card) {
-        return card == Card.PROXIMA || card == Card.ROCHE || card == Card.JUMBO ? 1 : 2;
+        return card == Card.PROXIMA || card == Card.PROXIMA_CME || card == Card.ROCHE || card == Card.JUMBO ? 1 : 2;
     }
 
     private static void halley(GuiGraphics g, Font font, int top, int w) {
@@ -490,12 +500,31 @@ public final class AdditionPanel {
 
     private static void proxima(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
-        int h = 36 + 2 * 11 + 6 + BAR + (less ? LINE : 0) + 18;
+        int h = 36 + 2 * 11 + 6 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.proxima", 0xFF2E63);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima.general"), 11, y, 0xFF000000 | GREY, false);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima.general2"), 11, y + 11, 0xFF000000 | GREY, false);
         y += 2 * 11 + 6;
+        row(g, font, y, "variant_sa04", "G", false, true, w, "variant.cme", "variant.flare");
+        y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.PROXIMA);
+        footer(g, font, top + h - 14, w);
+    }
+
+    /** 2026-12-17 (Fable, C3): SA-04B's card: which of SA-04's two it is set to, and its impact frames. */
+    private static void proximaCme(GuiGraphics g, Font font, int top, int w) {
+        boolean less = HalleyClientConfig.lessUsedOpen();
+        int h = 36 + 2 * 11 + 6 + LINE + 12 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.proxima_cme", 0xFF5A2E);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima_cme.general"), 11, y, 0xFF000000 | GREY, false);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.proxima_cme.general2"), 11, y + 11, 0xFF000000 | GREY, false);
+        y += 2 * 11 + 6;
+        row(g, font, y, "variant_sa04", "G", true, true, w, "variant.cme", "variant.flare");
+        y += LINE;
+        y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
+        frames(g, font, y, w);
+        y += LINE + 4;
+        y = lessUsed(g, font, y, w, Card.PROXIMA_CME);
         footer(g, font, top + h - 14, w);
     }
 
@@ -507,7 +536,7 @@ public final class AdditionPanel {
         valueRow(g, font, y, "shader_packs", "6", "gui.shooting_star_addition.shader_packs."
             + HalleyClientConfig.shaderPacks().name().toLowerCase(java.util.Locale.ROOT), w);
         y += LINE;
-        if (card != Card.PROXIMA && card != Card.ROCHE && card != Card.JUMBO) {
+        if (card != Card.PROXIMA && card != Card.PROXIMA_CME && card != Card.ROCHE && card != Card.JUMBO) {
             row(g, font, y, "evac", "E", HalleyClientConfig.evacLift(), true, w, "evac.up", "evac.edge");
             y += LINE;
         }

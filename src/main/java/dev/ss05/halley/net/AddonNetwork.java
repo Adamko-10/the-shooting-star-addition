@@ -26,8 +26,8 @@ public final class AddonNetwork {
 
     private static void payloads(RegisterPayloadHandlersEvent event) {
         // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
-        // 5 (2.0.0): and SA-03's pick (Roche or JuMBO)
-        PayloadRegistrar registrar = event.registrar("5").optional();
+        // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2026-12-17): and SA-04's (the solar flare or the CME)
+        PayloadRegistrar registrar = event.registrar("6").optional();
         registrar.playToClient(SettingsPayload.TYPE, SettingsPayload.CODEC,
             (payload, context) -> context.enqueueWork(() -> ServerSettings.received(payload.noCooldown(), payload.survival())));
         registrar.playToServer(ChoicePayload.TYPE, ChoicePayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
@@ -35,7 +35,7 @@ public final class AddonNetwork {
                 NoCooldown.choose(player, payload.noCooldown());
                 Evac.choose(player, payload.evacLift());
                 EpicMode.choose(player, payload.epic());
-                dev.ss05.halley.Families.choose(player, payload.sa03Jumbo());
+                dev.ss05.halley.Families.choose(player, payload.sa03Jumbo(), payload.sa04Cme());
                 StellarQuartet.tell(player, payload.quartet());
             }
         }));

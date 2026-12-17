@@ -36,7 +36,7 @@ public final class CometRenderer {
 
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HalleyFx.active().isEmpty() && !ConvergenceView.any()
-            && ProximaFx.active().isEmpty() && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+            && ProximaFx.active().isEmpty() && dev.ss05.halley.client.proxima.ProximaCmeFx.active().isEmpty() && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
             && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
             && (Minecraft.getInstance().level == null || !dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level))
             || !HalleyRenderTypes.ready()) {
@@ -96,6 +96,12 @@ public final class CometRenderer {
         // Proxima's coronal front and shock wave, and Stellar Convergence's own effect, use the same glow shapes
         for (ProximaFx fx : ProximaFx.active()) {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA)) {
+                fx.render(worldBatch, glareBatch, partial, level);
+            }
+        }
+        // 2026-12-17 (Fable, C3): the CME's light on the land
+        for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+            if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME)) {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
         }

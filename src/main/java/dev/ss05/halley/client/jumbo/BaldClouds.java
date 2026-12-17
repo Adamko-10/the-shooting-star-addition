@@ -50,6 +50,8 @@ public final class BaldClouds {
     private static String world = "";
     private static double spotX;
     private static double spotZ;
+    /** How far it reaches at its widest: {@link JumboPass#BALD}, or a CME's (2026-12-17 (Fable, C3)), which opens and closes by its own plan. */
+    private static double wide = JumboPass.BALD;
     /** This game's world clock at the push, or NaN: no bald spot known. */
     private static double made = Double.NaN;
 
@@ -69,7 +71,8 @@ public final class BaldClouds {
     }
 
     /** From the server: where this world's bald spot is, and how many ticks ago it was made (below 0: none). */
-    public static void received(String where, double x, double z, int age) {
+    public static void received(String where, double x, double z, double reach, int age) {
+        wide = reach;
         world = where;
         spotX = x;
         spotZ = z;
@@ -121,11 +124,16 @@ public final class BaldClouds {
 
     @Nullable
     private static Work spot() {
+        // 2026-12-17 (Fable, C3): a Proxima CME coming down opens them itself, until the server's word of its own takes over
+        double[] cme = dev.ss05.halley.client.proxima.ProximaCmeAfter.clouds();
+        if (cme != null) {
+            return new Work(cme[0], cme[1], cme[2], 0.0, true, null);
+        }
         if (Double.isNaN(made) || !world.equals(JumboState.here.get())) {
             return null;
         }
         double age = JumboState.clock.getAsDouble() - made;
-        double bald = JumboPass.bald(age);
+        double bald = wide == JumboPass.BALD ? JumboPass.bald(age) : dev.ss05.halley.ProximaCmePlan.Sky.clouds(age, wide);
         if (bald <= 1.0) {
             return null;
         }
@@ -163,6 +171,14 @@ public final class BaldClouds {
      */
     private static double whole(Work w, double x, double z) {
         return Mth.lerp(Math.min(1.0, Math.max(0.0, w.bald - 1.0) / 60.0), 1.0, JumboPass.smooth(Math.hypot(x, z) / 36.0));
+    }
+
+    /** Whether the cloud block at (x, z) from the spot comes to lie within the game's reach of (camX, camZ) from it. */
+    private static boolean lands(Work w, double x, double z, double camX, double camZ) {
+        double r = Math.sqrt(x * x + z * z);
+        double out = r < w.bald * EDGE && r > 0.01 ? (w.bald + r / EDGE * (EDGE - 1.0)) / r : 1.0;
+        double reach = (REACH + 1) * CELL;
+        return Math.abs(x * out - camX) <= reach && Math.abs(z * out - camZ) <= reach;
     }
 
     // ---- Drawing. -------------------------------------------------------------------------------------------------------
@@ -240,8 +256,18 @@ public final class BaldClouds {
         int cz = Mth.floor(camZ / CELL + 0.33);
         float y0 = (float) (height - camY + 0.33);
         BufferBuilder b = new BufferBuilder(BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-        for (int i = -REACH; i <= REACH; i++) {
-            for (int j = -REACH; j <= REACH; j++) {
+        int[] box = {-REACH, REACH, -REACH, REACH};
+        // 2026-12-17 (Fable, C3): the rim of a CME's hole is made of clouds from deep inside it, further off than the game draws any: there every cloud of
+        // the hole is looked at, and those kept that land near the camera
+        boolean far = w.bald > JumboPass.BALD * 1.1 && w.pull <= 0.0;
+        if (far) {
+            int r = Mth.ceil(w.bald * EDGE / CELL) + 1;
+            int sx = Mth.floor((w.x + drift) / CELL) - cx;
+            int sz = Mth.floor(w.z / CELL + 0.33) - cz;
+            box = new int[]{Math.min(box[0], sx - r), Math.max(box[1], sx + r), Math.min(box[2], sz - r), Math.max(box[3], sz + r)};
+        }
+        for (int i = box[0]; i <= box[1]; i++) {
+            for (int j = box[2]; j <= box[3]; j++) {
                 int px = Math.floorMod(cx + i, n);
                 int pz = Math.floorMod(cz + j, n);
                 if (!map[px][pz]) {
@@ -249,6 +275,9 @@ public final class BaldClouds {
                 }
                 double x = (cx + i + 0.5) * CELL - drift - w.x;
                 double z = (cz + j + 0.5 - 0.33) * CELL - w.z;
+                if (far && !lands(w, x, z, camX - w.x, camZ - w.z)) {
+                    continue;
+                }
                 double size = whole(w, x, z);
                 double hadPile = 0.0;
                 double wasX = x;
