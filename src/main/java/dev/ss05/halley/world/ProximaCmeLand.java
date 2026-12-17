@@ -195,7 +195,10 @@ final class ProximaCmeLand {
                 }
                 boolean charred = r < this.plan.params.charRadius() * edge;
                 if (houses && charred) {
-                    this.ruins.boil(chunk, blocks, x, z);
+                    int dry = this.ruins.boil(chunk, blocks, x, z);
+                    if (dry != ProximaCmeRuins.NONE) {
+                        this.lay(chunk, blocks, chunk.getBlockState(at.set(x, dry, z)), x, dry, z, charred, r, r / edge, minY, maxY);
+                    }
                 }
                 if (houses && this.ruins.houseAt(x, z)) {
                     // 2026-12-17 (Fable, C3; Adam: "Yes, wreck them"): a house, wrecked or scorched; where nothing of it is left, the land burns
@@ -219,7 +222,7 @@ final class ProximaCmeLand {
                     if (!was.getFluidState().isEmpty()) {
                         break;
                     }
-                    if (burnsAway(was)) {
+                    if (burnsAway(was) || onLeaves(chunk, was, at)) {
                         blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
                         continue;
                     }
@@ -293,6 +296,11 @@ final class ProximaCmeLand {
     static boolean burnsAway(BlockState state) {
         return state.is(BlockTags.LEAVES) || state.getBlock() instanceof BushBlock || state.getBlock() instanceof VineBlock
             || state.is(BlockTags.REPLACEABLE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW);
+    }
+
+    /** Soil on top of leaves: a village's path runs over a tree that way. It is no land, and goes with the leaves. */
+    static boolean onLeaves(LevelChunk chunk, BlockState was, BlockPos at) {
+        return soil(was) && chunk.getBlockState(at.below()).is(BlockTags.LEAVES);
     }
 
     /** Ground nobody laid: soil, sand, gravel, rock, clay (badlands and desert rock apart, see {@link #ground}). */

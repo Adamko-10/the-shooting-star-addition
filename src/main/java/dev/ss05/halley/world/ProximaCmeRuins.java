@@ -85,7 +85,7 @@ final class ProximaCmeRuins {
                 if (was.isAir()) {
                     continue;
                 }
-                if (was.getFluidState().isEmpty() && (ProximaCmeLand.burnsAway(was) || was.is(BlockTags.LOGS))) {
+                if (was.getFluidState().isEmpty() && (ProximaCmeLand.burnsAway(was) || was.is(BlockTags.LOGS) || ProximaCmeLand.onLeaves(chunk, was, at))) {
                     continue;
                 }
                 if (!was.getFluidState().isEmpty() || !this.built(chunk, was, at)) {
@@ -129,18 +129,20 @@ final class ProximaCmeRuins {
 
     /**
      * In the char: the water of a well or a fountain (what stands higher than the land round it) boils away. A pond or a river lies level with its
-     * banks and stays.
+     * banks and stays. Returns the y of what lay under it, or {@link #NONE}.
      */
-    void boil(LevelChunk chunk, Map<BlockPos, BlockState> blocks, int x, int z) {
+    int boil(LevelChunk chunk, Map<BlockPos, BlockState> blocks, int x, int z) {
         int i = (z & 15) << 4 | x & 15;
-        int low = this.lowest(i);
+        int low = this.lowest(i, 4);
         if (this.land[i] == NONE || low >= this.land[i]) {
-            return;
+            return NONE;
         }
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int y = this.land[i]; y > low && y > this.land[i] - 8 && chunk.getBlockState(at.set(x, y, z)).is(Blocks.WATER); y--) {
+        int y = this.land[i];
+        for (; y > low - 1 && y > this.land[i] - 8 && chunk.getBlockState(at.set(x, y, z)).is(Blocks.WATER); y--) {
             blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
         }
+        return y < this.land[i] ? y : NONE;
     }
 
     /** Whether something is built in this column of the chunk last surveyed. */
@@ -154,15 +156,15 @@ final class ProximaCmeRuins {
      */
     private int under(int i) {
         int here = this.land[i];
-        int low = this.lowest(i);
+        int low = this.lowest(i, 2);
         return here - low > 2 && here - low < 24 ? low : here;
     }
 
-    /** The lowest land within two blocks of this column. */
-    private int lowest(int i) {
+    /** The lowest land within this many blocks of the column (inside the chunk). */
+    private int lowest(int i, int round) {
         int low = this.land[i];
-        for (int dz = -2; dz <= 2; dz++) {
-            for (int dx = -2; dx <= 2; dx++) {
+        for (int dz = -round; dz <= round; dz++) {
+            for (int dx = -round; dx <= round; dx++) {
                 int x = (i & 15) + dx;
                 int z = (i >> 4) + dz;
                 if (x >= 0 && x < 16 && z >= 0 && z < 16 && this.land[z << 4 | x] != NONE) {
@@ -224,7 +226,7 @@ final class ProximaCmeRuins {
             // soot lies in patches a few blocks wide that run on round corners and up walls
             double soot = 0.82 * this.plan.field(x + y * 0.6, z - y * 0.6, 3.2, 98) + 0.18 * n;
             BlockState now;
-            if (ProximaCmeLand.burnsAway(was)) {
+            if (ProximaCmeLand.burnsAway(was) || ProximaCmeLand.onLeaves(chunk, was, at)) {
                 now = null;
                 held = false;
             } else if (charred) {
@@ -320,7 +322,7 @@ final class ProximaCmeRuins {
             || was.is(Blocks.POLISHED_GRANITE) || was.is(Blocks.POLISHED_DIORITE) || was.is(Blocks.POLISHED_ANDESITE)
             || was.is(Blocks.POLISHED_DEEPSLATE) || was.is(Blocks.DEEPSLATE_BRICKS) || was.is(Blocks.DEEPSLATE_TILES)
             || was.is(Blocks.QUARTZ_BLOCK) || was.is(Blocks.QUARTZ_BRICKS) || was.is(Blocks.QUARTZ_PILLAR) || was.is(Blocks.SMOOTH_QUARTZ)
-            || was.is(Blocks.NETHER_BRICKS) || was.is(Blocks.POLISHED_BLACKSTONE_BRICKS);
+            || was.getBlock() instanceof SlabBlock || was.is(Blocks.NETHER_BRICKS) || was.is(Blocks.POLISHED_BLACKSTONE_BRICKS);
     }
 
     /** It may hold somebody's things: anything with a block entity that isn't just furnishing. */
