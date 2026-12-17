@@ -242,18 +242,22 @@ final class ProximaCmeLand {
         }
     }
 
-    /** Ash settles: two layers over most of the charred land, one thinning out toward the scorch's edge. */
+    /**
+     * Ash settles in drifts over the charred land, two layers deep here and there, and thins out toward the scorch's edge. (It is pale: over
+     * most of the char, as in the first test runs, the burnt land looked like snow instead of black.)
+     */
     private void ash(LevelChunk chunk, Map<BlockPos, BlockState> blocks, int x, int y, int z, boolean charred, double r, int maxY) {
         if (y >= maxY) {
             return;
         }
         BlockPos up = new BlockPos(x, y, z);
         double k = (r - this.plan.params.charRadius()) / Math.max(1.0, this.plan.params.scorchRadius() - this.plan.params.charRadius());
-        double share = charred ? 0.62 : 0.42 * (1.0 - k);
+        double drift = this.plan.field(x, z, 13.0, 95);
+        double share = charred ? 0.05 + 0.55 * ProximaCmePlan.smooth((drift - 0.55) / 0.3) : 0.3 * (1.0 - k);
         if (this.plan.noise(x, y + 7, z) >= share || !blocks.getOrDefault(up, chunk.getBlockState(up)).isAir()) {
             return;
         }
-        blocks.put(up, HalleyContent.PROXIMA_ASH.get().defaultBlockState().setValue(SnowLayerBlock.LAYERS, charred ? 2 : 1));
+        blocks.put(up, HalleyContent.PROXIMA_ASH.get().defaultBlockState().setValue(SnowLayerBlock.LAYERS, charred && drift > 0.78 ? 2 : 1));
     }
 
     /** Leaves, plants, flowers, crops, vines and snow: burnt away (as the flare's). */

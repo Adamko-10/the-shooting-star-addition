@@ -51,7 +51,8 @@ public final class ProximaCmeStoryboard {
                 // in a hole too tight for a camera before them: from over their head instead
                 pos = feet.add(x.forward().scale(-0.3)).add(0.0, 2.6, 0.0);
             }
-            return new Pose(pos, hand, (float) lerp(e, 44.0, 35.0), 0.0F);
+            // (a little under the hand: the arm is raised while the button is pressed and hangs lower after it)
+            return new Pose(pos, hand.add(0.0, -0.22, 0.0), (float) lerp(e, 44.0, 37.0), 0.0F);
         }));
 
         // 2. Leaving Earth (camLeave): a whip turn to look straight down, then straight up off the shoulder, faster and faster,
