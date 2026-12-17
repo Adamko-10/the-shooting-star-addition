@@ -730,8 +730,9 @@ public final class ProximaCmeHeavens {
         ProximaCmePlan plan = sight.plan();
         double since = sight.t() - plan.at.IMPACT;
         double wr = plan.waveRadius(sight.t());
-        double thick = ProximaCmePlan.smooth((since - ProximaCmePlan.WAVE_DELAY) / 10.0) * (1.0 - ProximaCmePlan.smooth((since - 195.0) / 20.0))
-            * ProximaCmePlan.smooth((v.eye().y - plan.target.y - 20.0) / 30.0) * sight.left();
+        // 2026-12-17 (Fable, C3, fourth run): it goes with the wall of fire, no longer by itself before that
+        double thick = ProximaCmePlan.smooth((since - ProximaCmePlan.WAVE_DELAY) / 10.0)
+            * ProximaCmePlan.smooth((v.eye().y - plan.target.y - 20.0) / 30.0) * waveShown(sight, wr);
         if (thick < 0.01 || wr <= 1.0) {
             return;
         }
@@ -739,6 +740,9 @@ public final class ProximaCmeHeavens {
         double cz = plan.target.z - v.eye().z;
         // (in the order the game rebuilds the land: from the camera outward)
         double cleared = since < 115.0 ? 0.0 : 1.1 * (Math.hypot(cx, cz) + wr) * Math.pow((since - 115.0) / 85.0, 2.4);
+        // 2026-12-17 (Fable, C3, fourth run): but only as far as the game draws the land. Past that there is nothing but the sky's colour, and
+        // it stood as a pink gap between the land's edge and the wall of fire: the smoke stays there (whole from where the fog begins)
+        cleared = Math.min(cleared, Math.max(1.0, 0.9 * Minecraft.getInstance().gameRenderer.getRenderDistance() - 24.0));
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         // rings from the mark to the wall's foot, 8 blocks over the old land or whatever stands higher (the bowl itself is under it)
         double[] low = FOOT_IN;

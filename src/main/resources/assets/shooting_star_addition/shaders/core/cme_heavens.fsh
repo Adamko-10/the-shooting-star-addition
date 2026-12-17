@@ -220,6 +220,12 @@ void main() {
         float h = uv.y;
         float n1 = fbm(vec3(uv.x * 70.0, h * 3.0 - Time * 1.6, Time * 0.4));
         float n2 = fbm3(vec3(uv.x * 220.0, h * 9.0 - Time * 4.0, 2.0));
+        // 2026-12-17 (Fable, C3, fourth run): the last stretch of the circle runs into its first: there was a nick where they met
+        float seam = smoothstep(0.97, 1.0, uv.x);
+        if (seam > 0.0) {
+            n1 = mix(n1, fbm(vec3((uv.x - 1.0) * 70.0, h * 3.0 - Time * 1.6, Time * 0.4)), seam);
+            n2 = mix(n2, fbm3(vec3((uv.x - 1.0) * 220.0, h * 9.0 - Time * 4.0, 2.0)), seam);
+        }
         float top = 0.55 + 0.4 * n1;
         float a = (1.0 - smoothstep(top - 0.12, top, h)) * Param.x;
         if (a < 0.01) {
@@ -240,6 +246,11 @@ void main() {
     } else if (mode == 41) {
         // 2026-12-17 (Fable, C3): the previz's shockLand, thick at its foot and ragged at its top, dust in it
         float n = fbm(vec3(uv.x * 90.0, uv.y * 2.5 - Time * 2.0, Time * 0.7));
+        // (its ends joined too, as the wall of fire's)
+        float seam = smoothstep(0.97, 1.0, uv.x);
+        if (seam > 0.0) {
+            n = mix(n, fbm(vec3((uv.x - 1.0) * 90.0, uv.y * 2.5 - Time * 2.0, Time * 0.7)), seam);
+        }
         float a = (1.0 - smoothstep(0.0, 0.35 + 0.65 * n, uv.y)) * Param.x;
         if (a < 0.01) {
             discard;
