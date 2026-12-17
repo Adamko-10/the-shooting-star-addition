@@ -343,12 +343,11 @@ public final class ProximaCmeHeavens {
 
     /** How far the gate is unfolded at the plan's tick: as it opens, times its folding up at the end of its five minutes. */
     private static double gateOpen(ProximaCmeAfter.Sight sight) {
-        double since = sight.since();
-        return sight.plan().at.gateOpen(sight.t()) * (since < 0.0 ? 1.0 : ProximaCmePlan.Sky.gate(since)) * sight.left();
+        return sight.plan().at.gateOpen(sight.t()) * sight.left();
     }
 
     private static boolean gateShown(ProximaCmeAfter.Sight sight) {
-        return sight.t() >= sight.plan().at.GATE && gateOpen(sight) > 0.001;
+        return sight.plan().at.gateThere(sight.t());
     }
 
     /** The gate's plane: x and y in it, z the way it faces (down onto the mark), as the previz's lookAt turns it. */

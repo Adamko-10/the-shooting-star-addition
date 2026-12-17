@@ -20,10 +20,13 @@ public final class ProximaCmePlan {
     public static final double AIR_SPEED = 16.5;
     /** The rim the blast throws up round the bowl. */
     public static final double RIM = 3.0;
-    /** The gate at power 1: this high over the mark, this far back toward the caster, its inner ring this big. */
-    private static final double GATE_UP = 520.0;
-    private static final double GATE_BACK = 260.0;
-    private static final double GATE_RADIUS = 96.0;
+    /**
+     * The gate at power 1: this high over the mark, this far back toward the caster, its ring this big. SA-04A's own
+     * numbers (ProximaCosmos.gatePosition, SKY_GATE_RADIUS; 2026-12-17, Fable, C3, round 3: "also make the gates smaller").
+     */
+    private static final double GATE_UP = 360.0;
+    private static final double GATE_BACK = 180.0;
+    private static final double GATE_RADIUS = 70.0;
 
     public final Vec3 target;
     public final long seed;
@@ -203,14 +206,14 @@ public final class ProximaCmePlan {
 
     /**
      * What a CME leaves in a world's sky after its strike, by world ticks since its impact (the world keeps when and where:
-     * {@code world/ProximaCmeSky}). Adam's yes to the previz: the gate cools for about five minutes, Proxima stays the brightest star
-     * for a game day, auroras three nights, a magnetic storm for five minutes and the radio out for one within the scorch.
+     * {@code world/ProximaCmeSky}). Adam's yes to the previz: Proxima stays the brightest star
+     * for a game day, auroras three nights, a magnetic storm for five minutes and the radio out for one within the scorch. (The gate is gone within
+     * seconds: {@link ProximaCmeClock#GATE_GONE}.)
      */
     public static final class Sky {
         /** How bright the star stays (a blaze is 1). */
         public static final double STAR = 0.34;
         public static final int STAR_LASTS = 24000;
-        public static final int GATE_COOLS = 6000;
         public static final int AURORA_LASTS = 72000;
         public static final int STORM_LASTS = 6000;
         public static final int RADIO_LASTS = 1200;
@@ -225,16 +228,6 @@ public final class ProximaCmePlan {
         public static double star(double since) {
             return since < 0.0 ? 0.0 : (STAR + (1.0 - STAR) * (1.0 - smooth((since - 120.0) / 900.0)))
                 * (1.0 - smooth((since - STAR_LASTS + 2400.0) / 2400.0));
-        }
-
-        /** White-hot at the impact, orange within half a minute, dull red for most of it, then dark. */
-        public static double gateHeat(double since) {
-            return (0.25 + 0.75 * Math.exp(-since / 420.0)) * (1.0 - smooth((since - GATE_COOLS + 1800.0) / 1700.0));
-        }
-
-        /** The gate itself folds up and is gone at the end of its cooling. */
-        public static double gate(double since) {
-            return 1.0 - smooth((since - GATE_COOLS + 200.0) / 200.0);
         }
 
         public static double aurora(double since) {

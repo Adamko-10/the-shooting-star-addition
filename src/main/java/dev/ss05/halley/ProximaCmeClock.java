@@ -27,13 +27,15 @@ public final class ProximaCmeClock {
     /** The order the lines snap in: the first ones on the camera's side (the previz's). */
     private static final int[] SNAP_ORDER = {0, 11, 2, 10, 1, 9, 3, 8, 4, 7, 5, 6};
 
+    // 2026-12-17 (Fable, C3, round 3; Adam: "make the travelling way more identical to the original"): leaving, Earth from orbit and the zoom
+    // out last as long as SA-04A's (27, 41 and 24 ticks: ProximaPlan.ASCENT, ORBIT, WARP, SPACE); what that saves goes to its drift in past Proxima
     public static final ProximaCmeClock LONG = new ProximaCmeClock(true,
-        new int[] {60, 87, 120, 190, 260, 330, 416, 464, 540, 608, 820, 910, 1020, 1052, 1060, 1080, 1104, 1164, 1176, 1204, 1240, 1300, 1380, 1432,
+        new int[] {60, 87, 128, 152, 260, 330, 416, 464, 540, 608, 820, 910, 1020, 1052, 1060, 1080, 1104, 1164, 1176, 1204, 1240, 1300, 1380, 1432,
             1450, 1520, 1648, 1660, 1710, 1790, 1920, 2040},
         new double[] {608, 640, 668, 692, 714, 732, 748, 762, 774, 784, 794, 802, 810},
         new double[] {910, 938, 960, 976, 988, 997, 1003, 1007.6, 1011, 1013.6, 1015.6, 1017.2});
     public static final ProximaCmeClock SHORT = new ProximaCmeClock(false,
-        new int[] {52, 82, 116, 172, PAST, PAST, PAST, PAST, 50, 132, 364, 412, 495, 522, 530, 550, 572, NEVER, NEVER, NEVER, 620, 660, 724, 776,
+        new int[] {52, 79, 120, 144, PAST, PAST, PAST, PAST, 50, 132, 364, 412, 495, 522, 530, 550, 572, NEVER, NEVER, NEVER, 620, 660, 724, 776,
             796, 840, 920, 932, NEVER, 984, 1080, 1180},
         new double[] {132, 146, 160, 204, 232, 256, 278, 296, 312, 326, 338, 348, 356},
         new double[] {412, 432, 448, 460, 469, 475.6, 480.4, 484, 486.8, 489, 490.8, 492.2});
@@ -264,10 +266,26 @@ public final class ProximaCmeClock {
 
     // ---- The gate. -----------------------------------------------------------------------------------------------------------
 
-    /** How far the gate has unfolded, 0 to 1: the previz's one ramp on both clocks, so that on the short one it is still unfolding as it catches the bolt. */
+    /**
+     * The gate is SA-04A's (2026-12-17, Fable, C3, round 3): its plates come and unfold in a second, as there. And it goes: folded up and gone
+     * three seconds after the impact (Adam's bug: "the gates are in the sky forever and duplicate").
+     */
+    public static final int GATE_FOLDS = 20;
+    public static final int GATE_GONE = 64;
+
+    /** How far the gate has unfolded, 0 to 1 (SA-04A's 0.35 s and 0.6 s), and back to 0 after the impact. */
     public double gateOpen(double t) {
-        // 2026-12-17 (Fable, C3 review): 44 ticks on both clocks (the previz's sramp(GATE0 + 0.4, GATE0 + 2.6)); the short one had 30
-        return smooth((t - this.GATE - 8.0) / 44.0);
+        return smooth((t - this.GATE - 7.0) / 12.0) * (1.0 - smooth((t - this.IMPACT - GATE_FOLDS) / 28.0));
+    }
+
+    /** 1 while the gate is there, to 0 as its plates shrink away ({@code ProximaCosmos.Gate.keep}). */
+    public double gateKeep(double t) {
+        return 1.0 - smooth((t - this.IMPACT - GATE_FOLDS - 20.0) / (GATE_GONE - GATE_FOLDS - 20.0));
+    }
+
+    /** Whether there is a gate at all at {@code t}. */
+    public boolean gateThere(double t) {
+        return t >= this.GATE && t < this.IMPACT + GATE_GONE;
     }
 
     /** The gate's hold on the bolt, 0 as it catches it, 1 as it vents. */
@@ -280,9 +298,9 @@ public final class ProximaCmeClock {
         return t < this.GATE_FIRES ? this.gateHold(t) : 0.0;
     }
 
-    /** How hot the gate's panels are, 0 (dark) to 1 (white-hot); after the impact they cool over {@link ProximaCmePlan.Sky#GATE_COOLS}. */
+    /** How hot the gate's panels are, 0 (dark) to 1 (white-hot); after the impact they cool as it folds up. */
     public double gateHeat(double t) {
-        return Math.pow(this.gateHold(t), 1.3) * (t < this.IMPACT ? 1.0 : ProximaCmePlan.Sky.gateHeat(t - this.IMPACT));
+        return Math.pow(this.gateHold(t), 1.3) * (1.0 - 0.8 * smooth((t - this.IMPACT) / GATE_GONE));
     }
 
     // ---- Proxima in everyone's sky. ---------------------------------------------------------------------------------------------

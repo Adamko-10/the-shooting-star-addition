@@ -1,7 +1,10 @@
 package dev.ss05.halley.client.proxima;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.ss05.halley.ProximaCmeClock;
 import dev.ss05.halley.ProximaCmePlan;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -156,5 +159,81 @@ public final class ProximaCmeShapes {
             box(out, at, wide.scale(radius * (outer ? 0.17 : 0.2) * k), along.scale(radius * (outer ? 0.15 : 0.11) * k),
                 deep.scale(radius * 0.0175 * k), 0xFFFFFF, 1.0F);
         }
+    }
+
+    // ---- 2026-12-17 (Fable, C3, round 3): SA-04A's gate and beam with what the CME puts on them, for the film near Earth and the sky
+    //      over the land alike (Adam: "use the same model for everything ... especially the gate"). {@code space} is proxima_space. ----
+
+    /** This cast's gate at film or plan tick {@code t}: at {@code centre}, facing {@code facing} (a unit vector), {@code size} big (its ring is 0.34 of it). */
+    static ProximaCosmos.Gate gateAt(ProximaCmeClock at, double t, Vec3 centre, Vec3 facing, double size) {
+        Vec3 x = ProximaCosmos.UP.cross(facing);
+        x = x.lengthSqr() < 1.0E-8 ? new Vec3(1.0, 0.0, 0.0) : x.normalize();
+        return new ProximaCosmos.Gate(centre, x, facing.cross(x).normalize(), facing, size, t / 20.0 * 0.15, (t - at.GATE) / 20.0, at.gateOpen(t), at.gateKeep(t));
+    }
+
+    /** Its plates, drawn solid, going from their dark metal to white-hot with {@code heat} (0 to 1); gives back their seams for {@link #gateLight}. */
+    static Vec3[][] gateSolid(ShaderInstance space, ProximaCosmos.Pass p, ProximaCosmos.Gate g, double heat) {
+        ProximaCosmos.set(space, p, ProximaCosmos.SOLID, 0.0F, 0.0F, 0.0F, 0.0F);
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        Vec3[][] seams = ProximaCosmos.gatePlates(b, g, plateRgb(heat));
+        ProximaCosmos.draw(space, p, b);
+        return seams;
+    }
+
+    /**
+     * Its light, added on: the seams (brighter as it heats), the ring (SA-04A's own brightening, by {@code hold} 0 to 1) and, at {@code disc}
+     * 0 to 1, the disc of plasma. The caller has set the blending (its own painting of a card may need another).
+     */
+    static void gateLight(ShaderInstance space, ProximaCosmos.Pass p, ProximaCosmos.Gate g, Vec3[][] seams, double heat, double hold, double disc) {
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.gateSeams(b, p, g, seams);
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (2.0 + 3.0 * heat), 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.gateRing(b, p, g, (float) (g.open() * g.keep() * (0.55 + 0.45 * hold)));
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.3 + 1.7 * hold), 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        if (disc > 0.002) {
+            b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            ProximaCosmos.gateDisc(b, g);
+            ProximaCosmos.set(space, p, ProximaCosmos.GATE_DISC, (float) (0.6 * disc), 0.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(space, p, b);
+        }
+    }
+
+    /**
+     * SA-04A's shot: a crimson sheath and a white core, two bands that face the camera, from {@code from} to {@code to}. {@code sheath} and
+     * {@code core} are their widths, {@code gain} how bright the sheath is (SA-04A: 2 in space with a core of 3, 1 and 1.5 at the gate, 1.6 and
+     * 2.4 down onto the spot: the core is always 1.5 of the sheath). Its head is {@link ProximaCosmos#bolt}'s.
+     */
+    static void beam(ShaderInstance space, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double sheath, double core, double gain, float alpha) {
+        if (alpha <= 0.002F || from.distanceToSqr(to) < 1.0E-10) {
+            return;
+        }
+        Vec3[] line = new Vec3[25];
+        for (int k = 0; k <= 24; k++) {
+            line[k] = from.lerp(to, k / 24.0);
+        }
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.band(b, p, line, sheath, 0xB31A33, alpha, 1.0);
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) gain, 3.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.band(b, p, line, core, 0xFFE0EE, alpha, 1.0);
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * gain), 3.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+    }
+
+    /** The plates' colour: SA-04A's dark metal, then dull red, orange, white-hot. */
+    private static int plateRgb(double heat) {
+        int[] ramp = {ProximaCosmos.GATE_PLATE, 0x7A1A1E, 0xFF7038, 0xFFEBD8};
+        double k = Math.max(0.0, Math.min(1.0, heat)) * (ramp.length - 1);
+        int i = Math.min(ramp.length - 2, (int) k);
+        double f = k - i;
+        int rgb = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            rgb |= (int) Math.round((ramp[i] >> shift & 255) * (1.0 - f) + (ramp[i + 1] >> shift & 255) * f) << shift;
+        }
+        return rgb;
     }
 }
