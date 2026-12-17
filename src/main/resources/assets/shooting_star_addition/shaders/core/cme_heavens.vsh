@@ -1,9 +1,9 @@
 #version 150
 
-// SA-04B Proxima CME over the land (client/proxima/ProximaCmeHeavens): the star, the gate, the pillar and the wall of fire, in
-// blocks round the camera. ModelMat places a shape (a unit pillar, a unit sphere); ModelViewMat is only the camera's turn.
+// SA-04B Proxima CME over the land (client/proxima/ProximaCmeHeavens): the star, the gate's glow and shock wave, the wall of fire, in
+// blocks round the camera. ModelMat places a shape (the shock wave's unit sphere, the gate's glow); ModelViewMat is only the camera's turn.
 // Far > 0: whatever lies further off is pulled in along the line of sight to that distance, so that it stays inside the far
-// plane at the same place on screen (the bolt runs out to the star, the shock wave swells past the far plane).
+// plane at the same place on screen (the shock wave swells past the far plane, its rings run out past it).
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform mat4 ModelMat;

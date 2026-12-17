@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * <b>FABLE'S FILE.</b> Which Proxima CME this client sees in its sky, and at which tick of its plan (2026-12-17, task C3): the one running, or,
  * after it, the one the server says left something in this world's sky (world/ProximaCmeSky). Everything that draws the star, the
- * gate, the auroras and the storm asks {@link #sight} and works from {@link ProximaCmePlan} alone, whose functions go on long after
- * the strike; so whoever joins an hour later sees what those who watched it see.
+ * auroras and the storm asks {@link #sight} and works from {@link ProximaCmePlan} alone, whose functions go on long after
+ * the strike; so whoever joins an hour later sees what those who watched it see. The gate is only a running strike's ({@link #gate}).
  */
 public final class ProximaCmeAfter {
     /**
@@ -87,6 +87,31 @@ public final class ProximaCmeAfter {
             }
         }
         return all;
+    }
+
+    /**
+     * 2026-12-17 (Fable, C3, round 3; Adam's bug: "the gates are in the sky forever and duplicate"): whether the {@code i}th of {@code sights} shows its
+     * gate, with everything that belongs to it (its plates, ring, disc, glow, the beam it catches, the light it vents, the card painted of it for a
+     * shader pack). Only a running strike's ({@link Sight#live}): what a strike leaves in the sky after it, and so whatever a client that joins later
+     * is told of, never has one. Only while its clock has one ({@link dev.ss05.halley.ProximaCmeClock#gateThere}: from GATE until it has folded up,
+     * GATE_GONE after the impact). And not while a newer strike of the same caster ({@link ProximaCmeFx#casterId}) shows its own; two casters'
+     * strikes may each show theirs.
+     */
+    static boolean gate(List<Sight> sights, int i) {
+        Sight sight = sights.get(i);
+        if (sight.live() == null || !sight.plan().at.gateThere(sight.t())) {
+            return false;
+        }
+        // 2026-12-17 (Fable, C3, round 3, review): newer by when it was cast (serial), wherever it sits in the list: the list is sorted by each
+        // strike's own clock, and a newer strike cast at a higher speed can pass an older one's tick
+        for (int j = 0; j < sights.size(); j++) {
+            Sight newer = sights.get(j);
+            if (j != i && newer.live() != null && newer.live().casterId == sight.live().casterId && newer.live().serial > sight.live().serial
+                && newer.plan().at.gateThere(newer.t())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The first of {@link #sights}, or null. */

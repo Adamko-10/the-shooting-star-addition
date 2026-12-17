@@ -12,8 +12,10 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * <b>FABLE'S FILE.</b> What a Proxima CME left in this world's sky (2026-12-17, task C3): Proxima as a bright red star for a game day, the
- * gate cooling for five minutes, auroras for three nights, the magnetic storm ({@link ProximaCmePlan.Sky}). All of it is only drawn, by
+ * <b>FABLE'S FILE.</b> What a Proxima CME left in this world's sky (2026-12-17, task C3): Proxima as a bright red star for a game day,
+ * auroras for three nights, the magnetic storm ({@link ProximaCmePlan.Sky}). (2026-12-17, Fable, C3, round 3: no gate. It folds up a few
+ * seconds after the impact and is only ever drawn for a running strike, client/proxima/ProximaCmeAfter.gate, so nothing here can bring
+ * one back for whoever joins later.) All of it is only drawn, by
  * every client from the one plan, so the world keeps just which strike it was and when it landed (one to a world: a new one takes the old
  * one's place), saved with the world, so that it is still there after a restart and for whoever joins later. As {@link BaldSky}.
  */
