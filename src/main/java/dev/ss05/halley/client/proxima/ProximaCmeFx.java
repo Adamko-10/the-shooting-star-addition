@@ -56,9 +56,9 @@ public final class ProximaCmeFx {
     /** The flash's light: white with a red edge, as the Flare's. */
     private static final int FLASH_RGB = 0xFFD8C8;
     private static final int CRIMSON = 0xB3122E;
-    /** The impact frames, about a tick and a half each: ProximaFx's first three. */
-    private static final int[] FRAMES = {9, 15, 10};
-    private static final float FRAME_TICKS = 1.5F;
+    /** The impact frames, one tick each: SA-04A's five (ProximaFx.screen; 2026-12-17, C3, round 3: it was its first three, 1.5 ticks each). */
+    private static final int[] FRAMES = {9, 15, 10, 17, 2};
+    private static final float FRAME_TICKS = 1.0F;
     private static final String MUSIC = "proxima_cme_music";
     private static final int MUSIC_AT = 60;
     private static final double MUSIC_RANGE = 1500.0;
@@ -69,6 +69,17 @@ public final class ProximaCmeFx {
 
     public final ProximaCmePlan plan;
     public final boolean mine;
+    /**
+     * The caster's entity id (2026-12-17, C3, round 3, the integrator): so that one caster's older gate goes the moment a newer strike of theirs
+     * shows its own, for every caster, not only this client's player ({@link ProximaCmeAfter#gate}).
+     */
+    public final int casterId;
+    /**
+     * In which order this client was told of the strikes (2026-12-17, C3, round 3, review): a newer cast has a larger one. The gate rule compares
+     * these, not the strikes' clocks, which run at each strike's own speed, so a newer, faster strike can pass an older one's tick.
+     */
+    public final long serial = ++casts;
+    private static long casts;
     private final MoonFx.Host host;
     private final RandomSource random;
     private final float particles;
@@ -96,6 +107,7 @@ public final class ProximaCmeFx {
         this.plan = new ProximaCmePlan(target, seed, ProximaCmeParams.decode(data));
         Minecraft minecraft = Minecraft.getInstance();
         this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
+        this.casterId = casterId;
         this.random = RandomSource.create(seed ^ 0x434D4546L);
         this.particles = particleShare(minecraft);
         this.speedPitch = Mth.clamp(host.speed(), 0.5F, 2.0F);
@@ -227,11 +239,13 @@ public final class ProximaCmeFx {
         }
         this.windupFar(camera, from, t, sky);
         // the gate: heavy panels unfolding far up, the bolt caught, a strained groan while it holds, the thump, the release
-        if (at(from, t, at.GATE + 8)) {
-            this.land(HalleyContent.MOON_SETTLE.get(), at.GATE + 8, at.CATCH, 0.4F * sky, 0.5F, gate).fade(0, 8).start();
+        // 2026-12-17 (Fable, C3, round 3, review): on the gate's new unfolding (SA-04A's speed, GATE+7..GATE+19, ProximaCmeClock.gateOpen), not
+        // the old 44 ticks: the settle ends as it has opened, four clanks 3 ticks apart while the plates swing out (the sound step replaces both)
+        if (at(from, t, at.GATE + 7)) {
+            this.land(HalleyContent.MOON_SETTLE.get(), at.GATE + 7, at.GATE + 20, 0.4F * sky, 0.5F, gate).fade(0, 8).start();
         }
-        for (int k = 0; k < 12; k++) {
-            if (at(from, t, at.GATE + 8 + 4 * k)) {
+        for (int k = 0; k < 4; k++) {
+            if (at(from, t, at.GATE + 7 + 3 * k)) {
                 this.shot(SoundEvents.IRON_DOOR_OPEN, 0.3F * sky, 0.5F + 0.04F * (k % 3), gate);
             }
         }
@@ -1018,7 +1032,9 @@ public final class ProximaCmeFx {
         // the glow: round the gate as it heats, running down the pillar with its head, then the burning mark
         Vec3 head = p.gatePosition().add(p.pillarDirection().scale(p.pillarLength() * p.pillarFill(t)));
         double impactGlow = t < at.IMPACT ? 0.0 : 1.8 * Math.exp(-(t - at.IMPACT) / 30.0);
-        double gateGlow = 0.5 * red + 0.6 * at.gateHeat(t);
+        // (2026-12-17, C3, round 3, the integrator: the gate's heat only while there is a gate; it stayed at 0.2 to the end, a glow toward
+        // a gate long gone)
+        double gateGlow = 0.5 * red + 0.6 * at.gateHeat(t) * (at.gateThere(t) ? at.gateKeep(t) : 0.0);
         Vec3 toGate = unit(head.subtract(camera));
         Vec3 toMark = unit(p.target.add(0.0, 20.0, 0.0).subtract(camera));
         Vec3 toward = unit(toGate.lerp(toMark, impactGlow / (impactGlow + gateGlow + 1.0E-6)));
@@ -1222,7 +1238,8 @@ public final class ProximaCmeFx {
         if (t > at.SHOCK) {
             float here = this.shockHere(t, camera);
             float jump = (float) ProximaCmePlan.pulse(t, at.SHOCK, 2.4) * this.skyWeight(camera);
-            screen.flash(0xFFFFFF, Math.max(0.28F * jump, 0.16F * here) * flashes);
+            // (2026-12-17, C3, round 3: half as strong as it was: "fewer whites")
+            screen.flash(0xFFFFFF, Math.max(0.14F * jump, 0.08F * here) * flashes);
             screen.aberration(0.45F * here);
             shake += 0.25F * here;
         }
@@ -1231,36 +1248,35 @@ public final class ProximaCmeFx {
             float k = 1.0F - (t - at.FLASH) / 40.0F;
             screen.flash(FLASH_RGB, k * k * 0.85F * flashes);
             screen.aberration(0.3F * k);
-            shake += 0.12F * (float) ProximaCmePlan.pulse(t, at.FLASH, 12.0);
+            // (2026-12-17, C3, round 3, review: no jolt with it, as SA-04A's flash: ProximaFx.screen)
         }
-        // the pillar's rumble, building
-        if (t >= at.PILLAR && t < at.HUSH) {
-            shake += 0.12F * (float) ProximaCmePlan.ramp(t, at.PILLAR, at.HUSH);
+        // the pillar's rumble, building until it lands (SA-04A's front's: through the hush too)
+        if (t >= at.PILLAR && t < at.IMPACT) {
+            shake += 0.12F * (float) ProximaCmePlan.ramp(t, at.PILLAR, at.IMPACT);
         }
-        // the red sky: vignette and bloom
-        float red = (float) red(at, t) * this.skyWeight(camera);
+        // the red sky: vignette and bloom. 2026-12-17 (Fable, C3, round 3, review): on the screen only in SA-04A's window (ProximaFx.screen:
+        // in from the flash, out over the hush's first 8 ticks), so the hush drains to grey and the impact, the wave and the bowl carry no red
+        // vignette; the sky's own red (skyLook) is left to carry the aftermath
+        float red = (float) (red(at, t) * (1.0 - ProximaCmePlan.smooth((t - at.HUSH) / 8.0))) * this.skyWeight(camera);
         if (red > 0.002F) {
             screen.vignette(CRIMSON, 0.35F * red);
             screen.bloom(0.35F * red, 1.2F);
         }
-        // the hush: the colour drains, and nothing moves
+        // the hush: the colour drains out, SA-04A's (0.5, linear over its 12 ticks); the camera goes on moving (ProximaCmeStoryboard)
         if (t >= at.HUSH && t < at.IMPACT) {
-            screen.desaturate(0.75F * (float) ProximaCmePlan.smooth((t - at.HUSH) / 6.0));
-            shake = 0.0F;
+            screen.desaturate(0.5F * (t - at.HUSH) / (at.IMPACT - at.HUSH));
         }
+        // the impact, SA-04A's (ProximaFx.screen): the white at once, gone linearly over 1.2 s; its five impact frames of a tick each over
+        // it; the shake held 0.8 s and gone by 3 s
         if (t >= at.IMPACT) {
             float since = t - at.IMPACT;
             int step = (int) (since / FRAME_TICKS);
             if (frames > 0.0F && step < FRAMES.length) {
                 screen.impact(frames * near, FRAMES[step], this.plan.target);
             }
-            float white = frames > 0.0F ? FRAMES.length * FRAME_TICKS : 0.0F;
-            if (since >= white) {
-                screen.flash(0xFFFFFF, 0.9F * (float) Math.exp(-(since - white) / 8.0) * near * flashes);
-            }
+            screen.flash(0xFFFFFF, Math.max(0.0F, 1.0F - since / 24.0F) * near * flashes);
             screen.zoomBlur(0.5F * (float) Math.exp(-since / 10.0) * near);
-            // strong for a second and a half, gone after five
-            shake += window(since, 0.0F, 1.0F, 30.0F, 100.0F) * 0.9F;
+            shake += window(since, 0.0F, 1.0F, 16.0F, 60.0F) * 0.9F;
         }
         if (shake > 0.001F) {
             screen.shake(shake * near);
@@ -1294,7 +1310,11 @@ public final class ProximaCmeFx {
         if (ft >= Math.max(at.JOLT0 - 10, at.STAR) && ft < at.BOUNCE) {
             float kick = (float) Math.min(1.0, at.kick(ft));
             float snaps = (float) Math.min(1.4, at.snapKick(ft));
-            shake += 0.16F * kick * (float) ProximaCmePlan.smooth((ft - at.JOLT0 + 10.0) / 80.0) + 0.05F * (float) at.strain(ft) + 0.2F * snaps;
+            // (2026-12-17, C3, round 3, review: the jolts and the strain come in with the drift's join into the winding, STAR+36..+60, so they
+            // do not shove SA-04A's drift past the star in the short film; in the long one the winding starts long after it)
+            float drift = (float) ProximaCmePlan.smooth((ft - at.STAR - 36.0) / 24.0);
+            shake += (0.16F * kick * (float) ProximaCmePlan.smooth((ft - at.JOLT0 + 10.0) / 80.0) + 0.05F * (float) at.strain(ft)) * drift
+                + 0.2F * snaps;
             screen.flash(0xFFFFFF, 0.05F * Math.min(1.0F, snaps) * flashes);
         }
         if (ft >= at.IMPLOSION && ft < at.BOUNCE) {
@@ -1312,10 +1332,8 @@ public final class ProximaCmeFx {
             if (frames > 0.0F && step < FRAMES.length) {
                 screen.impact(frames, FRAMES[step], ahead());
             }
-            float white = frames > 0.0F ? FRAMES.length * FRAME_TICKS : 0.0F;
-            if (b >= white) {
-                screen.flash(0xFFFFFF, 0.24F * (float) Math.exp(-(b - white) / 2.0) * flashes);
-            }
+            // (2026-12-17, C3, round 3, review: the white at once under the frames and gone linearly, as SA-04A's impact white: one model)
+            screen.flash(0xFFFFFF, 0.24F * Math.max(0.0F, 1.0F - b / 24.0F) * flashes);
             // thrown back: what the implosion pulled in is pushed out again, as a ripple
             screen.zoomBlur(0.5F * (float) Math.exp(-b / 2.4));
             screen.aberration(0.6F * (float) Math.exp(-b / 8.0));

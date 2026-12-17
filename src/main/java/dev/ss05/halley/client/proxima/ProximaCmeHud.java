@@ -21,10 +21,14 @@ import net.minecraft.util.Mth;
  * RimuLib's, so the readouts and labels are only listed here ({@link #readouts}, {@link #label}) and drawn by compat's CmeTitle; the
  * caption goes to FilmTitle.caption. The flashes within the shots far from Earth (the snaps, the bounce, the shot) and on the land (the
  * flash, the impact) are ProximaCmeFx's screen effects.
+ *
+ * <p>2026-12-17 (Fable, C3, round 3; Adam: "try your best to replicate the original as much as possible"): as SA-04A's ({@link ProximaHud}):
+ * its crimson, its whites (the punch, the arrival at Proxima Centauri on both clocks), its captions of one to three instrument words with a
+ * terse readout, its radio garble and drop-outs. The corner readouts only in the extended film or with Educational on.
  */
 public final class ProximaCmeHud {
-    /** The film's ink (the previz's hudCol), for the corner marks and the labels' edge. */
-    public static final int INK = 0xFFB3BF;
+    /** The film's ink, for the corner marks and the labels' edge: SA-04A's crimson (2026-12-17, C3, round 3; it was a cool pink). */
+    public static final int INK = ProximaHud.CRIMSON;
     /** The readouts: their labels, their values, and a value past its limit (the previz's .read colours). */
     private static final int LABEL = 0xC9D6E2;
     private static final int VALUE = 0xFFFFFF;
@@ -32,8 +36,6 @@ public final class ProximaCmeHud {
     private static final double MILE = 1609.344;
     private static final double FOOT = 0.3048;
     private static final String NOISE = "#%/0123456789@&*+=";
-    /** Proxima Centauri's width (the previz's caption: 214,000 km). */
-    private static final double STAR_KM = 214000.0;
     /** How long a label takes to come in and to go (the previz's .edu transition, 0.3 s). */
     private static final float LABEL_FADE = 6.0F;
 
@@ -76,13 +78,16 @@ public final class ProximaCmeHud {
         if (Float.isNaN(ct) || fade <= 0.01F || !FilmView.shows(FilmView.PROXIMA_CME)) {
             return;
         }
-        // the whites two shots are joined through, and the gate's own, a third as strong with reduced flashes
+        // the whites two shots are joined through. 2026-12-17 (Fable, C3, round 3, review): full also with reduced flashes, as SA-04A's
+        // (ProximaHud never reads worldFlashes): each one covers a hard cut, and a third of it let two thirds of the cut show through
         float white = whites(fx.plan.at, ct);
-        if (!HalleyClientConfig.worldFlashes()) {
-            white /= 3.0F;
-        }
         if (white > 0.004F) {
             g.fill(0, 0, w, h, (int) (Math.min(1.0F, white) * fade * 255.0F) << 24 | 0xFFFFFF);
+        }
+        // the white of the warp, hiding the arrival at Proxima Centauri: SA-04A's (ProximaHud), on both clocks
+        float arrive = arrival(fx.plan.at, ct);
+        if (arrive > 0.004F) {
+            g.fill(0, 0, w, h, (int) (arrive * 0.85F * fade * 255.0F) << 24 | 0xF2F4FF);
         }
         int a = (int) (fade * 255.0F);
         int bar = (int) (h * 0.055F * smooth(ct / 12.0F) * fade);
@@ -99,36 +104,43 @@ public final class ProximaCmeHud {
     }
 
     /**
-     * The whites the previz's filmFrame joins shots through (2026-12-17, C3): the punch through the clouds to orbit; the extended film's
-     * arrival at Proxima Centauri (the short one runs out of the streaks instead); the dive after the gate's shot into the flash on the
-     * land; the extended film's blast up into the white, the orbit shot, and the fall back out of it to the wave. And the gate's shot's
-     * own two: a flash as its shock wave leaves and a stronger one as it fires (ProximaCmeOrbit draws that shot).
+     * The whites the shots are joined through (2026-12-17, C3, round 3: SA-04A's and as few as it has). The punch through the clouds to
+     * orbit, SA-04A's (in over 5 ticks, out over 8). About 10 ticks round {@code GATE}: up over the ride's last 5, down over 5, hiding the
+     * cut from the ride beside the shot to Earth and the gate. The dive after the gate's shot into the flash on the land. The extended
+     * film's blast up into the white, the orbit shot, and the fall back out of it to the wave (cuts between the land and space). The gate's
+     * own two pulses are gone. The arrival at Proxima Centauri is {@link #arrival}'s.
      */
     private static float whites(ProximaCmeClock at, float ct) {
         float white = 0.0F;
-        if (ct < at.ORBIT_VIEW) {
-            white = ramp(ct, at.ORBIT_VIEW - 5.4F, at.ORBIT_VIEW);
-        } else if (ct < at.STAR) {
-            white = 1.0F - ramp(ct, at.ORBIT_VIEW, at.ORBIT_VIEW + 5.4F);
-            if (at.extended) {
-                white = Math.max(white, ramp(ct, at.STAR - 8.0F, at.STAR - 1.0F));
-            }
-        } else if (at.extended && ct < at.STAR + 10) {
-            white = 1.0F - ramp(ct, at.STAR, at.STAR + 10.0F);
-        } else if (ct >= at.GATE && ct < at.FLASH) {
-            white = Math.max(ramp(ct, at.FLASH - 6.4F, at.FLASH), (float) Math.max(0.2 * ProximaCmePlan.pulse(ct, at.SHOCK + 8, 4.0),
-                0.3 * ProximaCmePlan.pulse(ct, at.GATE_FIRES, 4.0)));
+        if (ct < at.ORBIT_VIEW + 10) {
+            white = ramp(ct, at.ORBIT_VIEW - 6.0F, at.ORBIT_VIEW - 1.0F) * (1.0F - ramp(ct, at.ORBIT_VIEW + 1.0F, at.ORBIT_VIEW + 9.0F));
+        } else if (ct >= at.GATE - 6 && ct < at.GATE + 6) {
+            // (2026-12-17, C3, round 3, the integrator: full for the tick round the cut, as the punch is, not only on its one point)
+            white = ramp(ct, at.GATE - 5.5F, at.GATE - 0.5F) * (1.0F - ramp(ct, at.GATE + 0.5F, at.GATE + 5.5F));
+        } else if (ct >= at.GATE_FIRES && ct < at.FLASH) {
+            white = ramp(ct, at.FLASH - 6.9F, at.FLASH - 0.5F);
         } else if (at.extended && ct >= at.IMPACT && ct < at.ORBIT) {
-            white = 0.95F * ramp(ct, at.ORBIT - 4.4F, at.ORBIT);
+            // (2026-12-17, C3, round 3, review: full from half a tick before each of the long film's cuts to half a tick after, as at GATE;
+            // round 2's 0.95 and 0.9 let a tenth of the cut show)
+            white = ramp(ct, at.ORBIT - 4.9F, at.ORBIT - 0.5F);
         } else if (at.extended && ct >= at.ORBIT && ct < at.WAVE_SHOT) {
-            white = Math.max(0.95F * (1.0F - ramp(ct, at.ORBIT, at.ORBIT + 10.0F)), 0.9F * ramp(ct, at.WAVE_SHOT - 4.4F, at.WAVE_SHOT));
+            white = Math.max(1.0F - ramp(ct, at.ORBIT + 0.5F, at.ORBIT + 10.0F), ramp(ct, at.WAVE_SHOT - 4.9F, at.WAVE_SHOT - 0.5F));
         } else if (at.extended && ct >= at.WAVE_SHOT && ct < at.WAVE_SHOT + 8) {
-            white = 0.9F * (1.0F - ramp(ct, at.WAVE_SHOT, at.WAVE_SHOT + 8.0F));
+            white = 1.0F - ramp(ct, at.WAVE_SHOT + 0.5F, at.WAVE_SHOT + 8.0F);
         }
         return white;
     }
 
-    /** The film's caption and readout this frame, with how strongly they show; null when there is none (story.js' caps). */
+    /** SA-04A's white of the warp at {@code STAR} (its SPACE), 0 to 1: in over 5 ticks from 6 before, gone 8 after (drawn at 0.85). */
+    private static float arrival(ProximaCmeClock at, float ct) {
+        return ramp(ct, at.STAR - 6.0F, at.STAR - 1.0F) * (1.0F - ramp(ct, at.STAR + 1.0F, at.STAR + 8.0F));
+    }
+
+    /**
+     * The film's caption and readout this frame, with how strongly they show; null when there is none. 2026-12-17 (Fable, C3, round 3): as
+     * SA-04A's ({@link ProximaHud#caption}): one to three instrument words, a terse readout under them, "· · ·" at the hush; the radio burst
+     * garbles them from the pillar to just after the impact, at SA-04A's speed, and drops them out now and then.
+     */
     @Nullable
     public static ProximaHud.Caption caption(ProximaCmeFx fx, float partial) {
         float ct = fx.filmTime(partial);
@@ -140,96 +152,85 @@ public final class ProximaCmeHud {
         ProximaCmeClock at = plan.at;
         boolean miles = HalleyClientConfig.imperial();
         // (moments the short film does not have are NEVER or long past on its clock, so their lines are passed over)
-        int transitEnd = at.extended ? at.STAR : at.STAR + 8;
         String caption;
         String detail;
-        if (ct < (at.extended ? 6 : 4)) {
-            return null;
-        } else if (ct < at.LEAVE + (at.extended ? 8 : 6)) {
-            caption = "UPLINK \u00B7 PROXIMA CENTAURI";
-            detail = "REQUEST: CORONAL MASS EJECTION";
+        if (ct < at.LEAVE) {
+            caption = "UPLINK";
+            detail = "STELLAR REMOTE \u00B7 SA-04B";
         } else if (ct < at.TRANSIT) {
             caption = "ASCENDING";
-            detail = "ALTITUDE  " + (ct < at.ORBIT_VIEW ? small(ProximaCmeStoryboard.riseHeight(at, ct) - 1.0, miles)
+            detail = "ALTITUDE  " + (ct < at.ORBIT_VIEW ? small(ProximaCmeStoryboard.riseHeight(at, ct), miles)
                 : large(ProximaCmeOrbit.altitude(at, ct) * 1000.0, miles, 0));
-        } else if (ct < transitEnd) {
+        } else if (ct < at.STAR) {
             caption = "INTERSTELLAR TRANSIT";
-            double from = at.extended ? at.TRANSIT + 6 : at.TRANSIT + 2;
-            double to = at.extended ? at.STAR - 4 : at.STAR;
-            detail = String.format(Locale.ROOT, "%.2f LIGHT YEARS", 4.24 * ProximaCmePlan.smooth((ct - from) / (to - from)));
-        } else if (ct < at.CLIMB) {
-            caption = "THE SURFACE";
-            detail = "BOILING PLASMA \u00B7 " + (miles ? "5,070 \u00B0F" : "2,800 \u00B0C");
-        } else if (ct < at.INSIDE) {
-            caption = "A SMALL STAR IS STILL A STAR";
-            detail = large(STAR_KM * 1000.0, miles, 0) + " ACROSS \u00B7 17 EARTHS SIDE BY SIDE";
-        } else if (ct < at.IRIS) {
-            caption = "INSIDE THE SPHERE";
-            detail = "ONE WALL ROUND A WHOLE STAR";
+            double k = Mth.clamp((ct - at.TRANSIT) / (double) (at.STAR - at.TRANSIT), 0.0, 1.0);
+            detail = String.format(Locale.ROOT, "PROXIMA CENTAURI  %.2f LY", 4.24 * (1.0 - k * k));
+        } else if (ct < (at.extended ? at.INSIDE : at.STAR + 48)) {
+            // (SA-04A's drift past the star lasts 48 ticks; the long film skims its surface and climbs off it)
+            caption = "PROXIMA CENTAURI";
+            detail = "4.24 LIGHT YEARS";
         } else if (ct < at.RINGS) {
-            caption = "APERTURE OPENING";
-            detail = "LEAVING THROUGH THE IRIS";
-        } else if (ct < at.JOLT0 && at.extended) {
-            caption = "THE RINGS TAKE HOLD";
-            detail = ProximaCmeClock.LINES + " FIELD LINES CAUGHT";
+            caption = "DYSON SPHERE";
+            detail = ct < at.IRIS ? "INTERIOR" : "APERTURE OPENING";
         } else if (ct < at.HOLD) {
-            caption = "WINDING THE STAR";
-            detail = String.format(Locale.ROOT, "%.1f TURNS \u00B7 TENSION  %d %%", at.turns(ct), Math.round(at.tension(ct)));
+            caption = "FIELD WINDING";
+            detail = ct < at.JOLT0 ? "RINGS ALIGNING" : String.format(Locale.ROOT, "TENSION  %d%%", Math.round(at.tension(ct)));
         } else if (ct < at.SNAP) {
-            caption = "HOLDING";
-            detail = String.format(Locale.ROOT, "TENSION  %d %%", Math.round(at.tension(ct)));
+            caption = "HOLD";
+            detail = String.format(Locale.ROOT, "TENSION  %d%%", Math.round(at.tension(ct)));
         } else if (ct < at.IMPLOSION) {
-            caption = "THE FIELD IS BREAKING";
-            detail = at.left(ct) + " OF " + ProximaCmeClock.LINES + " LINES LEFT";
+            caption = "FIELD BREAKING";
+            detail = String.format(Locale.ROOT, "LINES  %d / %d", at.left(ct), ProximaCmeClock.LINES);
         } else if (ct < at.POINT - 4) {
             caption = "IMPLOSION";
-            detail = "NOTHING HOLDS IT ANY MORE";
+            detail = "CORE COLLAPSE";
         } else if (ct < at.FIRE) {
-            // the point and the bounce: nothing on the screen but them
+            // the point and the bounce, under the plasma card: nothing else on the screen
             return null;
-        } else if (ct < Math.min(at.RELAY_SHOT, at.GATE)) {
-            // (its name stands over it just then: CmeTitle)
+        } else if (ct < at.GATE && (ct < at.RELAY_SHOT || ct >= at.LEAVE_RELAY)) {
             caption = "FIRED";
-            double left = 4.24 * (1.0 - ProximaCmePlan.ramp(ct, at.FIRE, at.CATCH));
-            detail = String.format(Locale.ROOT, "%.2f LIGHT YEARS TO EARTH", left);
+            // (2026-12-17, C3, round 3, review: down to 0 as the shot ends at GATE, as SA-04A's countdowns reach 0 with their shot)
+            double left = 4.24 * (1.0 - ProximaCmePlan.ramp(ct, at.FIRE, at.GATE));
+            detail = String.format(Locale.ROOT, "EARTH  %.2f LY", left);
         } else if (ct < at.GATE) {
+            // (2026-12-17, C3, round 3, the integrator: the relay now sends on the same beam, SA-04A's bands and head, so it is not narrowed;
+            // once the film rides beside the next head it is FIRED again)
             caption = "RELAY LENS";
-            detail = "2.1 LIGHT YEARS \u00B7 BEAM NARROWED";
-        } else if (ct < at.CATCH) {
-            caption = "EARTH \u00B7 THE GATE";
-            detail = "UNFOLDING \u00B7 BOLT INBOUND";
+            detail = "BEAM RELAYED";
         } else if (ct < at.SHOCK) {
-            caption = "PROCESSING";
-            detail = String.format(Locale.ROOT, "GATE LOAD  %d %%", Math.round(gateLoad(at, ct)));
+            caption = "EARTH";
+            detail = ct < at.CATCH ? "BEAM INBOUND" : String.format(Locale.ROOT, "GATE LOAD  %d%%", Math.round(gateLoad(at, ct)));
+        } else if (ct < at.GATE_FIRES) {
+            caption = "SHOCK WAVE";
+            detail = "GATE VENTING";
         } else if (ct < at.FLASH) {
-            caption = ct < at.GATE_FIRES ? "SHOCK WAVE" : "RELEASED";
-            detail = "THE GATE VENTS INTO SPACE, THEN FIRES";
+            caption = "EARTH";
+            detail = "GATE FIRED";
         } else if (ct < at.PILLAR) {
-            caption = "FLASH";
-            detail = "PROXIMA BLAZES IN THE SKY";
+            caption = "CME DETECTED";
+            detail = "PROXIMA CENTAURI";
         } else if (ct < at.HUSH) {
-            caption = "CORONAL MASS EJECTION INBOUND";
-            detail = "PILLAR  " + small(plan.pillarLength() * (1.0 - plan.pillarFill(ct)), miles) + " ABOVE THE MARK";
-        } else if (ct < at.IMPACT + 6) {
-            // the hush, and the impact's first moment: silence on the screen too
-            return null;
-        } else if (ct < Math.min(at.ORBIT, at.WAVE_SHOT)) {
+            caption = "CME INBOUND";
+            detail = "PILLAR  " + small(plan.pillarLength() * (1.0 - plan.pillarFill(ct)), miles);
+        } else if (ct < at.IMPACT) {
+            caption = "\u00B7 \u00B7 \u00B7";
+            detail = "";
+        } else if (ct < Math.min(at.ORBIT, at.IMPACT + 32)) {
             caption = "IMPACT";
-            detail = "GROUND ZERO \u00B7 BOWL " + 2 * plan.params.bowlRadius() + " BLOCKS WIDE";
-        } else if (ct < at.WAVE_SHOT) {
-            caption = "THE SECOND SHOCK WAVE";
-            detail = "ROUND THE EARTH THROUGH THE AIR \u00B7 SHOWN THOUSANDS OF TIMES FASTER";
-        } else if (ct < at.AFTER) {
+            detail = "GROUND ZERO";
+        } else if (ct < at.WAVE_SHOT && at.extended) {
+            caption = ct < at.ORBIT ? "IMPACT" : "ORBIT";
+            detail = ct < at.ORBIT ? "GROUND ZERO" : "SECOND SHOCK WAVE";
+        } else {
             caption = "SHOCK FRONT";
             detail = small(plan.waveRadius(ct), miles);
-        } else {
-            caption = "AFTERWARDS";
-            detail = "CHARRED TO " + plan.params.charRadius() + " \u00B7 SCORCHED TO " + plan.params.scorchRadius()
-                + " \u00B7 AURORAS TONIGHT";
         }
-        // the radio blackout, from the pillar to the hush: the text garbled, the same way for a ninth of a second
-        float garble = ct >= at.PILLAR && ct < at.HUSH ? 0.2F + 0.16F * Mth.sin(ct * 0.7F) : 0.0F;
-        int frame = (int) (ct * 0.45F);
+        // the radio blackout, SA-04A's: the plasma's radio burst garbles the readouts, and now and then drops them out
+        float garble = ct >= at.PILLAR && ct < at.IMPACT + 30 ? 0.3F + 0.3F * Mth.sin(ct * 0.7F) : 0.0F;
+        int frame = (int) (ct * 3.0F);
+        if (garble > 0.0F && hash(frame, 7) < garble * 0.35F) {
+            return null;
+        }
         return new ProximaHud.Caption(garble(caption, garble, frame), garble(detail, garble, frame + 101), fade);
     }
 
@@ -245,6 +246,10 @@ public final class ProximaCmeHud {
         }
         ProximaCmePlan plan = fx.plan;
         ProximaCmeClock at = plan.at;
+        // 2026-12-17 (Fable, C3, round 3): SA-04A has none; they stay for the extended film and for a viewer with Educational on
+        if (!at.extended && !HalleyClientConfig.educational()) {
+            return out;
+        }
         int left = 0;
         int right = 0;
         boolean miles = HalleyClientConfig.imperial();
@@ -298,7 +303,8 @@ public final class ProximaCmeHud {
             ? new Edu[] {new Edu(at.CLIMB + 4, at.INSIDE - 2, STAR_FACT), new Edu(at.JOLT0 + 12, at.JOLT0 + 160, WIND_FACT),
                 new Edu(at.SNAP + 8, at.IMPLOSION - 4, SNAP_FACT), new Edu(at.CATCH + 4, at.GATE_FIRES, GATE_FACT),
                 new Edu(at.ORBIT + 14, at.WAVE_SHOT - 2, AURORA_FACT)}
-            : new Edu[] {new Edu(at.STAR + 28, at.HOLD - 8, WIND_FACT), new Edu(at.HOLD + 12, at.IMPLOSION - 2, SNAP_FACT),
+            // 2026-12-17 (Fable, C3, round 3): the first waits for the cards at the arrival (CmeTitle: PROXIMA CENTAURI, DYSON SPHERE)
+            : new Edu[] {new Edu(at.STAR + 92, at.HOLD - 8, WIND_FACT), new Edu(at.HOLD + 12, at.IMPLOSION - 2, SNAP_FACT),
                 new Edu(at.CATCH - 12, at.GATE_FIRES, GATE_FACT), new Edu(at.AFTER - 12, at.FILM_END - 12, AURORA_FACT)};
         for (Edu edu : list) {
             if (ct >= edu.from() && ct < edu.to()) {

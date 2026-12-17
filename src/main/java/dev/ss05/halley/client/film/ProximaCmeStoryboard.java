@@ -3,6 +3,7 @@ package dev.ss05.halley.client.film;
 import dev.ss05.halley.ProximaCmeClock;
 import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
+import dev.ss05.halley.ProximaPlan;
 import dev.ss05.halley.client.film.MoonStoryboard.Path;
 import dev.ss05.halley.client.film.MoonStoryboard.Pose;
 import dev.ss05.halley.client.film.MoonStoryboard.Stage;
@@ -10,7 +11,6 @@ import dev.ss05.halley.client.film.MoonStoryboard.Take;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -30,19 +30,21 @@ import net.minecraft.world.phys.Vec3;
  * of the remote in the hand and the crane over the caster's head use their own facing. RimuLib reaches a shot with {@code k} eased,
  * so every curve here is worked out from {@code x.time(p)}. Every camera is drawn back over land this game has loaded
  * ({@link Stage#keep}).
+ *
+ * <p>2026-12-17 (Fable, C3, round 3; Adam: "try your best to replicate the original as much as possible"): the shots are SA-04A's own
+ * ({@link ProximaStoryboard}, its numbers word for word, on this clock): its uplink and its whip and exponential pull up through the clouds;
+ * on the land its flash beside the caster, its front low beside the mark, its slow turn high over the land, its hush looking up into what
+ * comes down (fov 76 to 92, roll 0 to 4), its ground zero three-quarters on, its shock wave pulling back, and its last shot wide on the
+ * bowl, where RimuLib hands the view back (no glide into the caster's eyes any more). Placed for our gate (360 up, 180 back, ring 70) and
+ * our bigger bowl. Joined by short blends (8 to 16 ticks) instead of one floating camera; the impact stays the one hard cut.
  */
 public final class ProximaCmeStoryboard {
     /** How far off a look-at point is put when the shot aims along a way rather than at a place. */
     private static final double FAR = 200.0;
-    /** How high the crane over the caster's head goes (through the clouds) before the white punch (camLeave's). */
-    private static final double RISE = 480.0;
-    /**
-     * The crane looks down at the caster a hair toward where it came from (3 degrees), so the picture's top stays the way it came from
-     * (the previz's up, the caster's back): a camera that looked straight down would have no way to face, and spin.
-     */
-    private static final double TILT = 0.055;
-    /** The caster's eyes over their feet, where the film ends (a player's eye height). */
-    private static final double EYES = 1.62;
+    /** How long a shot-to-shot blend on the land takes, in ticks (Adam's "no sudden cuts", kept short so the shots still read as shots). */
+    private static final double BLEND = 16.0;
+    /** How much of the pillar's time SA-04A's front shot has before its slow turn takes over (48 of its 112 ticks, FRONT to HUSH). */
+    private static final double FRONT_SHARE = 48.0 / 112.0;
 
     private ProximaCmeStoryboard() {
     }
@@ -61,212 +63,271 @@ public final class ProximaCmeStoryboard {
         return takes;
     }
 
-    /** The film's camera on the land at its tick {@code t} (the previz's filmFrame, its land cases). */
+    /** The film's camera on the land at its tick {@code t}. */
     private static Pose camera(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
         if (t < at.ORBIT_VIEW) {
-            // 1 and 2. Uplink, and the crane over the caster's head up through the clouds to the white punch
+            // 1 and 2. Uplink, and the whip and the pull straight up through the clouds to the white punch
             return leave(at, x, p, t);
         }
         if (t < at.FLASH) {
-            // the space shots: the camera stays where the crane ended (the land under it is ready for the flash)
+            // the space shots (ProximaCmeOrbit, ProximaCmeCosmos cover the screen): the camera waits where the pull up ended, as SA-04A's does
             return leave(at, x, p, at.ORBIT_VIEW);
         }
-        if (t < at.HUSH) {
-            // the flash, and on into the pillar: it rises off the caster and glides back (toPillar)
-            double k = ease5((t - at.PILLAR + (at.extended ? 18.0 : 10.0)) / (at.extended ? 48.0 : 36.0));
-            return settle(x, p, join(flash(plan, x, p, t), pillar(plan, x, p, t), k, 16.0));
-        }
         if (t < at.IMPACT) {
-            // the hush: held
-            return pillar(plan, x, p, at.HUSH);
+            // the flash, the pillar coming down, the hush
+            return beforeImpact(plan, x, p, t);
         }
         // the impact: the one hard cut, on its impact frames
-        Pose wave;
+        Pose land;
         if (at.extended) {
             if (t < at.ORBIT) {
                 // ground zero; the blast takes the camera up with it into the white (the impact from orbit is ProximaCmeOrbit's)
                 return hit(plan, x, p, t);
             }
-            // (from orbit: it waits over the wave's first place, so that place is loaded as it falls back into it)
-            wave = toAfter(plan, x, p, t);
+            // (from orbit: it waits high over the wave's first place, so that place is loaded as it falls back into it)
+            land = wave(plan, x, p, t);
         } else {
-            // the short film goes straight on from ground zero to the front of the wave
-            wave = settle(x, p, join(hit(plan, x, p, t), toAfter(plan, x, p, t), ease5((t - at.WAVE_SHOT + 18.0) / 36.0), 0.0));
+            // the short film goes on from ground zero into the shock wave
+            double k = ease5((t - at.WAVE_SHOT + BLEND * 0.5) / BLEND);
+            land = k >= 1.0 ? wave(plan, x, p, t) : k <= 0.0 ? hit(plan, x, p, t) : join(hit(plan, x, p, t), wave(plan, x, p, t), k, 0.0);
         }
-        // and home, into the caster's own eyes, where the game takes over
-        return join(wave, home(plan, x, p), ease5((t - at.FILM_END + 64.0) / 64.0), 0.0);
+        // and SA-04A's last shot, wide on the bowl (its sweep blends in over 10 ticks); the film ends there and RimuLib hands the view back
+        double k = ease5((t - at.AFTER + 5.0) / 10.0);
+        if (k <= 0.0) {
+            return land;
+        }
+        return settle(x, p, join(land, after(plan, x, p, t), k, 0.0));
     }
 
-    // ---- 1 and 2: the uplink and the crane. ---------------------------------------------------------------------------------
+    // ---- 1 and 2: the uplink and the pull up (SA-04A's takes 1 and 2). --------------------------------------------------------
 
     /**
-     * Close on the remote in their hand from before them, a slow push in, the button at tick 7; from 18 ticks before {@code LEAVE} one
-     * crane move up before them and over their head, looking at them all the way, then straight up through the clouds.
+     * Close on the remote in their hand (SA-04A's take 1, fov 46 to 40); from {@code LEAVE} SA-04A's take 2: a whip turn to look straight
+     * down (0.15 s), then the pull straight up, easing in, then faster and faster through the clouds, drifting a little sideways. The two
+     * are blended over 5 ticks (SA-04A cuts there; Adam: "no sudden cuts"), short enough that it still whips.
      */
     private static Pose leave(ProximaCmeClock at, Stage x, float p, double t) {
-        Vec3 feet = x.feet(p);
-        Vec3 fw = x.forward();
-        Pose press = press(x, p, t, feet);
-        double h = riseHeight(at, t);
-        Vec3 base = above(feet);
-        // over them, a little ahead of them, so the camera's heading stays the press camera's (toward them)
-        Vec3 overPos = base.add(fw.scale(0.4)).add(0.0, h, 0.0);
-        Vec3 overLook = base.add(fw.scale(0.4 - TILT * h));
-        double rise = rise(at, t);
-        double k = ease5((t - at.LEAVE + 18.0) / 32.0);
-        // the previz lerps the two look-at points (it keeps the caster in the frame), and lifts the move 0.9 blocks in its middle
-        Vec3 pos = press.position().lerp(overPos, k).add(0.0, 0.9 * Math.sin(Math.PI * k), 0.0);
-        Vec3 look = press.look().lerp(overLook, k);
-        Vec3 kept = x.keep(pos, feet);
-        return new Pose(kept, look.add(kept.subtract(pos)), (float) lerp(k, press.fov(), lerp(rise, 52.0, 74.0)), 0.0F);
+        double k = ease5((t - at.LEAVE + 1.0) / 5.0);
+        if (k <= 0.0) {
+            return press(at, x, p, t);
+        }
+        Pose up = pullUp(at, x, p, t);
+        return k >= 1.0 ? up : join(press(at, x, p, t), up, k, 0.0);
     }
 
-    /** The uplink: before them, close on the remote, a slow push in (C_.press; from before them, where the game holds the remote). */
-    private static Pose press(Stage x, float p, double t, Vec3 feet) {
-        double e = ProximaCmePlan.smooth(t / 60.0);
+    /** SA-04A's take 1: over the caster's shoulder, close on the remote in their hand, a slow push in (its frame numbers and lens). */
+    private static Pose press(ProximaCmeClock at, Stage x, float p, double t) {
+        Vec3 feet = x.feet(p);
+        double k = ProximaCmePlan.ramp(t, 0.0, at.LEAVE);
         Vec3 hand = frame(x, feet, 0.36, 1.38, 0.62);
-        Vec3 pos = frame(x, feet, lerp(e, 1.3, 1.08), lerp(e, 1.72, 1.56), lerp(e, 2.0, 1.75));
+        Vec3 pos = frame(x, feet, lerp(k, 1.3, 1.08), lerp(k, 1.72, 1.56), lerp(k, 2.0, 1.75));
         if (!FilmLand.sees(pos, hand)) {
-            // in a hole too tight for a camera before them: from over their head instead
+            // in a hole too tight for a camera there: from over their head instead
             pos = feet.add(x.forward().scale(0.3)).add(0.0, 2.6, 0.0);
         }
-        // (a little under the hand: the arm is raised while the button is pressed and hangs lower after it; no lower, or the frame cuts
-        // the top of their head off)
-        return new Pose(pos, hand.add(0.0, lerp(e, -0.10, -0.04), 0.0), (float) lerp(e, 44.0, 39.0), 0.0F);
+        return new Pose(pos, hand, (float) lerp(k, 46.0, 40.0), 0.0F);
+    }
+
+    /** SA-04A's take 2 ({@code ProximaStoryboard}, its lines 48-60), word for word, from {@code LEAVE} on this clock. */
+    private static Pose pullUp(ProximaCmeClock at, Stage x, float p, double t) {
+        Vec3 feet = x.feet(p);
+        Vec3 fw = x.forward();
+        Vec3 across = new Vec3(-fw.z, 0.0, fw.x);
+        double secs = Math.max(0.0, t - at.LEAVE) / 20.0;
+        double whip = ProximaCmePlan.smooth(secs / 0.15);
+        double rise = rise(secs);
+        double height = riseHeight(at, at.LEAVE + secs * 20.0);
+        Vec3 pos = feet.add(fw.scale(-1.2 * (1.0 - whip))).add(across.scale(20.0 * rise * rise)).add(0.0, height, 0.0);
+        double pitch = Math.toRadians(lerp(whip, 20.0, 87.0));
+        Vec3 look = pos.add(fw.scale(Math.cos(pitch))).add(0.0, -Math.sin(pitch), 0.0);
+        Vec3 kept = x.keep(pos, feet);
+        return new Pose(kept, look.add(kept.subtract(pos)), (float) lerp(rise, 70.0, 64.0), 0.0F);
     }
 
     /**
-     * How high over the caster's feet the crane is at film tick {@code ct}, in blocks (the previz's ALTITUDE readout shows it less one):
-     * faster and faster, {@link #RISE} at the white punch. Before {@code LEAVE} it is where the crane is joined to (camLeave at 0.3).
+     * How high over the caster's feet the pull up is at film tick {@code ct}, in blocks: SA-04A's own ({@link ProximaStoryboard#riseHeight},
+     * called on its clock), easing in, then faster and faster, 480 blocks at the white punch.
      */
     public static double riseHeight(ProximaCmeClock at, double ct) {
-        return lerp(rise(at, ct), 2.3, RISE);
+        return ProximaStoryboard.riseHeight(ProximaPlan.ASCENT + (ct - at.LEAVE));
     }
 
-    private static double rise(ProximaCmeClock at, double ct) {
-        double q = Math.max(0.3, (ct - at.LEAVE) / (at.ORBIT_VIEW - at.LEAVE));
-        double k = ProximaCmePlan.ramp(q, 0.22, 1.0);
-        return k * k;
+    /** How far through the rise {@code secs} after it starts (the first 0.1 s is the whip turn to look down): SA-04A's. */
+    private static double rise(double secs) {
+        return Math.min(1.0, Math.max(0.0, (secs - 0.1) / 1.2));
     }
 
-    // ---- 12 to 14: the flash, the pillar, the hush. -----------------------------------------------------------------------
+    // ---- The flash, the pillar, the hush (SA-04A's shots 8, 9, its slow turn and 10). ---------------------------------------------
 
-    /** From low at the caster's left, looking up past them: Proxima blazes 58 degrees up beyond, the gate near the zenith. */
-    private static Pose flash(ProximaCmePlan plan, Stage x, float p, double t) {
+    /** The flash, joined into the front low by the mark, the slow turn high over the land and the hush, each blend 8 to 16 ticks. */
+    private static Pose beforeImpact(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
-        double e = ProximaCmePlan.smooth(ProximaCmePlan.ramp(t, at.FLASH, at.PILLAR));
-        Vec3 f = plan.forward;
-        Vec3 r = plan.right;
-        Vec3 feet = x.feet(p);
-        Vec3 pos = above(feet).add(r.scale(lerp(e, -2.5, -2.15))).add(f.scale(lerp(e, -0.95, -0.8))).add(0.0, 0.35, 0.0);
-        Vec3 kept = x.keep(pos, feet);
-        Vec3 to = r.scale(0.9).subtract(f.scale(0.36)).normalize();
-        double up = Math.toRadians(lerp(e, 47.0, 44.0));
-        return new Pose(kept, kept.add(to.scale(Math.cos(up) * FAR)).add(0.0, Math.sin(up) * FAR, 0.0), (float) lerp(e, 98.0, 94.0), 0.0F);
+        double split = at.PILLAR + FRONT_SHARE * (at.HUSH - at.PILLAR);
+        // the flash holds until the pillar has left the gate (Adam's gate and its beam in the picture as it starts), then the front
+        double kFront = ease5((t - at.PILLAR - 4.0) / BLEND);
+        double kTurn = ease5((t - split + BLEND * 0.5) / BLEND);
+        // the hush is short (12 ticks, as SA-04A's): its blend is 8, half of it before
+        double kHush = ease5((t - at.HUSH + 4.0) / 8.0);
+        Pose pose = null;
+        if (kFront < 1.0) {
+            pose = flash(plan, x, p, t);
+        }
+        if (kFront > 0.0 && kTurn < 1.0) {
+            Pose front = front(plan, x, p, t, split);
+            pose = pose == null ? front : join(pose, front, kFront, 0.0);
+        }
+        if (kTurn > 0.0 && kHush < 1.0) {
+            Pose turn = turn(plan, x, p, t, split);
+            pose = pose == null ? turn : join(pose, turn, kTurn, 0.0);
+        }
+        if (kHush > 0.0) {
+            Pose hush = hush(plan, x, p, t);
+            pose = pose == null ? hush : join(pose, hush, kHush, 0.0);
+        }
+        return settle(x, p, pose);
     }
 
     /**
-     * Wide and low, 330 blocks from the mark, a slow tilt up the pillar from {@code PILLAR} to the hush. The tilt is kept as an angle,
-     * so that it frames the same wherever the camera was drawn in to.
+     * SA-04A's flash (shot 8): back on the land just behind the caster at eye height, fov 62 to 70, looking up the way it will come: here at
+     * our gate, a little toward the mark, so its ring and the beam leaving it are in the picture as the pillar starts.
      */
-    private static Pose pillar(ProximaCmePlan plan, Stage x, float p, double t) {
+    private static Pose flash(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
-        double q = ProximaCmePlan.smooth(ProximaCmePlan.ramp(t, at.PILLAR, at.HUSH));
-        Vec3 mark = plan.target;
-        double wide = wide(plan);
-        Vec3 spot = mark.add(plan.forward.scale(-330.0 * wide)).add(plan.right.scale(70.0 * wide));
-        Vec3 pos = over(x, p, spot, Double.NEGATIVE_INFINITY, 4.0);
-        // the previz looks at a point 250 then 165 blocks over the mark, 337 blocks off, from 4 over the ground
-        double up = Math.atan2(lerp(q, 250.0, 165.0) * wide - 4.0, 337.3 * wide);
-        Vec3 to = flat(mark.subtract(pos), plan.forward);
-        return new Pose(pos, pos.add(to.scale(Math.cos(up) * FAR)).add(0.0, Math.sin(up) * FAR, 0.0), 84.0F, 0.0F);
+        double k = ProximaCmePlan.ramp(t, at.FLASH, at.PILLAR);
+        Vec3 feet = x.feet(p);
+        Vec3 gate = plan.gatePosition();
+        // behind them as seen from the gate (SA-04A: behind them as they face the front), 1.1 back and 1.7 up
+        Vec3 from = flat(gate.subtract(feet), plan.forward);
+        Vec3 pos = above(feet).add(from.scale(-1.1)).add(0.0, 1.7, 0.0);
+        Vec3 look = gate.lerp(plan.target, 0.12);
+        Vec3 kept = x.keep(pos, feet);
+        return new Pose(kept, look, (float) lerp(k, 62.0, 70.0), 0.0F);
     }
 
-    // ---- 15 to 18: ground zero, the wave, afterwards, home. -----------------------------------------------------------------
+    /** The pillar's leading end at {@code t}: the gate at {@code PILLAR}, the mark at the impact (SA-04A's front's nose, for our pillar). */
+    private static Vec3 head(ProximaCmePlan plan, double t) {
+        return plan.gatePosition().add(plan.pillarDirection().scale(plan.pillarLength() * plan.pillarFill(t)));
+    }
 
-    /** Ground zero: wide, three-quarters on, 420 blocks out and 50 up; in the extended film the blast takes it up into the white. */
+    /**
+     * SA-04A's front (shot 9): low beside the mark, a little toward where it comes from, looking up half way to what comes down and 40
+     * higher, fov 78 to 72. Here the gate and the pillar leaving it, the bowl's size for its distances.
+     */
+    private static Pose front(ProximaCmePlan plan, Stage x, float p, double t, double split) {
+        ProximaCmeClock at = plan.at;
+        double k = ProximaCmePlan.ramp(t, at.PILLAR, split);
+        double bowl = plan.params.bowlRadius();
+        // (2026-12-17, C3, round 3, review: away from the gate, as SA-04A's is away from where its front comes from (its -from is our +forward);
+        // mirrored, it stood under the gate looking 71 degrees up at sky only)
+        Vec3 spot = plan.target.add(plan.right.scale(bowl * 0.8)).add(plan.forward.scale(bowl * 0.5));
+        Vec3 pos = over(x, p, spot, Double.NEGATIVE_INFINITY, 2.4);
+        return new Pose(pos, pos.lerp(head(plan, t), 0.5).add(0.0, 40.0, 0.0), (float) lerp(k, 78.0, 72.0), 0.0F);
+    }
+
+    /**
+     * SA-04A's slow turn high over the land: round the mark from -30 to 25 degrees, 0.9 of the scorch out, 0.35 to 0.22 of it up, looking
+     * at the land between the mark and what comes down (here the pillar's head, further up it: our gate is higher than its front's nose),
+     * fov 70 to 80. Never further out than the land is drawn ({@link #near}).
+     */
+    private static Pose turn(ProximaCmePlan plan, Stage x, float p, double t, double split) {
+        ProximaCmeClock at = plan.at;
+        double k = ProximaCmePlan.ramp(t, split, at.HUSH);
+        Vec3 mark = plan.target;
+        double scorch = plan.params.scorchRadius();
+        double angle = Math.toRadians(lerp(k, -30.0, 25.0));
+        Vec3 around = plan.right.scale(Math.cos(angle)).add(plan.forward.scale(Math.sin(angle)));
+        Vec3 spot = mark.add(around.scale(scorch * 0.9));
+        double drawn = drawn(spot, mark);
+        Vec3 pos = over(x, p, near(spot, mark), mark.y + scorch * lerp(k, 0.35, 0.22) * drawn, 4.0);
+        return new Pose(pos, mark.lerp(head(plan, t), 0.6), (float) lerp(k, 70.0, 80.0), 0.0F);
+    }
+
+    /**
+     * SA-04A's hush (shot 10, {@code ProximaStoryboard:95-98}): on the ground at the bowl's edge, 1.6 of its radius out (here to the side,
+     * where the pillar crosses the picture), looking up into the head of what comes down; the camera goes on moving: fov 76 to 92, roll 0
+     * to 4 degrees.
+     */
+    private static Pose hush(ProximaCmePlan plan, Stage x, float p, double t) {
+        ProximaCmeClock at = plan.at;
+        double k = ProximaCmePlan.ramp(t, at.HUSH, at.IMPACT);
+        Vec3 spot = plan.target.add(plan.right.scale(plan.params.bowlRadius() * 1.6));
+        Vec3 pos = over(x, p, near(spot, plan.target), Double.NEGATIVE_INFINITY, 2.0);
+        return new Pose(pos, head(plan, t), (float) lerp(k, 76.0, 92.0), (float) lerp(k, 0.0, 4.0));
+    }
+
+    // ---- Ground zero, the wave, afterwards (SA-04A's shots 11, 12 and 13). ---------------------------------------------------------
+
+    /** Three-quarters on, on the caster's side (the land there is loaded): the line SA-04A's ground zero and shock wave share. */
+    private static Vec3 quarter(ProximaCmePlan plan) {
+        return plan.right.scale(0.7).add(plan.forward.scale(-0.7)).normalize();
+    }
+
+    /**
+     * SA-04A's ground zero (shot 11): a hard cut wide and three-quarters on, 2.4 to 3.2 bowl radii out, 0.5 to 1 up, looking 0.3 of it over
+     * the mark, fov 66 to 74. In the extended film the blast then takes it up into the white (the impact from orbit follows).
+     */
     private static Pose hit(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
         Vec3 mark = plan.target;
-        double wide = wide(plan);
-        double e = ProximaCmePlan.smooth((t - at.IMPACT) / 50.0);
+        double bowl = plan.params.bowlRadius();
+        double e = ProximaCmePlan.smooth(ProximaCmePlan.ramp(t, at.IMPACT, Math.min(at.ORBIT, at.WAVE_SHOT)));
         double up = at.extended ? Math.pow(ProximaCmePlan.ramp(t, at.ORBIT - 20.0, at.ORBIT), 2.6) : 0.0;
-        Vec3 spot = mark.add(plan.forward.scale(lerp(e, -400.0, -430.0) * wide)).add(plan.right.scale(lerp(e, 150.0, 165.0) * wide));
-        Vec3 pos = over(x, p, near(spot, mark), mark.y + lerp(e, 46.0, 58.0) * wide * drawn(spot, mark) + 620.0 * wide * up, 3.0);
-        return new Pose(pos, mark.add(0.0, 60.0 * wide, 0.0), (float) (72.0 + 10.0 * up), 0.0F);
+        Vec3 spot = mark.add(quarter(plan).scale(lerp(e, bowl * 2.4, bowl * 3.2)));
+        double y = mark.y + lerp(e, bowl * 0.5, bowl * 1.0) * drawn(spot, mark) + 620.0 * wide(plan) * up;
+        Vec3 pos = over(x, p, near(spot, mark), y, 3.0);
+        return new Pose(pos, mark.add(0.0, bowl * 0.3, 0.0), (float) (lerp(e, 66.0, 74.0) + 10.0 * up), 0.0F);
     }
 
     /**
-     * The wave: in front of it, going back and up as it comes on and passes under. In the extended film it first falls out of the sky
-     * (out of the orbit shot's white) to the front of the wave; before {@code WAVE_SHOT} it waits up there.
+     * SA-04A's shock wave (shot 12): pulling back and rising along the same line, 0.8 to 1.05 of the scorch out, 0.1 to 0.3 up, looking at
+     * the land 0.45 of the way out to the wall of fire, fov 76 to 66, swaying 2 degrees. It rises over the wall's crown before it gets there
+     * (with a short view distance the picture was only its smoke). In the extended film it first falls out of the orbit shot's white.
      */
     private static Pose wave(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
         Vec3 mark = plan.target;
-        double wide = wide(plan);
+        double scorch = plan.params.scorchRadius();
+        double bowl = plan.params.bowlRadius();
         double k = ProximaCmePlan.ramp(t, at.WAVE_SHOT, at.AFTER);
         double e = ProximaCmePlan.smooth(k);
-        double climb = ProximaCmePlan.ramp(k, 0.25, 1.0);
         double fall = at.extended ? Math.pow(1.0 - ProximaCmePlan.ramp(t, at.WAVE_SHOT, at.WAVE_SHOT + 26.0), 3.0) : 0.0;
-        Vec3 spot = mark.add(plan.forward.scale(lerp(e, -405.0, -500.0) * wide)).add(plan.right.scale(lerp(e, -40.0, -90.0) * wide));
-        double y = mark.y + lerp(climb * climb, 9.0, 150.0) * wide * drawn(spot, mark) + 420.0 * wide * fall;
-        // 2026-12-17 (Fable, C3, first run): with a short view distance the camera stands where the wall of fire runs (its top leans 1.18 times
-        // as far out), and for a second the picture was only its smoke: it rises over the crown before the wall gets there
+        Vec3 line = quarter(plan);
+        Vec3 spot = mark.add(line.scale(lerp(e, scorch * 0.8, scorch * 1.05)));
         Vec3 stand = near(spot, mark);
+        double y = mark.y + lerp(e, scorch * 0.1, scorch * 0.3) * drawn(spot, mark) + 420.0 * wide(plan) * fall;
+        // 2026-12-17 (Fable, C3, first run): over the wall of fire's crown before it gets there (its top leans 1.18 times as far out)
         double front = plan.waveRadius(t);
         double lift = ProximaCmePlan.smooth((front * 1.18 - Math.hypot(stand.x - mark.x, stand.z - mark.z) + 140.0) / 120.0);
         y += lift * Math.max(0.0, mark.y + plan.waveHeight(front) + 24.0 - y);
         Vec3 pos = over(x, p, stand, y, 2.5);
-        return new Pose(pos, mark.add(0.0, lerp(e, 55.0, 10.0) * wide, 0.0), 76.0F, 0.0F);
-    }
-
-    /** Afterwards: high, a slow turn round the bowl. */
-    private static Pose after(ProximaCmePlan plan, Stage x, float p, double t) {
-        ProximaCmeClock at = plan.at;
-        Vec3 mark = plan.target;
-        Vec3 f = plan.forward;
-        double wide = wide(plan);
-        double e = ProximaCmePlan.smooth(ProximaCmePlan.ramp(t, at.AFTER, at.FILM_END));
-        double turn = lerp(e, -0.5, 0.1);
-        double c = Math.cos(turn);
-        double s = Math.sin(turn);
-        // the way back from the mark toward the caster's side, turned (the previz's atan2 angle plus the turn)
-        Vec3 away = new Vec3(-f.x * c + f.z * s, 0.0, -f.x * s - f.z * c);
-        Vec3 spot = mark.add(away.scale(lerp(e, 400.0, 520.0) * wide));
-        double drawn = drawn(spot, mark);
-        Vec3 pos = over(x, p, near(spot, mark), mark.y + lerp(e, 170.0, 240.0) * wide * drawn, 4.0);
-        return new Pose(pos, mark.add(0.0, 45.0 * wide * drawn * drawn, 0.0), 68.0F, 0.0F);
-    }
-
-    /** The wave's move going on into the slow turn high over the bowl (toAfter). */
-    private static Pose toAfter(ProximaCmePlan plan, Stage x, float p, double t) {
-        double k = ease5((t - plan.at.AFTER + 26.0) / 56.0);
-        return settle(x, p, join(wave(plan, x, p, t), after(plan, x, p, t), k, 0.0));
+        Vec3 look = mark.add(line.scale(front * 0.45)).add(0.0, lerp(e, bowl * 0.4, 4.0), 0.0);
+        return new Pose(pos, look, (float) lerp(e, 76.0, 66.0), (float) (2.0 * Math.sin(k * Math.PI)));
     }
 
     /**
-     * The caster's own eyes, where they stand now. For the caster themselves, their own look and lens, so the game takes over without a
-     * jump; for anyone else watching their film, the previz's: toward the mark, a little up.
+     * SA-04A's last shot (13): rising high over the scorched land, turning 30 degrees round it, 0.3 to 0.45 of the scorch out and 0.18 to
+     * 0.32 up, looking at the glassy bowl smoking in the middle, fov 66 to 72 (close enough that the bowl stays out of the fog).
      */
-    private static Pose home(ProximaCmePlan plan, Stage x, float p) {
-        Vec3 feet = x.feet(p);
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer me = minecraft.player;
-        float fov = minecraft.options.fov().get().floatValue();
-        if (me != null && me.position().distanceToSqr(feet) < 1.0) {
-            Vec3 eye = me.getEyePosition(p);
-            return new Pose(eye, eye.add(me.getViewVector(p).scale(FAR)), fov, 0.0F);
-        }
-        Vec3 eye = feet.add(0.0, EYES, 0.0);
-        return new Pose(eye, new Vec3(plan.target.x, eye.y + 4.0, plan.target.z), fov, 0.0F);
+    private static Pose after(ProximaCmePlan plan, Stage x, float p, double t) {
+        ProximaCmeClock at = plan.at;
+        Vec3 mark = plan.target;
+        double scorch = plan.params.scorchRadius();
+        double k = ProximaCmePlan.ramp(t, at.AFTER, at.FILM_END);
+        // SA-04A's "high": a little to the side and back toward where it came from (here the gate's side, the caster's)
+        Vec3 high = plan.right.scale(0.6).add(plan.forward.scale(-0.8)).normalize();
+        double angle = Math.toRadians(lerp(k, 0.0, 30.0));
+        Vec3 around = high.scale(Math.cos(angle)).add(new Vec3(-high.z, 0.0, high.x).scale(Math.sin(angle)));
+        Vec3 spot = mark.add(around.scale(scorch * lerp(k, 0.3, 0.45)));
+        Vec3 pos = over(x, p, near(spot, mark), mark.y + scorch * lerp(k, 0.18, 0.32) * drawn(spot, mark), 4.0);
+        return new Pose(pos, mark, (float) lerp(k, 66.0, 72.0), 0.0F);
     }
 
     // ---- The join (cameras.js' join). ---------------------------------------------------------------------------------------
 
     /**
      * From one moving pose to another, {@code k} of the way: the place moved along a line (lifted {@code arc} blocks in the middle), the
-     * way it looks turned along the great circle between the two, the lens blended. Both poses go on moving meanwhile.
+     * way it looks turned along the great circle between the two, the lens and the roll blended. Both poses go on moving meanwhile.
      */
     private static Pose join(Pose a, Pose b, double k, double arc) {
         if (k <= 0.0) {

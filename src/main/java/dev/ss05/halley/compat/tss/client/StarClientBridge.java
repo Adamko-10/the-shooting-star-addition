@@ -422,8 +422,8 @@ public final class StarClientBridge {
                 int w = UiApi.width(graphics);
                 int h = UiApi.height(graphics);
                 dev.ss05.halley.client.proxima.ProximaCmeHud.film(graphics, fx, partial, w, h);
-                FilmTitle.caption(graphics, dev.ss05.halley.client.proxima.ProximaCmeHud.caption(fx, partial), w, h,
-                    dev.ss05.halley.client.proxima.ProximaCmeHud.INK, 0xE9F2FA);
+                // 2026-12-17 (Fable, C3, round 3): in SA-04A's crimson and pale (it was a cool pink and blue-white)
+                FilmTitle.caption(graphics, dev.ss05.halley.client.proxima.ProximaCmeHud.caption(fx, partial), w, h);
                 CmeTitle.draw(graphics, fx, ct, weight, w, h);
             });
             return;
