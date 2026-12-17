@@ -10,10 +10,10 @@
 //  5 the strands of the plasma arches, close to the star in the long film (uv.x along them; Color.rg: the strand's number; Param.x: how bright)
 // 11 a tile of the relay lens (uv.x: how near the rim it is, uv.y: its number; Param.x: its heat), lit by its heat
 // 12 the relay lens's frame (uv: across each face; Param.x: its heat)
-// 14 a sheath of the bolt (uv.y along it; Param.x: strength, .y: how sharp its edge, .z: a gain past 1 on Color)
 // 15 the light falling into the star (moved in the vertex shader; Param.y: how strong)
 // 16 the bounce's shell of light, a unit sphere on its own origin (CamPos in its space; Param.x: how strong)
-// 17 the stars streaking past (moved in the vertex shader; Param.z: how strong)
+// (2026-12-17, Fable, C3, round 3: the bolt is SA-04A's own, drawn with proxima_space, and the stars streak in SA-04A's backdrop:
+// modes 14 and 17 are gone)
 // 19 the whole picture darkened (multiplied in; Param.x: what is kept), the frame's exposure as the star caves in
 uniform float Mode;
 uniform float Time;
@@ -132,20 +132,12 @@ void main() {
         vec3 c = vec3(0.065, 0.06, 0.07) * (0.55 + 0.7 * rim) + vec3(0.9, 0.25, 0.3) * seam * 0.2;
         c += heatCol(Param.x * (0.92 + 0.1 * sin(uv.x * 9.0 + Time * 7.0) * sin(uv.y * 7.0 - Time * 5.0))) * (0.3 + 0.3 * (1.0 - seam));
         fragColor = vec4(grade(c), 1.0);
-    } else if (mode == 14) {
-        float f = spow(abs(dot(unit(normal), unit(CamPos - pos))), Param.y);
-        float flow = 0.7 + 0.3 * vnoise(vec3((uv.y - 0.5) * 2.0 - Time * 34.0, 1.0, 0.0));
-        // a bolt passing the camera fades, or it becomes a wall of light
-        float near = smoothstep(0.4, 3.0, distance(pos, CamPos));
-        fragColor = vec4(grade(color.rgb * Param.z * f * flow * Param.x * near), 1.0);
     } else if (mode == 15) {
         vec3 c = mix(vec3(1.9, 1.5, 1.2), vec3(1.2, 0.25, 0.12), normal.y) * normal.x * Param.y * (1.0 - normal.y);
         fragColor = vec4(grade(c), 1.0);
     } else if (mode == 16) {
         float rim = spow(1.0 - abs(dot(unit(pos), unit(CamPos - pos))), 3.0);
         fragColor = vec4(grade(vec3(1.5, 0.9, 1.0) * (rim + 0.04) * Param.x), 1.0);
-    } else if (mode == 17) {
-        fragColor = vec4(grade(vec3(0.75, 0.82, 1.0) * normal.x * Param.z * (1.0 - normal.y * 0.7)), 1.0);
     } else if (mode == 19) {
         fragColor = vec4(vec3(Param.x), 1.0);
     } else {

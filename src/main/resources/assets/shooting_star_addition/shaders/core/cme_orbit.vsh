@@ -1,7 +1,7 @@
 #version 150
 
-// SA-04B the Proxima CME's film near Earth (client/proxima/ProximaCmeOrbit): the gate, its bolt, shock and pillar, the burning
-// point, the wave and the auroras, in the Earth scene's own units (Earth's radius is 1, on the origin).
+// SA-04B the Proxima CME's film near Earth (client/proxima/ProximaCmeOrbit): the gate's shock wave, the burning point, the waves
+// and the auroras, in the Earth scene's own units (Earth's radius is 1, on the origin). The gate and its beams are proxima_space's.
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 

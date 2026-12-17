@@ -251,7 +251,7 @@ public final class ProximaCosmos {
         HalleyAddon.id("proxima_gate_sky_cover"), 1024, 1024);
     private static final ByteBufferBuilder CARD_BYTES = new ByteBufferBuilder(1 << 14);
     /** While the card is painted: added light leaves its alpha alone (the alpha is what the panels cover). */
-    static boolean painting;
+    private static boolean painting;
     /** While the cover is painted: only the panels. */
     private static boolean coverOnly;
 
