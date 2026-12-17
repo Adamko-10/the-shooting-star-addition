@@ -74,6 +74,7 @@ public final class ProximaCmeHeavens {
     private static final int WALL = 39;
     private static final int BURN = 40;
     private static final int AIR = 41;
+    private static final int SMOKE = 42;
     /** What of a sky thing is drawn: all of it, only what covers the sky (a card's cover), only its light (a card's light). */
     private static final int ALL = 0;
     private static final int COVER_ONLY = 1;
@@ -224,6 +225,7 @@ public final class ProximaCmeHeavens {
                         gateLights(program, view, sight, look);
                         shockWave(program, view, sight, look, level);
                     }
+                    smoke(program, view, sight, level);
                     pillar(program, view, sight);
                     wave(program, view, sight, level);
                 }
@@ -715,6 +717,56 @@ public final class ProximaCmeHeavens {
         blended();
         set(program, WALL, IDENTITY, far, (float) shown, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, pass, b);
+    }
+
+    /**
+     * 2026-12-17 (Fable, C3, second run): the smoke lying on the land inside the wall of fire, the bowl glowing up through it, clearing from
+     * the middle out from five seconds after the impact on. The bowl and the burnt land round it are over a thousand chunk sections changed at
+     * once, and the game rebuilds them from the camera outward: for some three seconds the film, looking down from over the wall, saw square
+     * holes in the bowl and green land behind the fire. Only for who looks from above: low down the wall hides all that by itself, and
+     * someone standing in it gets no ceiling. (Not with a shader pack: what is drawn there can only add light.)
+     */
+    private static void smoke(ShaderInstance program, View v, ProximaCmeAfter.Sight sight, ClientLevel level) {
+        ProximaCmePlan plan = sight.plan();
+        double since = sight.t() - plan.at.IMPACT;
+        double wr = plan.waveRadius(sight.t());
+        double thick = ProximaCmePlan.smooth((since - ProximaCmePlan.WAVE_DELAY) / 10.0) * (1.0 - ProximaCmePlan.smooth((since - 165.0) / 30.0))
+            * ProximaCmePlan.smooth((v.eye().y - plan.target.y - 20.0) / 30.0) * sight.left();
+        if (thick < 0.01 || wr <= 1.0) {
+            return;
+        }
+        double cleared = since < 100.0 ? 0.0 : plan.params.scorchRadius() * 1.2 * Math.pow((since - 100.0) / 80.0, 1.5);
+        double cx = plan.target.x - v.eye().x;
+        double cz = plan.target.z - v.eye().z;
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        // rings from the mark to the wall's foot, 8 blocks over the old land or whatever stands higher (the bowl itself is under it)
+        double[] low = FOOT_IN;
+        double[] high = FOOT_OUT;
+        sample(level, plan.target.x, plan.target.z, 1.0, plan.target.y, low);
+        for (int ring = 0; ring < 6; ring++) {
+            double r0 = wr * ring / 6.0;
+            double r1 = wr * (ring + 1) / 6.0;
+            sample(level, plan.target.x, plan.target.z, r1, plan.target.y, high);
+            for (int i = 0; i < AROUND; i += 4) {
+                int j = (i + 4) % AROUND;
+                lid(b, v, plan, cx, cz, r0, i, low[i]);
+                lid(b, v, plan, cx, cz, r0, i + 4, low[j]);
+                lid(b, v, plan, cx, cz, r1, i + 4, high[j]);
+                lid(b, v, plan, cx, cz, r1, i, high[i]);
+            }
+            double[] swap = low;
+            low = high;
+            high = swap;
+        }
+        blended();
+        set(program, SMOKE, IDENTITY, v.far() * 0.95, (float) (0.97 * thick), (float) (cleared / 60.0), (float) (plan.params.bowlRadius() / 60.0), 0.0F);
+        ProximaCosmos.draw(program, pass(v, Vec3.ZERO), b);
+    }
+
+    private static void lid(BufferBuilder b, View v, ProximaCmePlan plan, double cx, double cz, double r, int i, double land) {
+        double x = COS[i] * r;
+        double z = SIN[i] * r;
+        put(b, cx + x, Math.max(land, plan.target.y) + 8.0 - v.eye().y, cz + z, (float) (x / 60.0), (float) (z / 60.0));
     }
 
     /** The land under the wall's foot and the band's edges, all round (the mark's height where the land isn't loaded), smoothed. */

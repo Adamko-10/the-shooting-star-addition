@@ -19,6 +19,8 @@
 // 39 the wall of fire (uv.x round it, uv.y up it; Param.x: how strong), blended
 // 40 the burning band on the ground at the wall's foot (uv.y -1..1 across its 40 blocks; Param.x), added
 // 41 the gate's shock wave on the land: a low wall of white air (uv.x round it, uv.y up it; Param.x: how strong), blended
+// 42 the smoke lying inside the wall of fire (uv: blocks from the mark / 60; Param.x: how thick, Param.y: cleared from the middle out
+//    to here, Param.z: the bowl's radius, both / 60), blended
 // Paint > 0.5: solids are drawn black (the card of light painted for a shader pack, where they only hide what is behind)
 uniform float Mode;
 uniform float Time;
@@ -243,6 +245,22 @@ void main() {
             discard;
         }
         fragColor = vec4(display(mix(vec3(1.25, 1.12, 1.1), vec3(0.75, 0.62, 0.52), n)), clamp(a, 0.0, 1.0));
+    } else if (mode == 42) {
+        // 2026-12-17 (Fable, C3, second run): dark rolling smoke, the molten bowl glowing up through it
+        float r = length(uv);
+        vec3 q = vec3(uv * 1.7, Time * 0.22);
+        float n = fbm(q + 0.9 * vec3(fbm3(q * 1.3), fbm3(q * 1.3 + vec3(5.2, 1.3, 2.8)), 0.0));
+        float a = Param.x * (Param.y > 0.0 ? smoothstep(Param.y - 0.9, Param.y, r + 0.7 * (n - 0.5)) : 1.0);
+        // not as a ceiling right over someone standing in it
+        a *= smoothstep(25.0, 80.0, length(pos));
+        if (a < 0.01) {
+            discard;
+        }
+        vec3 c = mix(vec3(0.028, 0.013, 0.013), vec3(0.15, 0.065, 0.045), smoothstep(0.28, 0.72, n));
+        float lit = exp(-r * r / max(Param.z * Param.z, 0.01) * 1.4) + 0.12;
+        float veins = 1.0 - smoothstep(0.0, 0.09, abs(n - 0.46));
+        c += vec3(1.7, 0.5, 0.11) * veins * lit;
+        fragColor = vec4(display(c), clamp(a, 0.0, 1.0));
     } else {
         fragColor = color;
     }
