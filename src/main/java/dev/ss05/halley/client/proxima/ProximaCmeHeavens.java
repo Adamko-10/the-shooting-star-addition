@@ -677,7 +677,9 @@ public final class ProximaCmeHeavens {
         double[] core = new double[PILLAR_POINTS + 1];
         for (int i = 0; i <= PILLAR_POINTS; i++) {
             double q = fill * i / PILLAR_POINTS;
-            line[i] = top.add(down.scale(q * length));
+            // (a quarter of its width on past both ends, where it fades out: {@link #taper}; on the land its end is under the ground)
+            double past = i == 0 ? -0.25 * sheathWidth(plan, 0.0) : i == PILLAR_POINTS ? 0.25 * sheathWidth(plan, fill) : 0.0;
+            line[i] = top.add(down.scale(q * length + past));
             sheath[i] = sheathWidth(plan, q);
             core[i] = sheath[i] * CORE_SHARE * hit;
         }
@@ -701,7 +703,7 @@ public final class ProximaCmeHeavens {
         ProximaCosmos.draw(space, p, b);
         if (fill < 0.999 && outer > 0.01F) {
             // (pulled in with its size, as the bands: the same on screen)
-            Vec3 head = line[PILLAR_POINTS];
+            Vec3 head = top.add(down.scale(fill * length));
             double s = pull(head, far).length() / Math.max(1.0E-6, head.length());
             ProximaCosmos.bolt(space, p, head.scale(s), down, headSize(plan, fill) * s, seconds);
         }
@@ -741,6 +743,7 @@ public final class ProximaCmeHeavens {
         Vec3 lastB = null;
         double along = 0.0;
         double lastAlong = 0.0;
+        float lastLit = 0.0F;
         for (int i = 0; i < points.length; i++) {
             Vec3 tangent = points[Math.min(i + 1, points.length - 1)].subtract(points[Math.max(i - 1, 0)]);
             Vec3 side = tangent.cross(p.eye().subtract(points[i]));
@@ -748,17 +751,23 @@ public final class ProximaCmeHeavens {
                 side = p.right();
             }
             side = side.normalize().scale(widths[i] * 0.5);
+            // 2026-12-18 (Fable, C3, round 3, first run): it fades out at both ends over half its width; cut off square, a beam this wide
+            // drew a straight edge across the sky at its head and across the gate's disc
+            double end = Math.min(points[i].distanceTo(points[0]) / (widths[0] * 0.5),
+                points[i].distanceTo(points[points.length - 1]) / (widths[points.length - 1] * 0.5));
+            float lit = alpha * (float) ProximaCmePlan.smooth(end);
             if (i > 0) {
                 along += points[i].distanceTo(points[i - 1]) * perUnit;
             }
             Vec3 a = pull(points[i].subtract(side), far);
             Vec3 c = pull(points[i].add(side), far);
             if (lastA != null) {
-                ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAlong, rgb, alpha, UP);
-                ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAlong, rgb, alpha, UP);
-                ProximaCosmos.vertex(b, c, 1.0F, (float) along, rgb, alpha, UP);
-                ProximaCosmos.vertex(b, a, 0.0F, (float) along, rgb, alpha, UP);
+                ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAlong, rgb, lastLit, UP);
+                ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAlong, rgb, lastLit, UP);
+                ProximaCosmos.vertex(b, c, 1.0F, (float) along, rgb, lit, UP);
+                ProximaCosmos.vertex(b, a, 0.0F, (float) along, rgb, lit, UP);
             }
+            lastLit = lit;
             lastA = a;
             lastB = c;
             lastAlong = along;

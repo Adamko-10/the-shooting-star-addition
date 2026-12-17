@@ -425,7 +425,9 @@ public final class ProximaCmeOrbit {
             Vec3 end = GATE.add(down.scale(reach));
             ProximaCmeShapes.beam(space, p, GATE, end, 0.05 * PILLAR, 0.014 * PILLAR, 1.6, (float) firing);
             if (reach < 0.999) {
-                ProximaCosmos.bolt(space, p, end, down.normalize(), 0.07 * PILLAR, t);
+                // (its trail, 3.2 of its size, never longer than the way it has come: it stood out behind the gate in the first run)
+                double size = Math.min(0.07 * PILLAR, Math.max(0.1, end.distanceTo(GATE) / 3.2));
+                ProximaCosmos.bolt(space, p, end, down.normalize(), size, t);
             }
             if (ct < at.FLASH) {
                 double lands = at.GATE_FIRES + 12.0;

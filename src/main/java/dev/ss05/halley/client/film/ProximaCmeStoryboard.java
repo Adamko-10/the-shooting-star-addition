@@ -43,8 +43,6 @@ public final class ProximaCmeStoryboard {
     private static final double FAR = 200.0;
     /** How long a shot-to-shot blend on the land takes, in ticks (Adam's "no sudden cuts", kept short so the shots still read as shots). */
     private static final double BLEND = 16.0;
-    /** How much of the pillar's time SA-04A's front shot has before its slow turn takes over (48 of its 112 ticks, FRONT to HUSH). */
-    private static final double FRONT_SHARE = 48.0 / 112.0;
 
     private ProximaCmeStoryboard() {
     }
@@ -160,25 +158,23 @@ public final class ProximaCmeStoryboard {
 
     // ---- The flash, the pillar, the hush (SA-04A's shots 8, 9, its slow turn and 10). ---------------------------------------------
 
-    /** The flash, joined into the front low by the mark, the slow turn high over the land and the hush, each blend 8 to 16 ticks. */
+    /**
+     * The flash, joined into the slow turn high over the land and the hush, each blend 8 to 16 ticks. (2026-12-18, Fable, C3, round 3, first
+     * run: SA-04A's front shot, low by the mark, is not here: its front comes in from the horizon, our gate hangs overhead, so from there the
+     * picture was the gate's disc from below for a second and a half, and the beam coming out of it was never seen.)
+     */
     private static Pose beforeImpact(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
-        double split = at.PILLAR + FRONT_SHARE * (at.HUSH - at.PILLAR);
-        // the flash holds until the pillar has left the gate (Adam's gate and its beam in the picture as it starts), then the front
-        double kFront = ease5((t - at.PILLAR - 4.0) / BLEND);
-        double kTurn = ease5((t - split + BLEND * 0.5) / BLEND);
+        // the turn takes over just before the pillar leaves the gate, so it is seen coming out of it from the side
+        double kTurn = ease5((t - at.PILLAR + 12.0) / BLEND);
         // the hush is short (12 ticks, as SA-04A's): its blend is 8, half of it before
         double kHush = ease5((t - at.HUSH + 4.0) / 8.0);
         Pose pose = null;
-        if (kFront < 1.0) {
+        if (kTurn < 1.0) {
             pose = flash(plan, x, p, t);
         }
-        if (kFront > 0.0 && kTurn < 1.0) {
-            Pose front = front(plan, x, p, t, split);
-            pose = pose == null ? front : join(pose, front, kFront, 0.0);
-        }
         if (kTurn > 0.0 && kHush < 1.0) {
-            Pose turn = turn(plan, x, p, t, split);
+            Pose turn = turn(plan, x, p, t);
             pose = pose == null ? turn : join(pose, turn, kTurn, 0.0);
         }
         if (kHush > 0.0) {
@@ -211,28 +207,13 @@ public final class ProximaCmeStoryboard {
     }
 
     /**
-     * SA-04A's front (shot 9): low beside the mark, a little toward where it comes from, looking up half way to what comes down and 40
-     * higher, fov 78 to 72. Here the gate and the pillar leaving it, the bowl's size for its distances.
-     */
-    private static Pose front(ProximaCmePlan plan, Stage x, float p, double t, double split) {
-        ProximaCmeClock at = plan.at;
-        double k = ProximaCmePlan.ramp(t, at.PILLAR, split);
-        double bowl = plan.params.bowlRadius();
-        // (2026-12-17, C3, round 3, review: away from the gate, as SA-04A's is away from where its front comes from (its -from is our +forward);
-        // mirrored, it stood under the gate looking 71 degrees up at sky only)
-        Vec3 spot = plan.target.add(plan.right.scale(bowl * 0.8)).add(plan.forward.scale(bowl * 0.5));
-        Vec3 pos = over(x, p, spot, Double.NEGATIVE_INFINITY, 2.4);
-        return new Pose(pos, pos.lerp(head(plan, t), 0.5).add(0.0, 40.0, 0.0), (float) lerp(k, 78.0, 72.0), 0.0F);
-    }
-
-    /**
      * SA-04A's slow turn high over the land: round the mark from -30 to 25 degrees, 0.9 of the scorch out, 0.35 to 0.22 of it up, looking
      * at the land between the mark and what comes down (here the pillar's head, further up it: our gate is higher than its front's nose),
      * fov 70 to 80. Never further out than the land is drawn ({@link #near}).
      */
-    private static Pose turn(ProximaCmePlan plan, Stage x, float p, double t, double split) {
+    private static Pose turn(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
-        double k = ProximaCmePlan.ramp(t, split, at.HUSH);
+        double k = ProximaCmePlan.ramp(t, at.PILLAR - 12.0, at.HUSH);
         Vec3 mark = plan.target;
         double scorch = plan.params.scorchRadius();
         double angle = Math.toRadians(lerp(k, -30.0, 25.0));
@@ -240,7 +221,8 @@ public final class ProximaCmeStoryboard {
         Vec3 spot = mark.add(around.scale(scorch * 0.9));
         double drawn = drawn(spot, mark);
         Vec3 pos = over(x, p, near(spot, mark), mark.y + scorch * lerp(k, 0.35, 0.22) * drawn, 4.0);
-        return new Pose(pos, mark.lerp(head(plan, t), 0.6), (float) lerp(k, 70.0, 80.0), 0.0F);
+        // up at the gate as the beam leaves it, then down with its head to the land (the gate stays in the picture)
+        return new Pose(pos, mark.lerp(head(plan, t), lerp(ProximaCmePlan.smooth(k), 0.9, 0.6)), (float) lerp(k, 70.0, 80.0), 0.0F);
     }
 
     /**

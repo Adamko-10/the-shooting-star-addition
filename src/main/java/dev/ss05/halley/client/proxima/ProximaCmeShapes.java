@@ -129,18 +129,50 @@ public final class ProximaCmeShapes {
         if (alpha <= 0.002F || from.distanceToSqr(to) < 1.0E-10) {
             return;
         }
-        Vec3[] line = new Vec3[25];
-        for (int k = 0; k <= 24; k++) {
-            line[k] = from.lerp(to, k / 24.0);
-        }
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        ProximaCosmos.band(b, p, line, sheath, 0xB31A33, alpha, 1.0);
+        softBand(b, p, from, to, sheath, 0xB31A33, alpha);
         ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) gain, 3.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
         b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        ProximaCosmos.band(b, p, line, core, coreRgb, alpha, 1.0);
+        softBand(b, p, from, to, core, coreRgb, alpha);
         ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * gain), 3.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
+    }
+
+    /**
+     * {@link ProximaCosmos#band} along a straight line, fading out at both ends over half its width, a quarter of it past each end
+     * (2026-12-18, Fable, C3, round 3, first run: cut off square, as SA-04A's thin ones are, a wide one drew a straight edge across the gate).
+     */
+    private static void softBand(BufferBuilder b, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double width, int rgb, float alpha) {
+        double length = from.distanceTo(to);
+        Vec3 way = to.subtract(from).scale(1.0 / length);
+        double soft = width * 0.25;
+        int n = 24;
+        Vec3 lastA = null;
+        Vec3 lastB = null;
+        double lastAt = 0.0;
+        float lastLit = 0.0F;
+        for (int i = -2; i <= n + 2; i++) {
+            // the two ends, then the fade's far side, then evenly between (never back over what is drawn)
+            double inner = Math.max(0.0, length - 2.0 * soft);
+            double s = i == -2 ? -soft : i == n + 2 ? length + soft : Math.min(soft, length * 0.5) + inner * ((i + 1.0) / (n + 2.0));
+            Vec3 at = from.add(way.scale(s));
+            Vec3 side = way.cross(p.eye().subtract(at));
+            side = (side.lengthSqr() < 1.0E-18 ? p.right() : side.normalize()).scale(width * 0.5);
+            float lit = i == -2 || i == n + 2 ? 0.0F : alpha;
+            Vec3 a = at.subtract(side);
+            Vec3 c = at.add(side);
+            if (lastA != null) {
+                ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAt, rgb, lastLit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAt, rgb, lastLit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, c, 1.0F, (float) s, rgb, lit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, a, 0.0F, (float) s, rgb, lit, ProximaCosmos.UP);
+            }
+            lastA = a;
+            lastB = c;
+            lastAt = s;
+            lastLit = lit;
+        }
     }
 
     /** The plates' colour: SA-04A's dark metal, then dull red, orange, white-hot. */
