@@ -653,13 +653,6 @@ public final class ProximaCmeHeavens {
         return wr <= 0.0 ? 0.0 : (1.0 - ProximaCmePlan.smooth((wr - scorch + 30.0) / 30.0)) * sight.left();
     }
 
-    /** The wall's height at radius {@code wr}: 120 blocks falling to 60 as it runs out, times the clamped root of the power. */
-    private static double waveHeight(ProximaCmePlan plan, double wr) {
-        double bowl = plan.params.bowlRadius();
-        double k = Mth.clamp((wr - bowl) / Math.max(1.0, plan.params.scorchRadius() - bowl), 0.0, 1.0);
-        return Mth.lerp(k, 120.0, 60.0) * Mth.clamp(Math.sqrt(plan.params.power()), 0.5, 2.0);
-    }
-
     /**
      * The wall of fire leaving the bowl's rim, leaning outward (its top 1.18 times as far out), dark smoke under a bright ragged
      * crown and a hot foot, blended so that it hides what stands behind it; its foot 8 blocks under the land all round. Behind it,
@@ -673,7 +666,7 @@ public final class ProximaCmeHeavens {
         if (shown < 0.004) {
             return;
         }
-        double wh = waveHeight(plan, wr);
+        double wh = plan.waveHeight(wr);
         feet(level, plan, wr);
         double far = v.far() * 0.95;
         ProximaCosmos.Pass pass = pass(v, Vec3.ZERO);
@@ -997,7 +990,7 @@ public final class ProximaCmeHeavens {
         if (shown < 0.004) {
             return;
         }
-        double wh = waveHeight(plan, wr);
+        double wh = plan.waveHeight(wr);
         feet(level, plan, wr);
         Vec3 mark = plan.target;
         double inner = Math.max(1.0, wr - BAND_HALF);

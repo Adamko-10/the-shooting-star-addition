@@ -448,6 +448,8 @@ public final class ProximaCmeOrbit {
         // the first shock wave: a shell of light swelling out from the gate past Earth (shockO: 1.15 radii a second, gone in about two)
         double s = (ct - at.SHOCK) / 20.0;
         double shock = s > 0.0 ? 3.2 * Math.exp(-s / 0.6) : 0.0;
+        // 2026-12-17 (Fable, C3, first run): gone as it reaches the camera, where its near side was cut off in a hard edge across the picture
+        shock *= ProximaCmePlan.smooth((p.eye().distanceTo(GATE_AT) - (0.3 + 1.15 * s)) / 0.7);
         if (shock > 0.01) {
             ProximaCosmos.Pass shell = placed(p, GATE_AT, 0.3 + 1.15 * s);
             set(orbit, shell, SHELL, (float) (0.55 * shock), 0.0F, 0.0F, 0.0F);

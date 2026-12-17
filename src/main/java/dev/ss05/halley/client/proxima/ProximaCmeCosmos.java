@@ -1193,7 +1193,7 @@ public final class ProximaCmeCosmos {
      * double helix, rings of shock; then (long) the relay heating white and sending on a narrower, brighter one.
      */
     private static void bolt(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t) {
-        double on = sramp(t, s.fire, s.fire + 0.08) * (1.0 - sramp(t, s.gate - 0.8, s.gate));
+        double on = sramp(t, s.fire, s.fire + 0.08) * (1.0 - sramp(t, s.gate - 1.4, s.gate - 0.1));
         double reach = boltReach(s, t);
         beam(program, p, Vec3.ZERO, 0.2, LENS_AT, on);
         beam(program, p, LENS_C, 0.12, reach, on * 1.15);

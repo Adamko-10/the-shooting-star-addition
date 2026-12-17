@@ -149,12 +149,14 @@ void main() {
         float dw = acos(clamp(dot(normalize(pos), SPOT), -1.0, 1.0)) - Param.x;
         float wv = exp(-dw * dw * 1800.0) + 0.35 * exp(-(dw + 0.07) * (dw + 0.07) * 2500.0)
             + 0.22 * smoothstep(-0.35, 0.0, dw) * step(dw, 0.0);
-        wv = clamp(wv * Param.y, 0.0, 1.0);
+        wv *= Param.y;
         if (wv < 0.002) {
             discard;
         }
-        // orange-red, not LET IT PASS's cream
-        fragColor = vec4(tone(vec3(2.4, 0.85, 0.42)), wv);
+        // orange-red, not REPEL's cream. 2026-12-17 (Fable, C3, first run): it was clamped at full strength, a flat painted band in the
+        // game (the previz's bloom hid that); now it thins out softly to both sides of a white-hot line
+        vec3 hot = mix(vec3(2.2, 0.66, 0.28), vec3(3.4, 2.1, 1.35), smoothstep(0.9, 2.6, wv));
+        fragColor = vec4(tone(hot), 1.0 - exp(-wv * 0.85));
     } else if (mode == 35) {
         vec3 o = normalize(pos);
         float la = abs(asin(clamp(dot(o, MAGNETIC), -1.0, 1.0)));

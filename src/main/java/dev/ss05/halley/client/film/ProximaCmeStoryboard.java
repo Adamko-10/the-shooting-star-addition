@@ -131,8 +131,9 @@ public final class ProximaCmeStoryboard {
             // in a hole too tight for a camera before them: from over their head instead
             pos = feet.add(x.forward().scale(0.3)).add(0.0, 2.6, 0.0);
         }
-        // (a little under the hand: the arm is raised while the button is pressed and hangs lower after it)
-        return new Pose(pos, hand.add(0.0, -0.22, 0.0), (float) lerp(e, 44.0, 37.0), 0.0F);
+        // (a little under the hand: the arm is raised while the button is pressed and hangs lower after it; no lower, or the frame cuts
+        // the top of their head off)
+        return new Pose(pos, hand.add(0.0, lerp(e, -0.10, -0.04), 0.0), (float) lerp(e, 44.0, 39.0), 0.0F);
     }
 
     /**
@@ -210,7 +211,13 @@ public final class ProximaCmeStoryboard {
         double fall = at.extended ? Math.pow(1.0 - ProximaCmePlan.ramp(t, at.WAVE_SHOT, at.WAVE_SHOT + 26.0), 3.0) : 0.0;
         Vec3 spot = mark.add(plan.forward.scale(lerp(e, -405.0, -500.0) * wide)).add(plan.right.scale(lerp(e, -40.0, -90.0) * wide));
         double y = mark.y + lerp(climb * climb, 9.0, 150.0) * wide * drawn(spot, mark) + 420.0 * wide * fall;
-        Vec3 pos = over(x, p, near(spot, mark), y, 2.5);
+        // 2026-12-17 (Fable, C3, first run): with a short view distance the camera stands where the wall of fire runs (its top leans 1.18 times
+        // as far out), and for a second the picture was only its smoke: it rises over the crown before the wall gets there
+        Vec3 stand = near(spot, mark);
+        double front = plan.waveRadius(t);
+        double lift = ProximaCmePlan.smooth((front * 1.18 - Math.hypot(stand.x - mark.x, stand.z - mark.z) + 140.0) / 120.0);
+        y += lift * Math.max(0.0, mark.y + plan.waveHeight(front) + 24.0 - y);
+        Vec3 pos = over(x, p, stand, y, 2.5);
         return new Pose(pos, mark.add(0.0, lerp(e, 55.0, 10.0) * wide, 0.0), 76.0F, 0.0F);
     }
 

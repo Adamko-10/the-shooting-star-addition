@@ -416,6 +416,10 @@ public final class ProximaCmeFx {
         Vec3 out = away.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : away.normalize();
         for (int i = 0; i < this.count(Math.round(40 * k)); i++) {
             Vec3 at = camera.add(this.gauss(6.0), this.gauss(1.5) - 1.0, this.gauss(6.0));
+            if (at.distanceToSqr(camera) < 9.0) {
+                // (right before the lens a puff is a handful of huge squares)
+                continue;
+            }
             double fling = (0.5 + this.random.nextDouble() * 0.6) * (0.5 + 0.5 * k);
             this.particle(level, this.random.nextFloat() < 0.6F ? ParticleTypes.CLOUD : ParticleTypes.POOF, at, out.x * fling,
                 0.05 + this.random.nextDouble() * 0.15, out.z * fling);
@@ -1291,7 +1295,7 @@ public final class ProximaCmeFx {
             float kick = (float) Math.min(1.0, at.kick(ft));
             float snaps = (float) Math.min(1.4, at.snapKick(ft));
             shake += 0.16F * kick * (float) ProximaCmePlan.smooth((ft - at.JOLT0 + 10.0) / 80.0) + 0.05F * (float) at.strain(ft) + 0.2F * snaps;
-            screen.flash(0xFFFFFF, 0.1F * Math.min(1.0F, snaps) * flashes);
+            screen.flash(0xFFFFFF, 0.05F * Math.min(1.0F, snaps) * flashes);
         }
         if (ft >= at.IMPLOSION && ft < at.BOUNCE) {
             float cave = (float) at.cave(ft);
@@ -1310,7 +1314,7 @@ public final class ProximaCmeFx {
             }
             float white = frames > 0.0F ? FRAMES.length * FRAME_TICKS : 0.0F;
             if (b >= white) {
-                screen.flash(0xFFFFFF, 0.4F * (float) Math.exp(-(b - white) / 2.0) * flashes);
+                screen.flash(0xFFFFFF, 0.24F * (float) Math.exp(-(b - white) / 2.0) * flashes);
             }
             // thrown back: what the implosion pulled in is pushed out again, as a ripple
             screen.zoomBlur(0.5F * (float) Math.exp(-b / 2.4));

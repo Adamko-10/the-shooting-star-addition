@@ -82,6 +82,13 @@ public final class ProximaCmePlan {
         return this.params.bowlRadius() + (this.params.scorchRadius() - this.params.bowlRadius()) * (1.0 - Math.pow(1.0 - k, 1.5));
     }
 
+    /** The wall of fire's height at radius {@code wr}: 120 blocks falling to 60 as it runs out, times the clamped root of the power. */
+    public double waveHeight(double wr) {
+        double bowl = this.params.bowlRadius();
+        double k = Mth.clamp((wr - bowl) / Math.max(1.0, this.params.scorchRadius() - bowl), 0.0, 1.0);
+        return Mth.lerp(k, 120.0, 60.0) * Mth.clamp(Math.sqrt(this.params.power()), 0.5, 2.0);
+    }
+
     /** How far out the air's shock is at {@code t} (0 before the impact). */
     public double airRadius(double t) {
         return Math.max(0.0, t - this.at.IMPACT) * AIR_SPEED;
