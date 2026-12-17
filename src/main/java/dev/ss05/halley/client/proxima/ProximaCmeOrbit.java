@@ -417,7 +417,7 @@ public final class ProximaCmeOrbit {
         // the gate's shot: SA-04A's refocused beam from the gate down onto the spot (the land's pillar seen from space), thicker, its bolt's
         // head racing down it, the flash where it lands and a ring of light running out over the land; standing until after the impact
         double firing = ct >= at.GATE_FIRES ? ProximaCmePlan.smooth((ct - at.GATE_FIRES) / 2.4)
-            * (1.0 - ProximaCmePlan.smooth((ct - at.IMPACT - 8.0) / 64.0)) * g.keep() : 0.0;
+            * (1.0 - ProximaCmePlan.smooth((ct - at.IMPACT - 8.0) / 32.0)) * g.keep() : 0.0;
         if (firing > 0.002) {
             Vec3 ground = SPOT.scale(1.002);
             Vec3 down = ground.subtract(GATE);

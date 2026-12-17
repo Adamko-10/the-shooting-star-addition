@@ -270,17 +270,17 @@ public final class ProximaCmeClock {
      * The gate is SA-04A's (2026-12-17, Fable, C3, round 3): its plates come and unfold in a second, as there. And it goes: folded up and gone
      * three seconds after the impact (Adam's bug: "the gates are in the sky forever and duplicate").
      */
-    public static final int GATE_FOLDS = 20;
+    public static final int GATE_FOLDS = 30;
     public static final int GATE_GONE = 64;
 
     /** How far the gate has unfolded, 0 to 1 (SA-04A's 0.35 s and 0.6 s), and back to 0 after the impact. */
     public double gateOpen(double t) {
-        return smooth((t - this.GATE - 7.0) / 12.0) * (1.0 - smooth((t - this.IMPACT - GATE_FOLDS) / 28.0));
+        return smooth((t - this.GATE - 7.0) / 12.0) * (1.0 - smooth((t - this.IMPACT - GATE_FOLDS) / 26.0));
     }
 
     /** 1 while the gate is there, to 0 as its plates shrink away ({@code ProximaCosmos.Gate.keep}). */
     public double gateKeep(double t) {
-        return 1.0 - smooth((t - this.IMPACT - GATE_FOLDS - 20.0) / (GATE_GONE - GATE_FOLDS - 20.0));
+        return 1.0 - smooth((t - this.IMPACT - GATE_FOLDS - 18.0) / (GATE_GONE - GATE_FOLDS - 18.0));
     }
 
     /** Whether there is a gate at all at {@code t}. */

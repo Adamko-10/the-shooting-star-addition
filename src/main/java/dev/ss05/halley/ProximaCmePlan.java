@@ -161,9 +161,12 @@ public final class ProximaCmePlan {
         return Math.pow(ramp(t, this.at.PILLAR, this.at.IMPACT), 1.35);
     }
 
-    /** How strongly the pillar shows: from the moment it starts until a few seconds after it landed. */
+    /**
+     * How strongly the pillar shows: from the moment it starts until two seconds after it landed. (2026-12-18, Fable, C3, round 3, first run: it
+     * goes before its gate folds up at {@link ProximaCmeClock#GATE_FOLDS}; it stood on for a second out of a gate that was already folding.)
+     */
     public double pillarShown(double t) {
-        return t <= this.at.PILLAR ? 0.0 : 1.0 - smooth((t - this.at.IMPACT - 10.0) / 58.0);
+        return t <= this.at.PILLAR ? 0.0 : 1.0 - smooth((t - this.at.IMPACT - 8.0) / 32.0);
     }
 
     /** The way to Proxima Centauri from the land: high, a little behind the caster and to their right. It does not turn with the sky. */
