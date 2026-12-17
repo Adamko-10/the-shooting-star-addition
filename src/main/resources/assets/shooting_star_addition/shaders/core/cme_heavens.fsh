@@ -19,8 +19,8 @@
 // 39 the wall of fire (uv.x round it, uv.y up it; Param.x: how strong), blended
 // 40 the burning band on the ground at the wall's foot (uv.y -1..1 across its 40 blocks; Param.x), added
 // 41 the gate's shock wave on the land: a low wall of white air (uv.x round it, uv.y up it; Param.x: how strong), blended
-// 42 the smoke lying inside the wall of fire (uv: blocks from the mark / 60; Param.x: how thick, Param.y: cleared from the middle out
-//    to here, Param.z: the bowl's radius, both / 60), blended
+// 42 the smoke lying inside the wall of fire (uv: blocks from the mark / 60; Param.x: how thick, Param.y: cleared this far
+//    from the camera, Param.z: the bowl's radius, both / 60), blended
 // Paint > 0.5: solids are drawn black (the card of light painted for a shader pack, where they only hide what is behind)
 uniform float Mode;
 uniform float Time;
@@ -248,18 +248,22 @@ void main() {
     } else if (mode == 42) {
         // 2026-12-17 (Fable, C3, second run): dark rolling smoke, the molten bowl glowing up through it
         float r = length(uv);
-        vec3 q = vec3(uv * 1.7, Time * 0.22);
-        float n = fbm(q + 0.9 * vec3(fbm3(q * 1.3), fbm3(q * 1.3 + vec3(5.2, 1.3, 2.8)), 0.0));
-        float a = Param.x * (Param.y > 0.0 ? smoothstep(Param.y - 0.9, Param.y, r + 0.7 * (n - 0.5)) : 1.0);
+        vec3 q = vec3(uv * 1.5, Time * 0.35);
+        float n = fbm(q + 0.35 * vec3(fbm3(q * 2.1), fbm3(q * 2.1 + vec3(5.2, 1.3, 2.8)), 0.0));
+        // the same a step toward the light in the middle: billows lit on that side
+        float n2 = fbm3(q + vec3(-0.16 * uv / max(r, 0.2), 0.0));
+        float a = Param.x * (Param.y > 0.0 ? smoothstep(Param.y - 1.4, Param.y, length(pos) / 60.0 + 1.6 * (n - 0.5)) : 1.0);
         // not as a ceiling right over someone standing in it
         a *= smoothstep(25.0, 80.0, length(pos));
         if (a < 0.01) {
             discard;
         }
-        vec3 c = mix(vec3(0.028, 0.013, 0.013), vec3(0.15, 0.065, 0.045), smoothstep(0.28, 0.72, n));
-        float lit = exp(-r * r / max(Param.z * Param.z, 0.01) * 1.4) + 0.12;
-        float veins = 1.0 - smoothstep(0.0, 0.09, abs(n - 0.46));
-        c += vec3(1.7, 0.5, 0.11) * veins * lit;
+        float lit = exp(-r * r / max(Param.z * Param.z, 0.01) * 1.1);
+        float side = clamp(0.5 + 3.0 * (n - n2), 0.0, 1.0);
+        vec3 c = mix(vec3(0.010, 0.005, 0.006), vec3(0.060, 0.026, 0.022), smoothstep(0.3, 0.7, n) * (0.4 + 0.6 * side));
+        // where it is thin, the molten rock under it
+        c += vec3(1.5, 0.38, 0.07) * lit * spow(1.0 - smoothstep(0.26, 0.52, n), 1.5);
+        c += vec3(0.20, 0.06, 0.025) * side * (0.25 + lit);
         fragColor = vec4(display(c), clamp(a, 0.0, 1.0));
     } else {
         fragColor = color;

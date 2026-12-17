@@ -720,8 +720,8 @@ public final class ProximaCmeHeavens {
     }
 
     /**
-     * 2026-12-17 (Fable, C3, second run): the smoke lying on the land inside the wall of fire, the bowl glowing up through it, clearing from
-     * the middle out from five seconds after the impact on. The bowl and the burnt land round it are over a thousand chunk sections changed at
+     * 2026-12-17 (Fable, C3, second run): the smoke lying on the land inside the wall of fire, the bowl glowing up through it, blown off from
+     * the camera toward the mark between some six and ten seconds after the impact. The bowl and the burnt land round it are over a thousand chunk sections changed at
      * once, and the game rebuilds them from the camera outward: for some three seconds the film, looking down from over the wall, saw square
      * holes in the bowl and green land behind the fire. Only for who looks from above: low down the wall hides all that by itself, and
      * someone standing in it gets no ceiling. (Not with a shader pack: what is drawn there can only add light.)
@@ -730,14 +730,15 @@ public final class ProximaCmeHeavens {
         ProximaCmePlan plan = sight.plan();
         double since = sight.t() - plan.at.IMPACT;
         double wr = plan.waveRadius(sight.t());
-        double thick = ProximaCmePlan.smooth((since - ProximaCmePlan.WAVE_DELAY) / 10.0) * (1.0 - ProximaCmePlan.smooth((since - 165.0) / 30.0))
+        double thick = ProximaCmePlan.smooth((since - ProximaCmePlan.WAVE_DELAY) / 10.0) * (1.0 - ProximaCmePlan.smooth((since - 195.0) / 20.0))
             * ProximaCmePlan.smooth((v.eye().y - plan.target.y - 20.0) / 30.0) * sight.left();
         if (thick < 0.01 || wr <= 1.0) {
             return;
         }
-        double cleared = since < 100.0 ? 0.0 : plan.params.scorchRadius() * 1.2 * Math.pow((since - 100.0) / 80.0, 1.5);
         double cx = plan.target.x - v.eye().x;
         double cz = plan.target.z - v.eye().z;
+        // (in the order the game rebuilds the land: from the camera outward)
+        double cleared = since < 115.0 ? 0.0 : 1.1 * (Math.hypot(cx, cz) + wr) * Math.pow((since - 115.0) / 85.0, 2.4);
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         // rings from the mark to the wall's foot, 8 blocks over the old land or whatever stands higher (the bowl itself is under it)
         double[] low = FOOT_IN;
