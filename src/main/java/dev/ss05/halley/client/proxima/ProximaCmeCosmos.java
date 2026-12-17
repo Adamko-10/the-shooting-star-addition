@@ -391,7 +391,8 @@ public final class ProximaCmeCosmos {
                 return riding;
             }
             if (t < s.leaveRelay - 0.4) {
-                return join(riding, relay(s, t), ease5((t - s.relayShot + 0.6) / 1.4));
+                // (2026-12-18, first run of round 3: only as the head gets there; started earlier, the camera overtook it and the beam was out of the picture)
+                return join(riding, relay(s, t), ease5((t - s.relayIn + 0.3) / 0.9));
             }
             return join(relay(s, t), rideBeside(onward(s, t), smooth((t - s.leaveRelay) / 0.4)), ease5((t - s.leaveRelay + 0.4) / 1.3));
         }
