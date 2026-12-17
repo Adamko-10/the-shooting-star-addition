@@ -418,7 +418,8 @@ public final class StarClientBridge {
                 int w = UiApi.width(graphics);
                 int h = UiApi.height(graphics);
                 dev.ss05.halley.client.proxima.ProximaCmeHud.film(graphics, fx, partial, w, h);
-                FilmTitle.caption(graphics, dev.ss05.halley.client.proxima.ProximaCmeHud.caption(fx, partial), w, h);
+                FilmTitle.caption(graphics, dev.ss05.halley.client.proxima.ProximaCmeHud.caption(fx, partial), w, h,
+                    dev.ss05.halley.client.proxima.ProximaCmeHud.INK, 0xE9F2FA);
                 CmeTitle.draw(graphics, fx, ct, weight, w, h);
             });
             return;

@@ -3,6 +3,7 @@ package dev.ss05.halley.client.proxima;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
+import dev.ss05.halley.ProximaParams;
 import dev.ss05.halley.client.FilmView;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
@@ -74,7 +75,9 @@ public final class ProximaCmeAfter {
             return null;
         }
         double since = JumboState.clock.getAsDouble() - landed;
-        return since < 0.0 || since > ProximaCmePlan.Sky.AURORA_LASTS ? null : new Sight(plan, ProximaCmePlan.IMPACT + since, 1.0F, null);
+        // (a bowl that stays hot for good goes on shimmering after the auroras)
+        boolean over = since > ProximaCmePlan.Sky.AURORA_LASTS && plan.params.radiationTicks() != ProximaParams.PERMANENT;
+        return since < 0.0 || over ? null : new Sight(plan, ProximaCmePlan.IMPACT + since, 1.0F, null);
     }
 
     /** How hard the magnetic storm blows where the camera is, 0 to 1: from the pillar on, within the scorch, for five minutes. */

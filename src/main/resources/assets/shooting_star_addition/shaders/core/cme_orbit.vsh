@@ -1,7 +1,7 @@
 #version 150
 
-// SA-04 Proxima's film, its space and Earth shots (client/proxima/ProximaCosmos): a scene of its own, in its own units
-// (the star's radius is 1, Earth's is 1), drawn over the world while those shots play.
+// SA-04B the Proxima CME's film near Earth (client/proxima/ProximaCmeOrbit): the gate, its bolt, shock and pillar, the burning
+// point, the wave and the auroras, in the Earth scene's own units (Earth's radius is 1, on the origin).
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 

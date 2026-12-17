@@ -1,9 +1,13 @@
 #version 150
 
-// SA-04 Proxima's film, its space and Earth shots (client/proxima/ProximaCosmos): a scene of its own, in its own units
-// (the star's radius is 1, Earth's is 1), drawn over the world while those shots play.
+// SA-04B Proxima CME over the land (client/proxima/ProximaCmeHeavens): the star, the gate, the pillar and the wall of fire, in
+// blocks round the camera. ModelMat places a shape (a unit pillar, a unit sphere); ModelViewMat is only the camera's turn.
+// Far > 0: whatever lies further off is pulled in along the line of sight to that distance, so that it stays inside the far
+// plane at the same place on screen (the bolt runs out to the star, the shock wave swells past the far plane).
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+uniform mat4 ModelMat;
+uniform float Far;
 
 in vec3 Position;
 in vec2 UV0;
@@ -16,9 +20,15 @@ out vec4 color;
 out vec3 normal;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    pos = Position;
+    vec4 world = ModelMat * vec4(Position, 1.0);
+    vec4 seen = ModelViewMat * vec4(world.xyz, 1.0);
+    float d = length(seen.xyz);
+    if (Far > 0.0 && d > Far) {
+        seen.xyz *= Far / d;
+    }
+    gl_Position = ProjMat * seen;
+    pos = world.xyz;
     uv = UV0;
     color = Color;
-    normal = Normal;
+    normal = mat3(ModelMat) * Normal;
 }
