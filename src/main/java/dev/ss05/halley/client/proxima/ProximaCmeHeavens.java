@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.ProximaCmeClock;
 import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.render.FilmEye;
@@ -44,9 +45,9 @@ import org.joml.Vector3f;
 
 /**
  * <b>FABLE'S FILE.</b> The Proxima CME over the land, for everyone (2026-12-17, task C3): the red star, the gate with its bolt and its
- * shock wave, the pillar and the wall of fire. The previz Adam approved as shown ({@code RETURN/previz/C2}: {@code cmeLand} in
- * story.js, "the land" in cme.js, the reel {@code cme_ground}) rebuilt in the world on {@link ProximaCmePlan}'s clock, with its own
- * shader ({@code cme_heavens}, a material per mode). What is drawn comes from {@link ProximaCmeAfter#sight}, so whoever joins after
+ * shock wave, the pillar and the wall of fire. The previz Adam approved as shown ({@code RETURN/previz/C2b}: {@code cmeLand} in
+ * story.js, "the land" in cme.js, the reel {@code cme_ground}) rebuilt in the world on the clock of its plan ({@link ProximaCmePlan#at}:
+ * the 59 s film's or the extended one's, whichever the caster had), with its own shader ({@code cme_heavens}, a material per mode). What is drawn comes from {@link ProximaCmeAfter#sight}, so whoever joins after
  * the strike still sees the star, and the gate cooling until it folds up.
  *
  * <p>Drawn after the particles with the world's depth, in blocks round the camera. The star stands infinitely far off: it is drawn
@@ -72,6 +73,7 @@ public final class ProximaCmeHeavens {
     private static final int CORE = 38;
     private static final int WALL = 39;
     private static final int BURN = 40;
+    private static final int AIR = 41;
     /** What of a sky thing is drawn: all of it, only what covers the sky (a card's cover), only its light (a card's light). */
     private static final int ALL = 0;
     private static final int COVER_ONLY = 1;
@@ -84,6 +86,17 @@ public final class ProximaCmeHeavens {
     private static final int AROUND = 160;
     private static final int WALL_ROWS = 12;
     private static final double BAND_HALF = 20.0;
+    /**
+     * The gate's shock wave: how bright its shell is (the previz's 3.0 was graded by its bloom and tone curve: half of it here), how
+     * thick its ring on the clouds is (the previz's torus: 3.5 % of its radius each way, 3 blocks up and down), and over how many blocks
+     * round the eye its light is held back as it passes.
+     */
+    private static final double SHELL_LIGHT = 1.5;
+    private static final double CLOUD_RING = 0.035;
+    private static final double CLOUD_RING_HIGH = 3.0;
+    private static final double PASSING = 110.0;
+    /** The ring's colour on the clouds (the previz's 1.9, 1.5, 1.5, its gain apart). */
+    private static final int RING_PINK = 0xFFC9C9;
     /** A card's sky things are painted this far from its camera (the star's card), and the cards' sides fade over their outer 30 %. */
     private static final double PAINT_DISTANCE = 100.0;
     private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
@@ -99,6 +112,7 @@ public final class ProximaCmeHeavens {
     private static final double[] FOOT = new double[AROUND];
     private static final double[] FOOT_IN = new double[AROUND];
     private static final double[] FOOT_OUT = new double[AROUND];
+    private static final double[] AIR_FOOT = new double[AROUND];
     private static final ByteBufferBuilder GLOW_BYTES = new ByteBufferBuilder(1 << 16);
     private static final ByteBufferBuilder CARD_BYTES = new ByteBufferBuilder(1 << 14);
     private static final CardTarget STAR_LIGHT = new CardTarget(1024, false);
@@ -208,6 +222,7 @@ public final class ProximaCmeHeavens {
                     if (look.open()) {
                         gate(program, view, sight, ALL);
                         gateLights(program, view, sight, look);
+                        shockWave(program, view, sight, look, level);
                     }
                     pillar(program, view, sight);
                     wave(program, view, sight, level);
@@ -237,11 +252,7 @@ public final class ProximaCmeHeavens {
     /** Whether a film of this very CME holds the screen in space now (then nothing of the land is seen). */
     private static boolean filmInSpace(ProximaCmeAfter.Sight sight, float partial) {
         ProximaCmeFx live = sight.live();
-        if (live == null || live.filmWeight() <= 0.5F) {
-            return false;
-        }
-        float ct = live.filmTime(partial);
-        return !Float.isNaN(ct) && (ProximaCmeCosmos.covers(ct) || ProximaCmeOrbit.covers(ct));
+        return live != null && live.inSpace(partial);
     }
 
     private static Look look(ClientLevel level, Camera camera, float partial) {
@@ -259,8 +270,9 @@ public final class ProximaCmeHeavens {
     // ---- Proxima in the sky. -------------------------------------------------------------------------------------------------
 
     private static boolean starShown(ProximaCmeAfter.Sight sight, Look look) {
-        double rq = ProximaCmePlan.ramp(sight.t(), ProximaCmePlan.BOUNCE, ProximaCmePlan.BOUNCE + 32);
-        return ProximaCmePlan.starBright(sight.t()) * sight.left() * look.fade() >= 0.002 || rq > 0.0 && rq < 1.0;
+        ProximaCmeClock at = sight.plan().at;
+        double rq = ProximaCmePlan.ramp(sight.t(), at.BOUNCE, at.BOUNCE + 32);
+        return at.starBright(sight.t()) * sight.left() * look.fade() >= 0.002 || rq > 0.0 && rq < 1.0;
     }
 
     /**
@@ -271,24 +283,25 @@ public final class ProximaCmeHeavens {
      */
     private static void star(ShaderInstance program, View v, ProximaCmeAfter.Sight sight, Look look, double distance, int part) {
         double t = sight.t();
-        double pb = ProximaCmePlan.starBright(t) * sight.left() * look.fade();
-        double rq = ProximaCmePlan.ramp(t, ProximaCmePlan.BOUNCE, ProximaCmePlan.BOUNCE + 32);
+        ProximaCmeClock at = sight.plan().at;
+        double pb = at.starBright(t) * sight.left() * look.fade();
+        double rq = ProximaCmePlan.ramp(t, at.BOUNCE, at.BOUNCE + 32);
         boolean ring = rq > 0.0 && rq < 1.0;
         boolean lit = pb >= 0.002;
         if (!lit && !ring) {
             return;
         }
-        Vec3 at = sight.plan().starDirection().scale(distance);
+        Vec3 way = sight.plan().starDirection().scale(distance);
         ProximaCosmos.Pass pass = pass(v, Vec3.ZERO);
         if (part != LIGHT_ONLY && lit) {
             float cover = (float) (0.55 * Math.min(1.0, pb * 1.6) * look.day());
             if (cover > 0.004F) {
                 BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
                 double r = distance * (0.015 + 0.15 * pb);
-                sprite(b, at, v.right(), v.up(), r, r, 0x7A1014, cover);
+                sprite(b, way, v.right(), v.up(), r, r, 0x7A1014, cover);
                 // and in its middle the red of the star itself: light added to a blue day sky only ever makes it whiter (the first test run)
                 double red = distance * (0.016 + 0.055 * Math.min(1.0, pb));
-                sprite(b, at, v.right(), v.up(), red, red, 0xFF2E16, (float) (Math.min(1.0, pb * 5.0) * look.day()));
+                sprite(b, way, v.right(), v.up(), red, red, 0xFF2E16, (float) (Math.min(1.0, pb * 5.0) * look.day()));
                 blended();
                 set(program, COVER, IDENTITY, 0.0, 1.0F, 0.0F, 0.0F, 0.0F);
                 ProximaCosmos.draw(program, pass, b);
@@ -306,19 +319,19 @@ public final class ProximaCmeHeavens {
             float ray = (float) Math.min(1.0, 0.9 * pb);
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
             boolean day = look.day() > 0.5;
-            sprite(b, at, v.right(), v.up(), halo, halo, day ? 0xFF7A50 : 0xFFB9A0, (float) (Math.min(1.0, pb * (day ? 0.8 : 1.6)) * flicker));
+            sprite(b, way, v.right(), v.up(), halo, halo, day ? 0xFF7A50 : 0xFFB9A0, (float) (Math.min(1.0, pb * (day ? 0.8 : 1.6)) * flicker));
             // by day it is a red star until it blazes, then white-hot in its middle
             double white = day ? ProximaCmePlan.smooth((pb - 0.45) / 0.5) : 1.0;
-            sprite(b, at, v.right(), v.up(), core, core, 0xFFFFFF, (float) (Math.min(1.0, pb * 2.5) * white));
-            sprite(b, at, v.right(), v.up(), distance * 1.7 * pb * 0.5, thin, 0xFF8A70, ray);
-            sprite(b, at, v.right(), v.up(), thin, distance * 1.2 * pb * 0.5, 0xFF8A70, ray);
+            sprite(b, way, v.right(), v.up(), core, core, 0xFFFFFF, (float) (Math.min(1.0, pb * 2.5) * white));
+            sprite(b, way, v.right(), v.up(), distance * 1.7 * pb * 0.5, thin, 0xFF8A70, ray);
+            sprite(b, way, v.right(), v.up(), thin, distance * 1.2 * pb * 0.5, 0xFF8A70, ray);
             set(program, SPRITE, IDENTITY, 0.0, 1.0F, 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, pass, b);
         }
         if (ring) {
             double half = distance * (0.02 + 1.5 * out3(rq)) * 0.5;
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            sprite(b, at, v.right(), v.up(), half, half, 0xFFB0A0, (float) (0.9 * (1.0 - rq) * sight.left() * look.fade() * look.flash()));
+            sprite(b, way, v.right(), v.up(), half, half, 0xFFB0A0, (float) (0.9 * (1.0 - rq) * sight.left() * look.fade() * look.flash()));
             set(program, RING, IDENTITY, 0.0, 1.0F, 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, pass, b);
         }
@@ -329,11 +342,11 @@ public final class ProximaCmeHeavens {
     /** How far the gate is unfolded at the plan's tick: as it opens, times its folding up at the end of its five minutes. */
     private static double gateOpen(ProximaCmeAfter.Sight sight) {
         double since = sight.since();
-        return ProximaCmePlan.gateOpen(sight.t()) * (since < 0.0 ? 1.0 : ProximaCmePlan.Sky.gate(since)) * sight.left();
+        return sight.plan().at.gateOpen(sight.t()) * (since < 0.0 ? 1.0 : ProximaCmePlan.Sky.gate(since)) * sight.left();
     }
 
     private static boolean gateShown(ProximaCmeAfter.Sight sight) {
-        return sight.t() >= ProximaCmePlan.GATE && gateOpen(sight) > 0.001;
+        return sight.t() >= sight.plan().at.GATE && gateOpen(sight) > 0.001;
     }
 
     /** The gate's plane: x and y in it, z the way it faces (down onto the mark), as the previz's lookAt turns it. */
@@ -361,8 +374,8 @@ public final class ProximaCmeHeavens {
         double k = Math.min(1.0, v.far() * 0.9 / Math.max(1.0, rel.length() + radius * 2.4));
         Matrix4f model = new Matrix4f().translate((float) (rel.x * k), (float) (rel.y * k), (float) (rel.z * k)).scale((float) k);
         Vec3[] axes = gateAxes(plan);
-        double heat = ProximaCmePlan.gateHeat(t);
-        double shake = ProximaCmePlan.gateShake(t);
+        double heat = plan.at.gateHeat(t);
+        double shake = plan.at.gateShake(t);
         ProximaCosmos.Pass pass = pass(v, Vec3.ZERO);
         opaque();
         set(program, FRAME, model, 0.0, (float) heat, 0.0F, 0.0F, 0.0F);
@@ -377,9 +390,9 @@ public final class ProximaCmeHeavens {
             return;
         }
         additive();
-        double fold = open / Math.max(1.0E-6, ProximaCmePlan.gateOpen(t));
-        double disc = ProximaCmePlan.smooth((t - ProximaCmePlan.CATCH) / 8.0)
-            * (1.0 - 0.7 * ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 20.0) / 140.0)) * fold;
+        double fold = open / Math.max(1.0E-6, plan.at.gateOpen(t));
+        double disc = ProximaCmePlan.smooth((t - plan.at.CATCH) / 8.0)
+            * (1.0 - 0.7 * ProximaCmePlan.smooth((t - plan.at.IMPACT - 20.0) / 140.0)) * fold;
         if (disc > 0.002) {
             double r = radius * 0.97;
             Vec3 x = axes[0].scale(r);
@@ -420,8 +433,8 @@ public final class ProximaCmeHeavens {
     }
 
     /**
-     * The gate's light: the bolt from the star, arriving over 7 ticks as it is caught and held until the gate fires; the first
-     * shock wave, a thin shell of light swelling out 130 blocks a tick, gone in about 2.5 s; the ring of light off the gate.
+     * The gate's light: the bolt from the star, arriving over 7 ticks as it is caught and held until the gate fires, and the ring of light
+     * off the gate as it vents (its shock wave is {@link #shockWave}'s).
      */
     private static void gateLights(ShaderInstance program, View v, ProximaCmeAfter.Sight sight, Look look) {
         double t = sight.t();
@@ -429,8 +442,8 @@ public final class ProximaCmeHeavens {
         Vec3 rel = plan.gatePosition().subtract(v.eye());
         double far = v.far() * 0.95;
         ProximaCosmos.Pass pass = pass(v, Vec3.ZERO);
-        double arrive = ProximaCmePlan.smooth((t - ProximaCmePlan.CATCH + 7.0) / 7.0);
-        double bolt = bolt(t) * sight.left();
+        double arrive = ProximaCmePlan.smooth((t - plan.at.CATCH + 7.0) / 7.0);
+        double bolt = bolt(plan.at, t) * sight.left();
         additive();
         if (bolt > 0.002 && arrive > 1.0E-4) {
             double length = BOLT_LENGTH * arrive;
@@ -440,16 +453,7 @@ public final class ProximaCmeHeavens {
             set(program, BEAM, IDENTITY, far, (float) bolt, 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, pass, b);
         }
-        double since = t - ProximaCmePlan.SHOCK;
-        if (since >= 0.0 && since < 50.0) {
-            double radius = 120.0 + 130.0 * since;
-            float a = (float) (shock(since) * look.flash() * sight.left());
-            Matrix4f model = new Matrix4f().translate((float) rel.x, (float) rel.y, (float) rel.z).scale((float) radius);
-            // (half the previz's: the screen clips where its tone curve rolled off, and the rim came out as a solid white hoop)
-            set(program, SHELL, model, far, 0.45F * a, 0.0F, 0.0F, 0.0F);
-            ProximaCosmos.draw(program, pass, shellMesh());
-        }
-        double gq = ProximaCmePlan.ramp(t, ProximaCmePlan.SHOCK, ProximaCmePlan.SHOCK + 30);
+        double gq = ProximaCmePlan.ramp(t, plan.at.SHOCK, plan.at.SHOCK + 30);
         if (gq > 0.0 && gq < 1.0) {
             double half = (200.0 + 2600.0 * out3(gq)) * 0.5;
             double k = Math.min(1.0, v.far() * 0.9 / Math.max(1.0, rel.length() + half));
@@ -461,13 +465,104 @@ public final class ProximaCmeHeavens {
     }
 
     /** How strong the bolt is at {@code t} (the previz's 1.3 while held). */
-    private static double bolt(double t) {
-        return t > ProximaCmePlan.CATCH - 7 ? (1.0 - ProximaCmePlan.smooth((t - ProximaCmePlan.GATE_FIRES + 6.0) / 10.0)) * 1.3 : 0.0;
+    private static double bolt(ProximaCmeClock at, double t) {
+        return t > at.CATCH - 7 ? (1.0 - ProximaCmePlan.smooth((t - at.GATE_FIRES + 6.0) / 10.0)) * 1.3 : 0.0;
     }
 
-    /** The first shock wave's strength {@code since} ticks after it left: the previz's, cut off smoothly by 2.5 s. */
-    private static double shock(double since) {
-        return 1.3 * Math.exp(-since / 22.0) * (1.0 - ProximaCmePlan.smooth((since - 38.0) / 12.0));
+    // ---- The gate's shock wave, for everyone. -------------------------------------------------------------------------------------
+
+    /**
+     * 2026-12-17 (Fable, C3): THE GATE'S SHOCK WAVE, seen by everyone without a film (Adam: "add a shockwave visible from 3rd person no
+     * cutscene when the relay processes all the energy"; the previz's cmeLand, shockG, shockCloud and shockLand). The first build's swelled
+     * 130 blocks a tick and nobody saw it; now a shell of light swells out from the gate at {@link ProximaCmePlan#SHOCK_SPEED}, a ring of
+     * light runs out over the cloud layer where it goes through it (the clouds stay where they are: "the shockwave from the gate thing
+     * shouldnt move the clouds ... then the big beam will actually move the clouds"), and where it comes down onto the land a low wall of
+     * white air runs out over it. As it passes the eye its light is held back, so that the picture never goes white. Looks only.
+     */
+    private static void shockWave(ShaderInstance program, View v, ProximaCmeAfter.Sight sight, Look look, ClientLevel level) {
+        double t = sight.t();
+        ProximaCmePlan plan = sight.plan();
+        double shown = plan.shockShown(t) * sight.left();
+        if (shown < 0.004) {
+            return;
+        }
+        // 2026-12-17 (Fable, C3 review): its whites a third as strong with reduced flashes, as the gate's own flash and the shell before it
+        double dim = look.flash();
+        Vec3 gate = plan.gatePosition();
+        Vec3 rel = gate.subtract(v.eye());
+        double radius = plan.shockRadius(t);
+        double close = passing(radius, rel.length());
+        double far = v.far() * 0.95;
+        ProximaCosmos.Pass pass = pass(v, Vec3.ZERO);
+        additive();
+        Matrix4f model = new Matrix4f().translate((float) rel.x, (float) rel.y, (float) rel.z).scale((float) radius);
+        set(program, SHELL, model, far, (float) (SHELL_LIGHT * shown * (1.0 - 0.9 * close) * dim), 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(program, pass, shellMesh());
+        double clouds = level.effects().getCloudHeight();
+        double rc = Double.isNaN(clouds) ? 0.0 : plan.shockRing(t, clouds);
+        float ring = (float) Math.min(1.0, 1.6 * shown);
+        if (rc > 1.0 && ring > 0.004F) {
+            double y = clouds + 3.0 - v.eye().y;
+            double inner = rc * (1.0 - CLOUD_RING);
+            double outer = rc * (1.0 + CLOUD_RING);
+            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            for (int i = 0; i < AROUND; i++) {
+                // flat over the clouds, and a ribbon standing round it so that it still shows edge on, toward the horizon
+                put(b, rel.x + COS[i] * inner, y, rel.z + SIN[i] * inner, 0.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i + 1] * inner, y, rel.z + SIN[i + 1] * inner, 0.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i + 1] * outer, y, rel.z + SIN[i + 1] * outer, 1.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i] * outer, y, rel.z + SIN[i] * outer, 1.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i] * rc, y - CLOUD_RING_HIGH, rel.z + SIN[i] * rc, 0.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i + 1] * rc, y - CLOUD_RING_HIGH, rel.z + SIN[i + 1] * rc, 0.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i + 1] * rc, y + CLOUD_RING_HIGH, rel.z + SIN[i + 1] * rc, 1.0F, 0.0F, RING_PINK);
+                put(b, rel.x + COS[i] * rc, y + CLOUD_RING_HIGH, rel.z + SIN[i] * rc, 1.0F, 0.0F, RING_PINK);
+            }
+            set(program, BAND, IDENTITY, far, 1.9F * ring * (float) ((1.0 - 0.6 * close) * dim), 0.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(program, pass, b);
+        }
+        double air = airShown(plan, t, sight.left()) * (1.0 - 0.5 * close) * dim;
+        double rg = plan.shockRing(t, plan.target.y);
+        if (rg <= 1.0 || air < 0.004) {
+            return;
+        }
+        double high = airHeight(plan, t);
+        sample(level, gate.x, gate.z, rg, plan.target.y, AIR_FOOT);
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        double ey = v.eye().y;
+        // blended, so drawn from the far side round to the near one, as the wall of fire
+        int far0 = Mth.positiveModulo((int) Math.floor((Math.atan2(rel.z, rel.x) / (Math.PI * 2.0)) * AROUND), AROUND);
+        for (int n = 0; n < AROUND; n++) {
+            int step = (n + 1) / 2;
+            int i = Math.floorMod(n % 2 == 0 ? far0 + step : far0 - step, AROUND);
+            int j = (i + 1) % AROUND;
+            float u0 = (float) i / AROUND;
+            float u1 = (i + 1.0F) / AROUND;
+            double top = rg * 1.02;
+            put(b, rel.x + COS[i] * rg, AIR_FOOT[i] - 14.0 - ey, rel.z + SIN[i] * rg, u0, 0.0F);
+            put(b, rel.x + COS[i + 1] * rg, AIR_FOOT[j] - 14.0 - ey, rel.z + SIN[i + 1] * rg, u1, 0.0F);
+            put(b, rel.x + COS[i + 1] * top, AIR_FOOT[j] - 14.0 + high - ey, rel.z + SIN[i + 1] * top, u1, 1.0F);
+            put(b, rel.x + COS[i] * top, AIR_FOOT[i] - 14.0 + high - ey, rel.z + SIN[i] * top, u0, 1.0F);
+        }
+        blended();
+        set(program, AIR, IDENTITY, far, (float) air, 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(program, pass, b);
+    }
+
+    /** How much of the shock wave's light is held back {@code radius} blocks out from the gate with the eye {@code away} from it: 1 right at the eye. */
+    private static double passing(double radius, double away) {
+        double k = (radius - away) / PASSING;
+        return Math.exp(-k * k);
+    }
+
+    /** The wall of white air on the land: the previz's 0.85, gone between 1.6 and 3.2 s after the gate vents. */
+    private static double airShown(ProximaCmePlan plan, double t, float left) {
+        double since = t - plan.at.SHOCK;
+        return since <= 0.0 ? 0.0 : 0.85 * (1.0 - ProximaCmePlan.smooth((since - 32.0) / 32.0)) * left;
+    }
+
+    /** How high the wall of air stands (from 14 blocks under the land): 56 as it lands, settling to 26. */
+    private static double airHeight(ProximaCmePlan plan, double t) {
+        return 26.0 + 30.0 * Math.exp(-Math.max(0.0, t - plan.at.SHOCK - 18.0) / 20.0);
     }
 
     /** Points along the bolt from the gate, close together near it and ever further apart toward the star. */
@@ -488,7 +583,7 @@ public final class ProximaCmeHeavens {
     }
 
     /**
-     * The pillar from the gate onto the mark, filling down from {@link ProximaCmePlan#PILLAR} to the impact: a red streaked sheath
+     * The pillar from the gate onto the mark, filling down from its clock's {@code PILLAR} to the impact: a red streaked sheath
      * (0.95 of the bowl's radius at the mark, 0.72 of that at the gate), a white-hot core swelling as it fills and at the impact,
      * five rings of light running down it.
      */
@@ -511,7 +606,7 @@ public final class ProximaCmeHeavens {
         additive();
         set(program, SHEATH, frame(rel, side, other, down, bowl * 0.95, length), far, (float) fill, (float) (0.75 * alive), 0.0F, 0.0F);
         ProximaCosmos.draw(program, pass, sheathMesh());
-        double width = coreRadius(t, bowl, fill);
+        double width = coreRadius(plan.at, t, bowl, fill);
         set(program, CORE, frame(rel, side, other, down, width, length), far, (float) fill,
             (float) (alive * (0.55 + 0.45 * ProximaCmePlan.smooth(fill))), 0.0F, 0.0F);
         ProximaCosmos.draw(program, pass, coreMesh());
@@ -520,7 +615,7 @@ public final class ProximaCmeHeavens {
         }
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         for (int i = 0; i < 5; i++) {
-            double q = ring(t, i);
+            double q = ring(plan.at, t, i);
             double a = alive * 0.8 * ProximaCmePlan.smooth(q * 5.0) * (1.0 - q * 0.4);
             double radius = bowl * Mth.lerp(q, 0.8, 1.15);
             ProximaCosmos.band(b, pass, ProximaCosmos.circle(rel.add(down.scale(q * fill * length)), side, other, radius, 96), radius * 0.06,
@@ -531,14 +626,14 @@ public final class ProximaCmeHeavens {
     }
 
     /** The core's radius: from 0.16 to 0.34 of the bowl's as it fills, swelling for a moment at the impact. */
-    private static double coreRadius(double t, double bowl, double fill) {
-        double hit = t >= ProximaCmePlan.IMPACT ? 1.0 + 1.4 * ProximaCmePlan.pulse(t, ProximaCmePlan.IMPACT, 6.0) : 1.0;
+    private static double coreRadius(ProximaCmeClock at, double t, double bowl, double fill) {
+        double hit = t >= at.IMPACT ? 1.0 + 1.4 * ProximaCmePlan.pulse(t, at.IMPACT, 6.0) : 1.0;
         return bowl * Mth.lerp(ProximaCmePlan.smooth(fill), 0.16, 0.34) * hit;
     }
 
     /** How far down the pillar ring {@code i} is, 0 to 1 of what has filled (the five run down it one after the other). */
-    private static double ring(double t, int i) {
-        return Mth.positiveModulo((t - ProximaCmePlan.PILLAR) / 20.0 * 0.62 + i / 5.0, 1.0);
+    private static double ring(ProximaCmeClock at, double t, int i) {
+        return Mth.positiveModulo((t - at.PILLAR) / 20.0 * 0.62 + i / 5.0, 1.0);
     }
 
     /** The pillar's place: its unit mesh (x and z round it, y down it to -1) at the gate, {@code radius} wide, down to the mark. */
@@ -585,7 +680,7 @@ public final class ProximaCmeHeavens {
         double cx = plan.target.x - v.eye().x;
         double cz = plan.target.z - v.eye().z;
         double ey = v.eye().y;
-        if (t - ProximaCmePlan.IMPACT > ProximaCmePlan.WAVE_DELAY) {
+        if (t - plan.at.IMPACT > ProximaCmePlan.WAVE_DELAY) {
             double inner = Math.max(1.0, wr - BAND_HALF);
             double outer = wr + BAND_HALF;
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
@@ -631,16 +726,17 @@ public final class ProximaCmeHeavens {
 
     /** The land under the wall's foot and the band's edges, all round (the mark's height where the land isn't loaded), smoothed. */
     private static void feet(ClientLevel level, ProximaCmePlan plan, double wr) {
-        sample(level, plan, Math.max(1.0, wr - BAND_HALF), FOOT_IN);
-        sample(level, plan, wr, FOOT);
-        sample(level, plan, wr + BAND_HALF, FOOT_OUT);
+        sample(level, plan.target.x, plan.target.z, Math.max(1.0, wr - BAND_HALF), plan.target.y, FOOT_IN);
+        sample(level, plan.target.x, plan.target.z, wr, plan.target.y, FOOT);
+        sample(level, plan.target.x, plan.target.z, wr + BAND_HALF, plan.target.y, FOOT_OUT);
     }
 
-    private static void sample(ClientLevel level, ProximaCmePlan plan, double radius, double[] out) {
+    /** The land's height all round a circle of {@code radius} about (cx, cz), {@code fallback} where it isn't loaded, smoothed. */
+    private static void sample(ClientLevel level, double cx, double cz, double radius, double fallback, double[] out) {
         for (int i = 0; i < AROUND; i++) {
-            int x = Mth.floor(plan.target.x + COS[i] * radius);
-            int z = Mth.floor(plan.target.z + SIN[i] * radius);
-            double y = plan.target.y;
+            int x = Mth.floor(cx + COS[i] * radius);
+            int z = Mth.floor(cz + SIN[i] * radius);
+            double y = fallback;
             if (level.hasChunk(x >> 4, z >> 4)) {
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (top > level.getMinBuildHeight()) {
@@ -655,7 +751,12 @@ public final class ProximaCmeHeavens {
     }
 
     private static void put(BufferBuilder b, double x, double y, double z, float u, float v) {
-        b.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(1.0F, 1.0F, 1.0F, 1.0F).setNormal(0.0F, 1.0F, 0.0F);
+        put(b, x, y, z, u, v, 0xFFFFFF);
+    }
+
+    private static void put(BufferBuilder b, double x, double y, double z, float u, float v, int rgb) {
+        b.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, 1.0F)
+            .setNormal(0.0F, 1.0F, 0.0F);
     }
 
     // ---- With a shader pack: the glow shapes in the world pass. ------------------------------------------------------------
@@ -676,6 +777,7 @@ public final class ProximaCmeHeavens {
                 packedPlates(batch, sight);
             }
             packedGate(batch, sight, look, v);
+            packedShock(batch, sight, look, level);
         }
         packedPillar(batch, sight, v);
         packedWave(batch, sight, level);
@@ -686,7 +788,7 @@ public final class ProximaCmeHeavens {
     }
 
     private static void packedStar(GlowBatch batch, ProximaCmeAfter.Sight sight, Look look, View v) {
-        double pb = ProximaCmePlan.starBright(sight.t()) * sight.left() * look.fade();
+        double pb = sight.plan().at.starBright(sight.t()) * sight.left() * look.fade();
         if (pb < 0.002) {
             return;
         }
@@ -699,7 +801,7 @@ public final class ProximaCmeHeavens {
     /** The gate in light alone: its two rings and its plates in the colour of their heat (a cold gate is dark, and not seen so). */
     private static void packedPlates(GlowBatch batch, ProximaCmeAfter.Sight sight) {
         double open = gateOpen(sight);
-        double heat = ProximaCmePlan.gateHeat(sight.t());
+        double heat = sight.plan().at.gateHeat(sight.t());
         int colour = heatRgb(heat);
         float strength = (float) (open * Math.min(1.0, 0.2 + heat));
         if (open < 0.02 || colour == 0) {
@@ -735,8 +837,8 @@ public final class ProximaCmeHeavens {
         Vec3 gate = plan.gatePosition();
         Vec3 rel = gate.subtract(v.eye());
         double d = Math.max(1.0, rel.length());
-        double bolt = bolt(t) * sight.left();
-        double arrive = ProximaCmePlan.smooth((t - ProximaCmePlan.CATCH + 7.0) / 7.0);
+        double bolt = bolt(plan.at, t) * sight.left();
+        double arrive = ProximaCmePlan.smooth((t - plan.at.CATCH + 7.0) / 7.0);
         if (bolt > 0.002 && arrive > 1.0E-4) {
             Vec3[] points = boltPoints(gate, plan.starDirection(), BOLT_LENGTH * arrive);
             for (int i = 1; i < points.length; i++) {
@@ -744,21 +846,99 @@ public final class ProximaCmeHeavens {
                 strip(batch, points[i - 1], points[i], BOLT_CORE, BOLT_CORE, TRIANGLE_AT, TRIANGLE, 0xFFF2EC, (float) bolt);
             }
         }
-        double since = t - ProximaCmePlan.SHOCK;
-        if (since >= 0.0 && since < 50.0) {
-            double radius = 120.0 + 130.0 * since;
-            // a ring round the gate while the shell is still out there; once it nears the camera it can't be a ring on a card
-            double near = 1.0 - ProximaCmePlan.smooth((radius / d - 0.6) / 0.3);
-            double size = radius / 0.9;
-            double k = Math.min(1.0, v.far() * 0.9 / (d + size));
-            batch.billboard(v.eye().add(rel.scale(k)), size * k, Shapes.SHOCK, 0, 0xFFE6F0,
-                (float) (shock(since) * near * look.flash() * sight.left()), 0.0);
-        }
-        double gq = ProximaCmePlan.ramp(t, ProximaCmePlan.SHOCK, ProximaCmePlan.SHOCK + 30);
+        double gq = ProximaCmePlan.ramp(t, plan.at.SHOCK, plan.at.SHOCK + 30);
         if (gq > 0.0 && gq < 1.0) {
             double size = (200.0 + 2600.0 * out3(gq)) * 0.5 * 0.92 / 0.86;
             double k = Math.min(1.0, v.far() * 0.9 / (d + size));
             batch.billboard(v.eye().add(rel.scale(k)), size * k, Shapes.RING, 0, 0xFFD0C8, (float) (0.55 * (1.0 - gq * gq) * look.flash() * sight.left()), 0.0);
+        }
+    }
+
+    /**
+     * The gate's shock wave with a shader pack (see {@link #shockWave}), in glow shapes with the world's depth: the shell's rim where it is
+     * seen edge on (round its outline while it is still out there, round the eye's horizon once it has gone by), its ring on the clouds
+     * and its wall of white air over the land.
+     */
+    private static void packedShock(GlowBatch batch, ProximaCmeAfter.Sight sight, Look look, ClientLevel level) {
+        double t = sight.t();
+        ProximaCmePlan plan = sight.plan();
+        double shown = plan.shockShown(t) * sight.left();
+        if (shown < 0.004) {
+            return;
+        }
+        // (reduced flashes: a third, as in shockWave)
+        double dim = look.flash();
+        Vec3 gate = plan.gatePosition();
+        Vec3 eye = batch.camera();
+        Vec3 out = eye.subtract(gate);
+        double d = Math.max(1.0E-3, out.length());
+        double radius = plan.shockRadius(t);
+        double close = passing(radius, d);
+        Vec3 axis = out.scale(1.0 / d);
+        Vec3 side = across(axis);
+        Vec3 other = axis.cross(side);
+        // where the shell is seen edge on: its outline (outside it), or round the plane square to the gate through the eye (inside it, as
+        // the shader's rim makes it: brightest just after it went by)
+        Vec3 middle;
+        double round;
+        double edge;
+        if (d > radius) {
+            middle = gate.add(axis.scale(radius * radius / d));
+            round = radius * Math.sqrt(1.0 - radius * radius / (d * d));
+            edge = 1.0;
+        } else {
+            middle = eye;
+            round = Math.sqrt(radius * radius - d * d);
+            double facing = round / radius;
+            edge = (1.0 - facing) * (1.0 - facing) * (1.0 - facing);
+        }
+        // (a small one would be drawn round the eye itself)
+        float rim = (float) (0.9 * shown * edge * (1.0 - 0.9 * close) * dim * ProximaCmePlan.smooth((round - 30.0) / 60.0));
+        if (rim > 0.003F) {
+            Vec3[] circle = ProximaCosmos.circle(middle, side, other, round, 96);
+            double thin = CLOUD_RING * round + 2.0;
+            for (int i = 1; i < circle.length; i++) {
+                strip(batch, circle[i - 1], circle[i], thin * 4.0, thin * 4.0, TRIANGLE_AT, TRIANGLE, 0xFFA8BC, 0.35F * rim);
+                strip(batch, circle[i - 1], circle[i], thin, thin, TRIANGLE_AT, TRIANGLE, 0xFFE0EA, rim);
+            }
+        }
+        double clouds = level.effects().getCloudHeight();
+        double rc = Double.isNaN(clouds) ? 0.0 : plan.shockRing(t, clouds);
+        float ring = (float) (Math.min(1.0, 1.6 * shown) * (1.0 - 0.6 * close) * dim);
+        if (rc > 1.0 && ring > 0.004F) {
+            double y = clouds + 3.0;
+            double inner = rc * (1.0 - CLOUD_RING);
+            double outer = rc * (1.0 + CLOUD_RING);
+            for (int i = 0; i < AROUND; i++) {
+                Vec3 in0 = new Vec3(gate.x + COS[i] * inner, y, gate.z + SIN[i] * inner);
+                Vec3 in1 = new Vec3(gate.x + COS[i + 1] * inner, y, gate.z + SIN[i + 1] * inner);
+                Vec3 mid0 = new Vec3(gate.x + COS[i] * rc, y, gate.z + SIN[i] * rc);
+                Vec3 mid1 = new Vec3(gate.x + COS[i + 1] * rc, y, gate.z + SIN[i + 1] * rc);
+                Vec3 out0 = new Vec3(gate.x + COS[i] * outer, y, gate.z + SIN[i] * outer);
+                Vec3 out1 = new Vec3(gate.x + COS[i + 1] * outer, y, gate.z + SIN[i + 1] * outer);
+                batch.corner(in0, 0xFFC8C8, 0.0F);
+                batch.corner(in1, 0xFFC8C8, 0.0F);
+                batch.corner(mid1, 0xFFC8C8, ring);
+                batch.corner(mid0, 0xFFC8C8, ring);
+                batch.corner(mid0, 0xFFC8C8, ring);
+                batch.corner(mid1, 0xFFC8C8, ring);
+                batch.corner(out1, 0xFFC8C8, 0.0F);
+                batch.corner(out0, 0xFFC8C8, 0.0F);
+            }
+        }
+        float air = (float) (0.6 * airShown(plan, t, sight.left()) * (1.0 - 0.5 * close) * dim);
+        double rg = plan.shockRing(t, plan.target.y);
+        if (rg <= 1.0 || air < 0.004F) {
+            return;
+        }
+        double high = airHeight(plan, t);
+        sample(level, gate.x, gate.z, rg, plan.target.y, AIR_FOOT);
+        for (int i = 0; i < AROUND; i++) {
+            int j = (i + 1) % AROUND;
+            batch.corner(new Vec3(gate.x + COS[i] * rg, AIR_FOOT[i] - 14.0, gate.z + SIN[i] * rg), 0xFFF2EC, air);
+            batch.corner(new Vec3(gate.x + COS[i + 1] * rg, AIR_FOOT[j] - 14.0, gate.z + SIN[i + 1] * rg), 0xFFF2EC, air);
+            batch.corner(new Vec3(gate.x + COS[i + 1] * rg * 1.02, AIR_FOOT[j] - 14.0 + high, gate.z + SIN[i + 1] * rg * 1.02), 0xFFF2EC, 0.0F);
+            batch.corner(new Vec3(gate.x + COS[i] * rg * 1.02, AIR_FOOT[i] - 14.0 + high, gate.z + SIN[i] * rg * 1.02), 0xFFF2EC, 0.0F);
         }
     }
 
@@ -775,7 +955,7 @@ public final class ProximaCmeHeavens {
         double length = plan.pillarLength();
         double bowl = plan.params.bowlRadius();
         double sheath = bowl * 0.95;
-        double width = coreRadius(t, bowl, fill);
+        double width = coreRadius(plan.at, t, bowl, fill);
         // from inside it a band facing the camera would fill the view: it fades as the camera nears its axis
         double along = Mth.clamp(v.eye().subtract(gate).dot(down), 0.0, length * fill);
         double axis = v.eye().distanceTo(gate.add(down.scale(along)));
@@ -799,7 +979,7 @@ public final class ProximaCmeHeavens {
         Vec3 side = across(down);
         Vec3 other = down.cross(side);
         for (int i = 0; i < 5; i++) {
-            double q = ring(t, i);
+            double q = ring(plan.at, t, i);
             float a = (float) (alive * 0.8 * ProximaCmePlan.smooth(q * 5.0) * (1.0 - q * 0.4));
             double radius = bowl * Mth.lerp(q, 0.8, 1.15);
             Vec3[] circle = ProximaCosmos.circle(gate.add(down.scale(q * fill * length)), side, other, radius, 32);
@@ -822,7 +1002,7 @@ public final class ProximaCmeHeavens {
         Vec3 mark = plan.target;
         double inner = Math.max(1.0, wr - BAND_HALF);
         double outer = wr + BAND_HALF;
-        boolean band = t - ProximaCmePlan.IMPACT > ProximaCmePlan.WAVE_DELAY;
+        boolean band = t - plan.at.IMPACT > ProximaCmePlan.WAVE_DELAY;
         float burn = (float) (0.9 * shown);
         for (int i = 0; i < AROUND; i++) {
             int j = (i + 1) % AROUND;
@@ -922,8 +1102,9 @@ public final class ProximaCmeHeavens {
     private static Card paintStar(ShaderInstance program, ProximaCmeAfter.Sight sight, Look look) {
         Vec3 forward = sight.plan().starDirection();
         Vec3[] sides = sides(forward);
-        double pb = ProximaCmePlan.starBright(sight.t()) * sight.left() * look.fade();
-        double rq = ProximaCmePlan.ramp(sight.t(), ProximaCmePlan.BOUNCE, ProximaCmePlan.BOUNCE + 32);
+        ProximaCmeClock at = sight.plan().at;
+        double pb = at.starBright(sight.t()) * sight.left() * look.fade();
+        double rq = ProximaCmePlan.ramp(sight.t(), at.BOUNCE, at.BOUNCE + 32);
         double ring = rq > 0.0 && rq < 1.0 ? 0.01 + 0.75 * out3(rq) : 0.0;
         // room for the halo, the long ray and the ring, so that the card's fading edge only takes their faint ends
         double reach = Mth.clamp(Math.max(Math.max(0.02 + 0.26 * pb, 0.85 * pb), ring) * 1.2, 0.12, 1.6);

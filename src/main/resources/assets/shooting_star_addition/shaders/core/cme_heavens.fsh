@@ -1,6 +1,6 @@
 #version 150
 
-// SA-04B Proxima CME over the land (client/proxima/ProximaCmeHeavens), the previz's materials (RETURN/previz/C2/src/cme.js,
+// SA-04B Proxima CME over the land (client/proxima/ProximaCmeHeavens), the previz's materials (RETURN/previz/C2b/src/cme.js,
 // "the land"). One program, a material per Mode. pos is in blocks round the camera (the camera at the origin), so the line of
 // sight is -pos. The previz draws in linear light and grades it with ACES and a 2.2 gamma; the game shows what it is given, so
 // solid materials are graded here (display) and added light is rolled off softly (glow) instead of clipping.
@@ -12,12 +12,13 @@
 // 32 a soft dark disc laid over the sky (Color, Color.a: how much), blended: under the star, so that it reads by day
 // 33 the gate's metal (frameMat: dark plates, lit seams, heat; Param.x: heat 0..1)
 // 34 the gate's disc of plasma (uv -1..1; Param.x: how strong, Param.y: heat), added
-// 35 the first shock wave, a thin shell of light (Param.x: how strong), added
+// 35 the gate's shock wave, a shell of light bright where it is seen edge on (Param.x: how strong), added
 // 36 the bolt: three nested beams, white core, red sheath, dark red haze (uv.x across, uv.y along 0..1; Param.x), added
 // 37 the pillar's streaked sheath, 38 its white-hot core (uv.y 1 at the gate, 0 at the mark; Param.x: how far down it has
 //    come, Param.y: how strong), added; both fade out within 12 blocks of the camera, so it can be stood in
 // 39 the wall of fire (uv.x round it, uv.y up it; Param.x: how strong), blended
 // 40 the burning band on the ground at the wall's foot (uv.y -1..1 across its 40 blocks; Param.x), added
+// 41 the gate's shock wave on the land: a low wall of white air (uv.x round it, uv.y up it; Param.x: how strong), blended
 // Paint > 0.5: solids are drawn black (the card of light painted for a shader pack, where they only hide what is behind)
 uniform float Mode;
 uniform float Time;
@@ -234,6 +235,14 @@ void main() {
         float d = uv.y * 2.0;
         float wg = exp(-d * d) * Param.x;
         fragColor = light(vec3(2.6, 0.9, 0.25) * wg * 0.8);
+    } else if (mode == 41) {
+        // 2026-12-17 (Fable, C3): the previz's shockLand, thick at its foot and ragged at its top, dust in it
+        float n = fbm(vec3(uv.x * 90.0, uv.y * 2.5 - Time * 2.0, Time * 0.7));
+        float a = (1.0 - smoothstep(0.0, 0.35 + 0.65 * n, uv.y)) * Param.x;
+        if (a < 0.01) {
+            discard;
+        }
+        fragColor = vec4(display(mix(vec3(1.25, 1.12, 1.1), vec3(0.75, 0.62, 0.52), n)), clamp(a, 0.0, 1.0));
     } else {
         fragColor = color;
     }

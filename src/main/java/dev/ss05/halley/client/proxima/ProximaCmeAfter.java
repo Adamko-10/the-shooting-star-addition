@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ProximaCmeAfter {
     /**
-     * @param t    the plan's tick, the partial one in (far past {@link ProximaCmePlan#DURATION} once the strike is over)
+     * @param t    the plan's tick, the partial one in (far past its clock's {@code DURATION} once the strike is over)
      * @param left how much of what stays in the sky is left, 1 to 0: below 1 only as a strike ends whose server keeps nothing
      *             ({@code keep_in_sky = false})
      * @param live the running strike, or null after it
@@ -28,7 +28,7 @@ public final class ProximaCmeAfter {
     public record Sight(ProximaCmePlan plan, double t, float left, @Nullable ProximaCmeFx live) {
         /** World ticks since it landed; below 0 before. */
         public double since() {
-            return this.t - ProximaCmePlan.IMPACT;
+            return this.t - this.plan.at.IMPACT;
         }
     }
 
@@ -55,8 +55,8 @@ public final class ProximaCmeAfter {
 
     /** A strike's effect ends at its tick {@code t}: its sky goes on from there (its clock may have run at another speed than the world's). */
     static void goOn(ProximaCmePlan of, double t) {
-        if (plan != null && plan.seed == of.seed && t > ProximaCmePlan.IMPACT) {
-            landed = JumboState.clock.getAsDouble() - (t - ProximaCmePlan.IMPACT);
+        if (plan != null && plan.seed == of.seed && t > of.at.IMPACT) {
+            landed = JumboState.clock.getAsDouble() - (t - of.at.IMPACT);
         }
     }
 
@@ -72,8 +72,8 @@ public final class ProximaCmeAfter {
         boolean running = false;
         for (ProximaCmeFx fx : ProximaCmeFx.active()) {
             double t = fx.time(partial);
-            if (t < ProximaCmePlan.DURATION) {
-                float left = fx.plan.params.stays() ? 1.0F : 1.0F - (float) ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 240.0) / 180.0);
+            if (t < fx.plan.at.DURATION) {
+                float left = fx.plan.params.stays() ? 1.0F : 1.0F - (float) ProximaCmePlan.smooth((t - fx.plan.at.IMPACT - 240.0) / 180.0);
                 all.add(new Sight(fx.plan, t, left, fx));
                 running |= plan != null && fx.plan.seed == plan.seed;
             }
@@ -83,7 +83,7 @@ public final class ProximaCmeAfter {
             double since = JumboState.clock.getAsDouble() - landed;
             // (a bowl that stays hot for good goes on shimmering after the auroras)
             if (since >= 0.0 && (since <= ProximaCmePlan.Sky.AURORA_LASTS || plan.params.radiationTicks() == ProximaParams.PERMANENT)) {
-                all.add(new Sight(plan, ProximaCmePlan.IMPACT + since, 1.0F, null));
+                all.add(new Sight(plan, plan.at.IMPACT + since, 1.0F, null));
             }
         }
         return all;
@@ -112,12 +112,12 @@ public final class ProximaCmeAfter {
     }
 
     private static double storm(Sight s, Vec3 camera) {
-        if (s.t() < ProximaCmePlan.PILLAR) {
+        if (s.t() < s.plan().at.PILLAR) {
             return 0.0;
         }
         double reach = s.plan().params.scorchRadius();
         double near = 1.0 - ProximaCmePlan.smooth((s.plan().horizontal(camera.x, camera.z) - reach) / (reach * 0.25));
-        return near * s.left() * (s.since() < 0.0 ? ProximaCmePlan.smooth((s.t() - ProximaCmePlan.PILLAR) / 30.0) : ProximaCmePlan.Sky.storm(s.since()));
+        return near * s.left() * (s.since() < 0.0 ? ProximaCmePlan.smooth((s.t() - s.plan().at.PILLAR) / 30.0) : ProximaCmePlan.Sky.storm(s.since()));
     }
 
     /**
@@ -144,10 +144,10 @@ public final class ProximaCmeAfter {
         double[] widest = null;
         for (ProximaCmeFx fx : ProximaCmeFx.active()) {
             double t = fx.time(0.0F);
-            if (t < ProximaCmePlan.PILLAR || t >= ProximaCmePlan.DURATION) {
+            if (t < fx.plan.at.PILLAR || t >= fx.plan.at.DURATION) {
                 continue;
             }
-            double open = fx.plan.cloudsOpen(t) * (fx.plan.params.stays() ? 1.0 : 1.0 - ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 240.0) / 180.0));
+            double open = fx.plan.cloudsOpen(t) * (fx.plan.params.stays() ? 1.0 : 1.0 - ProximaCmePlan.smooth((t - fx.plan.at.IMPACT - 240.0) / 180.0));
             if (open > 1.0 && (widest == null || open > widest[2])) {
                 widest = new double[] {fx.plan.target.x, fx.plan.target.z, open};
             }
