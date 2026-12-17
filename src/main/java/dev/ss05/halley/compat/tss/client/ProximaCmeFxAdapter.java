@@ -21,9 +21,12 @@ import net.minecraft.world.phys.Vec3;
 /** <b>FABLE'S FILE.</b> SA-04B's effects as one of The Shooting Star's spell effects (2026-12-17, task C3), as {@link ProximaFxAdapter}. */
 final class ProximaCmeFxAdapter extends SpellFx {
     private final ProximaCmeFx fx;
+    /** The plan's tick it starts at here (0, but for whoever came while it was on its way). */
+    private final int start;
 
     ProximaCmeFxAdapter(StrikeFx strike) {
         super(StarClientBridge.payload(strike));
+        this.start = dev.ss05.halley.ProximaCmeParams.startTick(strike.targets());
         Subject subject = FxSubject.of(this);
         this.fx = new ProximaCmeFx(new MoonFx.Host() {
             @Override
@@ -38,7 +41,7 @@ final class ProximaCmeFxAdapter extends SpellFx {
 
             @Override
             public float clock(float partial) {
-                return ProximaCmeFxAdapter.this.time(partial);
+                return ProximaCmeFxAdapter.this.time(partial) + ProximaCmeFxAdapter.this.start;
             }
 
             @Override
@@ -59,6 +62,11 @@ final class ProximaCmeFxAdapter extends SpellFx {
         }, strike.casterId(), this.target, strike.seed(), strike.targets());
     }
 
+    /** Whether this client came while it was on its way: no film then (it would start at its beginning). */
+    boolean late() {
+        return this.start > 0;
+    }
+
     ProximaCmeFx cme() {
         return this.fx;
     }
@@ -76,12 +84,12 @@ final class ProximaCmeFxAdapter extends SpellFx {
     @Override
     // The Shooting Star's tick (the name isn't mapped)
     public void liiillli1l(Minecraft minecraft, ClientLevel level, int t) {
-        this.fx.tick(Minecraft.getInstance(), level, t);
+        this.fx.tick(Minecraft.getInstance(), level, t + this.start);
     }
 
     @Override
     public int duration() {
-        return ProximaCmePlan.DURATION;
+        return ProximaCmePlan.DURATION - this.start;
     }
 
     @Override

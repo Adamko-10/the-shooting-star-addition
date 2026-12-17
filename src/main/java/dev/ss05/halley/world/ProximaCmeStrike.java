@@ -93,7 +93,8 @@ public final class ProximaCmeStrike {
 
     /** One tick of the plan (several a server tick at a high speed slider). */
     public void tick(int t, @Nullable ServerPlayer caster) {
-        if (caster != null && t >= ProximaCmePlan.FLASH - 5 && t <= ProximaCmePlan.IMPACT + 200 && t % 30 == 0) {
+        // (a ward lasts two seconds: every ten ticks of the plan is often enough at the slowest speed too, and the first comes before the flash)
+        if (caster != null && t >= ProximaCmePlan.FLASH - 5 && t <= ProximaCmePlan.AFTER + 5 && (t - ProximaCmePlan.FLASH + 5) % 10 == 0) {
             StarBridge.ward(caster);
         }
         if (t == ProximaCmePlan.PILLAR && caster != null) {
@@ -199,9 +200,12 @@ public final class ProximaCmeStrike {
         double bowl = this.plan.params.bowlRadius();
         int radiation = this.plan.params.radiationTicks();
         if (radiation != 0) {
-            // (a zone reaches 16 under its middle and 24 over it: the middle is put half-way down the bowl)
-            ProximaStrike.addZone(this.level, this.plan.target.add(0.0, -0.5 * this.plan.params.depth(), 0.0), bowl + 40.0,
-                radiation == ProximaParams.PERMANENT ? Long.MAX_VALUE : this.impactAt + radiation);
+            // a zone reaches 16 under its middle and 24 over it: the first covers the land round the bowl and 28 down, a deep bowl (a strong
+            // cast's is 76) takes more of them, one under the other
+            long until = radiation == ProximaParams.PERMANENT ? Long.MAX_VALUE : this.impactAt + radiation;
+            for (int down = 12; down - 24 <= this.plan.params.depth() + 1; down += 40) {
+                ProximaStrike.addZone(this.level, this.plan.target.add(0.0, -down, 0.0), bowl + 40.0, until);
+            }
         }
         if (this.plan.params.stays()) {
             ProximaCmeSky.make(this.level, this.plan);

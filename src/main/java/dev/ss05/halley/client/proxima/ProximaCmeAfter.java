@@ -5,6 +5,9 @@ import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.ProximaParams;
 import dev.ss05.halley.client.FilmView;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -57,33 +60,59 @@ public final class ProximaCmeAfter {
         }
     }
 
-    /** The CME in this client's sky now, or null. */
-    @Nullable
-    public static Sight sight(float partial) {
-        if (!FilmView.shows(FilmView.PROXIMA_CME)) {
-            return null;
+    /**
+     * The CMEs in this client's sky now: those running, the furthest along first (two casters' may run at once), then what an older one
+     * left. Empty when there is none.
+     */
+    public static List<Sight> sights(float partial) {
+        if (plan == null && ProximaCmeFx.active().isEmpty() || !FilmView.shows(FilmView.PROXIMA_CME)) {
+            return List.of();
         }
-        if (!ProximaCmeFx.active().isEmpty()) {
-            ProximaCmeFx fx = ProximaCmeFx.active().getLast();
+        List<Sight> all = new ArrayList<>(2);
+        boolean running = false;
+        for (ProximaCmeFx fx : ProximaCmeFx.active()) {
             double t = fx.time(partial);
             if (t < ProximaCmePlan.DURATION) {
                 float left = fx.plan.params.stays() ? 1.0F : 1.0F - (float) ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 240.0) / 180.0);
-                return new Sight(fx.plan, t, left, fx);
+                all.add(new Sight(fx.plan, t, left, fx));
+                running |= plan != null && fx.plan.seed == plan.seed;
             }
         }
-        if (plan == null || !world.equals(JumboState.here.get())) {
-            return null;
+        all.sort(Comparator.comparingDouble(s -> -s.t()));
+        if (plan != null && !running && world.equals(JumboState.here.get())) {
+            double since = JumboState.clock.getAsDouble() - landed;
+            // (a bowl that stays hot for good goes on shimmering after the auroras)
+            if (since >= 0.0 && (since <= ProximaCmePlan.Sky.AURORA_LASTS || plan.params.radiationTicks() == ProximaParams.PERMANENT)) {
+                all.add(new Sight(plan, ProximaCmePlan.IMPACT + since, 1.0F, null));
+            }
         }
-        double since = JumboState.clock.getAsDouble() - landed;
-        // (a bowl that stays hot for good goes on shimmering after the auroras)
-        boolean over = since > ProximaCmePlan.Sky.AURORA_LASTS && plan.params.radiationTicks() != ProximaParams.PERMANENT;
-        return since < 0.0 || over ? null : new Sight(plan, ProximaCmePlan.IMPACT + since, 1.0F, null);
+        return all;
+    }
+
+    /** The first of {@link #sights}, or null. */
+    @Nullable
+    public static Sight sight(float partial) {
+        List<Sight> all = sights(partial);
+        return all.isEmpty() ? null : all.getFirst();
+    }
+
+    /** Whether anything of a CME may have to be painted for this frame's sky (not for a bowl that only stays hot). */
+    public static boolean painted() {
+        Sight s = sight(0.0F);
+        return s != null && s.since() <= ProximaCmePlan.Sky.AURORA_LASTS;
     }
 
     /** How hard the magnetic storm blows where the camera is, 0 to 1: from the pillar on, within the scorch, for five minutes. */
     public static double storm(float partial, Vec3 camera) {
-        Sight s = sight(partial);
-        if (s == null || s.t() < ProximaCmePlan.PILLAR) {
+        double most = 0.0;
+        for (Sight s : sights(partial)) {
+            most = Math.max(most, storm(s, camera));
+        }
+        return most;
+    }
+
+    private static double storm(Sight s, Vec3 camera) {
+        if (s.t() < ProximaCmePlan.PILLAR) {
             return 0.0;
         }
         double reach = s.plan().params.scorchRadius();
@@ -112,15 +141,17 @@ public final class ProximaCmeAfter {
     /** The hole in this world's clouds while its strike runs: {x, z, how far it reaches}, or null (after it the server keeps it, BaldSky). */
     @Nullable
     public static double[] clouds() {
-        if (ProximaCmeFx.active().isEmpty()) {
-            return null;
+        double[] widest = null;
+        for (ProximaCmeFx fx : ProximaCmeFx.active()) {
+            double t = fx.time(0.0F);
+            if (t < ProximaCmePlan.PILLAR || t >= ProximaCmePlan.DURATION) {
+                continue;
+            }
+            double open = fx.plan.cloudsOpen(t) * (fx.plan.params.stays() ? 1.0 : 1.0 - ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 240.0) / 180.0));
+            if (open > 1.0 && (widest == null || open > widest[2])) {
+                widest = new double[] {fx.plan.target.x, fx.plan.target.z, open};
+            }
         }
-        ProximaCmeFx fx = ProximaCmeFx.active().getLast();
-        double t = fx.time(0.0F);
-        if (t < ProximaCmePlan.PILLAR || t >= ProximaCmePlan.DURATION) {
-            return null;
-        }
-        double open = fx.plan.cloudsOpen(t) * (fx.plan.params.stays() ? 1.0 : 1.0 - ProximaCmePlan.smooth((t - ProximaCmePlan.IMPACT - 240.0) / 180.0));
-        return open <= 1.0 ? null : new double[] {fx.plan.target.x, fx.plan.target.z, open};
+        return widest;
     }
 }

@@ -86,7 +86,7 @@ public final class HalleySky {
         current = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || (HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
-            && !ProximaFx.auroras() && dev.ss05.halley.client.proxima.ProximaCmeAfter.sight(0.0F) == null)
+            && !ProximaFx.auroras() && !dev.ss05.halley.client.proxima.ProximaCmeAfter.painted())
             || !HalleyClientConfig.sky()) {
             return;
         }

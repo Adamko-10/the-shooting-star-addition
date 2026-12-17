@@ -733,17 +733,22 @@ public final class ProximaCmeFx {
             return;
         }
         try {
-            after(minecraft, level, sight);
+            boolean first = true;
+            for (ProximaCmeAfter.Sight each : ProximaCmeAfter.sights(0.0F)) {
+                after(minecraft, level, each, first);
+                first = false;
+            }
         } catch (RuntimeException failed) {
             afterFailed = true;
             HalleyAddon.LOG.error("The Proxima CME's storm and hot bowl failed; they are switched off on this client", failed);
         }
     }
 
-    private static void after(Minecraft minecraft, ClientLevel level, ProximaCmeAfter.Sight sight) {
+    /** {@code first}: the storm and the auroras are one for all the CMEs in the sky, each bowl is its own. */
+    private static void after(Minecraft minecraft, ClientLevel level, ProximaCmeAfter.Sight sight, boolean first) {
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         RandomSource random = level.getRandom();
-        double storm = ProximaCmeAfter.storm(0.0F, camera);
+        double storm = first ? ProximaCmeAfter.storm(0.0F, camera) : 0.0;
         if (storm > 0.03) {
             sparks(level, camera, random, storm);
             // the radio out: a faint static crackle now and then
@@ -755,7 +760,7 @@ public final class ProximaCmeFx {
         }
         double since = sight.since();
         // a faint crackle now and then while the auroras burn overhead
-        if (since > 0.0 && random.nextFloat() < 0.004F) {
+        if (first && since > 0.0 && random.nextFloat() < 0.004F) {
             SkyLook aurora = aurora(0.0F, camera);
             if (aurora != null && random.nextFloat() < aurora.aurora()) {
                 minecraft.getSoundManager().play(new SimpleSoundInstance(SoundEvents.FIRE_AMBIENT.getLocation(), SoundSource.AMBIENT,

@@ -303,10 +303,14 @@ public final class StarClientBridge {
 
     /** 2026-12-17 (Fable, C3): SA-04B's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startProximaCme(StrikeFx strike) {
+        // (told again after coming back to its world: one that is still drawn here goes on as it is)
+        if (dev.ss05.halley.client.proxima.ProximaCmeFx.active().stream().anyMatch(on -> on.plan.seed == strike.seed())) {
+            return;
+        }
         ProximaCmeFxAdapter fx = new ProximaCmeFxAdapter(strike);
         FxManager.add(fx);
         // (it is sent much further than the flare: someone else's film only where its land is near)
-        if (films(fx.cme().mine, strike) && (fx.cme().mine || near(strike))) {
+        if (!fx.late() && films(fx.cme().mine, strike) && (fx.cme().mine || near(strike))) {
             CutsceneDirector.play(ProximaCmeCutscene.of(fx));
         }
     }
@@ -476,7 +480,6 @@ public final class StarClientBridge {
                     + "our film overlays are drawn after it instead");
             }
             ProximaCosmos.renderSkyLate();
-            dev.ss05.halley.client.proxima.ProximaCmeHeavens.renderLate();
             renderFilmHud(graphics, partial);
             graphics.flush();
         } catch (RuntimeException | LinkageError failed) {

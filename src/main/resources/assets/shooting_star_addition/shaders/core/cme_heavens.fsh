@@ -85,6 +85,13 @@ vec3 glow(vec3 c) {
     return vec3(1.0) - exp(-max(c, vec3(0.0)));
 }
 
+// the same with an alpha of its own: none where there is no light. With Fabulous graphics this is drawn into a layer laid over the world by its
+// alpha, and a full one made black squares of every glow
+vec4 light(vec3 c) {
+    vec3 g = glow(c);
+    return vec4(g, clamp(max(g.r, max(g.g, g.b)) * 0.12, 0.0, 1.0));
+}
+
 // the previz's heat colour: dark, dull red, orange, white-hot
 vec3 heatCol(float h) {
     float k = clamp(h, 0.0, 1.0);
@@ -133,20 +140,20 @@ void main() {
     if (mode == 3) {
         float r = length(uv * 2.0 - 1.0);
         float g = exp(-r * r * 14.0) * 0.55 + 0.45 * pow(max(0.0, 1.0 - r), 3.0);
-        fragColor = vec4(glow(color.rgb * color.a * g * Param.x), 1.0);
+        fragColor = light(color.rgb * color.a * g * Param.x);
     } else if (mode == 4) {
         float across = 1.0 - abs(uv.x * 2.0 - 1.0);
         float k = spow(across, 1.6);
         if (Param.y > 0.0) {
             k *= 0.7 + 0.3 * vnoise(vec3(uv.y * Param.y - Time * 30.0, 0.0, 0.0));
         }
-        fragColor = vec4(glow(color.rgb * color.a * k * Param.x), 1.0);
+        fragColor = light(color.rgb * color.a * k * Param.x);
     } else if (mode == 30) {
         float r = length(uv * 2.0 - 1.0);
-        fragColor = vec4(glow(color.rgb * color.a * glowTex(r) * Param.x), 1.0);
+        fragColor = light(color.rgb * color.a * glowTex(r) * Param.x);
     } else if (mode == 31) {
         float r = length(uv * 2.0 - 1.0);
-        fragColor = vec4(glow(color.rgb * color.a * ringTex(r) * Param.x), 1.0);
+        fragColor = light(color.rgb * color.a * ringTex(r) * Param.x);
     } else if (mode == 32) {
         float r = length(uv * 2.0 - 1.0);
         float a = color.a * exp(-r * r * 3.0) * (1.0 - smoothstep(0.75, 1.0, r));
@@ -169,10 +176,10 @@ void main() {
         float edge = 1.0 - smoothstep(0.85, 1.0, r);
         vec3 c = mix(vec3(0.85, 0.1, 0.22), vec3(1.4, 1.1, 1.0), spow(sw, 3.0) * 2.0 + Param.y * 0.5) * sw * edge * (0.25 + 0.75 * r)
             + vec3(1.6, 1.3, 1.1) * Param.y * (1.0 - smoothstep(0.0, 0.35, r)) * 0.8;
-        fragColor = vec4(glow(c * Param.x), 1.0);
+        fragColor = light(c * Param.x);
     } else if (mode == 35) {
         float rim = spow(1.0 - facing, 3.0);
-        fragColor = vec4(glow(vec3(1.5, 0.9, 1.0) * (rim + 0.04) * Param.x), 1.0);
+        fragColor = light(vec3(1.5, 0.9, 1.0) * (rim + 0.04) * Param.x);
     } else if (mode == 36) {
         // across the outer beam (radius 7 times the core's); each beam is a cylinder seen from the side, both its faces lit
         float x = abs(uv.x * 2.0 - 1.0);
@@ -184,7 +191,7 @@ void main() {
         float flow = 0.7 + 0.3 * vnoise(vec3(uv.y * 2.0 - 1.0 - Time * 34.0, 1.0, 0.0));
         float near = smoothstep(0.4, 3.0, length(pos));
         vec3 c = vec3(2.3, 2.0, 1.9) * core + vec3(1.3, 0.25, 0.3) * sheath + vec3(0.45, 0.05, 0.12) * haze;
-        fragColor = vec4(glow(c * 2.0 * flow * near * Param.x), 1.0);
+        fragColor = light(c * 2.0 * flow * near * Param.x);
     } else if (mode == 37) {
         float along = 1.0 - uv.y;
         if (along > Param.x) {
@@ -195,7 +202,7 @@ void main() {
         float head = smoothstep(Param.x - 0.06, Param.x, along);
         float near = smoothstep(4.0, 12.0, length(pos));
         vec3 c = mix(vec3(1.5, 0.12, 0.2), vec3(2.6, 2.0, 1.6), head) * (0.25 + 2.4 * streak) * body * smoothstep(0.0, 0.04, along);
-        fragColor = vec4(glow(c * Param.y * near), 1.0);
+        fragColor = light(c * Param.y * near);
     } else if (mode == 38) {
         float along = 1.0 - uv.y;
         if (along > Param.x) {
@@ -205,7 +212,7 @@ void main() {
         float flow = 0.75 + 0.5 * vnoise(vec3(along * 46.0 - Time * 16.0, uv.x * 8.0, 0.0));
         float near = smoothstep(4.0, 12.0, length(pos));
         vec3 c = vec3(2.6, 2.2, 2.0) * f * flow * (1.0 + 1.5 * smoothstep(Param.x - 0.05, Param.x, along));
-        fragColor = vec4(glow(c * Param.y * near), 1.0);
+        fragColor = light(c * Param.y * near);
     } else if (mode == 39) {
         float h = uv.y;
         float n1 = fbm(vec3(uv.x * 70.0, h * 3.0 - Time * 1.6, Time * 0.4));
@@ -226,7 +233,7 @@ void main() {
     } else if (mode == 40) {
         float d = uv.y * 2.0;
         float wg = exp(-d * d) * Param.x;
-        fragColor = vec4(glow(vec3(2.6, 0.9, 0.25) * wg * 0.8), 1.0);
+        fragColor = light(vec3(2.6, 0.9, 0.25) * wg * 0.8);
     } else {
         fragColor = color;
     }

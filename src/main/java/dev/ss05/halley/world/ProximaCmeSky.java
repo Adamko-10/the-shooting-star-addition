@@ -2,6 +2,7 @@ package dev.ss05.halley.world;
 
 import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
+import dev.ss05.halley.ProximaParams;
 import dev.ss05.halley.compat.StarBridge;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -71,10 +72,12 @@ public final class ProximaCmeSky extends SavedData {
         ServerLevel level = player.serverLevel();
         ProximaCmeSky sky = of(level);
         long since = sky.landed < 0L ? -1L : level.getGameTime() - sky.landed;
-        if (since < 0L || since > ProximaCmePlan.Sky.AURORA_LASTS) {
+        // (a bowl that stays hot for good shimmers for whoever comes years later too)
+        boolean forGood = since >= 0L && ProximaCmeParams.decode(sky.params).radiationTicks() == ProximaParams.PERMANENT;
+        if (since < 0L || since > ProximaCmePlan.Sky.AURORA_LASTS && !forGood) {
             since = -1L;
         }
         StarBridge.proximaCmeSky(player, level.dimension().location().toString(), sky.target, sky.seed,
-            since < 0L ? ProximaCmeParams.of(1.0F, 0.0F).encode() : sky.params, (int) since);
+            since < 0L ? ProximaCmeParams.of(1.0F, 0.0F).encode() : sky.params, (int) Math.min(since, Integer.MAX_VALUE));
     }
 }

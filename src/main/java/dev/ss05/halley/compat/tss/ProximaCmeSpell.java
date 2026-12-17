@@ -41,6 +41,11 @@ final class ProximaCmeSpell extends Spell {
         return this.strike.plan().params.encode();
     }
 
+    @Override
+    protected int[] lateTargets() {
+        return this.age < ProximaCmePlan.IMPACT + 200 ? this.strike.plan().params.encodeLate(this.age) : null;
+    }
+
     /** It is seen from much further off than it burns: a red star, a gate half a kilometre up, a pillar. */
     @Override
     protected double reach() {

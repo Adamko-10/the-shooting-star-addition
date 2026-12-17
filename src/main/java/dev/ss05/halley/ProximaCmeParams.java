@@ -48,6 +48,18 @@ public record ProximaCmeParams(int bowlRadius, int charRadius, int scorchRadius,
             this.radiationTicks, this.bearing10, this.stays ? 1 : 0};
     }
 
+    /** The same for someone who comes while the strike is on its way: its tick now after the sizes ({@link #startTick}). */
+    public int[] encodeLate(int tick) {
+        int[] data = java.util.Arrays.copyOf(this.encode(), 11);
+        data[10] = tick;
+        return data;
+    }
+
+    /** The plan's tick this client's strike starts at: 0, but for whoever came late. */
+    public static int startTick(int[] data) {
+        return data != null && data.length > 10 && data[0] == MAGIC ? Math.max(0, data[10]) : 0;
+    }
+
     /** Reads what {@link #encode()} wrote; anything unexpected falls back to the default sizes. */
     public static ProximaCmeParams decode(int[] data) {
         if (data == null || data.length < 10 || data[0] != MAGIC || data[1] != VERSION) {

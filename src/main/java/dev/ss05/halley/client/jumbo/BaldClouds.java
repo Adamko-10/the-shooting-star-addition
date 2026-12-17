@@ -102,11 +102,11 @@ public final class BaldClouds {
     }
 
     @Nullable
-    private static Work work() {
+    private static Work work(double camX, double camZ) {
         if (JumboState.pushed() && JumboState.skyPhase() == JumboState.PASSING) {
             double since = JumboState.sincePass();
             if (since >= JumboPass.PUSH + 400.0 && !Double.isNaN(made)) {
-                return spot();
+                return spot(camX, camZ);
             }
             Vec3 at = JumboState.pushAt();
             // what the wind-up turned swings back as the push throws it out, not in one frame
@@ -114,21 +114,32 @@ public final class BaldClouds {
             double bald = JumboPass.bald(since - JumboPass.PUSH);
             if (pull > 0.001 || since >= JumboPass.PUSH) {
                 // an older push's bald spot closes over as this one winds up (a world has only the one)
-                Work old = since < JumboPass.PUSH ? spot() : null;
+                Work old = since < JumboPass.PUSH ? spot(camX, camZ) : null;
                 double left = old == null ? 0.0 : old.bald * (1.0 - JumboPass.charge(since));
                 return new Work(at.x, at.z, bald, pull, true, left > 1.0 ? new Work(old.x, old.z, left, 0.0, true, null) : null);
             }
         }
-        return spot();
+        return spot(camX, camZ);
     }
 
     @Nullable
-    private static Work spot() {
+    private static Work spot(double camX, double camZ) {
         // 2026-12-17 (Fable, C3): a Proxima CME coming down opens them itself, until the server's word of its own takes over
+        // (one far away leaves the spot that can be seen from here alone)
+        Work own = own();
         double[] cme = dev.ss05.halley.client.proxima.ProximaCmeAfter.clouds();
         if (cme != null) {
-            return new Work(cme[0], cme[1], cme[2], 0.0, true, null);
+            Work down = new Work(cme[0], cme[1], cme[2], 0.0, true, null);
+            if (own == null || down.near(camX, camZ) || !own.near(camX, camZ)) {
+                return down;
+            }
         }
+        return own;
+    }
+
+    /** The world's own, as the server told it. */
+    @Nullable
+    private static Work own() {
         if (Double.isNaN(made) || !world.equals(JumboState.here.get())) {
             return null;
         }
@@ -177,7 +188,8 @@ public final class BaldClouds {
     private static boolean lands(Work w, double x, double z, double camX, double camZ) {
         double r = Math.sqrt(x * x + z * z);
         double out = r < w.bald * EDGE && r > 0.01 ? (w.bald + r / EDGE * (EDGE - 1.0)) / r : 1.0;
-        double reach = (REACH + 1) * CELL;
+        // (the wind-up draws them up to a hundred blocks further in)
+        double reach = (REACH + 1) * CELL + 100.0;
         return Math.abs(x * out - camX) <= reach && Math.abs(z * out - camZ) <= reach;
     }
 
@@ -196,7 +208,7 @@ public final class BaldClouds {
             return false;
         }
         float height = level.effects().getCloudHeight();
-        Work w = Float.isNaN(height) ? null : work();
+        Work w = Float.isNaN(height) ? null : work(camX, camZ);
         if (w == null || !w.near(camX, camZ) && (w.before == null || !w.before.near(camX, camZ))) {
             return false;
         }
@@ -259,11 +271,12 @@ public final class BaldClouds {
         int[] box = {-REACH, REACH, -REACH, REACH};
         // 2026-12-17 (Fable, C3): the rim of a CME's hole is made of clouds from deep inside it, further off than the game draws any: there every cloud of
         // the hole is looked at, and those kept that land near the camera
-        boolean far = w.bald > JumboPass.BALD * 1.1 && w.pull <= 0.0;
-        if (far) {
-            int r = Mth.ceil(w.bald * EDGE / CELL) + 1;
-            int sx = Mth.floor((w.x + drift) / CELL) - cx;
-            int sz = Mth.floor(w.z / CELL + 0.33) - cz;
+        // (or the hole that was there before, while LET IT PASS winds up over it)
+        Work hole = w.bald > JumboPass.BALD * 1.1 ? w : w.before != null && w.before.bald > JumboPass.BALD * 1.1 ? w.before : null;
+        if (hole != null) {
+            int r = Mth.ceil(hole.bald * EDGE / CELL) + 1;
+            int sx = Mth.floor((hole.x + drift) / CELL) - cx;
+            int sz = Mth.floor(hole.z / CELL + 0.33) - cz;
             box = new int[]{Math.min(box[0], sx - r), Math.max(box[1], sx + r), Math.min(box[2], sz - r), Math.max(box[3], sz + r)};
         }
         for (int i = box[0]; i <= box[1]; i++) {
@@ -275,7 +288,7 @@ public final class BaldClouds {
                 }
                 double x = (cx + i + 0.5) * CELL - drift - w.x;
                 double z = (cz + j + 0.5 - 0.33) * CELL - w.z;
-                if (far && !lands(w, x, z, camX - w.x, camZ - w.z)) {
+                if (hole != null && !lands(hole, x + w.x - hole.x, z + w.z - hole.z, camX - hole.x, camZ - hole.z)) {
                     continue;
                 }
                 double size = whole(w, x, z);

@@ -72,8 +72,6 @@ public final class HalleyClient {
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, ProximaCosmos::renderSky);
         // 2026-12-17 (Fable, C3): the CME's star, gate, pillar and wave; what it leaves; its storm
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, dev.ss05.halley.client.proxima.ProximaCmeHeavens::render);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class,
-            event -> dev.ss05.halley.client.proxima.ProximaCmeHeavens.renderLate());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
             event -> dev.ss05.halley.client.proxima.ProximaCmeFx.tickAfter());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class,
@@ -119,7 +117,7 @@ public final class HalleyClient {
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
                 || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
                 || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
-                || dev.ss05.halley.client.proxima.ProximaCmeAfter.sight(0.0F) != null
+                || dev.ss05.halley.client.proxima.ProximaCmeAfter.painted()
                 || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
                 || dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level)
                 || ConvergenceView.any())) {
