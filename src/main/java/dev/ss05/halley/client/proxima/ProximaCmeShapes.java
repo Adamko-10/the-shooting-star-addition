@@ -131,6 +131,44 @@ public final class ProximaCmeShapes {
         return rgb;
     }
 
+    /**
+     * {@link ProximaCosmos#band}, thinning to a quarter of its width and fading out along its length: a strand of the tail (2026-12-18, round 4,
+     * first run: at full width to their ends, the strands ended in squares).
+     */
+    private static void ribbon(BufferBuilder b, ProximaCosmos.Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
+        if (alpha <= 0.002F) {
+            return;
+        }
+        Vec3 lastA = null;
+        Vec3 lastB = null;
+        double along = 0.0;
+        double lastAlong = 0.0;
+        float lastLit = 0.0F;
+        int n = points.length - 1;
+        for (int i = 0; i <= n; i++) {
+            double q = (double) i / n;
+            Vec3 tangent = points[Math.min(i + 1, n)].subtract(points[Math.max(i - 1, 0)]);
+            Vec3 side = tangent.cross(p.eye().subtract(points[i]));
+            side = (side.lengthSqr() < 1.0E-18 ? p.right() : side.normalize()).scale(width * 0.5 * (1.0 - 0.75 * q));
+            if (i > 0) {
+                along += points[i].distanceTo(points[i - 1]) * perUnit;
+            }
+            float lit = (float) (alpha * Math.min(1.0, q * 8.0) * (1.0 - q * q));
+            Vec3 a = points[i].subtract(side);
+            Vec3 c = points[i].add(side);
+            if (lastA != null) {
+                ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAlong, rgb, lastLit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAlong, rgb, lastLit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, c, 1.0F, (float) along, rgb, lit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, a, 0.0F, (float) along, rgb, lit, ProximaCosmos.UP);
+            }
+            lastA = a;
+            lastB = c;
+            lastAlong = along;
+            lastLit = lit;
+        }
+    }
+
     // ---- 2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot"): the coronal mass itself. One model for the
     //      film's deep space, the gate before Earth and the sky over the land. {@code space} is proxima_space. ---------------------------
 
@@ -182,7 +220,7 @@ public final class ProximaCmeShapes {
                     Vec3 across = side.scale(out * (1.0 - 0.45 * q) + sway).add(side.cross(way).scale(0.5 * sway));
                     line[k] = centre.add(across.scale(size)).subtract(way.scale((0.2 + q * length) * size));
                 }
-                ProximaCosmos.band(b, p, line, size * (0.34 - 0.02 * i), i % 2 == 0 ? 0xFF5A2A : 0xFFB070, (float) (alpha * (0.75 - 0.05 * i)), 1.0 / size);
+                ribbon(b, p, line, size * (0.34 - 0.02 * i), i % 2 == 0 ? 0xFF5A2A : 0xFFB070, (float) (alpha * (0.75 - 0.05 * i)), 1.0 / size);
             }
             ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * bright), 2.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(space, p, b);
@@ -219,9 +257,10 @@ public final class ProximaCmeShapes {
             double turn = seconds * (0.9 + 0.35 * i) + i * 2.1;
             Vec3 a = u.scale(Math.cos(turn)).add(way.scale(Math.sin(turn) * (i == 1 ? 0.8 : 0.35))).normalize();
             Vec3 c = a.cross(i == 2 ? v.add(way.scale(0.6)).normalize() : v).normalize();
-            ProximaCosmos.band(b, p, ProximaCosmos.circle(centre, a, c, size * (1.45 + 0.22 * i), 96), size * 0.05, 0xFFC090, alpha * 0.85F, 1.0);
+            // (2026-12-18, round 4, first run: thin and not brightening with the ball; close up over the land they were thick white bars)
+            ProximaCosmos.band(b, p, ProximaCosmos.circle(centre, a, c, size * (1.45 + 0.22 * i), 96), size * 0.026, 0xFFC090, alpha * 0.7F, 1.0);
         }
-        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.6 * bright), 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) Math.min(1.6 * bright, 1.8), 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
         // its corona: white-hot close in, then orange, then a wide red haze
         b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);

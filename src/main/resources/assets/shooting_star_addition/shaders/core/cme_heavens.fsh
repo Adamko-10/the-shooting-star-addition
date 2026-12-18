@@ -164,7 +164,8 @@ void main() {
         }
         float top = 0.78 + 0.22 * n1;
         float body = (1.0 - smoothstep(top * 0.4, top, h)) * smoothstep(-0.04, 0.0, h);
-        vec3 c = mix(vec3(3.0, 2.5, 2.0), vec3(2.2, 0.42, 0.68), smoothstep(0.0, 0.35, h)) * body * (0.65 + 0.55 * n1);
+        // (2026-12-18, first run: seen through, as SA-04A's; it was a solid white band half its height up)
+        vec3 c = mix(vec3(3.0, 2.5, 2.0), vec3(2.2, 0.42, 0.68), smoothstep(0.0, 0.16, h)) * body * (0.65 + 0.55 * n1) * 0.5;
         c += vec3(3.0, 2.8, 2.6) * exp(-h * h * 900.0) * 1.6;
         fragColor = light(c * Param.x);
     } else if (mode == 40) {
@@ -208,13 +209,13 @@ void main() {
         // 2026-12-18 (Fable, C3, round 4): aurora curtains, the CME's own: a bright green foot, pink higher up, rays running up them, gone at
         // their tops and their ends
         float q = fract(uv.x);
-        float ends = smoothstep(0.0, 0.15, q) * (1.0 - smoothstep(0.85, 1.0, q));
+        float ends = smoothstep(0.0, 0.3, q) * (1.0 - smoothstep(0.7, 1.0, q));
         float rays = 0.35 + 0.65 * fbm3(vec3(uv.x * 26.0, uv.y * 1.5 - Time * 0.6, Time * 0.2));
         float body = smoothstep(0.0, 0.05, uv.y) * (1.0 - smoothstep(0.5, 1.0, uv.y));
         float edge = exp(-(uv.y - 0.06) * (uv.y - 0.06) * 200.0);
         vec3 green = vec3(0.25, 1.7, 0.7);
         vec3 c = mix(green, vec3(1.5, 0.35, 1.0), smoothstep(0.2, 0.7, uv.y)) * body * rays * 0.8 + green * edge * rays * 1.4;
-        fragColor = light(c * ends * color.r * Param.x);
+        fragColor = light(c * ends * color.r * Param.x * 0.6);
     } else {
         fragColor = color;
     }

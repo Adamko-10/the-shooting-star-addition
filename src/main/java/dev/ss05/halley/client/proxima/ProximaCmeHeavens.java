@@ -983,6 +983,9 @@ public final class ProximaCmeHeavens {
         for (int i = 0; i < CURTAINS; i++) {
             Curtain c = curtain(plan, i);
             double shown = curtainShown(plan, c, t) * sight.left();
+            // (2026-12-18, round 4, first run: gone near the camera; one it stood beside or flew through was a flat slab of light across the picture)
+            Vec3 middle = curtainFoot(plan, c, 0.5, seconds, level).subtract(eye);
+            shown *= ProximaCmePlan.smooth((Math.hypot(middle.x, middle.z) - c.length() * 0.6 - 40.0) / 160.0);
             if (shown < 0.01) {
                 continue;
             }
