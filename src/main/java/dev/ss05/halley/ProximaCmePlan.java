@@ -97,14 +97,15 @@ public final class ProximaCmePlan {
         return Math.max(0.0, t - this.at.IMPACT) * AIR_SPEED;
     }
 
-    /** The clouds stand open this far round the mark: the pillar shoves them aside as it comes through, the impact throws them back. */
+    /**
+     * The clouds stand open this far round the mark: nothing until the mass has landed (2026-12-18, Fable, C3, round 4; Adam: "move the clouds after
+     * the projectile lands"), then the blast throws them back.
+     */
     public double cloudsOpen(double t) {
-        double down = this.at.IMPACT - this.at.PILLAR;
-        double through = this.at.PILLAR + down * 0.62;
-        return t < this.at.IMPACT ? this.cloudsWide() * 0.517 * smooth((t - through + 0.12 * down) / (0.34 * down)) : Sky.clouds(t - this.at.IMPACT, this.cloudsWide());
+        return t < this.at.IMPACT ? 0.0 : Sky.clouds(t - this.at.IMPACT, this.cloudsWide());
     }
 
-    /** The hole in the clouds at its widest: 580 blocks round the mark at power 1 (300 as the pillar comes through). */
+    /** The hole in the clouds at its widest: 580 blocks round the mark at power 1. */
     public double cloudsWide() {
         return 580.0 * Mth.clamp(Math.sqrt(this.params.power()), 0.4, 2.0);
     }
@@ -243,7 +244,7 @@ public final class ProximaCmePlan {
 
         /** The hole in the clouds {@code since} the impact, {@code wide} blocks round the mark at its widest. */
         public static double clouds(double since, double wide) {
-            return since < 0.0 || since >= CLOUDS_LAST ? 0.0 : wide * (1.0 - 0.483 * Math.exp(-since / 32.0))
+            return since < 0.0 || since >= CLOUDS_LAST ? 0.0 : wide * (1.0 - Math.exp(-since / 26.0))
                 * (1.0 - smooth((since - CLOUDS_LAST + CLOUDS_CLOSE) / CLOUDS_CLOSE));
         }
     }

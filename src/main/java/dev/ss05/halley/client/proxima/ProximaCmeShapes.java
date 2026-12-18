@@ -1,10 +1,12 @@
 package dev.ss05.halley.client.proxima;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.ProximaCmeClock;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /**
  * <b>FABLE'S FILE.</b> The solid shapes the Proxima CME's scenes are built of (2026-12-17, task C3), as quads in the space shaders' vertex
@@ -186,5 +188,105 @@ public final class ProximaCmeShapes {
             rgb |= (int) Math.round((ramp[i] >> shift & 255) * (1.0 - f) + (ramp[i + 1] >> shift & 255) * f) << shift;
         }
         return rgb;
+    }
+
+    // ---- 2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot"): the coronal mass itself. One model for the
+    //      film's deep space, the gate before Earth and the sky over the land. {@code space} is proxima_space. ---------------------------
+
+    private static VertexBuffer ball;
+
+    /** How far its tail reaches back, in its own radii, at {@code tail} 1. */
+    static final double MASS_TAIL = 9.0;
+
+    /**
+     * The mass's body: a ball of Proxima's own boiling surface (SA-04A's star material), {@code size} in radius at {@code centre}, drawn solid.
+     * {@code bright}: 1 as the star, more as it burns hotter (white-hot near 2).
+     */
+    static void massSolid(ShaderInstance space, ProximaCosmos.Pass p, Vec3 centre, double size, double seconds, double bright) {
+        if (ball == null) {
+            ball = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 48, 96, 0.0));
+        }
+        Matrix4f view = new Matrix4f(p.view()).translate((float) centre.x, (float) centre.y, (float) centre.z).scale((float) size);
+        ProximaCosmos.Pass placed = new ProximaCosmos.Pass(view, p.proj(), p.eye().subtract(centre).scale(1.0 / size), p.right(), p.up(), p.time());
+        ProximaCosmos.set(space, placed, ProximaCosmos.STAR, (float) (2.4 * bright), (float) seconds, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, placed, ball);
+    }
+
+    /**
+     * The mass's light, added on (the caller has set the blending): its corona, the star's own prominences arcing off it, three loops of the
+     * field it tore away with it turning round it, and its tail of plasma streaming back against {@code way} (the unit vector it flies along),
+     * {@code tail} 0 to 1 how much of it there is yet. {@code alpha} fades all of it.
+     */
+    static void massLight(ShaderInstance space, ProximaCosmos.Pass p, Vec3 centre, Vec3 way, double size, double seconds, double bright, double tail, float alpha) {
+        if (alpha <= 0.002F) {
+            return;
+        }
+        Vec3 u = way.cross(Math.abs(way.y) < 0.9 ? ProximaCosmos.UP : new Vec3(1.0, 0.0, 0.0)).normalize();
+        Vec3 v = way.cross(u).normalize();
+        // the tail: strands of plasma waving back from its sides, thinning out, and the glow they hang in
+        if (tail > 0.01) {
+            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            int strands = 7;
+            for (int i = 0; i < strands; i++) {
+                double around = i * 2.39996 + 0.4;
+                double out = 0.55 + 0.4 * ((i * 37) % 10) / 10.0;
+                double length = MASS_TAIL * tail * (0.55 + 0.45 * ((i * 53) % 10) / 10.0);
+                Vec3 side = u.scale(Math.cos(around)).add(v.scale(Math.sin(around)));
+                Vec3[] line = new Vec3[25];
+                for (int k = 0; k <= 24; k++) {
+                    double q = k / 24.0;
+                    double sway = 0.22 * q * Math.sin(q * 7.0 - seconds * 9.0 + i * 1.7);
+                    Vec3 across = side.scale(out * (1.0 - 0.45 * q) + sway).add(side.cross(way).scale(0.5 * sway));
+                    line[k] = centre.add(across.scale(size)).subtract(way.scale((0.2 + q * length) * size));
+                }
+                ProximaCosmos.band(b, p, line, size * (0.34 - 0.02 * i), i % 2 == 0 ? 0xFF5A2A : 0xFFB070, (float) (alpha * (0.75 - 0.05 * i)), 1.0 / size);
+            }
+            ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * bright), 2.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(space, p, b);
+            b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            for (int i = 1; i <= 9; i++) {
+                double q = i / 9.0;
+                ProximaCosmos.glow(b, p, centre.subtract(way.scale(q * MASS_TAIL * tail * 0.8 * size)), size * (3.2 - 1.9 * q), 0xFF4A22, (float) (alpha * 0.32 * (1.0 - q)));
+            }
+            // sparks shed behind it
+            for (int i = 0; i < 16; i++) {
+                double age = (seconds * 1.6 + i / 16.0) % 1.0;
+                double around = i * 2.39996;
+                Vec3 at = centre.subtract(way.scale((0.8 + MASS_TAIL * tail * age) * size)).add(u.scale(Math.cos(around) * (0.6 + age) * size))
+                    .add(v.scale(Math.sin(around) * (0.6 + age) * size));
+                ProximaCosmos.glow(b, p, at, size * 0.16, 0xFFD9B0, (float) (alpha * (1.0 - age)));
+            }
+            ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.4F, 0.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(space, p, b);
+        }
+        // the star's own prominences, arcing off it (SA-04A's, in the ball's size), and the loops of field turning round it
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        for (int i = 0; i < ProximaCosmos.PROMINENCES.length; i++) {
+            double phase = ProximaCosmos.PROMINENCE_PHASE[i];
+            double scale = 1.0 + 0.08 * Math.sin(seconds * 1.3 + phase);
+            Vec3[] from = ProximaCosmos.PROMINENCES[i];
+            Vec3[] arc = new Vec3[25];
+            for (int k = 0; k <= 24; k++) {
+                double q = k / 24.0;
+                arc[k] = centre.add(from[0].scale((1.0 - q) * (1.0 - q)).add(from[1].scale(2.0 * q * (1.0 - q))).add(from[2].scale(q * q)).scale(scale * size));
+            }
+            ProximaCosmos.band(b, p, arc, ProximaCosmos.PROMINENCE_WIDTH[i] * scale * size, 0xFF431D, (float) (alpha * (0.55 + 0.25 * Math.sin(seconds * 0.9 + phase))), 1.0);
+        }
+        for (int i = 0; i < 3; i++) {
+            double turn = seconds * (0.9 + 0.35 * i) + i * 2.1;
+            Vec3 a = u.scale(Math.cos(turn)).add(way.scale(Math.sin(turn) * (i == 1 ? 0.8 : 0.35))).normalize();
+            Vec3 c = a.cross(i == 2 ? v.add(way.scale(0.6)).normalize() : v).normalize();
+            ProximaCosmos.band(b, p, ProximaCosmos.circle(centre, a, c, size * (1.45 + 0.22 * i), 96), size * 0.05, 0xFFC090, alpha * 0.85F, 1.0);
+        }
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.6 * bright), 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        // its corona: white-hot close in, then orange, then a wide red haze
+        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.glow(b, p, centre, size * 2.9, 0xFFE2C0, (float) (alpha * Math.min(1.0, 0.45 * bright)));
+        ProximaCosmos.glow(b, p, centre, size * 5.0, 0xFF7A36, alpha * 0.4F);
+        ProximaCosmos.glow(b, p, centre, size * 9.0, 0xFF3A20, alpha * 0.16F);
+        ProximaCosmos.glow(b, p, centre.add(way.scale(size * 0.9)), size * 2.2, 0xFFF0E0, (float) (alpha * 0.35 * bright));
+        ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.4F, 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
     }
 }
