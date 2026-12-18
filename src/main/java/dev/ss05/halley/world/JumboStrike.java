@@ -86,6 +86,9 @@ public final class JumboStrike {
     private Vec3 pushAt = Vec3.ZERO;
     private float pushYaw;
     private boolean pushDone;
+    /** 2026-12-18 (Fable, round 5): the wave coming back round after the push, on the land (JumboEcho), or null. */
+    @Nullable
+    private JumboEcho echo;
     /** The jolt under way works ring by ring out from where JuMBO was called: the ring, the place in it, the last ring. */
     private int ring = -1;
     private int ringStep;
@@ -240,6 +243,10 @@ public final class JumboStrike {
             if (this.phase != Phase.DONE) {
                 this.storm.tick(this.planTick, this.phase == Phase.RUNNING, this.phase == Phase.RUNNING || this.phase == Phase.HELD);
             }
+            // 2026-12-18 (Fable, round 5): the wave coming back round after a push throws the ground about (its own share)
+            if (this.phase == Phase.PASSING && this.echo != null) {
+                this.echo.tick(this.level.getGameTime() - this.passAt);
+            }
             this.stripLoaded();
         } finally {
             this.load.end();
@@ -341,6 +348,7 @@ public final class JumboStrike {
             } else {
                 this.pushAt = this.origin;
             }
+            this.echo = new JumboEcho(this.level, this.pushAt, this.config, this.load);
         }
         this.phase = Phase.PASSING;
         this.passAt = this.level.getGameTime();
@@ -1262,8 +1270,10 @@ public final class JumboStrike {
         }
         if (!this.quiet && this.cracked < MAX_CRACKS) {
             this.cracked++;
-            this.level.playSound(null, crown, net.minecraft.sounds.SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, net.minecraft.sounds.SoundSource.BLOCKS,
-                2.0F, 0.55F + (float) this.noise(crown.getX(), 0, crown.getZ(), 15) * 0.2F);
+            // 2026-12-18 (Fable, round 5): our own real wood crack (jumbo_treecrack), not the game's zombie-door sound, played
+            // near its own pitch (the door was pitched far down to pass for a trunk)
+            this.level.playSound(null, crown, dev.ss05.halley.content.HalleyContent.JUMBO_TREECRACK.get(), net.minecraft.sounds.SoundSource.BLOCKS,
+                2.0F, 0.85F + (float) this.noise(crown.getX(), 0, crown.getZ(), 15) * 0.3F);
             this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, wood),
                 crown.getX() + 0.5, crown.getY() + 0.5, crown.getZ() + 0.5, 30, 1.2, 1.6, 1.2, 0.2);
         }

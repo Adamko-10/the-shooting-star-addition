@@ -1,12 +1,10 @@
 package dev.ss05.halley.client.proxima;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.ProximaCmeClock;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 /**
  * <b>FABLE'S FILE.</b> The solid shapes the Proxima CME's scenes are built of (2026-12-17, task C3), as quads in the space shaders' vertex
@@ -113,7 +111,8 @@ public final class ProximaCmeShapes {
         if (disc > 0.002) {
             b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
             ProximaCosmos.gateDisc(b, g);
-            ProximaCosmos.set(space, p, ProximaCosmos.GATE_DISC, (float) (0.6 * disc), 0.0F, 0.0F, 0.0F);
+            // (2026-12-18, round 5: the disc behind the wound helix brightens as the gate loads, 0.6 to 1.1; mode 8 itself is unchanged)
+            ProximaCosmos.set(space, p, ProximaCosmos.GATE_DISC, (float) ((0.6 + 0.5 * hold) * disc), 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(space, p, b);
         }
     }
@@ -131,11 +130,146 @@ public final class ProximaCmeShapes {
         return rgb;
     }
 
+    // ---- 2026-12-18 (Fable, C3, round 5; Adam on CME 7: "i dont like that it genuinely looks like a part of the star, it should look more like
+    //      energy but not a beam", "make it make sense and fit in the gates"; he picked the sketch "Helix: three ribbons of light twisting round
+    //      each other like a drill"): the projectile is a flux rope, three ribbons of light wound round one axis, a white head at its front.
+    //      One model for the film's deep space, the gate before Earth and the sky over the land. {@code space} is proxima_space (BAND, GLOW:
+    //      its existing modes, unchanged). Round 4's ball of star surface, its prominences, corona and orange tail are gone. ------------------
+
+    /** How long it is behind its head at {@code tail} 1, in its own radii (the ribbons thin out and fade to nothing over it). */
+    static final double HELIX_LEN = 5.0;
     /**
-     * {@link ProximaCosmos#band}, thinning to a quarter of its width and fading out along its length: a strand of the tail (2026-12-18, round 4,
-     * first run: at full width to their ends, the strands ended in squares).
+     * Its radius against the gate's ring, the same at both gates (the one in orbit in the film, the one over the land): coming in (its widest,
+     * 0.88 of it, is 0.53 of the ring as it passes the ring's plane); wound into the ring at the catch, tightening as the gate loads (its outer
+     * edge 1.06 of it: 0.76 to 0.64 of the ring, inside the plates' inner edge at 0.956); unwinding out of the far face; landing. Never wider
+     * than the gate it came out of (Adam: "make it make sense and fit in the gates").
      */
-    private static void ribbon(BufferBuilder b, ProximaCosmos.Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
+    static final double HELIX_IN = 0.60;
+    static final double HELIX_WOUND = 0.72;
+    static final double HELIX_TIGHT = 0.60;
+    static final double HELIX_LEAVES = 0.50;
+    static final double HELIX_LANDS = 0.90;
+    /** Ticks it takes to wind into the ring after the catch, and (over the land, from PILLAR) to unwind out of it. */
+    static final double WIND_IN = 8.0;
+    static final double UNWIND = 16.0;
+
+    /** Wound in the ring: its radius against the ring's at gate load {@code hold} (0 to 1), and how far wound, {@code since} ticks after the catch. */
+    static double woundRadius(double hold, double since) {
+        double k = smooth01(since / WIND_IN);
+        double wound = HELIX_WOUND + (HELIX_TIGHT - HELIX_WOUND) * Math.max(0.0, Math.min(1.0, hold));
+        return HELIX_IN + (wound - HELIX_IN) * k;
+    }
+
+    static double woundCoil(double since) {
+        return smooth01(since / WIND_IN);
+    }
+    /** Its three ribbons' colours: the gate's pink, violet, near-white. */
+    static final int HELIX_PINK = 0xFF4D80;
+    static final int HELIX_VIOLET = 0xA866FF;
+    static final int HELIX_WHITE = 0xFFEEF6;
+    private static final int[] HELIX_RGB = {HELIX_PINK, HELIX_VIOLET, HELIX_WHITE};
+    /** Points along a ribbon (head to back). */
+    private static final int HELIX_STEPS = 40;
+    /** Flying: the widest the ribbons wind (radii, at about a sixth of the way back) and how many turns a radius of length takes. */
+    private static final double FREE_R = 0.78;
+    // (2026-12-19, Fable, after the first run of the helix: 0.45 showed about one turn before the ribbons faded, a knot of rings and not a
+    // drill; 0.8 gives three to four turns along it)
+    private static final double TURNS_PER_R = 0.8;
+    /** Wound into a ring ({@code coil} 1): how long the coil is along its axis (radii) and how many turns each ribbon makes in it. */
+    private static final double COIL_LEN = 0.7;
+    private static final double COIL_TURNS = 3.0;
+    /** How fast it turns as it flies, radians a second (the drill). */
+    private static final double SPIN = 5.0;
+    /** The free envelope's peak (of {@link #envelope}), so that FREE_R is the widest it really gets. */
+    private static final double ENVELOPE_PEAK = 0.755;
+
+    /** The free shape's radius along it ({@code q} 0 at the head, 1 at the back): nothing at the head, widest at about q 0.17, nothing at the back. */
+    private static double envelope(double q) {
+        return (1.0 - Math.exp(-q / 0.06)) * Math.pow(Math.max(0.0, 1.0 - q), 1.2) / ENVELOPE_PEAK;
+    }
+
+    private static double ends(double q) {
+        return smooth01(q / 0.06) * smooth01((1.0 - q) / 0.06);
+    }
+
+    private static double smooth01(double x) {
+        double k = Math.max(0.0, Math.min(1.0, x));
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    /** How far its outermost light reaches from {@code centre}, in its radii, at {@code tail} (for the callers' far planes). */
+    static double helixReach(double tail) {
+        return Math.max(1.3, 0.2 + HELIX_LEN * tail);
+    }
+
+    /** One frame's helix: its middle, its axis and two unit vectors square to it, its radius, length (radii), how wound, how turned. */
+    private record Frame(Vec3 centre, Vec3 way, Vec3 u, Vec3 v, double size, double length, double coil, double spin) {
+        /**
+         * A point {@code q} of the way along one winding (0 head, 1 back), starting {@code around} radians round, {@code out} times the
+         * ribbons' radius from the axis, its turns {@code twist} times the ribbons' (negative: the other way round).
+         */
+        Vec3 at(double q, double around, double out, double twist) {
+            double k = this.coil;
+            double radius = (FREE_R * envelope(q) * (1.0 - k) + k) * out;
+            double z = (1.0 - q * this.length) * (1.0 - k) + (0.5 - q) * COIL_LEN * k;
+            double turns = TURNS_PER_R * this.length * (1.0 - k) + COIL_TURNS * k;
+            double a = around + this.spin * twist + Math.PI * 2.0 * q * turns * twist;
+            return this.centre.add(this.u.scale(Math.cos(a) * radius * this.size)).add(this.v.scale(Math.sin(a) * radius * this.size))
+                .add(this.way.scale(z * this.size));
+        }
+
+        /** Its head: in front of the middle flying, in the middle of the ring wound. */
+        Vec3 head() {
+            return this.centre.add(this.way.scale(0.95 * this.size * (1.0 - this.coil)));
+        }
+    }
+
+    private static Frame frame(Vec3 centre, Vec3 way, double size, double seconds, double tail, double coil) {
+        // (2026-12-18, round 5 review P-R3: the switch to X was at |y| 0.9, which the land's way crossed twice while held, snapping the coil
+        // round by up to 36 degrees in a frame; no path of the helix comes nearer upright than |y| 0.905, so UP holds everywhere but straight up)
+        Vec3 u = way.cross(Math.abs(way.y) < 0.99 ? ProximaCosmos.UP : new Vec3(1.0, 0.0, 0.0)).normalize();
+        Vec3 v = way.cross(u).normalize();
+        double k = Math.max(0.0, Math.min(1.0, coil));
+        return new Frame(centre, way, u, v, size, HELIX_LEN * Math.max(0.02, Math.min(1.0, tail)), k, seconds * SPIN);
+    }
+
+    /**
+     * Main ribbon {@code i} (0 to 2) into {@code points} (head to back, {@link #HELIX_STEPS} + 1 of them), with its half-width there and how bright:
+     * for {@link #helix} and the shader-pack path ({@code ProximaCmeHeavens.packedMass}), so that both draw the same thing.
+     */
+    static void helixRibbon(Vec3 centre, Vec3 way, double size, double seconds, double tail, double coil, int i, Vec3[] points, double[] half, float[] lit) {
+        Frame f = frame(centre, way, size, seconds, tail, coil);
+        ribbonOf(f, i, points, half, lit);
+    }
+
+    static int helixRgb(int i) {
+        return HELIX_RGB[i % HELIX_RGB.length];
+    }
+
+    static Vec3[] helixPoints() {
+        return new Vec3[HELIX_STEPS + 1];
+    }
+
+    private static void ribbonOf(Frame f, int i, Vec3[] points, double[] half, float[] lit) {
+        double k = f.coil();
+        for (int s = 0; s <= HELIX_STEPS; s++) {
+            double q = (double) s / HELIX_STEPS;
+            points[s] = f.at(q, i * Math.PI * 2.0 / 3.0, 1.0, 1.0);
+            // flying: 0.2 radii across near the head, thinning to nothing at the back; wound: an even 0.12, its ends faded
+            // (2026-12-19, after the first run: the ribbons began 35% wide at the head, a blunt square end seen in the close shot: they grow from
+            // nothing inside the head's glow now, and stay lit further back so that the turns behind the head are seen)
+            double free = 0.2 * Math.pow(1.0 - q, 1.1) * smooth01(q / 0.06);
+            half[s] = 0.5 * f.size() * (free * (1.0 - k) + 0.12 * ends(q) * k);
+            lit[s] = (float) (Math.pow(1.0 - q, 1.05) * smooth01(q / 0.04) * (1.0 - k) + 0.9 * ends(q) * k);
+        }
+    }
+
+    /**
+     * A camera-facing strip through {@code points} with its own half-width and brightness at each, written from the last point to the first so
+     * that uv.y grows toward the first (the head): proxima_space's BAND runs its flowing noise and its dashes that way.
+     */
+    private static void strip(BufferBuilder b, ProximaCosmos.Pass p, Vec3[] points, double[] half, float[] lit, double widthScale, int rgb, float alpha,
+                              double perUnit) {
         if (alpha <= 0.002F) {
             return;
         }
@@ -145,130 +279,103 @@ public final class ProximaCmeShapes {
         double lastAlong = 0.0;
         float lastLit = 0.0F;
         int n = points.length - 1;
-        for (int i = 0; i <= n; i++) {
-            double q = (double) i / n;
-            Vec3 tangent = points[Math.min(i + 1, n)].subtract(points[Math.max(i - 1, 0)]);
+        for (int i = n; i >= 0; i--) {
+            Vec3 tangent = points[Math.max(i - 1, 0)].subtract(points[Math.min(i + 1, n)]);
             Vec3 side = tangent.cross(p.eye().subtract(points[i]));
-            side = (side.lengthSqr() < 1.0E-18 ? p.right() : side.normalize()).scale(width * 0.5 * (1.0 - 0.75 * q));
-            if (i > 0) {
-                along += points[i].distanceTo(points[i - 1]) * perUnit;
+            side = (side.lengthSqr() < 1.0E-18 ? p.right() : side.normalize()).scale(half[i] * widthScale);
+            if (i < n) {
+                along += points[i].distanceTo(points[i + 1]) * perUnit;
             }
-            float lit = (float) (alpha * Math.min(1.0, q * 8.0) * (1.0 - q * q));
-            Vec3 a = points[i].subtract(side);
-            Vec3 c = points[i].add(side);
+            float a = alpha * lit[i];
+            Vec3 left = points[i].subtract(side);
+            Vec3 right = points[i].add(side);
             if (lastA != null) {
                 ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAlong, rgb, lastLit, ProximaCosmos.UP);
                 ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAlong, rgb, lastLit, ProximaCosmos.UP);
-                ProximaCosmos.vertex(b, c, 1.0F, (float) along, rgb, lit, ProximaCosmos.UP);
-                ProximaCosmos.vertex(b, a, 0.0F, (float) along, rgb, lit, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, right, 1.0F, (float) along, rgb, a, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, left, 0.0F, (float) along, rgb, a, ProximaCosmos.UP);
             }
-            lastA = a;
-            lastB = c;
+            lastA = left;
+            lastB = right;
             lastAlong = along;
-            lastLit = lit;
+            lastLit = a;
         }
     }
 
-    // ---- 2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot"): the coronal mass itself. One model for the
-    //      film's deep space, the gate before Earth and the sky over the land. {@code space} is proxima_space. ---------------------------
-
-    private static VertexBuffer ball;
-
-    /** How far its tail reaches back, in its own radii, at {@code tail} 1. */
-    static final double MASS_TAIL = 9.0;
-
     /**
-     * The mass's body: a ball of Proxima's own boiling surface (SA-04A's star material), {@code size} in radius at {@code centre}, drawn solid.
-     * {@code bright}: 1 as the star, more as it burns hotter (white-hot near 2).
+     * The helix, all light added on (the caller has set the blending): {@code size} in radius (its widest, the envelope: the ribbons wind out to
+     * 0.78 of it flying, to all of it wound), at {@code centre}, flying along {@code way} (a unit vector), its head 0.95 of a radius ahead of the
+     * middle; {@code tail} 0 to 1 how much of its length there is; {@code coil} 0 flying, 1 wound into a ring square to {@code way} round the
+     * middle (a spring being loaded); {@code bright} 1 as it flies, about 2 white-hot; {@code alpha} fades all of it.
+     * Its three ribbons with light running along them toward the head, a thin white core on each with pulses running headward, three faint
+     * field strands round them the other way, sparks shed from the turns, and a white head glow in a soft pink haze no wider than 2.4 radii.
      */
-    static void massSolid(ShaderInstance space, ProximaCosmos.Pass p, Vec3 centre, double size, double seconds, double bright) {
-        if (ball == null) {
-            ball = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 48, 96, 0.0));
-        }
-        Matrix4f view = new Matrix4f(p.view()).translate((float) centre.x, (float) centre.y, (float) centre.z).scale((float) size);
-        // (round 4 review: proxima_space's star boils by its Time uniform and never reads Param.y, so the clock goes in the placed pass's time;
-        // Heavens' faster clock while the gate loads now reaches the ball's surface too. Param.z and .w stay 0: SA-04A's star path as it was)
-        ProximaCosmos.Pass placed = new ProximaCosmos.Pass(view, p.proj(), p.eye().subtract(centre).scale(1.0 / size), p.right(), p.up(), (float) seconds);
-        ProximaCosmos.set(space, placed, ProximaCosmos.STAR, (float) (2.4 * bright), 0.0F, 0.0F, 0.0F);
-        ProximaCosmos.draw(space, placed, ball);
-    }
-
-    /**
-     * The mass's light, added on (the caller has set the blending): its corona, the star's own prominences arcing off it, three loops of the
-     * field it tore away with it turning round it, and its tail of plasma streaming back against {@code way} (the unit vector it flies along),
-     * {@code tail} 0 to 1 how much of it there is yet. {@code alpha} fades all of it.
-     */
-    static void massLight(ShaderInstance space, ProximaCosmos.Pass p, Vec3 centre, Vec3 way, double size, double seconds, double bright, double tail, float alpha) {
-        if (alpha <= 0.002F) {
+    static void helix(ShaderInstance space, ProximaCosmos.Pass p, Vec3 centre, Vec3 way, double size, double seconds, double bright, double tail,
+                      double coil, float alpha) {
+        if (alpha <= 0.002F || size <= 0.0) {
             return;
         }
-        Vec3 u = way.cross(Math.abs(way.y) < 0.9 ? ProximaCosmos.UP : new Vec3(1.0, 0.0, 0.0)).normalize();
-        Vec3 v = way.cross(u).normalize();
-        // the tail: strands of plasma waving back from its sides, thinning out, and the glow they hang in
-        if (tail > 0.01) {
-            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            int strands = 7;
-            for (int i = 0; i < strands; i++) {
-                double around = i * 2.39996 + 0.4;
-                double out = 0.55 + 0.4 * ((i * 37) % 10) / 10.0;
-                double length = MASS_TAIL * tail * (0.55 + 0.45 * ((i * 53) % 10) / 10.0);
-                Vec3 side = u.scale(Math.cos(around)).add(v.scale(Math.sin(around)));
-                Vec3[] line = new Vec3[25];
-                for (int k = 0; k <= 24; k++) {
-                    double q = k / 24.0;
-                    double sway = 0.22 * q * Math.sin(q * 7.0 - seconds * 9.0 + i * 1.7);
-                    Vec3 across = side.scale(out * (1.0 - 0.45 * q) + sway).add(side.cross(way).scale(0.5 * sway));
-                    line[k] = centre.add(across.scale(size)).subtract(way.scale((0.2 + q * length) * size));
-                }
-                ribbon(b, p, line, size * (0.34 - 0.02 * i), i % 2 == 0 ? 0xFF5A2A : 0xFFB070, (float) (alpha * (0.75 - 0.05 * i)), 1.0 / size);
-            }
-            ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * bright), 2.0F, 0.0F, 0.0F);
-            ProximaCosmos.draw(space, p, b);
-            b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            for (int i = 1; i <= 9; i++) {
-                double q = i / 9.0;
-                ProximaCosmos.glow(b, p, centre.subtract(way.scale(q * MASS_TAIL * tail * 0.8 * size)), size * (3.2 - 1.9 * q), 0xFF4A22, (float) (alpha * 0.32 * (1.0 - q)));
-            }
-            // sparks shed behind it
-            for (int i = 0; i < 16; i++) {
-                double age = (seconds * 1.6 + i / 16.0) % 1.0;
-                double around = i * 2.39996;
-                Vec3 at = centre.subtract(way.scale((0.8 + MASS_TAIL * tail * age) * size)).add(u.scale(Math.cos(around) * (0.6 + age) * size))
-                    .add(v.scale(Math.sin(around) * (0.6 + age) * size));
-                ProximaCosmos.glow(b, p, at, size * 0.16, 0xFFD9B0, (float) (alpha * (1.0 - age)));
-            }
-            ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.4F, 0.0F, 0.0F, 0.0F);
-            ProximaCosmos.draw(space, p, b);
-        }
-        // the star's own prominences, arcing off it (SA-04A's, in the ball's size), and the loops of field turning round it
+        Frame f = frame(centre, way, size, seconds, tail, coil);
+        double k = f.coil();
+        double perUnit = 1.0 / size;
+        Vec3[] points = new Vec3[HELIX_STEPS + 1];
+        double[] half = new double[HELIX_STEPS + 1];
+        float[] lit = new float[HELIX_STEPS + 1];
+        Vec3[][] all = new Vec3[3][];
+        double[][] halves = new double[3][];
+        float[][] lits = new float[3][];
+        // the three ribbons, light flowing along them toward the head
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        for (int i = 0; i < ProximaCosmos.PROMINENCES.length; i++) {
-            double phase = ProximaCosmos.PROMINENCE_PHASE[i];
-            double scale = 1.0 + 0.08 * Math.sin(seconds * 1.3 + phase);
-            Vec3[] from = ProximaCosmos.PROMINENCES[i];
-            Vec3[] arc = new Vec3[25];
-            for (int k = 0; k <= 24; k++) {
-                double q = k / 24.0;
-                arc[k] = centre.add(from[0].scale((1.0 - q) * (1.0 - q)).add(from[1].scale(2.0 * q * (1.0 - q))).add(from[2].scale(q * q)).scale(scale * size));
-            }
-            ProximaCosmos.band(b, p, arc, ProximaCosmos.PROMINENCE_WIDTH[i] * scale * size, 0xFF431D, (float) (alpha * (0.55 + 0.25 * Math.sin(seconds * 0.9 + phase))), 1.0);
-        }
         for (int i = 0; i < 3; i++) {
-            double turn = seconds * (0.9 + 0.35 * i) + i * 2.1;
-            Vec3 a = u.scale(Math.cos(turn)).add(way.scale(Math.sin(turn) * (i == 1 ? 0.8 : 0.35))).normalize();
-            Vec3 c = a.cross(i == 2 ? v.add(way.scale(0.6)).normalize() : v).normalize();
-            // (2026-12-18, round 4, first run: thin and not brightening with the ball; close up over the land they were thick white bars)
-            ProximaCosmos.band(b, p, ProximaCosmos.circle(centre, a, c, size * (1.45 + 0.22 * i), 96), size * 0.026, 0xFFC090, alpha * 0.7F, 1.0);
+            ribbonOf(f, i, points, half, lit);
+            strip(b, p, points, half, lit, 1.0, HELIX_RGB[i], alpha * (i == 2 ? 0.8F : 0.95F), perUnit);
+            all[i] = points.clone();
+            halves[i] = half.clone();
+            lits[i] = lit.clone();
         }
-        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) Math.min(1.6 * bright, 1.8), 0.0F, 0.0F, 0.0F);
+        // (2026-12-19, after the first run: at 1.3 x bright all three ribbons burned out to white-yellow over the land's red sky, the light being
+        // added on; held lower so that the pink and the violet are still seen there)
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) Math.min(1.7, 0.95 + 0.35 * bright), 3.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
-        // its corona: white-hot close in, then orange, then a wide red haze
+        // a thin white core in each, pulses of light running along it toward the head (BAND's dashes)
         b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        ProximaCosmos.glow(b, p, centre, size * 2.9, 0xFFE2C0, (float) (alpha * Math.min(1.0, 0.45 * bright)));
-        ProximaCosmos.glow(b, p, centre, size * 5.0, 0xFF7A36, alpha * 0.4F);
-        ProximaCosmos.glow(b, p, centre, size * 9.0, 0xFF3A20, alpha * 0.16F);
-        ProximaCosmos.glow(b, p, centre.add(way.scale(size * 0.9)), size * 2.2, 0xFFF0E0, (float) (alpha * 0.35 * bright));
-        ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.4F, 0.0F, 0.0F, 0.0F);
+        for (int i = 0; i < 3; i++) {
+            strip(b, p, all[i], halves[i], lits[i], 0.22, 0xFFFFFF, alpha * 0.55F, perUnit);
+        }
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) Math.min(2.0, 1.1 + 0.3 * bright), 0.0F, 0.8F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        // three faint field strands round them, wound the other way, a little further out (still inside its radius when wound)
+        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        double out = 1.25 * (1.0 - k) + 0.88 * k;
+        for (int j = 0; j < 3; j++) {
+            for (int s = 0; s <= HELIX_STEPS; s++) {
+                double q = (double) s / HELIX_STEPS;
+                points[s] = f.at(q, j * Math.PI * 2.0 / 3.0 + 1.05, out, -0.6);
+                half[s] = 0.5 * 0.035 * size;
+                lit[s] = (float) (Math.pow(1.0 - q, 1.3) * Math.min(1.0, q / 0.1) * (1.0 - k) + ends(q) * k);
+            }
+            strip(b, p, points, half, lit, 1.0, j == 1 ? 0xFFB0D0 : 0xD0A8FF, alpha * 0.3F, perUnit);
+        }
+        ProximaCosmos.set(space, p, ProximaCosmos.BAND, 1.2F, 2.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        // sparks shed from the turns, drifting a little outward as they fade; the head's glow and a soft haze round the whole
+        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        for (int s = 0; s < 12; s++) {
+            double age = (seconds * 1.3 + s / 12.0) % 1.0;
+            double q = 0.08 + 0.6 * ((s * 0.618034) % 1.0);
+            Vec3 on = f.at(q, (s % 3) * Math.PI * 2.0 / 3.0, 1.0 + 0.3 * age, 1.0);
+            ProximaCosmos.glow(b, p, on, size * 0.08, s % 3 == 1 ? 0xE0C8FF : 0xFFE0EE, (float) (alpha * 0.8 * (1.0 - age)));
+        }
+        Vec3 head = f.head();
+        ProximaCosmos.glow(b, p, head, size * 0.5, 0xFFFFFF, (float) (alpha * Math.min(1.0, 0.5 * bright)));
+        ProximaCosmos.glow(b, p, head, size * 1.2, 0xFFD8EA, (float) (alpha * 0.4));
+        // (along the body while flying: a little light inside the winding, so that it reads as one thing of energy, not three lines)
+        for (int i = 1; i <= 2; i++) {
+            Vec3 axisOf = f.at(0.18 * i, 0.0, 0.0, 1.0);
+            ProximaCosmos.glow(b, p, axisOf, size * (1.5 - 0.3 * i), HELIX_PINK, (float) (alpha * 0.14 * (1.0 - k)));
+        }
+        ProximaCosmos.glow(b, p, f.centre().lerp(head, 0.5), size * 2.4, HELIX_PINK, (float) (alpha * (0.18 + 0.1 * k)));
+        ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.2F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
     }
 }

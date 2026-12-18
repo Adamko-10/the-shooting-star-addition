@@ -64,6 +64,11 @@ public final class ProximaCmeHud {
     private static final String GATE_FACT = "NO GATES OUT THERE: EVEN LIGHT TAKES 4.24 YEARS FROM PROXIMA CENTAURI TO EARTH. A REAL "
         + "CORONAL MASS EJECTION WOULD TAKE HUNDREDS TO THOUSANDS.";
     private static final String AURORA_FACT = "REAL ONES LIGHT AURORAS: IN 1859 THEY WERE SEEN AS FAR SOUTH AS THE CARIBBEAN.";
+    // 2026-12-18 (Fable, C3, round 5: the projectile is now drawn as a helix, a flux rope). Source: Vourlidas et al. 2013, "How Many CMEs Have
+    // Flux Ropes?", Solar Physics 284, 179 (at least about 40 % of CMEs seen by coronagraphs show a clear flux-rope structure, so "many", not
+    // "all"); NASA Goddard, "What is a coronal mass ejection?" (the field carried out with the plasma).
+    private static final String FLUX_FACT = "MANY REAL CORONAL MASS EJECTIONS ARE A FLUX ROPE: A BUNDLE OF MAGNETIC FIELD LINES TWISTED "
+        + "ROUND EACH OTHER LIKE A ROPE, CARRYING THE STAR'S PLASMA WITH IT.";
 
     private ProximaCmeHud() {
     }
@@ -196,11 +201,11 @@ public final class ProximaCmeHud {
             // (2026-12-17, C3, round 3, the integrator: the relay now sends on the same beam, SA-04A's bands and head, so it is not narrowed;
             // once the film rides beside the next head it is FIRED again)
             caption = "RELAY LENS";
-            // (2026-12-18, Fable, C3, round 4: no beam any more, the mass is thrown on)
-            detail = "MASS RELAYED";
+            // (2026-12-18, Fable, C3, round 4: no beam any more, it is thrown on; round 5: the helix is a flux rope, Adam's words lose "mass")
+            detail = "FLUX ROPE RELAYED";
         } else if (ct < at.SHOCK) {
             caption = "EARTH";
-            detail = ct < at.CATCH ? "MASS INBOUND" : String.format(Locale.ROOT, "GATE LOAD  %d%%", Math.round(gateLoad(at, ct)));
+            detail = ct < at.CATCH ? "FLUX ROPE INBOUND" : String.format(Locale.ROOT, "GATE LOAD  %d%%", Math.round(gateLoad(at, ct)));
         } else if (ct < at.GATE_FIRES) {
             caption = "SHOCK WAVE";
             detail = "GATE VENTING";
@@ -305,11 +310,13 @@ public final class ProximaCmeHud {
         ProximaCmeClock at = fx.plan.at;
         Edu[] list = at.extended
             ? new Edu[] {new Edu(at.CLIMB + 4, at.INSIDE - 2, STAR_FACT), new Edu(at.JOLT0 + 12, at.JOLT0 + 160, WIND_FACT),
-                new Edu(at.SNAP + 8, at.IMPLOSION - 4, SNAP_FACT), new Edu(at.CATCH + 4, at.GATE_FIRES, GATE_FACT),
-                new Edu(at.ORBIT + 14, at.WAVE_SHOT - 2, AURORA_FACT)}
+                new Edu(at.SNAP + 8, at.IMPLOSION - 4, SNAP_FACT), new Edu(at.FIRE + 24, at.CATCH + 2, FLUX_FACT),
+                new Edu(at.CATCH + 4, at.GATE_FIRES, GATE_FACT), new Edu(at.ORBIT + 14, at.WAVE_SHOT - 2, AURORA_FACT)}
             // 2026-12-17 (Fable, C3, round 3): the first waits for the cards at the arrival (CmeTitle: PROXIMA CENTAURI, DYSON SPHERE)
+            // (round 5: the flux rope's label over the ride, 3.6 s short / 9.8 s long, before the gate's)
             : new Edu[] {new Edu(at.STAR + 92, at.HOLD - 8, WIND_FACT), new Edu(at.HOLD + 12, at.IMPLOSION - 2, SNAP_FACT),
-                new Edu(at.CATCH - 12, at.GATE_FIRES, GATE_FACT), new Edu(at.AFTER - 12, at.FILM_END - 12, AURORA_FACT)};
+                new Edu(at.FIRE + 24, at.CATCH - 14, FLUX_FACT), new Edu(at.CATCH - 12, at.GATE_FIRES, GATE_FACT),
+                new Edu(at.AFTER - 12, at.FILM_END - 12, AURORA_FACT)};
         for (Edu edu : list) {
             if (ct >= edu.from() && ct < edu.to()) {
                 float shown = Math.min(ramp(ct, edu.from(), edu.from() + LABEL_FADE), 1.0F - ramp(ct, edu.to() - LABEL_FADE, edu.to()));

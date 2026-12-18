@@ -207,7 +207,9 @@ public final class ProximaCmeStoryboard {
      * gate until {@code PILLAR}, then falling onto the mark; so the turn follows it down and the hush looks up into it.
      */
     private static Vec3 head(ProximaCmePlan plan, double t) {
-        return ProximaCmeHeavens.massCentre(plan, t);
+        // 2026-12-18 (Fable, C3, round 5): its head, the white glow at its front, where it is drawn (review P-R4: it moves ahead of the middle only
+        // as the helix unwinds after PILLAR; taking a whole radius ahead at PILLAR jumped the turn's aim by 3 to 6 degrees in a frame)
+        return ProximaCmeHeavens.massHead(plan, t);
     }
 
     /**

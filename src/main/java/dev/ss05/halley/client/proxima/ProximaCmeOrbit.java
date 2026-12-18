@@ -33,8 +33,12 @@ import org.lwjgl.opengl.GL11;
  * until it fires; then ours: the gate's shock wave with the whole Earth in the picture, and the dive into the white. The gate is
  * {@link ProximaCmeShapes#gateAt}'s (SA-04A's plates, seams, ring and disc with our heat on them).
  *
+ * <p>2026-12-18 (Fable, C3, round 5; Adam picked "Helix"): what comes in is the helix ({@link ProximaCmeShapes#helix}, three ribbons of light
+ * wound like a drill, the one model in every scene); it swings onto the gate's axis and dives into the face of the ring, is wound into the
+ * ring at CATCH, and at GATE_FIRES starts to push out of the far face. The paragraph below is round 4's (the ball it replaced).
+ *
  * <p>2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot"): no beam here any more. The coronal mass
- * ({@link ProximaCmeShapes#massSolid}/{@link ProximaCmeShapes#massLight}, the one model of it in every scene) comes in from
+ * (the one model of it in every scene) comes in from
  * {@link ProximaCosmos#BEAM_FROM} with its tail, a point of light growing, plunges into the gate at CATCH and is held in its ring, squeezed and
  * boiling brighter as the gate loads; at GATE_FIRES the gate starts to give, the ball bulging out of the ring toward the spot (round 4
  * review: it is let go once, on the land at PILLAR), the dive going down onto the gate and the ball into the
@@ -78,21 +82,27 @@ public final class ProximaCmeOrbit {
      * at FLASH and as it leaves the gate there; P had it swell to 0.95 of the ring, a size jump at the cut.)
      */
     private static final double RING = 0.34 * GATE_SIZE;
-    /**
-     * (Round 4 review: it comes in at 1.15 of the ring, wider than it, as Adam's pick says, and so visibly has to be crammed into it at CATCH;
-     * it was 1.0. It is not in the picture at the GATE cut, so the riding size there is unaffected.)
-     */
-    private static final double MASS_IN = 1.15 * RING;
-    private static final double MASS_HELD = 0.85 * RING;
-    /** It is first seen this many ticks before CATCH, at BEAM_FROM (the land sees it come in over about the last 1.5 s too). */
+    /** It is first seen this many ticks before CATCH, far out toward BEAM_FROM (the land sees it come in over about the last 1.5 s too). */
     private static final double ARRIVES = 30.0;
     /**
-     * How far the ball bulges out of the ring toward the spot by FLASH, in ring radii (round 4 review). It was let go here at GATE_FIRES and half-way
-     * down by FLASH, then held in the ring again on the land after the cut and let go a second time at PILLAR: released, caught, released. Now
-     * from orbit the gate only starts to give at GATE_FIRES (plates flaring, the ball pushing out of the ring, its tail forming) and the land lets
-     * it go once, at PILLAR.
+     * 2026-12-18 (Fable, C3, round 5; Adam: "make it make sense and fit in the gates"): the helix's way in. It came straight from BEAM_FROM, 66
+     * degrees off the gate's axis, sliding sideways into a ring seen face-on. Now it runs in from BEAM_FROM's side, then swings round on a curve ({@link #BEND_REACH} out, 3.1 ring radii) so that its last stretch runs along the gate's
+     * axis, from the camera's side, and it dives into the face of the ring (the gate reeling it in: it slows into the ring).
+     * 2026-12-18 (Fable, round 5 review P-R1): the straight run came from BEAM_FROM, behind SA-04A's frame, so nothing showed until 12 ticks
+     * before the catch, when it popped in at the top edge and its speed dropped 19 times in a tick. Now the whole way in is one curve inside
+     * the picture: a point of light far off up on the right (BEAM_FROM's side of the picture, beyond the gate: {@link #COMES_FROM} in the
+     * frame's own right, up and forward), growing as it nears, passing the gate's rim well outside the plates (0.4 to 0.5 out, the plates end
+     * at 0.19), swinging round {@link #BEND_REACH} in front of the ring and diving into its face along the axis, slowing all the way (no jump).
      */
-    private static final double BULGE = 0.4;
+    private static final double BEND_REACH = 0.45;
+    private static final Vec3 COMES_FROM = new Vec3(1.3, 0.6, 2.0);
+    private static final Vec3 SWINGS = new Vec3(0.45, 0.2, 0.0);
+    /**
+     * From GATE_FIRES to FLASH the gate starts to give (it is let go once, on the land, at PILLAR): the coil loosens to {@link #GIVES} wound and is
+     * pushed {@link #BULGE} ring radii out of the far face toward the spot, its head showing there. At FLASH both views have it in the ring.
+     */
+    private static final double GIVES = 0.8;
+    private static final double BULGE = 0.25;
     /** SA-04A's frame of Earth and the gate: the eye from, the eye to (over 2 s), and where it looks. */
     private static final Vec3 EYE_FROM = new Vec3(1.15, 0.62, 3.4);
     private static final Vec3 EYE_TO = new Vec3(1.0, 0.55, 3.15);
@@ -359,12 +369,8 @@ public final class ProximaCmeOrbit {
             ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (2.0 + 3.0 * heat), 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(space, p, b);
         }
-        // 2026-12-18 (Fable, C3, round 4): the coronal mass's body, coming in, held in the ring, falling
+        // 2026-12-18 (Fable, C3, round 5): the helix coming in, wound into the ring, giving (all of it light: drawn in light() after the air)
         Mass mass = g == null ? null : mass(at, ct, g.centre());
-        if (mass != null) {
-            ProximaCosmos.opaque();
-            ProximaCmeShapes.massSolid(space, p, mass.centre(), mass.size(), t, mass.bright());
-        }
 
         // the clouds: before the impact as they are (2026-12-18, round 4: nothing opens, parts or lights a hole in them before it; Adam: "move
         // the clouds after the projectile lands"), after it shoved out into a wall round a clear hole, from the impact on: as far open as over
@@ -431,9 +437,11 @@ public final class ProximaCmeOrbit {
         double disc = ProximaCmePlan.smooth((ct - at.CATCH) / 5.0) * g.open() * g.keep();
         ProximaCmeShapes.gateLight(space, p, g, NO_SEAMS, heat, at.gateHold(ct), disc);
 
-        // 2026-12-18 (Fable, C3, round 4): the coronal mass's light: its corona, prominences, field loops (straining as it is held) and tail
+        // 2026-12-18 (Fable, C3, round 5): the helix (ProximaCmeShapes.helix), flying, wound into the ring, giving
         if (mass != null) {
-            ProximaCmeShapes.massLight(space, p, mass.centre(), mass.way(), mass.size(), t, mass.bright(), mass.tail(), 1.0F);
+            // (review P-R1: now that its way in is in the picture from the start, it fades up over its first 6 ticks instead of popping in)
+            float in = (float) smooth((ct - at.CATCH + ARRIVES) / 6.0);
+            ProximaCmeShapes.helix(space, p, mass.centre(), mass.way(), mass.size(), t, mass.bright(), mass.tail(), mass.coil(), in);
             ProximaCosmos.additive();
         }
 
@@ -459,40 +467,63 @@ public final class ProximaCmeOrbit {
         ProximaCosmos.draw(orbit, p, b);
     }
 
-    // ---- The coronal mass (2026-12-18, Fable, C3, round 4). -----------------------------------------------------------
-
-    /** The mass this frame: where, the way it flies, how big, how bright (1 as the star), how much of its tail there is. */
-    private record Mass(Vec3 centre, Vec3 way, double size, double bright, double tail) {
-    }
+    // ---- The helix (2026-12-18, Fable, C3, round 5; round 4's coronal mass before it). ------------------------------------
 
     /**
-     * Where the mass is at {@code ct}, the gate's middle being {@code gate}; null while it is not in this scene. In from BEAM_FROM over
-     * {@link #ARRIVES} ticks, quickening as it plunges, into the gate at CATCH; held there, squeezed into the ring, boiling brighter as the gate
-     * loads; from GATE_FIRES the gate gives and the ball bulges {@link #BULGE} ring radii out of it toward the spot by FLASH (it is let go on the land, at PILLAR).
+     * The helix this frame: its middle, the way it flies, its radius, how bright (1 flying, about 2 white-hot), how much of its length there is,
+     * how far it is wound into the ring (0 flying, 1 wound: ProximaCmeShapes.helix).
+     */
+    private record Mass(Vec3 centre, Vec3 way, double size, double bright, double tail, double coil) {
+    }
+
+    /** How much of its length shows coming in: short, so that the end of it never comes near the camera behind the gate as it dives. */
+    private static final double TAIL_IN = 0.5;
+
+    /**
+     * Where the helix is at {@code ct}, the gate's middle being {@code gate}; null while it is not in this scene. In from BEAM_FROM's side over
+     * {@link #ARRIVES} ticks on one curve in the picture (review P-R1), past the gate's rim, swung round onto the gate's axis and diving into the face of the
+     * ring, slowing into it, its head reaching the ring's plane at CATCH; wound into the ring over WIND_IN ticks (tightening and brightening as
+     * the gate loads, ProximaCmeShapes.woundRadius); from GATE_FIRES the gate gives: the coil loosens a little and is pushed {@link #BULGE} ring
+     * radii out of the far face toward the spot by FLASH, turning that way (it is let go on the land, at PILLAR).
      */
     @Nullable
     private static Mass mass(ProximaCmeClock at, double ct, Vec3 gate) {
         if (ct < at.CATCH - ARRIVES || ct > at.IMPACT) {
             return null;
         }
-        Vec3 in = gate.subtract(ProximaCosmos.BEAM_FROM).normalize();
+        double inSize = ProximaCmeShapes.HELIX_IN * RING;
         if (ct < at.CATCH) {
-            double k = Math.pow(ProximaCmePlan.ramp(ct, at.CATCH - ARRIVES, at.CATCH), 1.15);
-            return new Mass(ProximaCosmos.BEAM_FROM.lerp(gate, k), in, MASS_IN, 1.4, 1.0);
+            // (the head is what runs on the path; its middle is a radius behind it)
+            // (review P-R1: one cubic curve in the frame of SA-04A's shot as it stands at CATCH: from far off up on the right, past the gate's rim,
+            // round in front of the ring and into its face; slowing all the way, 1 - (1 - x)^1.6, so its speed never jumps)
+            Vec3 ahead = GATE_LOOK.subtract(EYE_TO).normalize();
+            Vec3 right = ahead.cross(ProximaCosmos.UP).normalize();
+            Vec3 up = right.cross(ahead);
+            Vec3 bend = gate.subtract(GATE_FACING.scale(BEND_REACH));
+            Vec3 into = bend.add(right.scale(SWINGS.x)).add(up.scale(SWINGS.y));
+            Vec3 far = gate.add(right.scale(COMES_FROM.x)).add(up.scale(COMES_FROM.y)).add(ahead.scale(COMES_FROM.z));
+            double x = ProximaCmePlan.ramp(ct, at.CATCH - ARRIVES, at.CATCH);
+            double b = 1.0 - Math.pow(1.0 - x, 1.6);
+            double a = 1.0 - b;
+            Vec3 head = far.scale(a * a * a).add(into.scale(3.0 * a * a * b)).add(bend.scale(3.0 * a * b * b)).add(gate.scale(b * b * b));
+            Vec3 tangent = into.subtract(far).scale(a * a).add(bend.subtract(into).scale(2.0 * a * b)).add(gate.subtract(bend).scale(b * b));
+            Vec3 way = tangent.lengthSqr() < 1.0E-12 ? GATE_FACING : tangent.normalize();
+            return new Mass(head.subtract(way.scale(inSize)), way, inSize, 1.4, TAIL_IN, 0.0);
         }
         if (ct < at.GATE_FIRES) {
             double hold = at.gateHold(ct);
-            double caught = 1.0 - Math.pow(1.0 - Mth.clamp((ct - at.CATCH) / 8.0, 0.0, 1.0), 3.0);
-            double boil = 1.0 + 0.03 * Math.sin(ct / 20.0 * 23.0) * hold;
-            return new Mass(gate, in, lerp(MASS_IN, MASS_HELD, caught) * boil, 1.4 + 0.9 * hold, lerp(1.0, 0.15, smooth((ct - at.CATCH) / 10.0)));
+            double since = ct - at.CATCH;
+            double coil = ProximaCmeShapes.woundCoil(since);
+            double size = ProximaCmeShapes.woundRadius(hold, since) * RING;
+            // pulled in: its middle goes from a radius before the ring's plane into it as it winds
+            return new Mass(gate.subtract(GATE_FACING.scale(size * (1.0 - coil))), GATE_FACING, size, 1.4 + 0.9 * hold, lerp(TAIL_IN, 0.2, coil), coil);
         }
-        // (round 4 review) the gate giving: the ball pushes out of the ring toward the spot, slowly then faster, its tail forming back toward the
-        // gate but never longer than the way it has come, so that no strand sticks out of the back of the ring (as over the land: massLook)
+        // the gate giving (round 4 review: it is let go once, on the land at PILLAR): the coil loosens and is pushed out of the far face
         Vec3 down = SPOT.subtract(gate).normalize();
         double k = ProximaCmePlan.ramp(ct, at.GATE_FIRES, at.FLASH);
-        double gone = BULGE * RING * Math.pow(k, 1.8);
-        double tail = Math.min(smooth((ct - at.GATE_FIRES) / 14.0), Math.max(0.1, gone / (ProximaCmeShapes.MASS_TAIL * MASS_HELD)));
-        return new Mass(gate.add(down.scale(gone)), down, MASS_HELD, 1.9 + 0.3 * k, tail);
+        Vec3 way = GATE_FACING.scale(1.0 - smooth(k)).add(down.scale(smooth(k))).normalize();
+        double size = ProximaCmeShapes.woundRadius(at.gateHold(ct), 1.0E3) * RING;
+        return new Mass(gate.add(down.scale(BULGE * RING * Math.pow(k, 1.8))), way, size, 1.9 + 0.3 * k, 0.2, lerp(1.0, GIVES, Math.pow(k, 1.5)));
     }
 
     // ---- Helpers. ---------------------------------------------------------------------------------------------------
@@ -509,8 +540,13 @@ public final class ProximaCmeOrbit {
         return new ProximaCosmos.Pass(view, p.proj(), p.eye().subtract(centre).scale(1.0 / size), p.right(), p.up(), p.time());
     }
 
-    /** This film's Earth: SA-04A's sphere, turned by {@link #CME_EARTH_TURN}. */
-    private static VertexBuffer earthMesh() {
+    /**
+     * This film's Earth: SA-04A's sphere, turned by {@link #CME_EARTH_TURN}.
+     * 2026-12-18 (Fable, round 5): public, with cloudMesh(), so JuMBO's two films (client/jumbo JumboCosmos and
+     * JumboPassCosmos) stand on the same Earth, central Kansas under the spot (Adam: REPEL's wave "not from a random spot
+     * in the ocean"). One mesh for one thing.
+     */
+    public static VertexBuffer earthMesh() {
         if (earthMesh == null) {
             earthMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 80, 160, CME_EARTH_TURN));
         }
@@ -518,7 +554,7 @@ public final class ProximaCmeOrbit {
     }
 
     /** Its clouds, turned as much (SA-04A's at 1.008). */
-    private static VertexBuffer cloudMesh() {
+    public static VertexBuffer cloudMesh() {
         if (cloudMesh == null) {
             cloudMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.008, 80, 160, CME_EARTH_TURN));
         }

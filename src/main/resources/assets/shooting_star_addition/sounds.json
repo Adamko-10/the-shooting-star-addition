@@ -638,7 +638,8 @@
     "subtitle": "subtitles.shooting_star_addition.jumbo_wind",
     "sounds": [
       {
-        "name": "shooting_star_addition:jumbo_wind"
+        "name": "shooting_star_addition:jumbo_wind",
+        "stream": true
       }
     ]
   },
@@ -646,7 +647,16 @@
     "subtitle": "subtitles.shooting_star_addition.jumbo_gust",
     "sounds": [
       {
-        "name": "shooting_star_addition:jumbo_gust"
+        "name": "shooting_star_addition:jumbo_gust_1"
+      },
+      {
+        "name": "shooting_star_addition:jumbo_gust_2"
+      },
+      {
+        "name": "shooting_star_addition:jumbo_gust_3"
+      },
+      {
+        "name": "shooting_star_addition:jumbo_gust_4"
       }
     ]
   },
@@ -770,6 +780,14 @@
       }
     ]
   },
+  "jumbo_treecrack": {
+    "subtitle": "subtitles.shooting_star_addition.jumbo_treecrack",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:jumbo_treecrack"
+      }
+    ]
+  },
   "proxima_cme_film": {
     "sounds": [
       {
@@ -871,6 +889,22 @@
     "sounds": [
       {
         "name": "shooting_star_addition:proxima_cme_windup_far_ext"
+      }
+    ]
+  },
+  "proxima_cme_bounce_far": {
+    "subtitle": "subtitles.shooting_star_addition.proxima_cme_bounce_far",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:proxima_cme_bounce_far"
+      }
+    ]
+  },
+  "proxima_cme_bounce_far_ext": {
+    "subtitle": "subtitles.shooting_star_addition.proxima_cme_bounce_far",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:proxima_cme_bounce_far_ext"
       }
     ]
   }

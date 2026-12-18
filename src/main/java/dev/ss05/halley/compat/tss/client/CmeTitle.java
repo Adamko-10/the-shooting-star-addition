@@ -7,11 +7,10 @@ import dev.ss05.halley.ProximaCmeClock;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.jumbo.JumboFilmHud;
+import dev.ss05.halley.client.jumbo.JumboHud;
 import dev.ss05.halley.client.proxima.ProximaCmeFx;
 import dev.ss05.halley.client.proxima.ProximaCmeHud;
 import dev.ss05.halley.world.Codenames;
-import java.util.ArrayList;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
@@ -46,18 +45,8 @@ final class CmeTitle {
     private static final float PLASMA_SHAKE = 0.05F;
     /** The plasma lettering's tracking (FilmTitle.plasma's). */
     private static final float PLASMA_TRACKING = 1.6F;
-    /**
-     * The educational labels' box, low on the left (the previz's .edu): its left edge and its foot (fractions of the width and height:
-     * clear of the readouts above and of the caption on the bar's edge below), how wide its words may run (a third of the width),
-     * their cap height and line spacing (fractions of the height), the box's padding.
-     */
-    private static final float EDU_LEFT = 0.032F;
-    private static final float EDU_FOOT = 0.858F;
-    private static final float EDU_WIDTH = 0.34F;
-    private static final float EDU_CAP = 0.0118F;
-    private static final float EDU_LINE = 0.0235F;
-    private static final float EDU_PAD = 0.012F;
-    private static final int EDU_TEXT = 0xEAF2F8;
+    // (The educational labels' box: its numbers moved to client/jumbo/JumboHud on 2026-12-18 (Fable, round 5), which draws it for
+    // both: JuMBO's wave-back label uses the same box, Adam: "add an educational mode label that says the shockwave came back around".)
 
     private CmeTitle() {
     }
@@ -100,47 +89,20 @@ final class CmeTitle {
         if (label == null || label.alpha() <= 0.004F) {
             return;
         }
-        float scale = h * EDU_CAP / SMALL_CAP;
-        List<String> lines = wrap(g, label.text(), scale, w * EDU_WIDTH);
-        float pad = h * EDU_PAD;
-        float line = h * EDU_LINE;
-        float widest = 0.0F;
-        for (String l : lines) {
-            widest = Math.max(widest, TessType.width(g, TessType.Face.LABEL, l, scale, 1.0F));
-        }
-        int left = Math.round(w * EDU_LEFT);
-        int foot = Math.round(h * EDU_FOOT);
-        int top = Math.round(foot - lines.size() * line - 2.0F * pad + line * 0.35F);
-        int right = Math.round(left + widest + 2.0F * pad);
-        int shade = Math.round(0.55F * label.alpha() * 255.0F);
-        g.fill(left, top, right, foot, shade << 24 | 0x05070A);
-        g.fill(left, top, left + Math.max(1, Math.round(h * 0.003F)), foot,
-            Math.round(0.9F * label.alpha() * 255.0F) << 24 | ProximaCmeHud.INK);
-        float y = top + pad + h * EDU_CAP;
-        for (String l : lines) {
-            TessType.draw(g, TessType.Face.LABEL, l, left + pad * 1.4F, y, 0.0F, scale, 1.0F, TessType.Paint.flat(0xFF000000 | EDU_TEXT),
-                label.alpha(), 1.0F);
-            y += line;
-        }
-    }
-
-    /** {@code text} broken at its spaces into lines no wider than {@code width} in the label face at {@code scale}. */
-    private static List<String> wrap(GuiGraphics g, String text, float scale, float width) {
-        List<String> lines = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        for (String word : text.split(" ")) {
-            String tried = current.isEmpty() ? word : current + " " + word;
-            if (!current.isEmpty() && TessType.width(g, TessType.Face.LABEL, tried, scale, 1.0F) > width) {
-                lines.add(current.toString());
-                current = new StringBuilder(word);
-            } else {
-                current = new StringBuilder(tried);
+        // 2026-12-18 (Fable, round 5): the box is drawn by the shared helper (the same sums as before), in RimuLib's label lettering
+        float scale = h * JumboHud.EDU_CAP / SMALL_CAP;
+        JumboHud.eduBox(g, label.text(), label.alpha(), ProximaCmeHud.INK, h * JumboHud.EDU_CAP, w * JumboHud.EDU_WIDTH, new JumboHud.EduFace() {
+            @Override
+            public float width(String text) {
+                return TessType.width(g, TessType.Face.LABEL, text, scale, 1.0F);
             }
-        }
-        if (!current.isEmpty()) {
-            lines.add(current.toString());
-        }
-        return lines;
+
+            @Override
+            public void draw(String text, float x, float baseline, float alpha) {
+                TessType.draw(g, TessType.Face.LABEL, text, x, baseline, 0.0F, scale, 1.0F, TessType.Paint.flat(0xFF000000 | JumboHud.EDU_TEXT),
+                    alpha, 1.0F);
+            }
+        }, w, h);
     }
 
     /**

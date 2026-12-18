@@ -9,6 +9,7 @@ import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.film.JumboPassStoryboard;
+import dev.ss05.halley.client.proxima.ProximaCmeOrbit;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,6 +34,15 @@ public final class JumboPassCosmos {
      */
     private static final Vec3 SUN = JumboCosmos.EAST.scale(0.72).add(JumboCosmos.SPOT.scale(0.72)).add(JumboCosmos.NORTH.scale(-0.25))
         .normalize();
+    /**
+     * The Sun JuMBO, its moons and its rim are lit by here: the arrival film's (JumboCosmos.SUN). 2026-12-18 (Fable, round 5;
+     * Adam: "make the jumbo model look like it usually does cuz it lowk looks different in the shot where u use repel"): with
+     * {@link #SUN} only 36 % of the face shot 2 sees was lit, its lower half dark with the night side's red cells; with this
+     * one 79 % (computed, F-notes.md), as the arrival film and the world sky show it. Earth, its clouds and air keep
+     * {@link #SUN}, which keeps the bald spot in full day. The two are 41 degrees apart: in shot 7's wide frame Earth and
+     * JuMBO are lit from somewhat different ways (computed, unseen).
+     */
+    private static final Vec3 GIANT_SUN = JumboCosmos.SUN;
     /** How much of the land's extra distance the film draws (the main film's trick, less of it: here it should go far). */
     private static final double SQUEEZE = 0.45;
     private static final Vec3[] PAIR = new Vec3[2];
@@ -160,15 +170,19 @@ public final class JumboPassCosmos {
         ProximaCosmos.opaque();
         RenderSystem.setShaderTexture(0, ProximaCosmos.EARTH_DAY);
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
+        // 2026-12-18 (Fable, round 5; Adam: "pick any spot just not a random one pls and not the ocean"): the CME's
+        // Kansas-turned Earth, not turned again, so the spot (the beam, the glow, the push in mode 23) is central Kansas,
+        // 38.3 N 98.5 W, where the arrival film's Earth also stops (JumboCosmos.ground). The mesh is turned, not the view:
+        // mode 23 compares the mesh's own positions with its fixed push centre
         JumboCosmos.set(program, earth, ProximaCosmos.EARTH, 1.0F, 0.0F, 0.0F, 0.0F, SUN);
-        ProximaCosmos.draw(program, earth, ProximaCosmos.earthMesh());
+        ProximaCosmos.draw(program, earth, ProximaCmeOrbit.earthMesh());
 
         // its colour floods back from the spot the beam had held (the side that faces Earth); its own clock starts again
         double thaw = JumboPass.thawed(s);
         double time = JumboPlan.LOCK + JumboPass.motion(s);
         JumboCosmos.jumbo(program, giant, b, thaw >= 1.0 ? 0.0F : 1.0F, thaw >= 1.0 ? 1.0F : (float) (2.0 + thaw),
-            JumboCosmos.turned(JumboPlan.LOCK) - 0.0001125 * JumboPass.motion(s), time, SUN);
-        JumboCosmos.moons(program, giant, b, time, (float) (0.8 * (1.0 - thaw)), SUN);
+            JumboCosmos.turned(JumboPlan.LOCK) - 0.0001125 * JumboPass.motion(s), time, GIANT_SUN);
+        JumboCosmos.moons(program, giant, b, time, (float) (0.8 * (1.0 - thaw)), GIANT_SUN);
 
         ProximaCosmos.blended();
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
@@ -179,12 +193,12 @@ public final class JumboPassCosmos {
         } else {
             JumboCosmos.set(program, earth, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
         }
-        ProximaCosmos.draw(program, earth, ProximaCosmos.cloudMesh());
+        ProximaCosmos.draw(program, earth, ProximaCmeOrbit.cloudMesh());
         ProximaCosmos.additive();
         JumboCosmos.set(program, earth, ProximaCosmos.AIR, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
         ProximaCosmos.draw(program, earth, ProximaCosmos.airMesh());
         ProximaCosmos.Pass shell = JumboCosmos.placed(giant, b.centre(), JumboCosmos.RADIUS);
-        JumboCosmos.set(program, shell, JumboCosmos.RIM, 1.0F, (float) (1.0 - thaw), 0.0F, 0.0F, SUN);
+        JumboCosmos.set(program, shell, JumboCosmos.RIM, 1.0F, (float) (1.0 - thaw), 0.0F, 0.0F, GIANT_SUN);
         ProximaCosmos.draw(program, shell, ProximaCosmos.airMesh());
 
         Vec3 toEye = p.eye().subtract(b.centre()).normalize();

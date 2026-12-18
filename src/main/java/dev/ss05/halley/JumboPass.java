@@ -46,6 +46,36 @@ public final class JumboPass {
      * seconds after the film). The real one would take a day and a half: this is the film's sped-up Earth.
      */
     public static final int WAVE_BACK = FILM_END + 200;
+
+    // ---- The wave coming back round, seen (2026-12-18, Fable, round 5). ------------------------------------------------
+    // Adam: "make the shockwave that goes around actually be visible going around which is just a much very much more scaled
+    // down version of the one where jumbo arrives and make it a smaller thign but blocks and stuff is still thrown". It comes
+    // from the west again, as the arrival's did (it has run right round the Earth), at the arrival's speed, and passes the
+    // spot where L was pressed (JumboState.pushAt) at WAVE_BACK. The clients draw its wall (JumboPush, through JumboFx.wall,
+    // about a sixth of the arrival's); the server throws plants, loose ground and leaves and pushes things lightly in a band
+    // round it (world/JumboEcho). Both work out where it is from these numbers, so nothing new is sent.
+
+    /** How fast it runs east, blocks a tick (the arrival's front's speed). */
+    public static final double ECHO_SPEED = JumboPlan.FRONT_SPEED;
+    /** It is seen, and works, from 40 ticks before it passes the spot (280 blocks west of it) to 40 after (280 east). */
+    public static final int ECHO_FROM = WAVE_BACK - 40;
+    public static final int ECHO_TO = WAVE_BACK + 40;
+    /** Half its length north to south round the spot, blocks (the server's work; the wall is drawn a little longer). */
+    public static final double ECHO_HALF = 96.0;
+    /** Its wall: height, half its length along z and brightness (the arrival's: 240, 900, 1). */
+    public static final double ECHO_HEIGHT = 40.0;
+    public static final double ECHO_SPAN = 160.0;
+    public static final float ECHO_STRENGTH = 0.6F;
+
+    /** Where its front is (x) this many world ticks since L was pressed, for a push made at {@code pushX}. */
+    public static double echoX(double pushX, double since) {
+        return pushX + (since - WAVE_BACK) * ECHO_SPEED;
+    }
+
+    /** Whether it is on its way now (seen and working). */
+    public static boolean echoing(double since) {
+        return since >= ECHO_FROM && since <= ECHO_TO;
+    }
     /** The day slides on by 9 degrees of sky over ten seconds, then the day cycle is back on. */
     public static final int DAY_FROM = 350;
     public static final int DAY_TICKS = 200;

@@ -55,13 +55,21 @@ public final class JumboStoryboard {
      * white punch that hides the cut to the space scene is here, at 60.
      */
     public static final int FILM_ORBIT = 60;
-    /** Shot 4, THE MARBLE: JuMBO whole, Earth a marble in front of it; the title card is in this shot. */
-    public static final int ORBIT_MARBLE = 180;
-    /** The title card "SA-03B JuMBO" (FilmTitle.jumbo). */
-    public static final int TITLE_IN = 190;
-    public static final int TITLE_OUT = 300;
-    /** Shot 5, THE BRAKE: close on Earth, JuMBO filling the frame behind; Earth's spin slows from JumboPlan.BRAKE. */
-    public static final int ORBIT_BRAKE = 320;
+    /**
+     * Shot 4, THE MARBLE: JuMBO whole, Earth a marble in front of it; the title card is in this shot.
+     * 2026-12-18 (Fable, round 5; Adam: "the very intro shot of the earth to scale lasts a little too long"): shot 3 runs
+     * 4.5 s (was 6.0 s, ORBIT_MARBLE 180); the 1.5 s freed go to shot 5, so shot 4 keeps its 7 s.
+     */
+    public static final int ORBIT_MARBLE = 150;
+    /** The title card "SA-03B JuMBO" (FilmTitle.jumbo). 2026-12-18 (round 5): 1.5 s earlier with the cut (were 190, 300). */
+    public static final int TITLE_IN = 160;
+    public static final int TITLE_OUT = 270;
+    /**
+     * Shot 5, THE BRAKE: close on Earth, JuMBO filling the frame behind; Earth's spin slows from JumboPlan.BRAKE.
+     * 2026-12-18 (Fable, round 5; Adam: "if u have to extend the shot a bit to show the earth slowing down"): from 290
+     * (was 320) to FILM_LAND, 10.5 s, 6 of them slowing (JumboPlan.BRAKE 380, was 440).
+     */
+    public static final int ORBIT_BRAKE = 290;
     /**
      * Shot 6, THE SUN STOPS: back on the land (500 today), 44 ticks before the sky lurches; the sun stops at IMPACT.
      */
@@ -90,6 +98,20 @@ public final class JumboStoryboard {
     public static final int SPLIT_FRAMES = 10;
     /** Shot 10, THE LAND SPLITS: a high wide vista along the fissures (764). */
     public static final int SHOT_SPLITS = JumboPlan.JOLTS[2] + 6;
+    /**
+     * Shot 10b, FLUNG PAST (778 to SHOT_LIMIT): low on the land, looking up east-south-east at JuMBO's moon racing past
+     * Earth (JumboWeather.flungMoon), until it sets into the eastern land. 2026-12-18 (Fable, round 5; Adam: "make the
+     * moon flinging past earth visible in both no cutscene and cutscene"): the fissure shot ends here; its closest pass
+     * (JumboWeather.FLING_CLOSEST, 790) is 12 ticks in.
+     */
+    public static final int SHOT_FLING = JumboWeather.FLING_CLOSEST - 12;
+    /**
+     * The fissure shot runs at least this long: without the split beat it would begin at SHOT_SPLITS (764), only 14
+     * ticks before SHOT_FLING, so it begins this far before SHOT_FLING then (746; shot 9 hands over 18 ticks sooner).
+     */
+    private static final int SPLITS_AT_LEAST = 32;
+    /** How much of the flung moon's own speed the camera of FLUNG PAST follows it at (it crosses 41 degrees a second at closest). */
+    private static final double FLING_FOLLOW = 0.55;
     /** Shot 11, AT ITS LIMIT: close on the remote held up at JuMBO, 50 ticks before the lock (830). */
     public static final int SHOT_LIMIT = JumboPlan.LOCK - 50;
     /**
@@ -243,7 +265,9 @@ public final class JumboStoryboard {
         //    film's impact frames and the card THE SPLIT (JumboFilmHud's); the camera adds nothing else to that beat.
         //    2026-12-16 (Fable, J2): with jumbo_split_beat on, shot 10 takes over 12 ticks after the split (734), to see
         //    the first crack run: it opens at 728.
-        final int splits = JumboConfig.tuning().splitBeat() ? SPLIT + 12 : SHOT_SPLITS;
+        //    2026-12-18 (Fable, round 5): shot 10 now ends at SHOT_FLING (778), so without the split beat it begins at
+        //    746 (SHOT_FLING - SPLITS_AT_LEAST), not 764: 1.6 s on the fissure instead of 0.7 s.
+        final int splits = JumboConfig.tuning().splitBeat() ? SPLIT + 12 : Math.min(SHOT_SPLITS, SHOT_FLING - SPLITS_AT_LEAST);
         takes.add(Take.cut(SHOT_TORN, splits, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             double t = x.time(p);
@@ -252,7 +276,8 @@ public final class JumboStoryboard {
             Vec3 pos = feet.add(-4.0, 3.0, 30.0);
             return new Pose(x.keep(pos, feet), feet.add(l(k, 8.0, 28.0), 2.5, 0.0), fov, jolt(t));
         }));
-        // 10. THE LAND SPLITS (764 to 830): high over a fissure, looking west along it; a slow push.
+        // 10. THE LAND SPLITS (734 or 746 to 778 since round 5; was 764 to 830): high over a fissure, looking west along
+        //     it; a slow push.
         //     The fissure is picked by crack(...) as the shot begins. Its middle is where it is widest and where it
         //     opens from. With none in reach the same camera stands over the torn land round the caster, looking due
         //     west. The ground at the fissure is taken to be as high as the caster's feet.
@@ -262,8 +287,9 @@ public final class JumboStoryboard {
         //     west nor 40 off the fissure's line.
         //     2026-12-12 (Fable): 32 blocks up and 36 back, not the previz's 45 up: the storm's dust (see above)
         //     would hide a fissure seen from further off.
+        //     2026-12-18 (Fable, round 5): it ends at SHOT_FLING (778), where FLUNG PAST takes over (was SHOT_LIMIT).
         final Vec3[] shot = new Vec3[2];
-        takes.add(Take.cut(splits, SHOT_LIMIT, (x, p, k) -> {
+        takes.add(Take.cut(splits, SHOT_FLING, (x, p, k) -> {
             if (shot[1] == null) {
                 // once, on the shot's first frame: by now the server has told of the fissures it tore next to players
                 JumboWeather.Fissure pick = crack(origin, seed, splits);
@@ -282,6 +308,24 @@ public final class JumboStoryboard {
             double near = (feet.x - mid.x) * side.x + (feet.z - mid.z) * side.z < 0.0 ? -10.0 : 10.0;
             Vec3 pos = mid.add(view.scale(-l(k, 36.0, 26.0))).add(side.scale(near)).add(0.0, l(k, 32.0, 28.0), 0.0);
             return new Pose(x.keep(pos, feet), mid.add(view.scale(40.0)), 75.0F, jolt(x.time(p)));
+        }));
+        // 10b. FLUNG PAST (778 to 830; 2026-12-18, Fable, round 5): low on the land a few blocks north-west of the caster,
+        //     looking up east-south-east with a 70 lens at JuMBO's moon racing past Earth, drawn by the world's own sky
+        //     (JumboSky: the film camera is the world camera). The camera aims along the moon's own path
+        //     (JumboWeather.flungMoon) at FLING_FOLLOW of its speed, centred on its closest pass: the moon leads the frame
+        //     a little, from upper right of the middle at 778 to the lower part as it sets into the eastern land (computed:
+        //     the aim tilts from 54 degrees up to 14, about 15 degrees a second; F-notes.md). A jolt with the blast at 800.
+        takes.add(Take.cut(SHOT_FLING, SHOT_LIMIT, (x, p, k) -> {
+            Vec3 feet = x.feet(p);
+            double t = x.time(p);
+            Vec3 pos = x.keep(feet.add(-4.0, l(k, 1.2, 1.5), -2.5), feet);
+            double[] size = new double[1];
+            Vec3 way = JumboWeather.flungMoon(JumboWeather.FLING_CLOSEST + (t - JumboWeather.FLING_CLOSEST) * FLING_FOLLOW, size);
+            if (way == null) {
+                // only if the moon's window were ever moved off this shot: look where it passes closest
+                way = new Vec3(0.61, 0.70, 0.37).normalize();
+            }
+            return new Pose(pos, pos.add(way.scale(FAR)), 70.0F, jolt(t));
         }));
         // 11. AT ITS LIMIT (830 to 884): close on the remote, from low down, JuMBO filling the sky behind it; a slow
         //     push in, a jolt with the last blast (848), and over the last RACK ticks before the lock the camera

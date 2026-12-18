@@ -71,8 +71,23 @@ public final class ProximaCmeFx {
      * (D1-notes); the air's shock plays it at pitch 1.25, so 8 ticks there (worked out where it starts, from the pitch it really plays at).
      */
     private static final int WAVE_LEAD = 10;
-    /** The aftermath's bed (auroras, static) at its loudest, within the scorch round the bowl: quiet, under everything. */
-    private static final float AFTER_VOLUME = 0.45F;
+    /**
+     * The aftermath's bed (a low wind, a dark tone, the auroras' trace) at its loudest, within the scorch round the bowl: quiet, under everything.
+     * 2026-12-18 (Fable, round 5, S1): 0.3 (was 0.45; Adam on CME 7: the end "too much ... make them quieter"; the file itself is now -24 LUFS,
+     * was -18).
+     */
+    private static final float AFTER_VOLUME = 0.3F;
+    /**
+     * 2026-12-18 (Fable, round 5, S1; Adam: "they last waaaaaaayyyyy too long"): the bed's own life, in world ticks after the impact: full to
+     * {@code AFTER_FULL}, gone by {@code AFTER_GONE} (it followed the magnetic storm's five minutes; the storm's sparks and the auroras still do).
+     */
+    private static final double AFTER_FULL = 300.0;
+    private static final double AFTER_GONE = 600.0;
+    /**
+     * 2026-12-18 (Fable, round 5, S1): the seed of the last strike whose film soundtrack this client heard (0: none). That caster's film has
+     * its own short aftermath and goes quiet; the world's bed coming in after it would be the sound going on again, so it is left out for them.
+     */
+    private static long filmHeardSeed;
     private static final int GLINTS = 26;
     private static boolean afterFailed;
     @Nullable
@@ -229,6 +244,10 @@ public final class ProximaCmeFx {
             int from = this.last;
             this.last = Math.max(this.last, t);
             this.soundtrack();
+            // (2026-12-18, round 5, S1: heard past the impact, so its own aftermath played; a film skipped before it leaves the bed in)
+            if (t >= this.plan.at.IMPACT && this.scored()) {
+                filmHeardSeed = this.plan.seed;
+            }
             if (t > from) {
                 this.landSounds(minecraft, level, camera, from, t);
                 this.shockPassing(level, camera, from, t);
@@ -286,6 +305,13 @@ public final class ProximaCmeFx {
             // the windup heard from the land: the jolts and snaps far off, dull, from the red star's way
             if (at(from, t, at.JOLT0 - 2)) {
                 this.cue(at.extended ? HalleyContent.PROXIMA_CME_WINDUP_FAR_EXT.get() : HalleyContent.PROXIMA_CME_WINDUP_FAR.get(), sky, 1.0F,
+                    this::starWay);
+            }
+            // 2026-12-18 (Fable, round 5, S1; Adam: "theres a lack of sfx during and after the implosion"): the climax, the implosion, the bounce and
+            // the shot far off, from the same way (the land heard nothing from the windup's end to the gate: 7.8 s, 13.5 s long). Its cut starts
+            // 0.2 s before the implosion, so 4 ticks before it
+            if (at(from, t, at.IMPLOSION - 4)) {
+                this.cue(at.extended ? HalleyContent.PROXIMA_CME_BOUNCE_FAR_EXT.get() : HalleyContent.PROXIMA_CME_BOUNCE_FAR.get(), sky, 1.0F,
                     this::starWay);
             }
             // the gate catches the mass: a deep clang, a strained hum rising while it holds
@@ -630,7 +656,12 @@ public final class ProximaCmeFx {
                 || since > ProximaCmePlan.WAVE_DELAY + ProximaCmePlan.WAVE_TICKS;
             boolean scored = sight.live() != null && sight.live().scored();
             double close = 1.0 - 0.5 * ProximaCmePlan.smooth((away - bowl) / Math.max(1.0, scorch - bowl));
-            afterBed(minecraft, since > 0.0 && passed && !scored ? (float) (AFTER_VOLUME * Math.min(1.0, 1.5 * storm) * close) : 0.0F);
+            // 2026-12-18 (Fable, round 5, S1): its own life (full to 15 s after the impact, gone by 30 s; it ran the storm's 300 s), and not for
+            // the caster whose film was heard (its soundtrack has its own short aftermath and then goes quiet)
+            double life = 1.0 - ProximaCmePlan.smooth((since - AFTER_FULL) / (AFTER_GONE - AFTER_FULL));
+            boolean heard = filmHeardSeed != 0L && filmHeardSeed == plan.seed;
+            afterBed(minecraft, since > 0.0 && since < AFTER_GONE && passed && !scored && !heard
+                ? (float) (AFTER_VOLUME * Math.min(1.0, 1.5 * storm) * close * life) : 0.0F);
         }
         int radiation = sight.plan().params.radiationTicks();
         if (radiation != 0 && since >= 0.0 && (radiation == ProximaParams.PERMANENT || since < radiation)) {

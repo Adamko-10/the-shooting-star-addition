@@ -29,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
  * back, a long wind-up (light drawn into the remote, the ground lifting off round whoever holds it, the sky going dark),
  * one held breath in which all of that hangs still, then the beam, gold where the freeze's was blue, a ring over the ground
  * and one across the sky. The clouds are {@link BaldClouds}', JuMBO itself {@link JumboSky}'s. Ten seconds after the film
- * the wave that ran round the Earth rolls over once more ({@link JumboPass#WAVE_BACK}).
+ * the wave that ran round the Earth rolls over once more ({@link JumboPass#WAVE_BACK}): since 2026-12-18 (round 5) a small
+ * copy of the arrival's wall seen coming from the west past the spot, throwing up the ground at its foot (echoTick).
  *
  * <p>One to a {@link JumboFx}, which hands its tick, its light and its screen on to it while JuMBO passes. Its sounds are
  * JuMBO's own (2026-12-18, Fable, sounds: art/make_jumbo_film.sh): the film's soundtrack (jumbo_pass_film) for whoever
@@ -52,6 +53,12 @@ final class JumboPush {
     /** 2026-12-18 (Fable, sounds): the film's soundtrack (jumbo_pass_film), or null; whether it was looked for yet. */
     private SoundInstance soundtrack;
     private boolean soundtrackAsked;
+    /**
+     * 2026-12-18 (Fable, round 5): the wave coming back round, as this camera meets it: whether its roar was started, and
+     * the tick (since L) its front passed this camera (NaN: not yet, or it never reaches here).
+     */
+    private boolean echoHeard;
+    private double echoPassed = Double.NaN;
 
     JumboPush(JumboFx fx) {
         this.fx = fx;
@@ -111,21 +118,68 @@ final class JumboPush {
         if (since > 0.0 && since < 30.0) {
             this.groundRing(level, feet, ringRadius(since));
         }
-        // the wave again, from everywhere at once: it has run right round the Earth (2026-12-18, Fable, sounds: one sound,
-        // its roar rising for 2 s to the moment it rolls over; the rumble after the push is in jumbo_push itself)
-        if (this.at(s, JumboPass.WAVE_BACK - 40)) {
-            this.fx.playPaced(HalleyContent.JUMBO_WAVE_BACK.get(), camera, 0.8F, 1.0F);
-        }
-        if (this.at(s, JumboPass.WAVE_BACK)) {
-            this.fx.kick(camera, 0.4F);
-        }
-        double back = s - JumboPass.WAVE_BACK;
-        if (back >= -16.0 && back < 6.0) {
-            // it closes in on the place it left: a ring of dust running inward, and gone through
-            this.groundRing(level, feet, Math.max(2.0, -back * 4.5));
-        }
+        this.echoTick(level, camera, s);
         this.stepMotes(tip);
         this.last = s;
+    }
+
+    // ---- The wave coming back round (2026-12-18, Fable, round 5). ------------------------------------------------------
+
+    /** Whether the camera stands where the wave's front runs past (its 560 blocks west to east, its length north to south). */
+    private static boolean inEcho(Vec3 camera, Vec3 spot) {
+        return Math.abs(camera.x - spot.x) <= (JumboPass.ECHO_TO - JumboPass.WAVE_BACK) * JumboPass.ECHO_SPEED
+            && Math.abs(camera.z - spot.z) <= JumboPass.ECHO_SPAN;
+    }
+
+    /**
+     * Adam: "make the shockwave that goes around actually be visible going around which is just a much very much more scaled
+     * down version of the one where jumbo arrives ... blocks and stuff is still thrown". Its wall (render) comes from the west
+     * past the spot where L was pressed (JumboPass.echoX); here its dust and thrown ground at its foot (JumboFx.echoFoot),
+     * its roar timed so it rolls over (2.0 s into jumbo_wave_back) as the front reaches this camera, and the kick and shake as
+     * it passes. Replaces round 4's ring of dust running in onto the spot (nothing was seen going round).
+     */
+    private void echoTick(ClientLevel level, Vec3 camera, int s) {
+        if (s < JumboPass.ECHO_FROM - 40 || s > JumboPass.ECHO_TO + 40) {
+            return;
+        }
+        Vec3 spot = JumboState.pushAt();
+        double front = JumboPass.echoX(spot.x, s);
+        double ahead = camera.x - front;
+        boolean here = inEcho(camera, spot);
+        if (!this.echoHeard && JumboPass.echoing(s)) {
+            if (here && ahead <= 40.0 * JumboPass.ECHO_SPEED) {
+                // (its roll-over is 40 ticks into the sound: started 280 blocks before the front reaches the camera, or at
+                // once for a camera it starts closer to)
+                this.echoHeard = true;
+                this.fx.playPaced(HalleyContent.JUMBO_WAVE_BACK.get(), camera, 0.8F, 1.0F);
+            } else if (!here && s >= JumboPass.ECHO_FROM && camera.distanceTo(spot) < 700.0) {
+                // near, but off its path: heard far, once, as it passes the spot
+                this.echoHeard = true;
+                this.fx.playPaced(HalleyContent.JUMBO_WAVE_BACK.get(), camera, 0.35F, 1.0F);
+            }
+        }
+        if (here && Double.isNaN(this.echoPassed) && JumboPass.echoing(s) && ahead <= 0.0) {
+            this.echoPassed = s;
+            this.fx.kick(camera, 0.4F);
+        }
+        float fade = echoFade(s, front, camera);
+        if (fade > 0.0F && Math.abs(front - camera.x) < 200.0 && Math.abs(camera.z - spot.z) < JumboPass.ECHO_SPAN + 60.0) {
+            // the foot's dust over z +/-60 round the camera, kept inside the wall's length
+            double z = Mth.clamp(camera.z, spot.z - JumboPass.ECHO_SPAN + 60.0, spot.z + JumboPass.ECHO_SPAN - 60.0);
+            JumboFx.echoFoot(level, new Vec3(camera.x, camera.y, z), front, fade);
+        }
+    }
+
+    /** How strongly the wave coming back shows: in over 8 ticks, out over its last 12, and gone 30 ticks past the camera. */
+    private static float echoFade(double s, double front, Vec3 camera) {
+        if (!JumboPass.echoing(s)) {
+            return 0.0F;
+        }
+        double in = Math.min(1.0, (s - JumboPass.ECHO_FROM) / 8.0);
+        double out = Mth.clamp((JumboPass.ECHO_TO - s) / 12.0, 0.0, 1.0);
+        double past = front - camera.x;
+        double gone = Mth.clamp(1.0 - (past - 30.0 * JumboPass.ECHO_SPEED) / 70.0, 0.0, 1.0);
+        return (float) (in * out * gone);
     }
 
     /**
@@ -248,6 +302,18 @@ final class JumboPush {
 
     void render(GlowBatch world, float partial, ClientLevel level) {
         double s = JumboState.sincePass();
+        // 2026-12-18 (Fable, round 5): the wave coming back round, the arrival's wall at about a sixth of its size, across
+        // its length round the spot where L was pressed (not round the camera: it is a small thing in one place)
+        if (JumboPass.echoing(s)) {
+            Vec3 camera = world.camera();
+            Vec3 spot = JumboState.pushAt();
+            double front = JumboPass.echoX(spot.x, s);
+            float fade = echoFade(s, front, camera);
+            if (fade > 0.0F && Math.hypot(camera.x - spot.x, camera.z - spot.z) < 1200.0) {
+                this.fx.wall(world, front, (float) s, fade, level, new Vec3(camera.x, camera.y, spot.z), JumboPass.ECHO_HEIGHT,
+                    JumboPass.ECHO_SPAN, JumboPass.ECHO_STRENGTH);
+            }
+        }
         if (s < 104.0 || s > JumboPass.PUSH + 60.0) {
             return;
         }
@@ -332,8 +398,9 @@ final class JumboPush {
             screen.flash(0xFFF4E0, since < 7.0F ? 0.0F : 0.75F * near * Math.max(0.0F, 1.0F - (since - 7.0F) / 14.0F));
             screen.zoomBlur(0.5F * k * k * near);
         }
-        float back = (float) (s - JumboPass.WAVE_BACK);
-        if (back >= 0.0F && back < 24.0F) {
+        // (2026-12-18, round 5: when its front passed this camera, no longer at a fixed tick for everyone)
+        float back = (float) (s - this.echoPassed);
+        if (!Double.isNaN(this.echoPassed) && back >= 0.0F && back < 24.0F) {
             float k = 1.0F - back / 24.0F;
             screen.shake(0.9F * k * k);
             screen.flash(0xFFFFFF, 0.12F * k * k);

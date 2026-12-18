@@ -10,6 +10,7 @@ import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.film.JumboStoryboard;
+import dev.ss05.halley.client.proxima.ProximaCmeOrbit;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -66,7 +67,10 @@ public final class JumboCosmos {
     static final int RIM = 22;
     private static final int LIT_BODY = 12;
 
-    /** The caster's spot on Earth, as in Proxima's and Roche's films (the Atlantic toward the camera). */
+    /**
+     * The caster's spot on Earth, as in Proxima's and Roche's films. 2026-12-18 (round 5): on the Kansas-turned Earth this
+     * film and REPEL's draw (ProximaCmeOrbit's meshes), central Kansas once the ground has stopped (see {@link #ground}).
+     */
     static final Vec3 SPOT = new Vec3(-0.62, 0.62, 0.48).normalize();
     static final Vec3 EAST = new Vec3(0.0, 1.0, 0.0).cross(SPOT).normalize();
     static final Vec3 NORTH = SPOT.cross(EAST).normalize();
@@ -76,8 +80,10 @@ public final class JumboCosmos {
      * JuMBO and Earth are both about three-quarter lit from the upper left, as the previz drew them, and the part of
      * JuMBO seen behind Earth in shot 5 is its day side. The land's Sun is wherever the world's clock has it at the
      * cast, so the two could not agree anyway; ProximaCosmos' own Sun would light JuMBO from behind. A first guess.
+     * 2026-12-18 (Fable, round 5; Adam: "make the jumbo model look like it usually does"): open to the package, so REPEL's
+     * film (JumboPassCosmos) lights JuMBO, its moons and its rim with this same Sun: one look everywhere.
      */
-    private static final Vec3 SUN = toScene(new Vec3(Math.cos(Math.toRadians(2.0)) * Math.cos(Math.toRadians(17.0)),
+    static final Vec3 SUN =toScene(new Vec3(Math.cos(Math.toRadians(2.0)) * Math.cos(Math.toRadians(17.0)),
         Math.sin(Math.toRadians(2.0)), Math.cos(Math.toRadians(2.0)) * Math.sin(Math.toRadians(17.0))));
     /** JumboSky's "up" for JuMBO's pole (its frame()), as a way in the scene: the pole is this, squared to our view. */
     private static final Vec3 POLE_HINT = toScene(new Vec3(0.25, 1.0, 0.1).normalize());
@@ -114,8 +120,15 @@ public final class JumboCosmos {
      * lock two moons stand left of JuMBO and two right, none near Earth.
      */
     private static final double[] MOON_START = {-152.0, 143.6, -0.9, 179.4};
-    /** Earth's turning as the film shows it, radians a tick (a turn in 16 s: "shown sped up"; the previz had 0.045). */
-    private static final double EARTH_SPIN = 0.02;
+    /**
+     * Earth's turning as the film shows it, radians a tick ("shown sped up"; the previz had 0.045). 2026-12-18 (Fable,
+     * round 5; Adam: "extend the shot a bit to show the earth slowing down"): 0.035, a turn in 9 s (was 0.02, 16 s), so the
+     * slowing from it reads: 0.014 a tick is left at the cut to the land (computed, F-notes.md).
+     */
+    private static final double EARTH_SPIN = 0.035;
+    /** The meridian through the caster's spot that turns with the ground in shot 5 (see {@link #mark}): how wide, what colour. */
+    private static final double MERIDIAN_WIDTH = 0.016;
+    private static final int MERIDIAN_RGB = 0xFFD9A8;
     /**
      * Where the Earth-size ring's middle is held in shot 3, as shares of the screen's width and height (the previz:
      * 0.33, 0.60): the HUD's label "EARTH, TO SCALE" belongs just above it; the ring is about 0.17 of the height in
@@ -229,6 +242,18 @@ public final class JumboCosmos {
         double k = clamp((ct - JumboPlan.BRAKE) / braking);
         return EARTH_SPIN * (JumboPlan.BRAKE
             + braking * 0.5 * JumboPlan.lurch(JumboPlan.LURCH + k * (JumboPlan.IMPACT - JumboPlan.LURCH)));
+    }
+
+    /**
+     * How far the drawn ground is turned at film tick {@code ct}, on the Kansas-turned Earth (ProximaCmeOrbit.earthMesh):
+     * {@link #earthTurn} less where it stops, so it comes to rest at 0, with central Kansas (38.3 N 98.5 W) under
+     * {@link #SPOT}. 2026-12-18 (Fable, round 5; Adam: "the repel shouldnt shoot the shockwave from a random spot in the
+     * ocean ... and not the ocean"): REPEL's film draws that Earth unturned, and the CME lands on it there, so all three
+     * films stand on the same land. Worked out from the constants, so a change to BRAKE or the spin keeps it (it used to
+     * stop with China under the spot, and REPEL showed the Azores).
+     */
+    static double ground(double ct) {
+        return earthTurn(ct) - earthTurn(JumboPlan.IMPACT);
     }
 
     /**
@@ -386,26 +411,27 @@ public final class JumboCosmos {
     }
 
     private static void scene(ShaderInstance program, ProximaCosmos.Pass p, Body b, double ct) {
-        // Earth, as in Proxima's film, turned as far as it has turned by now
+        // Earth, as in Proxima's film, turned as far as it has turned by now. 2026-12-18 (Fable, round 5): on the CME's
+        // Kansas-turned meshes (the same sphere and images, turned so the stop leaves Kansas under the spot: ground())
         ProximaCosmos.textures();
         ProximaCosmos.opaque();
         RenderSystem.setShaderTexture(0, ProximaCosmos.EARTH_DAY);
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
-        double ground = earthTurn(ct);
+        double ground = ground(ct);
         ProximaCosmos.Pass land = spun(p, ground);
         set(program, land, ProximaCosmos.EARTH, 1.0F, 0.0F, 0.0F, 0.0F, turnY(SUN, -ground));
-        ProximaCosmos.draw(program, land, ProximaCosmos.earthMesh());
+        ProximaCosmos.draw(program, land, ProximaCmeOrbit.earthMesh());
 
         jumbo(program, p, b, ct);
         moons(program, p, b, ct);
 
         // Earth's clouds, which keep going when the ground slows (the wind the land shots show), and its air
-        double sky = EARTH_SPIN * ct;
+        double sky = EARTH_SPIN * ct - earthTurn(JumboPlan.IMPACT);
         ProximaCosmos.Pass clouds = spun(p, sky);
         ProximaCosmos.blended();
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
         set(program, clouds, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F, turnY(SUN, -sky));
-        ProximaCosmos.draw(program, clouds, ProximaCosmos.cloudMesh());
+        ProximaCosmos.draw(program, clouds, ProximaCmeOrbit.cloudMesh());
         ProximaCosmos.additive();
         set(program, p, ProximaCosmos.AIR, 0.0F, 0.0F, 0.0F, 0.0F, SUN);
         ProximaCosmos.draw(program, p, ProximaCosmos.airMesh());
@@ -419,6 +445,7 @@ public final class JumboCosmos {
             scaleRing(program, p, b, ct);
         } else if (ct >= JumboStoryboard.ORBIT_BRAKE && ct < JumboStoryboard.FILM_LAND) {
             pull(program, p, b, ct);
+            mark(program, p, ct);
         } else if (ct >= JumboStoryboard.FREEZE_FROM) {
             beam(program, p, b, ct);
             marks(program, p, b, ct);
@@ -518,6 +545,41 @@ public final class JumboCosmos {
         pullLines(beads, p, b, 0.4F * a);
         ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.0F, 0.0F, 1.2F, 0.0F);
         ProximaCosmos.draw(program, p, beads);
+    }
+
+    /**
+     * Shot 5: a mark that turns with the ground, so the stop is seen against the clouds that keep going (2026-12-18, Fable,
+     * round 5; Adam: "extend the shot a bit to show the earth slowing down"). A thin warm great circle through both poles
+     * and the caster's spot (central Kansas, where the ground comes to rest under {@link #SPOT}), just over the clouds, and a
+     * small glow on the spot itself while it faces the camera. Computed: the spot faces shot 5's camera only from about 320
+     * to 410 (the camera stands on the far side of Earth from JuMBO, and the spot faces JuMBO), so the circle is what shows
+     * the slowing at the end: some of it is on the face the camera sees at every tick. The far half is hidden by Earth's
+     * depth. It comes up over the shot's first second.
+     */
+    private static void mark(ShaderInstance program, ProximaCosmos.Pass p, double ct) {
+        float a = (float) smooth((ct - JumboStoryboard.ORBIT_BRAKE - 4.0) / 20.0);
+        if (a <= 0.004F) {
+            return;
+        }
+        // where the spot's ground is now: it reaches SPOT itself as ground() reaches 0
+        Vec3 spot = turnY(SPOT, ground(ct));
+        Vec3 flat = new Vec3(spot.x, 0.0, spot.z).normalize();
+        Vec3 axis = new Vec3(0.0, 1.0, 0.0);
+        Vec3[] meridian = ProximaCosmos.circle(Vec3.ZERO, axis, flat, 1.014, 160);
+        BufferBuilder line = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.band(line, p, meridian, MERIDIAN_WIDTH, MERIDIAN_RGB, 0.55F * a, 1.0);
+        ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.0F, 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(program, p, line);
+        // the glow, only while the spot faces the eye (a point on the unit sphere is seen when its dot with the eye is
+        // over 1), lifted a tenth toward the eye so the depth test does not cut it
+        float facing = (float) clamp((spot.dot(p.eye()) - 1.0) / 0.6);
+        if (facing > 0.004F) {
+            BufferBuilder glow = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            Vec3 at = spot.add(p.eye().subtract(spot).normalize().scale(0.1));
+            ProximaCosmos.glow(glow, p, at, 0.22, MERIDIAN_RGB, 0.8F * a * facing);
+            ProximaCosmos.set(program, p, ProximaCosmos.GLOW, 1.2F, 0.0F, 0.0F, 0.0F);
+            ProximaCosmos.draw(program, p, glow);
+        }
     }
 
     private static void pullLines(BufferBuilder out, ProximaCosmos.Pass p, Body b, float alpha) {

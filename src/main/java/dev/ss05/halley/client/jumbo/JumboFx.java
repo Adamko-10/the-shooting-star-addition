@@ -44,10 +44,15 @@ public final class JumboFx {
     private final int endsAtStart = JumboState.ends();
     private final RandomSource random;
     private final float particles;
-    private int lastWindSound = -1000;
     private final int casterId;
-    /** The next gust's kick, and whether the wind front has passed the camera yet. */
+    /**
+     * The earliest tick the next gust may fire (2026-12-18, round 5: a short rest after one), and whether the wind front
+     * has passed the camera yet.
+     */
     private int nextGust;
+    /** 2026-12-18 (Fable, round 5): the gust at the camera last tick (a gust fires as it crosses GUST_FIRES going up). */
+    private double lastGust = Double.POSITIVE_INFINITY;
+    private static final double GUST_FIRES = 1.2;
     private boolean frontPassed;
     private boolean inhaled;
     /** The strike's seed (the storm's tornadoes and fissures are worked out from it, as on the server). */
@@ -98,12 +103,17 @@ public final class JumboFx {
         JumboState.clear();
         BaldClouds.clear();
         FarLandHold.want(false);
+        // 2026-12-18 (Fable, round 5): the wind's bed stops, and the clouds' wind push goes back to nothing (it was never
+        // reset, so a strike ended while they raced replayed its last step every frame)
+        JumboWindLoop.stop();
+        resetClouds();
     }
 
     public void removed() {
         ACTIVE.remove(this);
         if (ACTIVE.isEmpty()) {
             FarLandHold.want(false);
+            JumboWindLoop.stop();
         }
     }
 
@@ -252,17 +262,24 @@ public final class JumboFx {
     private void windTick(Minecraft minecraft, ClientLevel level, Vec3 camera, int t) {
         this.frontTick(minecraft, level, camera, t);
         double w = this.wind(t, camera.x);
+        // 2026-12-18 (Fable, round 5; Adam: "both the sfx for the wind dotn fit in"): one looping bed that follows the
+        // camera, its volume easing with the wind (JumboWindLoop), instead of a 4.5 s cut re-fired every 90 ticks (a pulse
+        // every 4.5 s, pinned where it started, pitched by the speed slider). Only the newest JuMBO drives it; it is
+        // silenced while a film's soundtrack carries the land's sounds
+        if (this == current()) {
+            JumboWindLoop.tick((float) w, this.scored());
+        }
+        double gustHere = dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z);
+        double gustBefore = this.lastGust;
+        this.lastGust = gustHere;
         if (w <= 0.03) {
             return;
         }
-        if (t - this.lastWindSound >= 90) {
-            this.lastWindSound = t;
-            // 2026-12-18 (Fable, sounds): its own roar (4.5 s, ends faded so one runs into the next)
-            this.play(HalleyContent.JUMBO_WIND.get(), camera.add(-14.0, 3.0, 0.0), (float) (1.0 * w), 1.0F);
-        }
-        // gusts: a kick of the camera and a howl now and then while the wind is strong (his pick "Hard hits + steady rumble")
-        if (w > 0.4 && t >= this.nextGust) {
-            this.nextGust = t + 22 + this.random.nextInt(50);
+        // gusts: a kick of the camera and a howl while the wind is strong (his pick "Hard hits + steady rumble");
+        // 2026-12-18 (round 5): fired when a real gust band reaches the camera (gust() crossing 1.2 going up, at most once
+        // in 30 ticks), not on a random timer that beat against the bed
+        if (w > 0.4 && gustBefore < GUST_FIRES && gustHere >= GUST_FIRES && t >= this.nextGust) {
+            this.nextGust = t + 30;
             this.host.shake(camera, (float) (0.22 * w), 1.0E9);
             this.play(HalleyContent.JUMBO_GUST.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.9F + this.random.nextFloat() * 0.2F);
         }
@@ -374,7 +391,9 @@ public final class JumboFx {
             for (int n = 0; n < this.count((int) Math.round(18.0 * tw.strength()) + 3); n++) {
                 double a = this.random.nextDouble() * Math.PI * 2.0;
                 double h = this.random.nextDouble();
-                h = h * h * 55.0;
+                // 2026-12-18 (Fable, round 5; Adam: "a bit larger"): 70 high (was 55); its width follows the plan's radius
+                // (JumboWeather, 1.3x wider this round), the puffs let go at 100 (WindParticles.funnelTick)
+                h = h * h * 70.0;
                 double r = tw.radius() * (0.45 + h / 38.0) * (0.8 + 0.3 * this.random.nextDouble());
                 WindParticles.funnel(level, tw.x() + Math.cos(a) * r, gy + h, tw.z() + Math.sin(a) * r, 3.5F + this.random.nextFloat() * 5.0F,
                     this.shade(0x6F655A), 0.12F + 0.38F * (float) tw.strength(), i, gy);
@@ -1159,6 +1178,13 @@ public final class JumboFx {
      * by the cloud drawing ({@code LevelRendererCloudMixin}); shader packs that draw clouds of their own aren't moved.
      */
     public static double cloudShift(float partial) {
+        // 2026-12-18 (Fable, round 5): with no JuMBO running nothing steps the push any more, so it is held where it got
+        // to (never set back to 0 mid-game: every cloud would jump back by the whole way the wind carried it)
+        if (ACTIVE.isEmpty()) {
+            cloudPrev = cloudShift;
+            cloudSpeed = 0.0;
+            return cloudShift;
+        }
         return Mth.lerp(partial, cloudPrev, cloudShift);
     }
 
@@ -1166,14 +1192,53 @@ public final class JumboFx {
     private static double cloudPrev;
     private static double cloudSpeed;
 
+    /** 2026-12-18 (Fable, round 5): the clouds' top speed in the wind, blocks a tick (was up to about 8 in the gusts). */
+    private static final double CLOUD_CAP = 4.0;
+    /** How much of the gap to the wanted speed is closed a tick (was 0.05): about 1.6 s to pick up or lose speed. */
+    private static final double CLOUD_EASE = 0.03;
+    /** The shockwave's shove as it passes the camera: this much on the wanted speed at its peak, over CLOUD_BUMP_TICKS. */
+    private static final double CLOUD_BUMP = 6.0;
+    private static final int CLOUD_BUMP_TICKS = 40;
+
+    /**
+     * How fast the wind carries the clouds east now, blocks a tick (2026-12-18, round 5: BaldClouds works out from it how far
+     * a cloud block drifts in one tick).
+     */
+    static double cloudSpeedNow() {
+        return ACTIVE.isEmpty() ? 0.0 : cloudSpeed;
+    }
+
+    /** Sets the clouds' wind push back to nothing (the world was left: a new world's clouds start where the game puts them). */
+    private static void resetClouds() {
+        cloudShift = 0.0;
+        cloudPrev = 0.0;
+        cloudSpeed = 0.0;
+    }
+
+    /** The plan tick the wind front passed this camera (for the clouds' shove), or MIN_VALUE before. */
+    private int frontPassedAt = Integer.MIN_VALUE;
+
     private void cloudsTick(Vec3 camera, int t) {
         if (this != current()) {
             return;
         }
         // 2026-12-04 (Adam: "clouds arent noticeably different, make them race faster"): up to about 8 blocks a tick in
-        // the gusts (was 3), picking up speed in two or three seconds (was eight), and shoved hard as the shockwave passes
-        double target = 2.6 * dev.ss05.halley.JumboWeather.TOP_SPEED * this.wind(t, camera.x) * dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z);
-        cloudSpeed += (target - cloudSpeed) * 0.05;
+        // the gusts (was 3), picking up speed in two or three seconds (was eight), and shoved hard as the shockwave passes.
+        // 2026-12-18 (Fable, round 5; Adam: "theyre also jittery and stuttery in general during the wind"): the whole deck
+        // moved by one number taken from the gust AT THE CAMERA (0.54 to 1.4 times, a band every ~75 ticks, and film cuts
+        // jumping it), so the whole sky surged and braked every few seconds, and the shockwave added 9 b/t at once (a
+        // lurch). Now one storm-wide speed from the wind's strength at the cast (no gusts: they still roll through the
+        // dust, scud and particles, which move each on their own), eased slower, capped at 4 b/t, and the shockwave's
+        // shove a smooth bump on the wanted speed (not the speed itself)
+        // (2026-12-19, the lead, review A6: the cap is on the wind's own share now, the shockwave's shove rides on top of it; capped
+        // together, at full wind the shove added nothing, and Adam asked for that shove on 2026-12-04. Still a smooth rise and fall)
+        double target = Mth.clamp(2.0 * dev.ss05.halley.JumboWeather.TOP_SPEED * this.wind(t, this.origin.x), 0.0, CLOUD_CAP);
+        int sinceFront = t - this.frontPassedAt;
+        if (this.frontPassedAt != Integer.MIN_VALUE && sinceFront >= 0 && sinceFront < CLOUD_BUMP_TICKS) {
+            double s = Math.sin(Math.PI * sinceFront / CLOUD_BUMP_TICKS);
+            target += CLOUD_BUMP * s * s;
+        }
+        cloudSpeed += (target - cloudSpeed) * CLOUD_EASE;
         cloudPrev = cloudShift;
         cloudShift += cloudSpeed;
     }
@@ -1328,10 +1393,9 @@ public final class JumboFx {
             this.frontPassed = true;
             this.play(HalleyContent.JUMBO_HIT.get(), camera, 1.2F, 1.0F);
             this.host.shake(camera, 1.6F, 1.0E9);
-            // the shockwave shoves the clouds over the camera east
-            if (this == current()) {
-                cloudSpeed += 9.0;
-            }
+            // the shockwave shoves the clouds over the camera east (2026-12-18, round 5: a smooth bump over 40 ticks on the
+            // speed they ease toward, cloudsTick; was +9 b/t all at once)
+            this.frontPassedAt = t;
         }
         // 2026-12-04 (Adam: "make the shockwave take a little longer to arrive and make it more epic"): its roar heard
         // coming, louder and deeper as it nears. 2026-12-18 (Fable, sounds): one sound, the film's, rising over its last
@@ -1376,6 +1440,71 @@ public final class JumboFx {
             WindParticles.debris(level, front, gy + 0.2, z, state, 0.15F + this.random.nextFloat() * 0.3F,
                 2.5 + this.random.nextDouble() * 2.5, 0.55 + this.random.nextDouble() * 0.7, (this.random.nextDouble() - 0.5) * 0.3, -1);
         }
+    }
+
+    /** 2026-12-18 (Fable, round 5): the dice for echoFoot (static: it may be called with no JuMBO of this client's). */
+    private static final RandomSource ECHO_RANDOM = RandomSource.create();
+
+    /**
+     * One tick of the dust and thrown ground at the foot of the wave coming back round after REPEL (2026-12-18, Fable,
+     * round 5; Adam: "a much very much more scaled down version of the one where jumbo arrives ... but blocks and stuff is
+     * still thrown"): a scaled copy of frontTick's two loops (its wall of dust and its foot), at {@code x}, over z +/-60
+     * round the camera. {@code strength} 0 to 1 scales how much (1: about 20 puffs and 12 ground blocks a tick at the
+     * full particle setting). Called by JumboPush while the echo is near the camera; it draws only particles.
+     */
+    public static void echoFoot(ClientLevel level, Vec3 camera, double x, float strength) {
+        if (level == null || strength <= 0.0F) {
+            return;
+        }
+        JumboFx fx = current();
+        float particles = fx != null ? fx.particles : 1.0F;
+        RandomSource random = ECHO_RANDOM;
+        int bx = Mth.floor(x);
+        // its dust: thick at the foot, thinning upward, up to 14 high, racing east with it
+        int puffs = echoCount(20.0F * strength, particles);
+        for (int i = 0; i < puffs; i++) {
+            double z = camera.z - 60.0 + random.nextDouble() * 120.0;
+            if (!level.getChunkSource().hasChunk(bx >> 4, Mth.floor(z) >> 4)) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, Mth.floor(z));
+            double up = random.nextDouble();
+            WindParticles.Dust puff = WindParticles.dust(level, x - random.nextDouble() * 4.0, gy + up * up * 14.0, z,
+                3.0F + random.nextFloat() * 4.0F, echoShade(random, 0xB8A184), 0.3F, 30 + random.nextInt(20));
+            if (puff != null) {
+                puff.fixedEast(JumboPlan.FRONT_SPEED * (0.75 + random.nextDouble() * 0.25), 0.03 + random.nextDouble() * 0.1);
+            }
+        }
+        // its foot: the ground's own blocks thrown up (lower and slower than the arrival's)
+        int bits = echoCount(12.0F * strength, particles);
+        for (int i = 0; i < bits; i++) {
+            double z = camera.z - 60.0 + random.nextDouble() * 120.0;
+            int bz = Mth.floor(z);
+            if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new BlockPos(bx, gy - 1, bz));
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                continue;
+            }
+            WindParticles.debris(level, x, gy + 0.2, z, state, 0.12F + random.nextFloat() * 0.2F,
+                1.2 + random.nextDouble() * 1.4, 0.35 + random.nextDouble() * 0.45, (random.nextDouble() - 0.5) * 0.2, -1);
+        }
+    }
+
+    /** As count(), for echoFoot: n at the full particle setting, at least one while n is above zero. */
+    private static int echoCount(float n, float particles) {
+        return n <= 0.0F ? 0 : Math.max(1, Math.round(n * particles));
+    }
+
+    /** As shade(), for echoFoot. */
+    private static int echoShade(RandomSource random, int rgb) {
+        float k = 0.88F + random.nextFloat() * 0.2F;
+        int r = Math.min(255, Math.round((rgb >> 16 & 0xFF) * k));
+        int g = Math.min(255, Math.round((rgb >> 8 & 0xFF) * k));
+        int b = Math.min(255, Math.round((rgb & 0xFF) * k));
+        return r << 16 | g << 8 | b;
     }
 
     // ---- The dust storm (2.0.0, Adam's pick): the air thick and brown while the wind is full. ----------------------
@@ -1563,7 +1692,7 @@ public final class JumboFx {
         double past = front - camera.x;
         if (past < 480.0) {
             float fade = Math.min(1.0F, since / 8.0F) * (float) Mth.clamp(1.0 - (past - 180.0) / 240.0, 0.0, 1.0);
-            this.wall(world, front, t, fade, level, camera);
+            this.wall(world, front, t, fade, level, camera, 240.0, 900.0, 1.0F);
         }
     }
 
@@ -1607,25 +1736,38 @@ public final class JumboFx {
         return camera.add(d.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).scale(far));
     }
 
-    /** The pressure wall at {@code x}: pale and bright at its foot, a shimmering crest, churned dust on the ground behind. */
-    private void wall(dev.ss05.halley.client.render.GlowBatch world, double x, float t, float fade, ClientLevel level, Vec3 camera) {
-        if (fade <= 0.003F) {
+    /**
+     * The pressure wall at {@code x}: pale and bright at its foot, a shimmering crest, churned dust on the ground behind.
+     * 2026-12-18 (Fable, round 5): its size and brightness are parameters, so the wave coming back round after REPEL
+     * (JumboPush, Adam: "a much very much more scaled down version of the one where jumbo arrives") draws the same wall,
+     * smaller. {@code height} above the ground (the arrival 240), {@code span} each way along z round the camera (900),
+     * {@code strength} times its brightness (1).
+     */
+    void wall(dev.ss05.halley.client.render.GlowBatch world, double x, float t, float fade, ClientLevel level, Vec3 camera,
+        double height, double span, float strength) {
+        fade *= strength;
+        if (fade <= 0.003F || height <= 0.0 || span <= 0.0) {
             return;
         }
-        // 2026-12-04 (more epic): taller and wider (was 150 high, 1,440 wide)
-        double height = 240.0;
-        int segments = 64;
-        double span = 900.0;
+        // 2026-12-04 (more epic): taller and wider (was 150 high, 1,440 wide); 2026-12-18 (round 5): as many segments for
+        // its width as the arrival's (64 over 1,800), at least 16, so a small wall is no coarser and no dearer than needed
+        int segments = Mth.clamp((int) Math.round(64.0 * span / 900.0), 16, 64);
+        // the band of churned dust behind it scales with its height (70 behind the arrival's 240)
+        double behind = Math.max(16.0, 70.0 * height / 240.0);
         double[] zs = new double[segments + 1];
         double[] ground = new double[segments + 1];
         double[] groundBehind = new double[segments + 1];
+        // 2026-12-19 (Fable, round 5 fix R5-C1): how far its foot is sunk scales with its height (40 for the arrival's 240,
+        // about 7 for the echo's 40): with a fixed 40 the echo's bright foot band ended below the ground and only a faint
+        // haze showed. At 240 every number below is the same as before.
+        double sink = Math.min(40.0, height / 6.0);
         // its foot well down into the ground (the land hides what is under it), so seen from high up it stands on the land
         // all the way to the horizon (2026-12-04, Adam: "if im high up the shockwave is visibly the same level i am rather
         // then also below me": where the land wasn't loaded its foot was set at the caster's height)
         for (int j = 0; j <= segments; j++) {
             zs[j] = camera.z - span + 2.0 * span * j / segments;
-            ground[j] = this.groundAt(level, x, zs[j]) - 40.0;
-            groundBehind[j] = this.groundAt(level, x - 70.0, zs[j]);
+            ground[j] = this.groundAt(level, x, zs[j]) - sink;
+            groundBehind[j] = this.groundAt(level, x - behind, zs[j]);
         }
         for (int j = 0; j < segments; j++) {
             double z0 = zs[j];
@@ -1638,8 +1780,8 @@ public final class JumboFx {
             Vec3 b0 = new Vec3(x, ground[j], z0);
             Vec3 b1 = new Vec3(x, ground[j + 1], z1);
             // (its height above where its foot was)
-            c0 += 40.0;
-            c1 += 40.0;
+            c0 += sink;
+            c1 += sink;
             // the wall: dust-white at its foot, pale blue up its middle, gone at its crest
             world.corner(b0, 0xFFF0D8, 0.55F * fade * r0);
             world.corner(b1, 0xFFF0D8, 0.55F * fade * r1);
@@ -1658,12 +1800,12 @@ public final class JumboFx {
             world.corner(e1.add(0.0, c1 * 0.7, 0.0), 0xE8F0FF, 0.0F);
             world.corner(e0.add(0.0, c0 * 0.7, 0.0), 0xE8F0FF, 0.0F);
             // churned dust on the ground behind it, a rolling band
-            Vec3 h0 = new Vec3(x - 70.0, groundBehind[j] + 0.3, z0);
-            Vec3 h1 = new Vec3(x - 70.0, groundBehind[j + 1] + 0.3, z1);
+            Vec3 h0 = new Vec3(x - behind, groundBehind[j] + 0.3, z0);
+            Vec3 h1 = new Vec3(x - behind, groundBehind[j + 1] + 0.3, z1);
             world.corner(h0, 0xC8A878, 0.0F);
             world.corner(h1, 0xC8A878, 0.0F);
-            world.corner(b1.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
-            world.corner(b0.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b1.add(0.0, sink + 0.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b0.add(0.0, sink + 0.3, 0.0), 0xE0C090, 0.45F * fade);
         }
     }
 

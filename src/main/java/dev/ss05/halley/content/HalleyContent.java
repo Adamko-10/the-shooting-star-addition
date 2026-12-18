@@ -272,6 +272,8 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_PASS_WINDUP = sound("jumbo_pass_windup");
     public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_PUSH = sound("jumbo_push");
     public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_WAVE_BACK = sound("jumbo_wave_back");
+    // 2026-12-18 (Fable, round 5): a tree snapping as the wind tears it (a real wood crack; played by world/JumboStrike)
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_TREECRACK = sound("jumbo_treecrack");
     /**
      * 2026-12-18 (Fable, sounds): SA-04B Proxima CME's own sounds (art/make_proxima_cme_film.sh), cut from its films' soundtracks
      * (proxima_cme_film, proxima_cme_film_ext: sounds.json only, streamed by StrikeMusic); they replace every borrowed and vanilla sound
@@ -288,6 +290,9 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_AFTER = sound("proxima_cme_after");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_WINDUP_FAR = sound("proxima_cme_windup_far");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_WINDUP_FAR_EXT = sound("proxima_cme_windup_far_ext");
+    // 2026-12-18 (Fable, round 5): the implosion's bounce as the land hears it, far off (the film's and the extended film's cut)
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_BOUNCE_FAR = sound("proxima_cme_bounce_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_BOUNCE_FAR_EXT = sound("proxima_cme_bounce_far_ext");
 
     /** Damage from the shock wave outside the crater (inside it, things are erased the way the other skills erase). */
     public static final ResourceKey<DamageType> WAKE = ResourceKey.create(Registries.DAMAGE_TYPE, HalleyAddon.id("halley_wake"));

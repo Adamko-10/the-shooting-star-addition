@@ -56,8 +56,9 @@ import org.joml.Vector3f;
  * ({@link ProximaCmeAfter#gate}).
  *
  * <p>2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot" and "Clean blast like SA-04A"): no beam and no
- * pillar any more. The mass torn out of Proxima ({@link ProximaCmeShapes#massSolid}, {@link ProximaCmeShapes#massLight}, the one model of
- * every scene) comes in from the star, plunges into the gate and is held there, then leaves it and falls through the clouds onto the mark
+ * pillar any more. What Proxima throws (since round 5 the helix, {@link ProximaCmeShapes#helix}, three ribbons of light wound like a drill,
+ * the one model of every scene: Adam picked "Helix" on CME 7; round 4's ball of the star's surface is gone) comes in from the star, is wound
+ * into the gate's ring and held there, then unwinds out of its far face and falls through the clouds onto the mark
  * ({@link #massCentre}, {@link #massRadius}). The explosion is SA-04A's clean blast, bigger: a white-hot dome swells at the mark and bursts
  * into a thin bright shock wall running out over the land, the ground glowing behind it, aurora curtains rising where it has passed. No
  * smoke anywhere: the smoke over the bowl, the dark smoke in the wall of fire and their materials are gone.
@@ -98,12 +99,23 @@ public final class ProximaCmeHeavens {
     private static final double STREAK = 30.0;
     private static final int MASS_ARRIVES = 30;
     /**
-     * 2026-12-18 (Fable, C3, round 4): the mass against the gate's ring radius: {@link #MASS_HELD} as it is held and leaves (a little smaller than the
-     * ring), swelling to {@link #MASS_LANDS} by the impact ("wider than the gate's ring"). Its tail runs into the blast over {@link #MASS_GONE} ticks.
+     * 2026-12-18 (Fable, C3, round 5): the helix against the gate's ring radius is ProximaCmeShapes' (HELIX_IN coming in, wound in the ring at
+     * HELIX_WOUND to HELIX_TIGHT, unwinding to HELIX_LEAVES at PILLAR, opening to HELIX_LANDS by the impact: never wider than the gate; round
+     * 4's "wider than the gate's ring" is withdrawn). The same numbers as the gate in orbit. It runs into the blast over {@link #MASS_GONE} ticks.
      */
-    private static final double MASS_HELD = 0.85;
-    private static final double MASS_LANDS = 1.3;
     private static final double MASS_GONE = 10.0;
+    /** How much of its length shows coming in from the star (the land sees it from far below, so more than the film's 0.5 in orbit). */
+    private static final double TAIL_IN = 0.8;
+    /**
+     * ...drawn in to this over the last 10 ticks before the catch, so that from the catch on all of it lies within 1.8 ring radii of the gate's
+     * middle (a shader pack's gate card is 2.4 ring radii: nothing of it is cut off by the card's edge).
+     */
+    private static final double TAIL_CAUGHT = 0.4;
+
+    /** Coming in: how much of its length shows at {@code t} (TAIL_IN, drawn in to TAIL_CAUGHT just before the catch). */
+    private static double inTail(ProximaCmeClock at, double t) {
+        return Mth.lerp(ProximaCmePlan.smooth((t - at.CATCH + 10.0) / 10.0), TAIL_IN, TAIL_CAUGHT);
+    }
     /** The shock wall and the glowing band at its foot: columns round it, the band's half-width. */
     private static final int AROUND = 160;
     private static final double BAND_HALF = 20.0;
@@ -391,7 +403,7 @@ public final class ProximaCmeHeavens {
         double reach = 0.8;
         if (t >= at.CATCH && t < at.PILLAR) {
             double r = heldRadius(at, t) * RING_OF;
-            reach = Math.max(reach, Math.max(4.5, 0.2 + ProximaCmeShapes.MASS_TAIL * heldTail(at, t)) * r);
+            reach = Math.max(reach, ProximaCmeShapes.helixReach(heldTail(at, t)) * r);
         }
         double k = Math.min(1.0, v.far() * 0.9 / Math.max(1.0, centre.length() + size * reach));
         Vec3 c = centre.scale(k);
@@ -429,13 +441,8 @@ public final class ProximaCmeHeavens {
         } else {
             seams = ProximaCmeShapes.gateSolid(space, f.pass(), g, heat);
         }
-        // 2026-12-18 (Fable, C3, round 4): the mass it holds, in its ring (in the gate's own units, so on its card too); on a card's light it is
-        // drawn black, as the plates are, so that it hides the light behind it and its own is not counted twice
+        // 2026-12-18 (Fable, C3, round 5): the helix it holds is all light now (no solid ball to draw black on a card's light), wound in its ring
         boolean held = t >= at.CATCH && t < at.PILLAR;
-        if (held) {
-            opaque();
-            ProximaCmeShapes.massSolid(space, f.pass(), Vec3.ZERO, heldRadius(at, t) * RING_OF, phase(at, t), blackSolids ? 0.0 : heldBright(at, t));
-        }
         if (part == COVER_ONLY) {
             return;
         }
@@ -444,8 +451,11 @@ public final class ProximaCmeHeavens {
         double disc = ProximaCmePlan.smooth((t - at.CATCH) / 5.0) * g.open() * g.keep();
         ProximaCmeShapes.gateLight(space, f.pass(), g, seams, heat, at.gateHold(t), disc);
         if (held) {
-            ProximaCmeShapes.massLight(space, f.pass(), Vec3.ZERO, heldWay(plan, t), heldRadius(at, t) * RING_OF, phase(at, t), heldBright(at, t),
-                heldTail(at, t), sight.left());
+            // (in the gate's own units, so on its card too: there it stays inside the card's 2.4 ring radii, its haze 1.7 at most)
+            double r = heldRadius(at, t) * RING_OF;
+            double coil = ProximaCmeShapes.woundCoil(t - at.CATCH);
+            ProximaCmeShapes.helix(space, f.pass(), plan.starDirection().scale(r * (1.0 - coil)), woundWay(plan, t, coil), r, phase(at, t), heldBright(at, t),
+                heldTail(at, t), coil, sight.left());
         }
         // appearing in a flash, as SA-04A's (1.2 of its units across, 0xFFE6EE), as its plates come
         double flash = ProximaCmePlan.smooth((t - at.GATE) / 6.0) * (1.0 - ProximaCmePlan.smooth((t - at.GATE - 6.0) / 12.0)) * sight.left();
@@ -619,15 +629,24 @@ public final class ProximaCmeHeavens {
         return gate.add(plan.pillarDirection().scale(fallLength(plan) * plan.pillarFill(t)));
     }
 
-    /** The mass's radius in blocks at {@code t}: {@link #MASS_HELD} of the gate's ring until it leaves, swelling to {@link #MASS_LANDS} of it as it falls. */
+    /**
+     * The helix's radius in blocks at {@code t} (2026-12-18, round 5): coming in HELIX_IN of the gate's ring, wound in it as {@link #heldRadius},
+     * then from PILLAR opening from HELIX_LEAVES to HELIX_LANDS of it as it falls (ProximaCmeShapes). Its front is a radius ahead of the middle.
+     */
     public static double massRadius(ProximaCmePlan plan, double t) {
-        double fill = t < plan.at.PILLAR ? 0.0 : plan.pillarFill(t);
-        return plan.gateRadius() * Mth.lerp(fill, MASS_HELD, MASS_LANDS);
+        ProximaCmeClock at = plan.at;
+        if (t < at.CATCH) {
+            return plan.gateRadius() * ProximaCmeShapes.HELIX_IN;
+        }
+        if (t < at.PILLAR) {
+            return plan.gateRadius() * heldRadius(at, t);
+        }
+        return plan.gateRadius() * Mth.lerp(plan.pillarFill(t), ProximaCmeShapes.HELIX_LEAVES, ProximaCmeShapes.HELIX_LANDS);
     }
 
-    /** How far the mass's middle falls: to half its landing radius over the mark, so that its front is in the ground at the impact. */
+    /** How far the helix's middle falls: to half its landing radius over the mark, so that its front is in the ground at the impact. */
     private static double fallLength(ProximaCmePlan plan) {
-        return Math.max(0.0, plan.pillarLength() - 0.5 * MASS_LANDS * plan.gateRadius());
+        return Math.max(0.0, plan.pillarLength() - 0.5 * ProximaCmeShapes.HELIX_LANDS * plan.gateRadius());
     }
 
     /**
@@ -644,10 +663,13 @@ public final class ProximaCmeHeavens {
         return (t + 0.8 * load) / 20.0;
     }
 
-    /** Held in the ring: its radius in ring radii, squeezed and throbbing harder as the load rises, back to {@link #MASS_HELD} as the gate lets it go. */
+    /**
+     * Held in the ring (2026-12-18, round 5): its radius in ring radii, winding in from HELIX_IN over WIND_IN ticks, then tightening as the load
+     * rises (ProximaCmeShapes.woundRadius, as in orbit) and throbbing a little (3 %); always inside the plates' inner edge.
+     */
     private static double heldRadius(ProximaCmeClock at, double t) {
-        double strain = at.gateHold(t) * (1.0 - ProximaCmePlan.smooth((t - at.PILLAR + 10.0) / 10.0));
-        return MASS_HELD * (1.0 - 0.05 * strain * (0.5 + 0.5 * Math.sin(t / 20.0 * 11.0)));
+        double hold = at.gateHold(t);
+        return ProximaCmeShapes.woundRadius(hold, t - at.CATCH) * (1.0 - 0.03 * hold * (0.5 + 0.5 * Math.sin(t / 20.0 * 11.0)));
     }
 
     /** Held: boiling brighter as the load rises (1.8 when it leaves, where the fall goes on). */
@@ -655,9 +677,9 @@ public final class ProximaCmeHeavens {
         return 1.1 + 0.7 * at.gateHold(t);
     }
 
-    /** Held: its tail drawn in over a second after the catch, a stub left. */
+    /** Held: its length drawn in as it winds into the ring (what is left only matters while it is not yet wound). */
     private static double heldTail(ProximaCmeClock at, double t) {
-        return 0.1 + 0.9 * (1.0 - ProximaCmePlan.smooth((t - at.CATCH) / 20.0));
+        return Mth.lerp(ProximaCmeShapes.woundCoil(t - at.CATCH), TAIL_CAUGHT, 0.2);
     }
 
     /** Held: the way it flies, turned from the way it came in to the way it will fall, between the shock wave and the gate letting it go. */
@@ -668,10 +690,52 @@ public final class ProximaCmeHeavens {
     }
 
     /**
-     * The mass as it is drawn this frame, in the world: its middle and radius, the way it flies, how much tail, how bright, how strongly, whether its
-     * ball is drawn (not any more after the impact, while its tail runs into the blast) and its white-hot bow (the fall's last third).
+     * 2026-12-18 (Fable, round 5 review P-R5): how much of its full length (ProximaCmeShapes.HELIX_LEN radii) it has falling: half, 2.5 radii.
+     * At full length its back stayed one radius under the gate for most of the fall, one long tapering column from the gate to its head.
      */
-    private record MassLook(Vec3 centre, double size, Vec3 way, double tail, double bright, float alpha, boolean solid, double bow) {
+    // (2026-12-19, Fable, after the first run: 0.5 left about one turn in the air, a knot; 0.7 is three turns of the drill, still a body
+    // that tapers to nothing and not a column)
+    private static final double TAIL_FALLING = 0.7;
+
+    /** From PILLAR: how far it is still wound (1 at PILLAR, 0 once it has unwound out of the far face, UNWIND ticks later). */
+    private static double unwound(ProximaCmeClock at, double t) {
+        return 1.0 - ProximaCmePlan.smooth((t - at.PILLAR) / ProximaCmeShapes.UNWIND);
+    }
+
+    /**
+     * 2026-12-18 (Fable, round 5 review P-R4): its white head as it is drawn (ProximaCmeShapes.helix: 0.95 of its radius ahead of the middle,
+     * times how far unwound): in the gate's middle while held and as it starts to unwind at PILLAR, then ahead of the middle along the fall.
+     * For the film's turn and hush, which aim at it (they jumped half a ring radius at PILLAR when they took a whole radius ahead at once).
+     */
+    public static Vec3 massHead(ProximaCmePlan plan, double t) {
+        ProximaCmeClock at = plan.at;
+        Vec3 centre = massCentre(plan, t);
+        if (t < at.PILLAR) {
+            return centre;
+        }
+        double size = massRadius(plan, t);
+        double coil = t < at.IMPACT ? unwound(at, t) : 0.0;
+        double r = Mth.lerp(coil, size, plan.gateRadius() * heldRadius(at, at.PILLAR - 0.001));
+        return centre.add(plan.pillarDirection().scale(0.95 * r * (1.0 - coil)));
+    }
+
+    /**
+     * 2026-12-18 (Fable, round 5 review P-R2): the axis it is drawn round while held. Wound ({@code coil} 1) it lies in the ring's own plane,
+     * square to the gate's facing (pillarDirection), as the orbit gate winds it square to GATE_FACING: on {@link #heldWay} alone it stood 29
+     * degrees out of the ring from the catch to the shock wave, its sparks onto the plates' inner edge. Only what is not yet wound keeps the
+     * way it came in (continuous at CATCH, coil 0, and at PILLAR, where heldWay is the facing already).
+     */
+    private static Vec3 woundWay(ProximaCmePlan plan, double t, double coil) {
+        Vec3 way = heldWay(plan, t).lerp(plan.pillarDirection(), Math.max(0.0, Math.min(1.0, coil)));
+        return way.lengthSqr() < 1.0E-6 ? plan.pillarDirection() : way.normalize();
+    }
+
+    /**
+     * The helix as it is drawn this frame, in the world: its middle and radius, the way it flies, how much of its length, how bright, how strongly,
+     * how far wound into a ring (2026-12-18, round 5: ProximaCmeShapes.helix), whether its head glows (not any more after the impact, while the
+     * rest of it runs into the blast) and its white-hot bow (the fall's last third).
+     */
+    private record MassLook(Vec3 centre, double size, Vec3 way, double tail, double bright, float alpha, double coil, boolean solid, double bow) {
     }
 
     /**
@@ -690,31 +754,42 @@ public final class ProximaCmeHeavens {
             return null;
         }
         if (t >= at.CATCH - MASS_ARRIVES && t < at.CATCH) {
+            // (round 5: its middle a radius further out, so that its head, a radius ahead of it, reaches the ring's plane at CATCH)
             float in = (float) ProximaCmePlan.smooth((t - at.CATCH + MASS_ARRIVES) / 6.0);
-            return new MassLook(centre, size, plan.starDirection().scale(-1.0), 1.0, 1.6, in * sight.left(), true, 0.0);
+            return new MassLook(centre.add(plan.starDirection().scale(size)), size, plan.starDirection().scale(-1.0), inTail(at, t), 1.6, in * sight.left(), 0.0,
+                true, 0.0);
         }
         if (t >= at.CATCH && t < at.PILLAR) {
-            return held ? new MassLook(centre, plan.gateRadius() * heldRadius(at, t), heldWay(plan, t), heldTail(at, t), heldBright(at, t), sight.left(),
-                true, 0.0) : null;
+            // wound into the ring: pulled in from a radius before its plane as it winds (as gate() draws it in the gate's units)
+            double coil = ProximaCmeShapes.woundCoil(t - at.CATCH);
+            return held ? new MassLook(centre.add(plan.starDirection().scale(size * (1.0 - coil))), size, woundWay(plan, t, coil), heldTail(at, t),
+                heldBright(at, t), sight.left(), coil, true, 0.0) : null;
         }
         Vec3 down = plan.pillarDirection();
         if (t >= at.PILLAR && t < at.IMPACT) {
+            // round 5: it unwinds out of the far face over UNWIND ticks, from the radius it was wound at to HELIX_LEAVES, then opens as it falls;
+            // never longer than the way it has come, so that nothing of it sticks out of the back of the ring
+            double coil = unwound(at, t);
+            double r = Mth.lerp(coil, size, plan.gateRadius() * heldRadius(at, at.PILLAR - 0.001));
             double gone = fallLength(plan) * plan.pillarFill(t);
-            double tail = Math.max(0.1, Math.min(1.0, gone / (ProximaCmeShapes.MASS_TAIL * size)));
+            // (review P-R5: no longer than TAIL_FALLING of its full length once out of the gate: a short body of energy, not a column from the gate)
+            double tail = Math.max(0.1, Math.min(TAIL_FALLING, gone / (ProximaCmeShapes.HELIX_LEN * r)));
             double k = ProximaCmePlan.ramp(t, at.PILLAR, at.IMPACT);
-            return new MassLook(centre, size, down, tail, 1.8 + 0.3 * k, sight.left(), true, ProximaCmePlan.smooth((k - 0.6) / 0.25));
+            return new MassLook(centre, r, down, tail, 1.8 + 0.3 * k, sight.left(), coil, true, ProximaCmePlan.smooth((k - 0.6) / 0.25));
         }
         if (t >= at.IMPACT && t < at.IMPACT + MASS_GONE) {
             double k = ProximaCmePlan.smooth((t - at.IMPACT) / MASS_GONE);
-            return new MassLook(centre, size, down, 1.0 - k, 2.1, (float) (1.0 - k) * sight.left(), false, 0.0);
+            // (from the length it had at the impact, so that nothing jumps)
+            double tail = Math.min(TAIL_FALLING, fallLength(plan) / (ProximaCmeShapes.HELIX_LEN * size));
+            return new MassLook(centre, size, down, tail * (1.0 - k), 2.1, (float) (1.0 - k) * sight.left(), 0.0, false, 0.0);
         }
         return null;
     }
 
     /**
-     * 2026-12-18 (Fable, C3, round 4): the mass coming in from the star and falling from the gate onto the mark, drawn with proxima_space in blocks
-     * round the camera: {@link ProximaCmeShapes#massSolid} and {@link ProximaCmeShapes#massLight} (the one model), pulled in toward the camera as a
-     * whole when the far plane is nearer than it (the same on screen), and in the fall's last third a white-hot bow at its front.
+     * 2026-12-18 (Fable, C3, round 4; round 5: the helix): coming in from the star and falling from the gate onto the mark, drawn with
+     * proxima_space in blocks round the camera: {@link ProximaCmeShapes#helix} (the one model), pulled in toward the camera as a whole when the far
+     * plane is nearer than it (the same on screen), and in the fall's last third a white-hot bow at its front.
      */
     private static void mass(View v, ProximaCmeAfter.Sight sight, boolean gate) {
         ShaderInstance space = ProximaCosmos.shader();
@@ -723,21 +798,17 @@ public final class ProximaCmeHeavens {
             return;
         }
         Vec3 rel = m.centre().subtract(v.eye());
-        // (round 4 review: pulled in by its whole reach, the corona's haze (4.5 radii) and the tail (back along its way), not 3 radii: the far
-        // plane cut the tail's strands off in a hard straight line over the last ticks of the fall)
-        double back = (0.2 + ProximaCmeShapes.MASS_TAIL * m.tail()) * m.size();
-        double reach = Math.max(rel.length() + 4.5 * m.size(), rel.subtract(m.way().scale(back)).length());
+        // (round 4 review: pulled in by its whole reach, ahead of it and back along its way, so that the far plane cuts nothing of it off)
+        double back = (0.2 + ProximaCmeShapes.HELIX_LEN * m.tail()) * m.size();
+        double reach = Math.max(rel.length() + 1.5 * m.size(), rel.subtract(m.way().scale(back)).length());
         double k = Math.min(1.0, v.far() * 0.9 / Math.max(1.0, reach));
         Vec3 c = rel.scale(k);
         double s = m.size() * k;
         ProximaCosmos.Pass p = pass(v, Vec3.ZERO);
         double phase = phase(sight.plan().at, sight.t());
-        if (m.solid()) {
-            opaque();
-            ProximaCmeShapes.massSolid(space, p, c, s, phase, m.bright());
-        }
         spaceAdditive();
-        ProximaCmeShapes.massLight(space, p, c, m.way(), s, phase, m.bright(), m.tail(), m.alpha());
+        // (after the impact its head is gone into the blast: dimmer while the rest of it runs in)
+        ProximaCmeShapes.helix(space, p, c, m.way(), s, phase, m.solid() ? m.bright() : 0.6 * m.bright(), m.tail(), m.coil(), m.alpha());
         if (m.bow() > 0.01) {
             bow(space, p, c, m.way(), s, m.bow() * m.alpha());
         }
@@ -1264,32 +1335,35 @@ public final class ProximaCmeHeavens {
 
     /**
      * 2026-12-18 (Fable, C3, round 4): the mass as {@link #mass} draws it (and held in the ring, if {@code held}: where the gate has no card), in glow
-     * shapes: a white-hot ball in its orange corona and red haze, its tail of plasma streaming back, its bow in the fall's last third.
+     * shapes (round 5: the helix's three ribbons as strips, its white head and pink haze as glows, wound in the ring while held), its bow in the
+     * fall's last third.
      */
     private static void packedMass(GlowBatch batch, ProximaCmeAfter.Sight sight, boolean held, boolean gate) {
         MassLook m = massLook(sight, held, gate);
         if (m == null || m.alpha() <= 0.003F) {
             return;
         }
+        // 2026-12-18 (Fable, C3, round 5): the same helix as ProximaCmeShapes.helix draws (its three ribbons from the same points), as strips,
+        // its head as glows, the haze no wider than 2.4 of its radii (a billboard's size is half its width)
         Vec3 c = m.centre();
         double size = m.size();
         float a = m.alpha();
         float hot = (float) Math.min(1.0, 0.5 * m.bright());
-        if (m.solid()) {
-            batch.billboard(c, size * 1.15, Shapes.GLOW, 0, 0xFFE8D0, a * hot, 0.0);
-        }
-        batch.billboard(c, size * 2.6, Shapes.GLOW, 0, 0xFF7A36, 0.6F * a, 0.0);
-        batch.billboard(c, size * 6.0, Shapes.GLOW, Shapes.HAZE, 0xFF3A20, 0.25F * a, 0.0);
-        if (m.tail() > 0.01) {
-            int pieces = 8;
-            double length = ProximaCmeShapes.MASS_TAIL * m.tail() * size;
-            for (int i = 0; i < pieces; i++) {
-                double q0 = (double) i / pieces;
-                double q1 = (i + 1.0) / pieces;
-                strip(batch, c.subtract(m.way().scale(q0 * length)), c.subtract(m.way().scale(q1 * length)), size * (0.8 - 0.7 * q0), size * (0.8 - 0.7 * q1),
-                    TRIANGLE_AT, TRIANGLE, 0xFF5A2A, (float) (0.6 * a * (1.0 - q0)));
+        double phase = phase(sight.plan().at, sight.t());
+        Vec3[] points = ProximaCmeShapes.helixPoints();
+        double[] half = new double[points.length];
+        float[] lit = new float[points.length];
+        for (int i = 0; i < 3; i++) {
+            ProximaCmeShapes.helixRibbon(c, m.way(), size, phase, m.tail(), m.coil(), i, points, half, lit);
+            int rgb = ProximaCmeShapes.helixRgb(i);
+            for (int s = 0; s + 1 < points.length; s++) {
+                strip(batch, points[s], points[s + 1], half[s], half[s + 1], TRIANGLE_AT, TRIANGLE, rgb, 0.9F * a * 0.5F * (lit[s] + lit[s + 1]));
             }
         }
+        Vec3 head = c.add(m.way().scale(0.95 * size * (1.0 - m.coil())));
+        batch.billboard(head, size * 0.35, Shapes.GLOW, 0, 0xFFFFFF, a * (m.solid() ? hot : 0.5F * hot), 0.0);
+        batch.billboard(head, size * 0.7, Shapes.GLOW, 0, 0xFFD8EA, 0.5F * a, 0.0);
+        batch.billboard(c.lerp(head, 0.5), size * 1.2, Shapes.GLOW, Shapes.HAZE, ProximaCmeShapes.HELIX_PINK, 0.2F * a, 0.0);
         if (m.bow() > 0.01) {
             batch.billboard(c.add(m.way().scale(size * 1.1)), size * 1.6, Shapes.GLOW, 0, 0xFFFFFF, (float) (0.8 * m.bow()) * a, 0.0);
         }

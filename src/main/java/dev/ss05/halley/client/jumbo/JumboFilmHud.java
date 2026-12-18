@@ -176,13 +176,14 @@ public final class JumboFilmHud {
         float from;
         float to;
         if (ct >= JumboStoryboard.FILM_ORBIT + 10 && ct < JumboStoryboard.ORBIT_MARBLE - 10) {
-            // shot 3, over the cloud tops (70 to 170 today)
+            // shot 3, over the cloud tops (70 to 140 since round 5, 2026-12-18; was 70 to 170)
             from = JumboStoryboard.FILM_ORBIT + 10;
             to = JumboStoryboard.ORBIT_MARBLE - 10;
             caption = "JuMBO · a Jupiter-Mass Binary Object";
             detail = "candidate planet pairs with no star, reported in the Orion Nebula (JWST, 2023)";
         } else if (ct >= JumboStoryboard.ORBIT_BRAKE + 10 && ct < JumboPlan.BRAKE - 10) {
-            // shot 5, before the brake bites (330 to 430)
+            // shot 5, before the brake bites (300 to 370 since round 5, 2026-12-18; was 330 to 430). Its sound under the cut
+            // is now one soft deep swell (art/make_jumbo_film.sh), not the metal pass and drag Adam asked to have removed
             from = JumboStoryboard.ORBIT_BRAKE + 10;
             to = JumboPlan.BRAKE - 10;
             caption = "Its tides grip the Earth";
@@ -193,17 +194,19 @@ public final class JumboFilmHud {
             to = JumboStoryboard.SHOT_HIT - 8;
             caption = "The ground has stopped. The air has not.";
             detail = "at the equator the ground moves east at " + speed(EQUATOR_KMH);
-        } else if (ct >= JumboStoryboard.SHOT_TORN + 5 && ct < JumboStoryboard.SHOT_SPLITS + 16) {
-            // once the stopped frame has let go (716 to 780)
+        } else if (ct >= JumboStoryboard.SHOT_TORN + 5 && ct < Math.min(JumboStoryboard.SHOT_SPLITS + 16, JumboStoryboard.SHOT_FLING)) {
+            // once the stopped frame has let go (716 to 778). 2026-12-18 (Fable, round 5): gone by the cut to FLUNG PAST
+            // (it ran to 780, across that cut)
             from = JumboStoryboard.SHOT_TORN + 5;
-            to = JumboStoryboard.SHOT_SPLITS + 16;
+            to = Math.min(JumboStoryboard.SHOT_SPLITS + 16, JumboStoryboard.SHOT_FLING);
             caption = "A wind from the west";
             detail = "stop the ground and the air keeps going";
-        } else if (ct >= JumboWeather.FLING_CLOSEST - 6 && ct < JumboWeather.FLING_CLOSEST + 56) {
-            // round the flung moon's closest pass (784 to 846). The previz's own words; "tick 790" is the world's
-            // number, written from its constant, and may want plainer words once Adam has seen it
-            from = JumboWeather.FLING_CLOSEST - 6;
-            to = JumboWeather.FLING_CLOSEST + 56;
+        } else if (ct >= JumboStoryboard.SHOT_FLING && ct < JumboStoryboard.SHOT_LIMIT) {
+            // round the flung moon's closest pass. The previz's own words; "tick 790" is the world's number, written from
+            // its constant, and may want plainer words once Adam has seen it. 2026-12-19 (Fable, round 5 fix A2): on the
+            // FLUNG PAST shot itself (778 to 830; it ran 784 to 846, into the remote's close-up)
+            from = JumboStoryboard.SHOT_FLING;
+            to = JumboStoryboard.SHOT_LIMIT;
             caption = "One of its moons, flung past Earth";
             detail = "closest at tick " + JumboWeather.FLING_CLOSEST;
         } else {
@@ -236,7 +239,7 @@ public final class JumboFilmHud {
             float scaleX = 0.5F + (SCALE_X - 0.5F) * Math.min(1.0F, (16.0F / 9.0F) / aspect);
             list.add(new Readout("EARTH, TO SCALE", scaleX, SCALE_Y, 0.5F, 0.0175F, false, 0xEEF2F8, 0.8F * scale));
         }
-        // shots 5 and 6 (440 to 600 today): Earth's spin falling and its day growing longer from the brake, then
+        // shots 5 and 6 (380 to 600 since round 5; was 440 to 600): Earth's spin falling and its day growing longer from the brake, then
         // STOPPED from the IMPACT to the end of shot 6
         float brake = inOut(ct, JumboPlan.BRAKE, JumboStoryboard.SHOT_WALL, 10.0F) * fade;
         if (brake > 0.01F) {

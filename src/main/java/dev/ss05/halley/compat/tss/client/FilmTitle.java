@@ -526,7 +526,8 @@ final class FilmTitle {
             true, h * 0.17F, h * 0.034F, JumboFilmHud.PALE, JumboFilmHud.INK, h);
         // 2026-12-12 (Fable, Adam's pick "B: at tick 722"): this card comes in with the film's impact frames
         // (JumboFilmHud) at the second blast, and stays to 790
-        jumboCard(g, "THE SPLIT", "", ct, JumboStoryboard.SPLIT, JumboStoryboard.SPLIT + 68.0F, fade, left, true,
+        // 2026-12-19 (Fable, round 5): it ends with its shot now: the new shot of the flung Moon begins at 778, and the card hung 12 ticks into it
+        jumboCard(g, "THE SPLIT", "", ct, JumboStoryboard.SPLIT, Math.min(JumboStoryboard.SPLIT + 68.0F, JumboStoryboard.SHOT_FLING), fade, left, true,
             h * 0.17F, h * 0.034F, JumboFilmHud.PALE, JumboFilmHud.INK, h);
         // the time lock, low and centred over shot 12. 2026-12-12 (Fable): the previz holds it to 960, 16 ticks into
         // the next shot; with the cut to orbit kept it ends 4 ticks before the cut back to the land (886 to 940) so

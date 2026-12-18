@@ -406,7 +406,9 @@ public final class WindParticles {
             this.xd = this.x - this.xo;
             this.zd = this.z - this.zo;
             this.roll += 0.08F;
-            if (this.height > 80.0) {
+            // 2026-12-18 (Fable, round 5; Adam: "make tornados a bit more frequent and a bit larger"): the funnel stands 70
+            // high (was 55, JumboFx.stormTick), so its puffs go on up to 100 (was 80) before they are let go
+            if (this.height > 100.0) {
                 this.remove();
             }
             this.fade();

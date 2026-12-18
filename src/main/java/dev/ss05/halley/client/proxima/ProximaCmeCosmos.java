@@ -46,10 +46,12 @@ import org.lwjgl.opengl.GL11;
  * (long); the film rides beside the shot as SA-04A's does. The stars streak only in SA-04A's backdrop.
  *
  * <p>2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot", and "i liked the old one u did" for the firing):
- * what flies is no beam any more but the coronal mass itself, {@link ProximaCmeShapes#massSolid}/{@link ProximaCmeShapes#massLight} (the one
- * model of it in every scene). It tears out of the lens in CME 4's heavy discharge (the thick white-pink blast, its helix, the tiles thrown,
- * the rings, the muzzle glow, the shake), which thins into its tail within about a second; it leaves slowly and gains SA-04A's speed, and
+ * what flies is no beam any more. It tears out of the lens in CME 4's heavy discharge (the thick white-pink blast, its helix, the tiles thrown,
+ * the rings, the muzzle glow, the shake), which thins into it within about a second; it leaves slowly and gains SA-04A's speed, and
  * the film rides beside it. Long: the relay catches it, glows and throws it on.
+ * 2026-12-18 (round 5; Adam picked "Helix" on CME 7): what flies is the helix ({@link ProximaCmeShapes#helix}, three ribbons of light wound
+ * like a drill, the one model in every scene); the discharge's twin helix tightens into its ribbons and its sheaths turn to their pink; at the
+ * relay it winds flat onto the lens's near face and is thrown on, unwinding, from the far face.
  *
  * <p>The previz's {@code sphere.js} ({@code drawSphere}), {@code cameras.js} ({@code cmeDeep}, {@code deepCam}, the space branch of
  * {@code filmFrame}) and {@code cme.js} (the deep-space objects), in its units (the star's radius is 1, the shell's 1.55, the lens 2.35
@@ -101,8 +103,11 @@ public final class ProximaCmeCosmos {
     private static final double MASS_BORN = 0.05;
     /** CME 4's heavy discharge through the lens (cme_deep's mode 14): gone this long (seconds) after the shot. */
     private static final double DISCHARGE = 1.2;
-    /** The mass's tail strands' orange (ProximaCmeShapes.massLight), which the discharge's wake turns into as it closes up. */
-    private static final int TAIL_ORANGE = 0xFF5A2A;
+    /**
+     * The helix's pink (ProximaCmeShapes.HELIX_PINK), which the discharge's wake turns into as it closes up into its ribbons (2026-12-18, round 5:
+     * it was round 4's orange tail; Adam: no piece of the star, no orange).
+     */
+    private static final int TAIL_PINK = ProximaCmeShapes.HELIX_PINK;
     /** SA-04A's drift in past the star at the arrival lasts this long (seconds), and is then blended into the next shot over {@link #SETTLE}. */
     private static final double DRIFT = 2.4;
     private static final double SETTLE = 1.2;
@@ -580,9 +585,15 @@ public final class ProximaCmeCosmos {
         return RELAY_C.add(AX.scale(reach(t - s.relayOut)));
     }
 
-    /** The coronal mass this frame: where, how big, how bright (1 as the star), how much of its tail there is; null before the shot. */
-    private record Mass(Vec3 centre, double size, double bright, double tail) {
+    /**
+     * The helix this frame (2026-12-18, Fable, C3, round 5; round 4's coronal mass before it): its middle, radius, how bright (1 flying, about 2
+     * white-hot), how much of its length, how far wound into a ring (ProximaCmeShapes.helix); null before the shot. It flies along {@link #AX}.
+     */
+    private record Mass(Vec3 centre, double size, double bright, double tail, double coil) {
     }
+
+    /** Long: how far before (caught) and after (thrown on) the relay's tiles its coil lies, so that no ribbon cuts through them (half a tile 0.017). */
+    private static final double RELAY_GAP = 0.09;
 
     @Nullable
     private static Mass mass(Sec s, double t) {
@@ -590,21 +601,32 @@ public final class ProximaCmeCosmos {
         if (f < 0.0) {
             return null;
         }
-        // torn out of the lens small and white-hot (bright about 2), swelling to its flying size as it leaves
+        // torn out of the lens small and white-hot (bright about 2), swelling to its flying size as it leaves; never longer than the way it has
+        // come, so that none of it reaches back into the lens
         double size = lerp(MASS_BORN, MASS, out3(f / 0.9));
         double bright = 1.35 + 0.85 * Math.exp(-f / 0.5);
-        double tail = sramp(f, 0.05, 1.0);
+        double tail = Math.min(sramp(f, 0.05, 1.0), (reach(f) + size) / (ProximaCmeShapes.HELIX_LEN * size));
         if (!s.longCut || t < s.relayIn) {
-            return new Mass(head(s, t), size, bright, tail);
+            Vec3 at = head(s, t);
+            if (s.longCut) {
+                // (round 5: its head stops at the tiles, not its middle: the round 4 ball sat in the tile plane)
+                at = LENS_C.add(AX.scale(Math.min(at.subtract(LENS_C).dot(AX), RELAY - LENS_AT - RELAY_GAP - size)));
+            }
+            return new Mass(at, size, bright, tail, 0.0);
         }
         if (t < s.relayOut) {
-            // caught in the relay: squeezed a little, its tail drawn in, glowing brighter until it is thrown on
+            // caught in the relay (round 5): wound flat onto the lens's near face, glowing brighter until it is thrown on
             double held = sramp(t, s.relayIn, s.relayOut);
-            double squeeze = 1.0 - 0.15 * smooth((t - s.relayIn) / 0.12);
-            return new Mass(RELAY_C, MASS * squeeze, 1.35 + 0.65 * held, lerp(1.0, 0.3, smooth((t - s.relayIn) / 0.2)));
+            double coil = smooth((t - s.relayIn) / 0.15);
+            double r = MASS * lerp(1.0, 0.85, coil);
+            return new Mass(RELAY_C.subtract(AX.scale(RELAY_GAP + r * (1.0 - coil))), r, 1.35 + 0.65 * held, lerp(tail, 0.2, coil), coil);
         }
+        // thrown on from the far face: it unwinds over 0.3 s, never longer than the way it has come from the tiles
         double on = t - s.relayOut;
-        return new Mass(onward(s, t), MASS * lerp(0.85, 1.0, out3(on / 0.4)), 1.35 + 0.65 * Math.exp(-on / 0.5), lerp(0.3, 1.0, sramp(on, 0.0, 0.8)));
+        double r = MASS * lerp(0.85, 1.0, out3(on / 0.4));
+        double gone = RELAY_GAP + reach(on);
+        return new Mass(onward(s, t).add(AX.scale(RELAY_GAP)), r, 1.35 + 0.65 * Math.exp(-on / 0.5),
+            Math.max(0.05, Math.min(sramp(on, 0.0, 0.8), gone / (ProximaCmeShapes.HELIX_LEN * r))), 1.0 - smooth(on / 0.3));
     }
 
     /**
@@ -687,11 +709,7 @@ public final class ProximaCmeCosmos {
             use(program, p, FRAME, (float) (heat * 0.8), 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, relayFrameMesh);
         }
-        if (mass != null) {
-            // 2026-12-18 (Fable, C3, round 4): the coronal mass's body, a ball of the star's own boiling surface
-            ProximaCosmos.opaque();
-            ProximaCmeShapes.massSolid(space, p, mass.centre(), mass.size(), t, mass.bright());
-        }
+        // (2026-12-18, round 5: the helix has no solid body; it is all light, in fired())
 
         // ---- light, added on: SA-04A's ----
         if (near) {
@@ -1301,8 +1319,8 @@ public final class ProximaCmeCosmos {
     }
 
     /**
-     * 2026-12-18 (Fable, C3, round 4): the coronal mass's light ({@link ProximaCmeShapes#massLight}: its corona, prominences, field loops and
-     * tail) and SA-04A's muzzle glow on the lens as it tears out. In proxima_space, light added on. (Round 3's SA-04A bands and bolt head are
+     * 2026-12-18 (Fable, C3, round 4; round 5: the helix, {@link ProximaCmeShapes#helix}) what flies, and SA-04A's muzzle glow on the lens as it
+     * tears out. In proxima_space, light added on. (Round 3's SA-04A bands and bolt head are
      * gone: Adam wanted neither a beam nor the old shot.)
      */
     private static void fired(ShaderInstance space, ProximaCosmos.Pass p, Sec s, double t, @Nullable Mass mass) {
@@ -1310,7 +1328,7 @@ public final class ProximaCmeCosmos {
             return;
         }
         ProximaCosmos.additive();
-        ProximaCmeShapes.massLight(space, p, mass.centre(), AX, mass.size(), t, mass.bright(), mass.tail(), (float) smooth((t - s.fire) / 0.06));
+        ProximaCmeShapes.helix(space, p, mass.centre(), AX, mass.size(), t, mass.bright(), mass.tail(), mass.coil(), (float) smooth((t - s.fire) / 0.06));
         double fire = ProximaCmePlan.pulse(t, s.fire, 0.35);
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         ProximaCosmos.glow(b, p, LENS_C, 1.6 + 2.5 * fire, 0xFFD6E8, (float) (0.9 * fire * flashes));
@@ -1361,13 +1379,15 @@ public final class ProximaCmeCosmos {
                     double along = lerp(start, length, i / 420.0);
                     // CME 4's 46 radians over 36 units, counted from the lens so that it does not slide as its back end comes away
                     double a = along / 36.0 * 46.0 + strand * Math.PI;
-                    double x = Math.cos(a) * 0.5 * thin;
-                    double z = Math.sin(a) * 0.5 * thin;
+                    // (round 5: as the wake closes up, its twin helix tightens to the helix's own ribbons' width, 0.78 of its radius, and is them)
+                    double wind = lerp(0.5 * thin, 0.78 * mass.size(), toTail);
+                    double x = Math.cos(a) * wind;
+                    double z = Math.sin(a) * wind;
                     double rx = x * Math.cos(spin) + z * Math.sin(spin);
                     double rz = -x * Math.sin(spin) + z * Math.cos(spin);
                     points[i] = LENS_C.add(QX.scale(rx)).add(AX.scale(along)).add(QZ.scale(rz));
                 }
-                ProximaCosmos.band(bb, p, points, 0.04, mix(rgb(1.0, 0.333, 0.467), TAIL_ORANGE, toTail), (float) helix, 1.0);
+                ProximaCosmos.band(bb, p, points, 0.04, mix(rgb(1.0, 0.333, 0.467), TAIL_PINK, toTail), (float) helix, 1.0);
             }
             use(program, p, BAND, 1.5F, 0.0F, 0.0F, 1.0F);
             ProximaCosmos.draw(program, p, bb);
@@ -1382,8 +1402,8 @@ public final class ProximaCmeCosmos {
         double[] widths = {1.0, 3.6, 7.0};
         double[] edges = {1.2, 2.2, 3.0};
         double[] gains = {2.3, 1.3, 0.45};
-        // (round 4 review: the outer sheaths turn toward the tail's orange, massLight's 0xFF5A2A, as the wake closes into it)
-        int[] colours = {rgb(1.0, 0.87, 0.826), mix(rgb(1.0, 0.192, 0.231), TAIL_ORANGE, toTail), mix(rgb(1.0, 0.111, 0.267), TAIL_ORANGE, toTail)};
+        // (round 4 review: the outer sheaths turn toward the tail as the wake closes into it; round 5: the helix's pink, TAIL_PINK)
+        int[] colours = {rgb(1.0, 0.87, 0.826), mix(rgb(1.0, 0.192, 0.231), TAIL_PINK, toTail), mix(rgb(1.0, 0.111, 0.267), TAIL_PINK, toTail)};
         for (int k = 0; k < 3; k++) {
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
             cylinder(b, from, to, core * widths[k], 28, colours[k]);
