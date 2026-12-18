@@ -139,7 +139,7 @@ public final class ProximaCmeHud {
     /**
      * The film's caption and readout this frame, with how strongly they show; null when there is none. 2026-12-17 (Fable, C3, round 3): as
      * SA-04A's ({@link ProximaHud#caption}): one to three instrument words, a terse readout under them, "· · ·" at the hush; the radio burst
-     * garbles them from the pillar to just after the impact, at SA-04A's speed, and drops them out now and then.
+     * garbles them from when the mass leaves the gate to just after the impact, at SA-04A's speed, and drops them out now and then.
      */
     @Nullable
     public static ProximaHud.Caption caption(ProximaCmeFx fx, float partial) {
@@ -196,22 +196,26 @@ public final class ProximaCmeHud {
             // (2026-12-17, C3, round 3, the integrator: the relay now sends on the same beam, SA-04A's bands and head, so it is not narrowed;
             // once the film rides beside the next head it is FIRED again)
             caption = "RELAY LENS";
-            detail = "BEAM RELAYED";
+            // (2026-12-18, Fable, C3, round 4: no beam any more, the mass is thrown on)
+            detail = "MASS RELAYED";
         } else if (ct < at.SHOCK) {
             caption = "EARTH";
-            detail = ct < at.CATCH ? "BEAM INBOUND" : String.format(Locale.ROOT, "GATE LOAD  %d%%", Math.round(gateLoad(at, ct)));
+            detail = ct < at.CATCH ? "MASS INBOUND" : String.format(Locale.ROOT, "GATE LOAD  %d%%", Math.round(gateLoad(at, ct)));
         } else if (ct < at.GATE_FIRES) {
             caption = "SHOCK WAVE";
             detail = "GATE VENTING";
         } else if (ct < at.FLASH) {
             caption = "EARTH";
-            detail = "GATE FIRED";
+            // (2026-12-18, Fable, C3, round 4, the integrator: the gate no longer fires a shot. Review: from orbit it only starts to give, the
+            // ball bulging out of the ring; the land lets it go, once, at PILLAR)
+            detail = "GATE RELEASING";
         } else if (ct < at.PILLAR) {
             caption = "CME DETECTED";
             detail = "PROXIMA CENTAURI";
         } else if (ct < at.HUSH) {
             caption = "CME INBOUND";
-            detail = "PILLAR  " + small(plan.pillarLength() * (1.0 - plan.pillarFill(ct)), miles);
+            // 2026-12-18 (Fable, C3, round 4): no pillar any more; the mass's height over the land (its lowest point over the mark's ground)
+            detail = small(massHeight(plan, ct), miles);
         } else if (ct < at.IMPACT) {
             caption = "\u00B7 \u00B7 \u00B7";
             detail = "";
@@ -271,7 +275,7 @@ public final class ProximaCmeHud {
             read(out, right++, true, "LINES HOLDING", holding + " / " + ProximaCmeClock.LINES, holding < 8, fade);
         }
         if (ct >= at.RELAY_SHOT && ct < at.GATE) {
-            // the relay lens heats white as the bolt hits it
+            // the relay lens heats white as the mass hits it
             double heat = 0.8 * ProximaCmePlan.smooth((ct - at.RELAY_HIT) / 18.0);
             read(out, right++, true, "RELAY TEMP", kelvin(300.0 + 8200.0 * heat), heat > 0.5, fade);
         }
@@ -342,6 +346,11 @@ public final class ProximaCmeHud {
 
     private static String kelvin(double k) {
         return String.format(Locale.ROOT, "%,d K", Math.round(k));
+    }
+
+    /** How high the mass's lowest point is over the land at the mark at {@code ct}, 0 once it is down. */
+    private static double massHeight(ProximaCmePlan plan, double ct) {
+        return Math.max(0.0, ProximaCmeHeavens.massCentre(plan, ct).y - ProximaCmeHeavens.massRadius(plan, ct) - plan.target.y);
     }
 
     /** A short distance: metres (blocks), or feet. */

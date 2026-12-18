@@ -8,6 +8,7 @@ import dev.ss05.halley.client.film.MoonStoryboard.Path;
 import dev.ss05.halley.client.film.MoonStoryboard.Pose;
 import dev.ss05.halley.client.film.MoonStoryboard.Stage;
 import dev.ss05.halley.client.film.MoonStoryboard.Take;
+import dev.ss05.halley.client.proxima.ProximaCmeHeavens;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -73,7 +74,7 @@ public final class ProximaCmeStoryboard {
             return leave(at, x, p, at.ORBIT_VIEW);
         }
         if (t < at.IMPACT) {
-            // the flash, the pillar coming down, the hush
+            // the flash, the mass coming down, the hush
             return beforeImpact(plan, x, p, t);
         }
         // the impact: the one hard cut, on its impact frames
@@ -156,7 +157,7 @@ public final class ProximaCmeStoryboard {
         return Math.min(1.0, Math.max(0.0, (secs - 0.1) / 1.2));
     }
 
-    // ---- The flash, the pillar, the hush (SA-04A's shots 8, 9, its slow turn and 10). ---------------------------------------------
+    // ---- The flash, the mass coming down, the hush (SA-04A's shots 8, 9, its slow turn and 10). ---------------------------------------------
 
     /**
      * The flash, joined into the slow turn high over the land and the hush, each blend 8 to 16 ticks. (2026-12-18, Fable, C3, round 3, first
@@ -165,7 +166,7 @@ public final class ProximaCmeStoryboard {
      */
     private static Pose beforeImpact(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
-        // the turn takes over just before the pillar leaves the gate, so it is seen coming out of it from the side
+        // the turn takes over just before the mass leaves the gate, so it is seen coming out of it from the side
         double kTurn = ease5((t - at.PILLAR + 12.0) / BLEND);
         // the hush is short (12 ticks, as SA-04A's): its blend is 8, half of it before
         double kHush = ease5((t - at.HUSH + 4.0) / 8.0);
@@ -186,7 +187,7 @@ public final class ProximaCmeStoryboard {
 
     /**
      * SA-04A's flash (shot 8): back on the land just behind the caster at eye height, fov 62 to 70, looking up the way it will come: here at
-     * our gate, a little toward the mark, so its ring and the beam leaving it are in the picture as the pillar starts.
+     * our gate, a little toward the mark, so its ring and the mass held in it are in the picture as it leaves (2026-12-18, C3, round 4).
      */
     private static Pose flash(ProximaCmePlan plan, Stage x, float p, double t) {
         ProximaCmeClock at = plan.at;
@@ -201,14 +202,17 @@ public final class ProximaCmeStoryboard {
         return new Pose(kept, look, (float) lerp(k, 62.0, 70.0), 0.0F);
     }
 
-    /** The pillar's leading end at {@code t}: the gate at {@code PILLAR}, the mark at the impact (SA-04A's front's nose, for our pillar). */
+    /**
+     * What comes down at {@code t} (SA-04A's front's nose): 2026-12-18 (Fable, C3, round 4) the mass itself (ProximaCmeHeavens.massCentre), in the
+     * gate until {@code PILLAR}, then falling onto the mark; so the turn follows it down and the hush looks up into it.
+     */
     private static Vec3 head(ProximaCmePlan plan, double t) {
-        return plan.gatePosition().add(plan.pillarDirection().scale(plan.pillarLength() * plan.pillarFill(t)));
+        return ProximaCmeHeavens.massCentre(plan, t);
     }
 
     /**
      * SA-04A's slow turn high over the land: round the mark from -30 to 25 degrees, 0.9 of the scorch out, 0.35 to 0.22 of it up, looking
-     * at the land between the mark and what comes down (here the pillar's head, further up it: our gate is higher than its front's nose),
+     * at the land between the mark and what comes down (here the mass, further up: our gate is higher than its front's nose),
      * fov 70 to 80. Never further out than the land is drawn ({@link #near}).
      */
     private static Pose turn(ProximaCmePlan plan, Stage x, float p, double t) {
@@ -221,13 +225,13 @@ public final class ProximaCmeStoryboard {
         Vec3 spot = mark.add(around.scale(scorch * 0.9));
         double drawn = drawn(spot, mark);
         Vec3 pos = over(x, p, near(spot, mark), mark.y + scorch * lerp(k, 0.35, 0.22) * drawn, 4.0);
-        // up at the gate as the beam leaves it, then down with its head to the land (the gate stays in the picture)
+        // up at the gate as the mass leaves it, then down with it to the land (the gate stays in the picture)
         return new Pose(pos, mark.lerp(head(plan, t), lerp(ProximaCmePlan.smooth(k), 0.9, 0.6)), (float) lerp(k, 70.0, 80.0), 0.0F);
     }
 
     /**
      * SA-04A's hush (shot 10, {@code ProximaStoryboard:95-98}): on the ground at the bowl's edge, 1.6 of its radius out (here to the side,
-     * where the pillar crosses the picture), looking up into the head of what comes down; the camera goes on moving: fov 76 to 92, roll 0
+     * where the mass's path crosses the picture), looking up into the mass coming down; the camera goes on moving: fov 76 to 92, roll 0
      * to 4 degrees.
      */
     private static Pose hush(ProximaCmePlan plan, Stage x, float p, double t) {

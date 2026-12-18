@@ -77,8 +77,9 @@ public final class ProximaCmeShapes {
         }
     }
 
-    // ---- 2026-12-17 (Fable, C3, round 3): SA-04A's gate and beam with what the CME puts on them, for the film near Earth and the sky
-    //      over the land alike (Adam: "use the same model for everything ... especially the gate"). {@code space} is proxima_space. ----
+    // ---- 2026-12-17 (Fable, C3, round 3): SA-04A's gate with what the CME puts on it, for the film near Earth and the sky over the land
+    //      alike (Adam: "use the same model for everything ... especially the gate"). {@code space} is proxima_space. (2026-12-18, round 4,
+    //      the integrator: SA-04A's beam, beam() and softBand(), is gone: nothing calls it since the mass replaced every beam.) ----
 
     /** This cast's gate at film or plan tick {@code t}: at {@code centre}, facing {@code facing} (a unit vector), {@code size} big (its ring is 0.34 of it). */
     static ProximaCosmos.Gate gateAt(ProximaCmeClock at, double t, Vec3 centre, Vec3 facing, double size) {
@@ -117,66 +118,6 @@ public final class ProximaCmeShapes {
         }
     }
 
-    /**
-     * SA-04A's shot: a crimson sheath and a white core, two bands that face the camera, from {@code from} to {@code to}. {@code sheath} and
-     * {@code core} are their widths, {@code gain} how bright the sheath is (SA-04A: 2 in space with a core of 3, 1 and 1.5 at the gate, 1.6 and
-     * 2.4 down onto the spot: the core is always 1.5 of the sheath). Its head is {@link ProximaCosmos#bolt}'s.
-     */
-    static void beam(ShaderInstance space, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double sheath, double core, double gain, float alpha) {
-        beam(space, p, from, to, sheath, core, gain, alpha, 0xFFE0EE);
-    }
-
-    /** The same with its core in {@code coreRgb} (2026-12-17, C3, round 3, the integrator: SA-04A's beam arriving at its gate has a 0xFFD5E6 core). */
-    static void beam(ShaderInstance space, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double sheath, double core, double gain, float alpha, int coreRgb) {
-        if (alpha <= 0.002F || from.distanceToSqr(to) < 1.0E-10) {
-            return;
-        }
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        softBand(b, p, from, to, sheath, 0xB31A33, alpha);
-        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) gain, 3.0F, 0.0F, 0.0F);
-        ProximaCosmos.draw(space, p, b);
-        b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-        softBand(b, p, from, to, core, coreRgb, alpha);
-        ProximaCosmos.set(space, p, ProximaCosmos.BAND, (float) (1.5 * gain), 3.0F, 0.0F, 0.0F);
-        ProximaCosmos.draw(space, p, b);
-    }
-
-    /**
-     * {@link ProximaCosmos#band} along a straight line, fading out at both ends over half its width, a quarter of it past each end
-     * (2026-12-18, Fable, C3, round 3, first run: cut off square, as SA-04A's thin ones are, a wide one drew a straight edge across the gate).
-     */
-    private static void softBand(BufferBuilder b, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double width, int rgb, float alpha) {
-        double length = from.distanceTo(to);
-        Vec3 way = to.subtract(from).scale(1.0 / length);
-        double soft = width * 0.25;
-        int n = 24;
-        Vec3 lastA = null;
-        Vec3 lastB = null;
-        double lastAt = 0.0;
-        float lastLit = 0.0F;
-        for (int i = -2; i <= n + 2; i++) {
-            // the two ends, then the fade's far side, then evenly between (never back over what is drawn)
-            double inner = Math.max(0.0, length - 2.0 * soft);
-            double s = i == -2 ? -soft : i == n + 2 ? length + soft : Math.min(soft, length * 0.5) + inner * ((i + 1.0) / (n + 2.0));
-            Vec3 at = from.add(way.scale(s));
-            Vec3 side = way.cross(p.eye().subtract(at));
-            side = (side.lengthSqr() < 1.0E-18 ? p.right() : side.normalize()).scale(width * 0.5);
-            float lit = i == -2 || i == n + 2 ? 0.0F : alpha;
-            Vec3 a = at.subtract(side);
-            Vec3 c = at.add(side);
-            if (lastA != null) {
-                ProximaCosmos.vertex(b, lastA, 0.0F, (float) lastAt, rgb, lastLit, ProximaCosmos.UP);
-                ProximaCosmos.vertex(b, lastB, 1.0F, (float) lastAt, rgb, lastLit, ProximaCosmos.UP);
-                ProximaCosmos.vertex(b, c, 1.0F, (float) s, rgb, lit, ProximaCosmos.UP);
-                ProximaCosmos.vertex(b, a, 0.0F, (float) s, rgb, lit, ProximaCosmos.UP);
-            }
-            lastA = a;
-            lastB = c;
-            lastAt = s;
-            lastLit = lit;
-        }
-    }
-
     /** The plates' colour: SA-04A's dark metal, then dull red, orange, white-hot. */
     private static int plateRgb(double heat) {
         int[] ramp = {ProximaCosmos.GATE_PLATE, 0x7A1A1E, 0xFF7038, 0xFFEBD8};
@@ -207,8 +148,10 @@ public final class ProximaCmeShapes {
             ball = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 48, 96, 0.0));
         }
         Matrix4f view = new Matrix4f(p.view()).translate((float) centre.x, (float) centre.y, (float) centre.z).scale((float) size);
-        ProximaCosmos.Pass placed = new ProximaCosmos.Pass(view, p.proj(), p.eye().subtract(centre).scale(1.0 / size), p.right(), p.up(), p.time());
-        ProximaCosmos.set(space, placed, ProximaCosmos.STAR, (float) (2.4 * bright), (float) seconds, 0.0F, 0.0F);
+        // (round 4 review: proxima_space's star boils by its Time uniform and never reads Param.y, so the clock goes in the placed pass's time;
+        // Heavens' faster clock while the gate loads now reaches the ball's surface too. Param.z and .w stay 0: SA-04A's star path as it was)
+        ProximaCosmos.Pass placed = new ProximaCosmos.Pass(view, p.proj(), p.eye().subtract(centre).scale(1.0 / size), p.right(), p.up(), (float) seconds);
+        ProximaCosmos.set(space, placed, ProximaCosmos.STAR, (float) (2.4 * bright), 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, placed, ball);
     }
 

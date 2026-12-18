@@ -267,7 +267,7 @@ public final class ProximaCmeFx {
         if (at(from, t, at.FLASH)) {
             this.shot(HalleyContent.PROXIMA_FLASH.get(), sky, 1.0F, null);
         }
-        // the pillar: a roar coming down from above, lower and louder, the radio's whine in it, the ground starting
+        // the mass leaving the gate (was the pillar; the sounds are remade next): a roar coming down from above, lower and louder, the radio's whine in it, the ground starting
         // to hum; all cut at the hush
         if (at(from, t, at.PILLAR)) {
             Vec3 above = mark.add(0.0, 150.0, 0.0);
@@ -285,7 +285,7 @@ public final class ProximaCmeFx {
             this.shot(HalleyContent.PROXIMA_INHALE.get(), 0.9F * near, 1.0F, null);
         }
         if (at(from, t, at.IMPACT)) {
-            this.impact(level, camera, near);
+            this.impact(level, near);
         }
         // the air's shock passing the camera: a hard slap, a jolt, dust and leaves thrown outward
         double air = p.airRadius(t);
@@ -293,7 +293,7 @@ public final class ProximaCmeFx {
             this.shot(HalleyContent.PROXIMA_WAVE.get(), near, 1.25F, null);
             this.shot(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6F * near, 0.6F, null);
             this.host.shake(camera, away < scorch * 2.0 ? 0.6F : 0.35F, 60.0);
-            this.slap(level, camera, new Vec3(camera.x - mark.x, 0.0, camera.z - mark.z), 1.0F);
+            this.slap(level, camera, new Vec3(camera.x - mark.x, 0.0, camera.z - mark.z), 1.0F, true);
         }
         this.lastAir = air;
         // the wall of fire: its roar as it nears (arriving high, leaving low), a jolt as it reaches the camera
@@ -396,11 +396,11 @@ public final class ProximaCmeFx {
                 0.6F + 0.3F * this.random.nextFloat());
         }
         this.host.shake(camera, 0.4F * k, 60.0);
-        this.slap(level, camera, new Vec3(camera.x - gate.x, 0.0, camera.z - gate.z), k);
+        this.slap(level, camera, new Vec3(camera.x - gate.x, 0.0, camera.z - gate.z), k, false);
     }
 
     /** IMPACT: a falling sub thump and a crack, the explosion, fire thrown out of the bowl, a hard shake reaching far. */
-    private void impact(ClientLevel level, Vec3 camera, float near) {
+    private void impact(ClientLevel level, float near) {
         ProximaCmePlan p = this.plan;
         Vec3 mark = p.target;
         double bowl = p.params.bowlRadius();
@@ -408,14 +408,9 @@ public final class ProximaCmeFx {
         this.land(HalleyContent.ROCHE_IMPACT.get(), p.at.IMPACT, p.at.IMPACT + 320, 0.8F * near, 0.7F, mark)
             .fade(0, 60).start();
         this.host.shake(mark, 0.9F, p.params.scorchRadius() * 4.0);
+        // (2026-12-18, Fable, C3, round 4 review: SA-04A's one explosion at the mark (ProximaFx), no longer a ring of six more round the bowl: each
+        // threw vanilla's grey puffs for about eight ticks, the smoke Adam turned down ("too much smoke"; his pick: no smoke at all))
         level.addParticle(ParticleTypes.EXPLOSION_EMITTER, true, mark.x, mark.y + 1.0, mark.z, 0.0, 0.0, 0.0);
-        if (camera.distanceTo(mark) < 600.0 + bowl) {
-            for (int i = 0; i < 6; i++) {
-                double a = i / 6.0 * Math.PI * 2.0;
-                level.addParticle(ParticleTypes.EXPLOSION_EMITTER, true, mark.x + Math.cos(a) * bowl * 0.5, mark.y + 2.0,
-                    mark.z + Math.sin(a) * bowl * 0.5, 0.0, 0.0, 0.0);
-            }
-        }
         for (int i = 0; i < this.count(300); i++) {
             double a = this.random.nextDouble() * Math.PI * 2.0;
             Vec3 out = new Vec3(Math.cos(a), 0.0, Math.sin(a));
@@ -425,18 +420,21 @@ public final class ProximaCmeFx {
         }
     }
 
-    /** A blast of air at the camera: dust and the leaves of trees near it, flung along {@code away} (level), {@code k} as hard. */
-    private void slap(ClientLevel level, Vec3 camera, Vec3 away, float k) {
+    /**
+     * A blast of air at the camera: dust and the leaves of trees near it, flung along {@code away} (level), {@code k} as hard. {@code clean}: the
+     * impact's air shock (round 4 review, the clean blast): a few specks of white ash instead of 40 white puffs.
+     */
+    private void slap(ClientLevel level, Vec3 camera, Vec3 away, float k, boolean clean) {
         Vec3 out = away.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : away.normalize();
-        for (int i = 0; i < this.count(Math.round(40 * k)); i++) {
+        for (int i = 0; i < this.count(Math.round((clean ? 15 : 40) * k)); i++) {
             Vec3 at = camera.add(this.gauss(6.0), this.gauss(1.5) - 1.0, this.gauss(6.0));
             if (at.distanceToSqr(camera) < 9.0) {
                 // (right before the lens a puff is a handful of huge squares)
                 continue;
             }
             double fling = (0.5 + this.random.nextDouble() * 0.6) * (0.5 + 0.5 * k);
-            this.particle(level, this.random.nextFloat() < 0.6F ? ParticleTypes.CLOUD : ParticleTypes.POOF, at, out.x * fling,
-                0.05 + this.random.nextDouble() * 0.15, out.z * fling);
+            this.particle(level, clean ? ParticleTypes.WHITE_ASH : this.random.nextFloat() < 0.6F ? ParticleTypes.CLOUD : ParticleTypes.POOF, at,
+                out.x * fling, 0.05 + this.random.nextDouble() * 0.15, out.z * fling);
         }
         for (int i = 0; i < 8; i++) {
             double x = camera.x + this.gauss(10.0);
@@ -724,14 +722,13 @@ public final class ProximaCmeFx {
         double scorch = p.params.scorchRadius();
         double bowl = p.params.bowlRadius();
         double away = p.horizontal(camera.x, camera.z);
-        // the flash: what stands under the open sky smokes and throws up embers round the camera
+        // the flash: what stands under the open sky throws up embers round the camera (2026-12-18, Fable, C3, round 4: no smoke any more)
         this.shockDust(level, camera, t);
         if (t > at.FLASH && t < at.FLASH + 70 && away < scorch * 1.5
             && level.canSeeSky(BlockPos.containing(camera))) {
-            for (int i = 0; i < this.count(5); i++) {
+            for (int i = 0; i < this.count(3); i++) {
                 Vec3 spot = camera.add(this.gauss(14.0), this.gauss(4.0) - 2.0, this.gauss(14.0));
-                this.particle(level, this.random.nextFloat() < 0.6F ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE, spot,
-                    0.0, 0.03 + this.random.nextFloat() * 0.05, 0.0);
+                this.particle(level, ParticleTypes.SMALL_FLAME, spot, 0.0, 0.03 + this.random.nextFloat() * 0.05, 0.0);
             }
         }
         double wave = p.waveRadius(t);
@@ -751,18 +748,17 @@ public final class ProximaCmeFx {
         if (rolling && (wide || Math.abs(wave - away) < 90.0)) {
             this.front(level, camera, wave, wide);
         }
-        // afterwards: big columns of smoke over the bowl, smoke off the charred land, ash drifting near the camera
-        if (t > at.IMPACT + 30) {
+        // afterwards: small embers popping out of the glowing bowl and off the charred land, ash drifting near the camera. 2026-12-18 (Fable, C3,
+        // round 4; Adam: "too much smoke", his pick "Clean blast like SA-04A"): the columns of smoke over the bowl and off the char are gone
+        if (t > at.IMPACT + 30 && t < at.IMPACT + 400) {
             double a = this.random.nextDouble() * Math.PI * 2.0;
             double r = bowl * 0.9 * Math.sqrt(this.random.nextDouble());
             double x = mark.x + Math.cos(a) * r;
             double z = mark.z + Math.sin(a) * r;
-            if (Math.hypot(x - camera.x, z - camera.z) < 260.0) {
+            if (Math.hypot(x - camera.x, z - camera.z) < 160.0) {
                 double y = ground(level, x, z, mark.y - p.params.depth() * 0.5);
-                for (int k = 0; k < this.count(2); k++) {
-                    this.particle(level, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, new Vec3(x + this.gauss(2.5), y + 0.5, z + this.gauss(2.5)),
-                        this.gauss(0.01), 0.06 + this.random.nextDouble() * 0.06, this.gauss(0.01));
-                }
+                this.particle(level, this.random.nextFloat() < 0.5F ? ParticleTypes.LAVA : ParticleTypes.SMALL_FLAME, new Vec3(x, y + 0.5, z),
+                    0.0, 0.05, 0.0);
             }
             if (t % 3 == 0) {
                 double b = this.random.nextDouble() * Math.PI * 2.0;
@@ -770,8 +766,7 @@ public final class ProximaCmeFx {
                 double cx = mark.x + Math.cos(b) * rr;
                 double cz = mark.z + Math.sin(b) * rr;
                 if (Math.hypot(cx - camera.x, cz - camera.z) < 160.0) {
-                    this.particle(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, new Vec3(cx, ground(level, cx, cz, mark.y) + 0.5, cz),
-                        0.0, 0.08, 0.0);
+                    this.particle(level, ParticleTypes.SMALL_FLAME, new Vec3(cx, ground(level, cx, cz, mark.y) + 0.5, cz), 0.0, 0.04, 0.0);
                 }
             }
         }
@@ -852,8 +847,8 @@ public final class ProximaCmeFx {
                     this.particle(level, bits, top.add(this.gauss(1.5), this.gauss(1.0), this.gauss(1.5)), Math.cos(a) * fling,
                         0.25 + this.random.nextDouble() * 0.5, Math.sin(a) * fling);
                 }
+                // (2026-12-18, C3, round 4: a flame, no smoke)
                 this.particle(level, ParticleTypes.FLAME, top, Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4);
-                this.particle(level, ParticleTypes.LARGE_SMOKE, top, Math.cos(a) * 0.3, 0.25, Math.sin(a) * 0.3);
                 // a tree bursting: like gunfire, one at a time; heard from the film's camera far off too, along its line
                 if (!heard && this.random.nextFloat() < (wide ? 0.4F : 0.3F)) {
                     heard = true;
@@ -868,7 +863,8 @@ public final class ProximaCmeFx {
             }
             Vec3 at = new Vec3(x, ground + 0.5, z);
             float pick = this.random.nextFloat();
-            this.particle(level, pick < 0.45F ? ParticleTypes.CAMPFIRE_COSY_SMOKE : pick < 0.8F ? ParticleTypes.FLAME : ParticleTypes.LAVA,
+            // (2026-12-18, C3, round 4: sparks and embers along the wall, no smoke)
+            this.particle(level, pick < 0.45F ? ParticleTypes.ELECTRIC_SPARK : pick < 0.8F ? ParticleTypes.FLAME : ParticleTypes.LAVA,
                 at, Math.cos(a) * 0.3, 0.15 + this.random.nextDouble() * 0.35, Math.sin(a) * 0.3);
         }
     }
@@ -1029,15 +1025,17 @@ public final class ProximaCmeFx {
             * flashes;
         float veil = (float) (0.6 * ProximaCmePlan.smooth((t - (at.IMPACT + 10.0)) / 40.0)
             * (1.0 - ProximaCmePlan.smooth((t - (at.DURATION - 60.0)) / 60.0)));
-        // the glow: round the gate as it heats, running down the pillar with its head, then the burning mark
-        Vec3 head = p.gatePosition().add(p.pillarDirection().scale(p.pillarLength() * p.pillarFill(t)));
-        double impactGlow = t < at.IMPACT ? 0.0 : 1.8 * Math.exp(-(t - at.IMPACT) / 30.0);
+        // the glow: round the gate as it heats, then with the mass as it falls, brighter as it nears, then the burning mark (2026-12-18, Fable,
+        // C3, round 4: the mass, ProximaCmeHeavens.massCentre, where the pillar's head was)
+        Vec3 head = ProximaCmeHeavens.massCentre(p, Math.max(t, at.CATCH));
+        double fall = t < at.PILLAR || t >= at.IMPACT ? 0.0 : ProximaCmePlan.ramp(t, at.PILLAR, at.IMPACT);
+        double impactGlow = t < at.IMPACT ? 0.9 * fall * fall : 1.8 * Math.exp(-(t - at.IMPACT) / 30.0);
         // (2026-12-17, C3, round 3, the integrator: the gate's heat only while there is a gate; it stayed at 0.2 to the end, a glow toward
         // a gate long gone)
         double gateGlow = 0.5 * red + 0.6 * at.gateHeat(t) * (at.gateThere(t) ? at.gateKeep(t) : 0.0);
         Vec3 toGate = unit(head.subtract(camera));
         Vec3 toMark = unit(p.target.add(0.0, 20.0, 0.0).subtract(camera));
-        Vec3 toward = unit(toGate.lerp(toMark, impactGlow / (impactGlow + gateGlow + 1.0E-6)));
+        Vec3 toward = t < at.IMPACT ? toGate : unit(toGate.lerp(toMark, impactGlow / (impactGlow + gateGlow + 1.0E-6)));
         float glow = (float) (impactGlow + gateGlow);
         double since = t - at.IMPACT;
         ClientLevel level = Minecraft.getInstance().level;
@@ -1099,6 +1097,7 @@ public final class ProximaCmeFx {
     private void light(GlowBatch world, GlowBatch glare, float t, ClientLevel level) {
         float since = t - this.plan.at.IMPACT;
         if (since < 0.0F) {
+            this.underMass(world, t, level);
             return;
         }
         ProximaCmePlan p = this.plan;
@@ -1121,6 +1120,24 @@ public final class ProximaCmeFx {
         if (since >= 120.0F) {
             this.glints(world, t, since, level);
         }
+    }
+
+    /**
+     * 2026-12-18 (Fable, C3, round 4): the mass's light on the land as it falls from the gate: a glow on the ground round the mark growing under
+     * it, orange, then white-hot in its middle as it comes down (the sky's red and its glow toward the mass are {@link #skyLook}'s).
+     */
+    private void underMass(GlowBatch world, float t, ClientLevel level) {
+        ProximaCmeClock at = this.plan.at;
+        if (t < at.PILLAR) {
+            return;
+        }
+        double k = ProximaCmePlan.ramp(t, at.PILLAR, at.IMPACT);
+        double bowl = this.plan.params.bowlRadius();
+        Vec3 mark = this.plan.target;
+        Vec3 ground = new Vec3(mark.x, ground(level, mark.x, mark.z, mark.y) + 1.0, mark.z);
+        Vec3 axis = new Vec3(1.0, 0.0, 0.0);
+        world.flat(ground, axis, bowl * (1.0 + 2.0 * k), bowl * (1.0 + 2.0 * k), Shapes.GLOW, 0, 0xFF7A36, (float) (0.7 * k * k));
+        world.flat(ground, axis, bowl * (0.4 + 0.8 * k), bowl * (0.4 + 0.8 * k), Shapes.GLOW, 0, 0xFFE6D0, (float) (0.8 * Math.pow(k, 4.0)));
     }
 
     /** Cracks of light racing out over the ground from the bowl at the impact, glowing white-orange, cooling over four seconds. */
@@ -1250,7 +1267,7 @@ public final class ProximaCmeFx {
             screen.aberration(0.3F * k);
             // (2026-12-17, C3, round 3, review: no jolt with it, as SA-04A's flash: ProximaFx.screen)
         }
-        // the pillar's rumble, building until it lands (SA-04A's front's: through the hush too)
+        // the mass's rumble, building until it lands (SA-04A's front's: through the hush too)
         if (t >= at.PILLAR && t < at.IMPACT) {
             shake += 0.12F * (float) ProximaCmePlan.ramp(t, at.PILLAR, at.IMPACT);
         }

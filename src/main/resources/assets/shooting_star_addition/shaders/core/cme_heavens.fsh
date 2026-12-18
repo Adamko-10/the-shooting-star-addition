@@ -13,11 +13,16 @@
 // (2026-12-17, Fable, C3, round 3: the gate, its beam and the pillar are SA-04A's now, drawn with its proxima_space; their materials 33, 34,
 //  36, 37 and 38 are gone)
 // 35 the gate's shock wave, a shell of light bright where it is seen edge on (Param.x: how strong), added
-// 39 the wall of fire (uv.x round it, uv.y up it; Param.x: how strong), blended
-// 40 the burning band on the ground at the wall's foot (uv.y -1..1 across its 40 blocks; Param.x), added
+// 39 the shock wall, SA-04A's look (2026-12-18, Fable, C3, round 4: was the smoky wall of fire; uv.x round it, uv.y up it from 8 blocks
+//    under the land; Param.x: how strong, Param.y: where the land is up it), added
+// 40 the glowing band on the ground at the wall's foot (uv.y -1..1 across its 40 blocks; Param.x), added
 // 41 the gate's shock wave on the land: a low wall of white air (uv.x round it, uv.y up it; Param.x: how strong), blended
-// 42 the smoke lying inside the wall of fire (uv: blocks from the mark / 60; Param.x: how thick, Param.y: cleared this far
-//    from the camera, Param.z: the bowl's radius, both / 60), blended
+// (42, the smoke lying inside the wall of fire, is gone: round 4, "no smoke at all")
+// 43 the blast's white-hot dome (the unit sphere placed by ModelMat; Param.x: how strong, Param.y: ticks since the impact / its swelling,
+//    past 1 it bursts to its rim), added
+// 44 the ground glowing behind the wall (uv: the place from the mark in bowl radii; Param.x: how strong, Param.y: seconds since the impact,
+//    Param.z: the char's radius and Param.w how far out it glows, both in bowl radii), added
+// 45 the aurora curtains (uv.x: the curtain's number + 0..1 along it, uv.y up it; Color: how strong it is; Param.x: gain), added
 uniform float Mode;
 uniform float Time;
 uniform vec4 Param;
@@ -148,31 +153,25 @@ void main() {
         float rim = spow(1.0 - facing, 3.0);
         fragColor = light(vec3(1.5, 0.9, 1.0) * (rim + 0.04) * Param.x);
     } else if (mode == 39) {
-        float h = uv.y;
-        float n1 = fbm(vec3(uv.x * 70.0, h * 3.0 - Time * 1.6, Time * 0.4));
-        float n2 = fbm3(vec3(uv.x * 220.0, h * 9.0 - Time * 4.0, 2.0));
-        // 2026-12-17 (Fable, C3, fourth run): the last stretch of the circle runs into its first: there was a nick where they met
+        // 2026-12-18 (Fable, C3, round 4; Adam: "too much smoke", his pick "Clean blast like SA-04A"): SA-04A's shock wall (ProximaFx.shockWave:
+        // white-hot at its foot, crimson up its lower half, fading out at its crest), bigger, a bright line along the land, nothing dark in it
+        float h = (uv.y - Param.y) / max(1.0 - Param.y, 0.01);
+        float n1 = fbm3(vec3(uv.x * 160.0, h * 4.0 - Time * 3.0, Time * 0.5));
+        // (the last stretch of the circle runs into its first, as before)
         float seam = smoothstep(0.97, 1.0, uv.x);
         if (seam > 0.0) {
-            n1 = mix(n1, fbm(vec3((uv.x - 1.0) * 70.0, h * 3.0 - Time * 1.6, Time * 0.4)), seam);
-            n2 = mix(n2, fbm3(vec3((uv.x - 1.0) * 220.0, h * 9.0 - Time * 4.0, 2.0)), seam);
+            n1 = mix(n1, fbm3(vec3((uv.x - 1.0) * 160.0, h * 4.0 - Time * 3.0, Time * 0.5)), seam);
         }
-        float top = 0.55 + 0.4 * n1;
-        float a = (1.0 - smoothstep(top - 0.12, top, h)) * Param.x;
-        if (a < 0.01) {
-            discard;
-        }
-        vec3 smoke = vec3(0.05, 0.02, 0.025);
-        vec3 fire = vec3(2.2, 0.75, 0.16);
-        vec3 hot = vec3(2.6, 1.9, 1.3);
-        float crown = smoothstep(top - 0.34, top - 0.05, h);
-        float foot = 1.0 - smoothstep(0.0, 0.16, h);
-        vec3 c = mix(smoke, fire, crown * (0.4 + 0.9 * n2));
-        c = mix(c, hot, foot * (0.5 + 0.5 * n2));
-        fragColor = vec4(display(c), clamp(a * (0.82 + 0.18 * n1), 0.0, 1.0));
+        float top = 0.78 + 0.22 * n1;
+        float body = (1.0 - smoothstep(top * 0.4, top, h)) * smoothstep(-0.04, 0.0, h);
+        vec3 c = mix(vec3(3.0, 2.5, 2.0), vec3(2.2, 0.42, 0.68), smoothstep(0.0, 0.35, h)) * body * (0.65 + 0.55 * n1);
+        c += vec3(3.0, 2.8, 2.6) * exp(-h * h * 900.0) * 1.6;
+        fragColor = light(c * Param.x);
     } else if (mode == 40) {
+        // (2026-12-18, round 4 review: one-sided, as SA-04A's band, which lies only behind its wall: ahead of it (uv.y > 0) it is gone within
+        // a few blocks, so no orange glows on land the wall has not reached yet; behind it as before)
         float d = uv.y * 2.0;
-        float wg = exp(-d * d) * Param.x;
+        float wg = (uv.y > 0.0 ? exp(-pow(uv.y * 5.0, 2.0)) : exp(-d * d)) * Param.x;
         fragColor = light(vec3(2.6, 0.9, 0.25) * wg * 0.8);
     } else if (mode == 41) {
         // 2026-12-17 (Fable, C3): the previz's shockLand, thick at its foot and ragged at its top, dust in it
@@ -187,26 +186,35 @@ void main() {
             discard;
         }
         fragColor = vec4(display(mix(vec3(1.25, 1.12, 1.1), vec3(0.75, 0.62, 0.52), n)), clamp(a, 0.0, 1.0));
-    } else if (mode == 42) {
-        // 2026-12-17 (Fable, C3, second run): dark rolling smoke, the molten bowl glowing up through it
+    } else if (mode == 43) {
+        // 2026-12-18 (Fable, C3, round 4): the white-hot dome at the mark, boiling, its rim pink-orange; bursting, it thins to its rim and goes
+        float rim = spow(1.0 - facing, 2.0);
+        float boil = fbm3(n * 4.0 + vec3(0.0, -Time * 2.5, Time * 0.8));
+        vec3 c = mix(vec3(3.0, 2.6, 2.2) * (0.7 + 0.5 * boil), vec3(2.4, 0.9, 0.55) * (0.8 + 0.6 * boil), rim) * (0.6 + 0.8 * rim);
+        c *= mix(1.0, 1.6 * rim, clamp(Param.y - 1.0, 0.0, 1.0));
+        fragColor = light(c * Param.x);
+    } else if (mode == 44) {
+        // 2026-12-18 (Fable, C3, round 4): the bowl white-hot cooling to orange, the char round it dull red, both fading; only behind the wall
         float r = length(uv);
-        vec3 q = vec3(uv * 1.5, Time * 0.35);
-        float n = fbm(q + 0.35 * vec3(fbm3(q * 2.1), fbm3(q * 2.1 + vec3(5.2, 1.3, 2.8)), 0.0));
-        // the same a step toward the light in the middle: billows lit on that side
-        float n2 = fbm3(q + vec3(-0.16 * uv / max(r, 0.2), 0.0));
-        float a = Param.x * (Param.y > 0.0 ? smoothstep(Param.y - 1.4, Param.y, length(pos) / 60.0 + 1.6 * (n - 0.5)) : 1.0);
-        // not as a ceiling right over someone standing in it
-        a *= smoothstep(25.0, 80.0, length(pos));
-        if (a < 0.01) {
-            discard;
-        }
-        float lit = exp(-r * r / max(Param.z * Param.z, 0.01) * 1.1);
-        float side = clamp(0.5 + 3.0 * (n - n2), 0.0, 1.0);
-        vec3 c = mix(vec3(0.010, 0.005, 0.006), vec3(0.060, 0.026, 0.022), smoothstep(0.3, 0.7, n) * (0.4 + 0.6 * side));
-        // where it is thin, the molten rock under it
-        c += vec3(1.5, 0.38, 0.07) * lit * spow(1.0 - smoothstep(0.26, 0.52, n), 1.5);
-        c += vec3(0.20, 0.06, 0.025) * side * (0.25 + lit);
-        fragColor = vec4(display(c), clamp(a, 0.0, 1.0));
+        float k = fbm3(vec3(uv * 5.0, Param.y * 0.15));
+        float cool = exp(-Param.y / 3.0);
+        float inBowl = 1.0 - smoothstep(0.88, 1.04, r);
+        float inChar = (1.0 - smoothstep(Param.z * 0.85, Param.z, r)) * (1.0 - inBowl);
+        vec3 molten = mix(vec3(2.2, 0.55, 0.1), vec3(3.0, 2.5, 2.0), cool * (1.0 - r * r));
+        vec3 c = molten * inBowl * exp(-Param.y / 9.0) * (0.7 + 0.6 * k) + vec3(1.1, 0.16, 0.05) * inChar * exp(-Param.y / 5.0) * (0.4 + 0.9 * k);
+        c *= 1.0 - smoothstep(Param.w - 0.15, Param.w, r);
+        fragColor = light(c * Param.x);
+    } else if (mode == 45) {
+        // 2026-12-18 (Fable, C3, round 4): aurora curtains, the CME's own: a bright green foot, pink higher up, rays running up them, gone at
+        // their tops and their ends
+        float q = fract(uv.x);
+        float ends = smoothstep(0.0, 0.15, q) * (1.0 - smoothstep(0.85, 1.0, q));
+        float rays = 0.35 + 0.65 * fbm3(vec3(uv.x * 26.0, uv.y * 1.5 - Time * 0.6, Time * 0.2));
+        float body = smoothstep(0.0, 0.05, uv.y) * (1.0 - smoothstep(0.5, 1.0, uv.y));
+        float edge = exp(-(uv.y - 0.06) * (uv.y - 0.06) * 200.0);
+        vec3 green = vec3(0.25, 1.7, 0.7);
+        vec3 c = mix(green, vec3(1.5, 0.35, 1.0), smoothstep(0.2, 0.7, uv.y)) * body * rays * 0.8 + green * edge * rays * 1.4;
+        fragColor = light(c * ends * color.r * Param.x);
     } else {
         fragColor = color;
     }

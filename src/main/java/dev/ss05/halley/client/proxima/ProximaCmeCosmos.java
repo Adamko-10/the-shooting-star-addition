@@ -43,8 +43,13 @@ import org.lwjgl.opengl.GL11;
  *
  * <p>2026-12-17 (Fable, C3, round 3; Adam: "make the travelling way more identical to the original", "it should come from the gate just like
  * the original but obv a bigger beam"): the arrival is SA-04A's own drift past the star, joined into the winding (short) or the surface
- * (long); the shot is SA-04A's (its two bands, its muzzle glow, {@link ProximaCosmos#bolt}'s head, its speed), {@link #SHOT} times as big,
- * and the film rides beside it as SA-04A's does. The stars streak only in SA-04A's backdrop.
+ * (long); the film rides beside the shot as SA-04A's does. The stars streak only in SA-04A's backdrop.
+ *
+ * <p>2026-12-18 (Fable, C3, round 4; Adam picked "A piece of the star" for "the whole shot", and "i liked the old one u did" for the firing):
+ * what flies is no beam any more but the coronal mass itself, {@link ProximaCmeShapes#massSolid}/{@link ProximaCmeShapes#massLight} (the one
+ * model of it in every scene). It tears out of the lens in CME 4's heavy discharge (the thick white-pink blast, its helix, the tiles thrown,
+ * the rings, the muzzle glow, the shake), which thins into its tail within about a second; it leaves slowly and gains SA-04A's speed, and
+ * the film rides beside it. Long: the relay catches it, glows and throws it on.
  *
  * <p>The previz's {@code sphere.js} ({@code drawSphere}), {@code cameras.js} ({@code cmeDeep}, {@code deepCam}, the space branch of
  * {@code filmFrame}) and {@code cme.js} (the deep-space objects), in its units (the star's radius is 1, the shell's 1.55, the lens 2.35
@@ -58,6 +63,8 @@ public final class ProximaCmeCosmos {
     private static final int ARCH = 5;
     private static final int TILE = 11;
     private static final int FRAME = 12;
+    /** 2026-12-18 (Fable, C3, round 4): CME 4's sheaths of the discharge, back for the firing ("i liked the old one u did"). */
+    private static final int BEAM = 14;
     private static final int INFALL = 15;
     private static final int SHOCK = 16;
     private static final int DARKEN = 19;
@@ -65,7 +72,7 @@ public final class ProximaCmeCosmos {
     private static final Vec3 X = new Vec3(1.0, 0.0, 0.0);
     private static final Vec3 Y = new Vec3(0.0, 1.0, 0.0);
     private static final Vec3 Z = new Vec3(0.0, 0.0, 1.0);
-    /** The way the sphere's iris looks (SA-04A's); the bolt leaves along it. */
+    /** The way the sphere's iris looks (SA-04A's); the mass leaves along it. */
     private static final Vec3 AX = new Vec3(0.55, 0.32, 4.6).normalize();
     private static final Vec3 AXU = AX.cross(Y).normalize();
     private static final Vec3 AXV = AXU.cross(AX).normalize();
@@ -81,9 +88,21 @@ public final class ProximaCmeCosmos {
     private static final Vec3 LENS_C = AX.scale(LENS_AT);
     private static final double RELAY = 120.0;
     private static final Vec3 RELAY_C = AX.scale(RELAY);
-    /** SA-04A's shot: how fast its head flies (scene units a second), and how much bigger this film's is ("obv a bigger beam"). */
+    /** SA-04A's shot: how fast its head flies (scene units a second); the mass gets there (round 4). */
     private static final double SPEED = 26.0;
-    private static final double SHOT = 1.6;
+    /**
+     * 2026-12-18 (Fable, C3, round 4): the coronal mass. Its radius flying: as SA-04A's riding camera sees it (about 2 away, lens 52) it is a
+     * fifth of the picture high. It leaves the lens slowly, gaining SA-04A's speed over about {@link #HEAVY} seconds, then makes up the way
+     * it lost over the next two (so the long film's relay still catches it on its tick).
+     */
+    private static final double MASS = 0.2;
+    private static final double HEAVY = 1.0;
+    /** Its radius as it tears out of the lens, white-hot, before it swells to {@link #MASS}. */
+    private static final double MASS_BORN = 0.05;
+    /** CME 4's heavy discharge through the lens (cme_deep's mode 14): gone this long (seconds) after the shot. */
+    private static final double DISCHARGE = 1.2;
+    /** The mass's tail strands' orange (ProximaCmeShapes.massLight), which the discharge's wake turns into as it closes up. */
+    private static final int TAIL_ORANGE = 0xFF5A2A;
     /** SA-04A's drift in past the star at the arrival lasts this long (seconds), and is then blended into the next shot over {@link #SETTLE}. */
     private static final double DRIFT = 2.4;
     private static final double SETTLE = 1.2;
@@ -270,7 +289,7 @@ public final class ProximaCmeCosmos {
         final double relayShot;
         final double relayHit;
         final double leaveRelay;
-        /** Long: when the shot's head reaches the relay at SA-04A's speed, and when the relay sends the next one on. */
+        /** Long: when the mass reaches the relay ({@link #reach}), and when the relay throws it on. */
         final double relayIn;
         final double relayOut;
         final double[] jolts;
@@ -297,7 +316,7 @@ public final class ProximaCmeCosmos {
             this.relayShot = at.RELAY_SHOT / 20.0;
             this.relayHit = at.RELAY_HIT / 20.0;
             this.leaveRelay = at.LEAVE_RELAY / 20.0;
-            this.relayIn = this.fire + (RELAY - LENS_AT) / SPEED;
+            this.relayIn = this.fire + reachedIn(RELAY - LENS_AT);
             this.relayOut = this.relayHit + 0.4;
             this.jolts = new double[at.jolts()];
             for (int i = 0; i < this.jolts.length; i++) {
@@ -391,7 +410,7 @@ public final class ProximaCmeCosmos {
                 return riding;
             }
             if (t < s.leaveRelay - 0.4) {
-                // (2026-12-18, first run of round 3: only as the head gets there; started earlier, the camera overtook it and the beam was out of the picture)
+                // (2026-12-18, first run of round 3: only as the mass gets there; started earlier, the camera overtook it and it was out of the picture)
                 return join(riding, relay(s, t), ease5((t - s.relayIn + 0.3) / 0.9));
             }
             return join(relay(s, t), rideBeside(onward(s, t), smooth((t - s.leaveRelay) / 0.4)), ease5((t - s.leaveRelay + 0.4) / 1.3));
@@ -518,19 +537,74 @@ public final class ProximaCmeCosmos {
         return new Pose(AX.scale(5.0).add(AXU.scale(4.3)).add(AXV.scale(1.3)), Vec3.ZERO, 48.0);
     }
 
+    /** CME 4's side-on look at the shot (2026-12-18, round 4: it leans after the mass a little as it pulls away, so that it stays in the picture). */
     private static Pose fire(Sec s, double t) {
-        return new Pose(side().pos, AX.scale(lerp(1.0, 4.2, sramp(t, s.fire, s.fire + 1.6))), 52.0);
+        double along = Math.max(lerp(1.0, 4.2, sramp(t, s.fire, s.fire + 1.6)), 0.6 * (LENS_AT + reach(t - s.fire)));
+        return new Pose(side().pos, AX.scale(along), 52.0);
     }
 
-    /** The shot's head: SA-04A's, out of the lens at its speed (long: caught by the relay). */
+    /**
+     * How far the mass has gone from the lens {@code f} seconds after the shot (2026-12-18, Fable, C3, round 4): heavy, it gains SA-04A's speed
+     * over about {@link #HEAVY} seconds; from 1.2 to 3.2 s it makes up what that lost, and from there flies at SA-04A's speed exactly.
+     */
+    private static double reach(double f) {
+        if (f <= 0.0) {
+            return 0.0;
+        }
+        return SPEED * (f - HEAVY * (1.0 - Math.exp(-f / HEAVY)) + HEAVY * sramp(f, 1.2, 3.2));
+    }
+
+    /** How long after the shot the mass has come {@code way} (scene units) from the lens. */
+    private static double reachedIn(double way) {
+        double lo = 0.0;
+        double hi = 60.0;
+        for (int i = 0; i < 60; i++) {
+            double mid = 0.5 * (lo + hi);
+            if (reach(mid) < way) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return hi;
+    }
+
+    /** The mass's middle: out of the lens (long: caught by the relay). */
     private static Vec3 head(Sec s, double t) {
-        double reach = SPEED * Math.max(0.0, t - s.fire);
+        double reach = reach(t - s.fire);
         return LENS_C.add(AX.scale(s.longCut ? Math.min(reach, RELAY - LENS_AT) : reach));
     }
 
-    /** Long: the next head, sent on from the relay at the same speed. */
+    /** Long: the mass thrown on from the relay, heavy again. */
     private static Vec3 onward(Sec s, double t) {
-        return RELAY_C.add(AX.scale(SPEED * Math.max(0.0, t - s.relayOut)));
+        return RELAY_C.add(AX.scale(reach(t - s.relayOut)));
+    }
+
+    /** The coronal mass this frame: where, how big, how bright (1 as the star), how much of its tail there is; null before the shot. */
+    private record Mass(Vec3 centre, double size, double bright, double tail) {
+    }
+
+    @Nullable
+    private static Mass mass(Sec s, double t) {
+        double f = t - s.fire;
+        if (f < 0.0) {
+            return null;
+        }
+        // torn out of the lens small and white-hot (bright about 2), swelling to its flying size as it leaves
+        double size = lerp(MASS_BORN, MASS, out3(f / 0.9));
+        double bright = 1.35 + 0.85 * Math.exp(-f / 0.5);
+        double tail = sramp(f, 0.05, 1.0);
+        if (!s.longCut || t < s.relayIn) {
+            return new Mass(head(s, t), size, bright, tail);
+        }
+        if (t < s.relayOut) {
+            // caught in the relay: squeezed a little, its tail drawn in, glowing brighter until it is thrown on
+            double held = sramp(t, s.relayIn, s.relayOut);
+            double squeeze = 1.0 - 0.15 * smooth((t - s.relayIn) / 0.12);
+            return new Mass(RELAY_C, MASS * squeeze, 1.35 + 0.65 * held, lerp(1.0, 0.3, smooth((t - s.relayIn) / 0.2)));
+        }
+        double on = t - s.relayOut;
+        return new Mass(onward(s, t), MASS * lerp(0.85, 1.0, out3(on / 0.4)), 1.35 + 0.65 * Math.exp(-on / 0.5), lerp(0.3, 1.0, sramp(on, 0.0, 0.8)));
     }
 
     /**
@@ -586,7 +660,7 @@ public final class ProximaCmeCosmos {
         // the charge in the lens: the point arriving, the shot, then cooling
         double charge = past ? 1.1 * smooth((t - s.fire + 0.5) / 0.45) * (1.0 - 0.75 * sramp(t, s.fire + 0.8, s.fire + 4.0)) : 0.0;
 
-        // the deep sky: SA-04A's backdrop, its stars drawn out while the film rides the bolt
+        // the deep sky: SA-04A's backdrop, its stars drawn out while the film rides beside the mass
         ProximaCosmos.backdropFrame(heading, shot.starWarp);
         ProximaCosmos.backdrop(space, p, 1.0F, 1.0F);
         // the sphere and all round it only while the camera is near (the previz's 40)
@@ -594,6 +668,7 @@ public final class ProximaCmeCosmos {
         // else the star and its glows popped in from nothing a few ticks after the scene (SA-04A's film shows it from the start)
         boolean near = p.eye().length() < 40.0 || t < s.arrive + DRIFT;
         Ring[] rings = near ? new Ring[] {ringNow(0, s, t), ringNow(1, s, t)} : null;
+        Mass mass = mass(s, t);
 
         // ---- solid things ----
         ProximaCosmos.opaque();
@@ -612,6 +687,11 @@ public final class ProximaCmeCosmos {
             use(program, p, FRAME, (float) (heat * 0.8), 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, relayFrameMesh);
         }
+        if (mass != null) {
+            // 2026-12-18 (Fable, C3, round 4): the coronal mass's body, a ball of the star's own boiling surface
+            ProximaCosmos.opaque();
+            ProximaCmeShapes.massSolid(space, p, mass.centre(), mass.size(), t, mass.bright());
+        }
 
         // ---- light, added on: SA-04A's ----
         if (near) {
@@ -621,9 +701,9 @@ public final class ProximaCmeCosmos {
         }
         // ---- the CME's ----
         light();
-        cmeLight(program, p, s, t, cv, b);
-        // ---- the shot: SA-04A's ----
-        fired(space, p, s, t);
+        cmeLight(program, p, s, t, cv, b, mass);
+        // ---- the mass's own light (proxima_space) ----
+        fired(space, p, s, t, mass);
         light();
 
         // ---- over everything ----
@@ -1135,7 +1215,7 @@ public final class ProximaCmeCosmos {
 
     // ---- What the CME adds: the implosion, the shot, the relay. ------------------------------------------------------------------
 
-    private static void cmeLight(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t, double cv, double b) {
+    private static void cmeLight(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t, double cv, double b, @Nullable Mass mass) {
         // the plasma arches, close to the star in the long film's first shots (from outside, SA-04A's prominences)
         double arches = 1.0 - sramp(t, s.out - 1.4, s.out + 0.6);
         if (arches > 0.002) {
@@ -1190,15 +1270,18 @@ public final class ProximaCmeCosmos {
             ProximaCosmos.draw(program, p, bb);
         }
         if (t >= s.fire) {
-            muzzle(program, p, s, t);
+            muzzle(program, p, s, t, mass);
         }
     }
 
     /**
-     * IT FIRES (what the CME adds round SA-04A's shot, {@link #fired}): rings of shock thrown off the lens as everything the implosion took in
-     * goes out with it; then (long) the relay heating white as the shot hits it.
+     * IT FIRES (what the CME adds round the mass, {@link #fired}): CME 4's heavy discharge through the lens ({@link #discharge}), rings of shock
+     * thrown off the lens as everything the implosion took in goes out with it; then (long) the relay heating white as the mass hits it.
      */
-    private static void muzzle(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t) {
+    private static void muzzle(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t, @Nullable Mass mass) {
+        if (mass != null) {
+            discharge(program, p, s, t, mass);
+        }
         BufferBuilder rings = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         for (int i = 0; i < 4; i++) {
             double q = t - s.fire - i * 0.22;
@@ -1211,37 +1294,122 @@ public final class ProximaCmeCosmos {
         use(program, p, BAND, 1.8F, 0.0F, 0.0F, 1.0F);
         ProximaCosmos.draw(program, p, rings);
         if (s.longCut) {
-            // the relay glows from the moment the head reaches it, white-hot once it is hit
+            // the relay glows from the moment the mass reaches it, white-hot once it is hit
             double heat = Math.max(sramp(t, s.relayHit, s.relayHit + 0.9), 0.35 * sramp(t, s.relayIn, s.relayIn + 0.15));
             glow(program, p, RELAY_C, 1.5 + 2.5 * heat, 1.5 + 2.5 * heat, RELAY_LIGHT, 0.7 * heat);
         }
     }
 
     /**
-     * The shot (2026-12-17, Fable, C3, round 3): SA-04A's own, {@link #SHOT} times as big. A crimson sheath and a white core from the lens to
-     * its head at SA-04A's speed, the muzzle flash, and {@link ProximaCosmos#bolt}'s head; long: caught by the relay, the same again sent on
-     * from it. In proxima_space, light added on.
+     * 2026-12-18 (Fable, C3, round 4): the coronal mass's light ({@link ProximaCmeShapes#massLight}: its corona, prominences, field loops and
+     * tail) and SA-04A's muzzle glow on the lens as it tears out. In proxima_space, light added on. (Round 3's SA-04A bands and bolt head are
+     * gone: Adam wanted neither a beam nor the old shot.)
      */
-    private static void fired(ShaderInstance space, ProximaCosmos.Pass p, Sec s, double t) {
-        if (t < s.fire) {
+    private static void fired(ShaderInstance space, ProximaCosmos.Pass p, Sec s, double t, @Nullable Mass mass) {
+        if (mass == null) {
             return;
         }
         ProximaCosmos.additive();
-        float on = (float) smooth((t - s.fire) / 0.06);
-        Vec3 head = head(s, t);
-        ProximaCmeShapes.beam(space, p, LENS_C, head, 0.2 * SHOT, 0.055 * SHOT, 2.0, on);
+        ProximaCmeShapes.massLight(space, p, mass.centre(), AX, mass.size(), t, mass.bright(), mass.tail(), (float) smooth((t - s.fire) / 0.06));
         double fire = ProximaCmePlan.pulse(t, s.fire, 0.35);
         BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
         ProximaCosmos.glow(b, p, LENS_C, 1.6 + 2.5 * fire, 0xFFD6E8, (float) (0.9 * fire * flashes));
         ProximaCosmos.set(space, p, ProximaCosmos.GLOW, 1.4F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(space, p, b);
-        if (!s.longCut || t < s.relayIn + 0.1) {
-            ProximaCosmos.bolt(space, p, head, AX, 0.5 * SHOT, t);
+    }
+
+    /**
+     * CME 4's heavy discharge (2026-12-18, Fable, C3, round 4, brought back from 9d1c9f0's {@code bolt}: Adam, "readd more windup when the dyson
+     * sphere is shooting", "i liked the old one u did"): the thick white-pink blast out of the star through the iris and the lens, in its three
+     * sheaths, and its double helix, torn out after the mass. It is the mass's wake, not a beam that goes on: its back end follows the mass out
+     * while it thins, so that it closes up into the tail, and it is gone {@link #DISCHARGE} seconds after the shot. cme_deep, light as a screen.
+     */
+    private static void discharge(ShaderInstance program, ProximaCosmos.Pass p, Sec s, double t, Mass mass) {
+        double f = t - s.fire;
+        if (f < 0.0 || f > DISCHARGE) {
+            return;
         }
-        if (s.longCut && t >= s.relayOut) {
-            Vec3 next = onward(s, t);
-            ProximaCmeShapes.beam(space, p, RELAY_C, next, 0.2 * SHOT, 0.055 * SHOT, 2.0, (float) smooth((t - s.relayOut) / 0.06));
-            ProximaCosmos.bolt(space, p, next, AX, 0.5 * SHOT, t);
+        // 2026-12-18 (Fable, C3, round 4 review): CME 4's weight back. Its blast ran out of the lens on 30f + 260f^2.4 and crossed the whole
+        // side-on picture in half a second; tied to the slow, heavy mass it was a short stub beside a small ball. Now the blast's front runs
+        // on CME 4's curve for its first half second (the mass bursting out of the head of the discharge), the part beyond the mass fading
+        // over 0.35 to 0.8 s; its back end stays on the lens until 0.5 s and closes onto the mass's back by 1.2 s; the star-to-lens part burns
+        // to about 0.8 s. Still a wake, gone DISCHARGE seconds after the shot, and its sheaths turn to the tail's orange as it closes into it.
+        double on = sramp(f, 0.0, 0.08) * (1.0 - sramp(f, 0.6, DISCHARGE));
+        double thin = 1.0 - 0.8 * sramp(f, 0.3, DISCHARGE);
+        double toTail = sramp(f, 0.6, DISCHARGE);
+        double ahead = 1.0 - sramp(f, 0.35, 0.8);
+        Vec3 back = mass.centre().subtract(AX.scale(mass.size()));
+        Vec3 front = mass.centre().add(AX.scale(mass.size()));
+        double cme4 = 30.0 * f + 260.0 * Math.pow(f, 2.4);
+        double headAt = Math.max(front.subtract(LENS_C).dot(AX), s.longCut ? Math.min(cme4, RELAY - LENS_AT) : cme4);
+        Vec3 from = LENS_C.lerp(back, ease5((f - 0.5) / (DISCHARGE - 0.5)));
+        // out of the star through the iris (CME 4's thicker inner part), dying last but one
+        beam(program, p, Vec3.ZERO, LENS_C, 0.2 * thin, on * (1.0 - sramp(f, 0.6, 1.0)), toTail);
+        // through the lens up to the mass, and on ahead of it while the first of it is still running out
+        beam(program, p, from, back, 0.12 * thin, on * 1.15, toTail);
+        beam(program, p, front, LENS_C.add(AX.scale(headAt)), 0.12 * thin, on * 1.15 * ahead, toTail);
+        double helix = 0.55 * on * sramp(f, 0.1, 0.5) * (1.0 - sramp(f, 0.6, DISCHARGE));
+        double backAt = back.subtract(LENS_C).dot(AX);
+        double length = Math.min(36.0, lerp(backAt, Math.max(backAt, headAt), ahead));
+        double start = from.subtract(LENS_C).dot(AX);
+        if (helix > 0.002 && length - start > 0.05) {
+            BufferBuilder bb = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            double spin = -t * 7.0;
+            for (int strand = 0; strand < 2; strand++) {
+                Vec3[] points = new Vec3[421];
+                for (int i = 0; i <= 420; i++) {
+                    double along = lerp(start, length, i / 420.0);
+                    // CME 4's 46 radians over 36 units, counted from the lens so that it does not slide as its back end comes away
+                    double a = along / 36.0 * 46.0 + strand * Math.PI;
+                    double x = Math.cos(a) * 0.5 * thin;
+                    double z = Math.sin(a) * 0.5 * thin;
+                    double rx = x * Math.cos(spin) + z * Math.sin(spin);
+                    double rz = -x * Math.sin(spin) + z * Math.cos(spin);
+                    points[i] = LENS_C.add(QX.scale(rx)).add(AX.scale(along)).add(QZ.scale(rz));
+                }
+                ProximaCosmos.band(bb, p, points, 0.04, mix(rgb(1.0, 0.333, 0.467), TAIL_ORANGE, toTail), (float) helix, 1.0);
+            }
+            use(program, p, BAND, 1.5F, 0.0F, 0.0F, 1.0F);
+            ProximaCosmos.draw(program, p, bb);
+        }
+    }
+
+    /** One sheathed bolt of the discharge from {@code from} to {@code to}: CME 4's three sheaths, and a soft glow round it for the bloom the game hasn't got. */
+    private static void beam(ShaderInstance program, ProximaCosmos.Pass p, Vec3 from, Vec3 to, double core, double strength, double toTail) {
+        if (strength <= 0.002 || to.subtract(from).dot(AX) <= 0.001) {
+            return;
+        }
+        double[] widths = {1.0, 3.6, 7.0};
+        double[] edges = {1.2, 2.2, 3.0};
+        double[] gains = {2.3, 1.3, 0.45};
+        // (round 4 review: the outer sheaths turn toward the tail's orange, massLight's 0xFF5A2A, as the wake closes into it)
+        int[] colours = {rgb(1.0, 0.87, 0.826), mix(rgb(1.0, 0.192, 0.231), TAIL_ORANGE, toTail), mix(rgb(1.0, 0.111, 0.267), TAIL_ORANGE, toTail)};
+        for (int k = 0; k < 3; k++) {
+            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            cylinder(b, from, to, core * widths[k], 28, colours[k]);
+            use(program, p, BEAM, (float) strength, (float) edges[k], (float) gains[k], 0.0F);
+            ProximaCosmos.draw(program, p, b);
+        }
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        ProximaCosmos.band(b, p, new Vec3[] {from, from.lerp(to, 0.5), to}, core * 12.0, rgb(1.0, 0.55, 0.6), (float) (0.2 * Math.min(1.0, strength)), 1.0);
+        use(program, p, BAND, 1.0F, 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(program, p, b);
+    }
+
+    /** An open tube from {@code from} to {@code to}, {@code radius} round: uv.x round it, uv.y along it (CME 4's cylinder, one ring long). */
+    private static void cylinder(BufferBuilder out, Vec3 from, Vec3 to, double radius, int sides, int rgb) {
+        Vec3 axis = to.subtract(from).normalize();
+        Vec3 u = axis.cross(Math.abs(axis.y) < 0.9 ? Y : X).normalize();
+        Vec3 v = axis.cross(u).normalize();
+        for (int j = 0; j < sides; j++) {
+            double a0 = Math.PI * 2.0 * j / sides;
+            double a1 = Math.PI * 2.0 * (j + 1) / sides;
+            Vec3 n0 = u.scale(Math.cos(a0)).add(v.scale(Math.sin(a0)));
+            Vec3 n1 = u.scale(Math.cos(a1)).add(v.scale(Math.sin(a1)));
+            ProximaCosmos.vertex(out, from.add(n0.scale(radius)), (float) j / sides, 0.0F, rgb, 1.0F, n0);
+            ProximaCosmos.vertex(out, from.add(n1.scale(radius)), (j + 1.0F) / sides, 0.0F, rgb, 1.0F, n1);
+            ProximaCosmos.vertex(out, to.add(n1.scale(radius)), (j + 1.0F) / sides, 1.0F, rgb, 1.0F, n1);
+            ProximaCosmos.vertex(out, to.add(n0.scale(radius)), (float) j / sides, 1.0F, rgb, 1.0F, n0);
         }
     }
 
@@ -1771,6 +1939,13 @@ public final class ProximaCmeCosmos {
     private static int seedRgb(double seed) {
         int q = (int) Math.round(Mth.clamp(seed, 0.0, 1.0) * 65535.0);
         return (q >> 8) << 16 | (q & 0xFF) << 8;
+    }
+
+    /** From colour {@code a} to {@code b}, {@code k} of the way. */
+    private static int mix(int a, int b, double k) {
+        double q = Mth.clamp(k, 0.0, 1.0);
+        return rgb(((a >> 16 & 255) * (1.0 - q) + (b >> 16 & 255) * q) / 255.0, ((a >> 8 & 255) * (1.0 - q) + (b >> 8 & 255) * q) / 255.0,
+            ((a & 255) * (1.0 - q) + (b & 255) * q) / 255.0);
     }
 
     private static int rgb(double r, double g, double b) {

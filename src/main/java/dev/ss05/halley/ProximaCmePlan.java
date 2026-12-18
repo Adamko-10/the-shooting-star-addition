@@ -85,11 +85,15 @@ public final class ProximaCmePlan {
         return this.params.bowlRadius() + (this.params.scorchRadius() - this.params.bowlRadius()) * (1.0 - Math.pow(1.0 - k, 1.5));
     }
 
-    /** The wall of fire's height at radius {@code wr}: 120 blocks falling to 60 as it runs out, times the clamped root of the power. */
+    /**
+     * The shock wall's height at radius {@code wr}: 200 blocks falling to 70 as it runs out, times the clamped root of the power. (2026-12-18,
+     * Fable, C3, round 4 review: was 120 to 60, lower at the rim than SA-04A's own wall (145 to 25, ProximaFx.shockWave) though its bowl is three
+     * times as wide; "SA-04A's look, bigger". Only the client draws by it (the Heavens' wall, the wave camera's lift); the server burns on waveRadius.)
+     */
     public double waveHeight(double wr) {
         double bowl = this.params.bowlRadius();
         double k = Mth.clamp((wr - bowl) / Math.max(1.0, this.params.scorchRadius() - bowl), 0.0, 1.0);
-        return Mth.lerp(k, 120.0, 60.0) * Mth.clamp(Math.sqrt(this.params.power()), 0.5, 2.0);
+        return Mth.lerp(k, 200.0, 70.0) * Mth.clamp(Math.sqrt(this.params.power()), 0.5, 2.0);
     }
 
     /** How far out the air's shock is at {@code t} (0 before the impact). */
@@ -148,7 +152,7 @@ public final class ProximaCmePlan {
         return this.target.add(this.forward.scale(-GATE_BACK * k)).add(0.0, GATE_UP * k, 0.0);
     }
 
-    /** The way the pillar comes down, from the gate to the mark. */
+    /** The way the mass comes down, from the gate to the mark (named for round 3's pillar). */
     public Vec3 pillarDirection() {
         return this.target.subtract(this.gatePosition()).normalize();
     }
@@ -157,17 +161,12 @@ public final class ProximaCmePlan {
         return this.target.distanceTo(this.gatePosition());
     }
 
-    /** How far down the pillar has come at {@code t}, 0 (the gate) to 1 (the mark, at the impact). */
+    /**
+     * How far down the mass has come at {@code t}, 0 (the gate) to 1 (the mark, at the impact). (2026-12-18, Fable, C3, round 4, the
+     * integrator: the pillar is gone, the mass falls on this; {@code pillarShown}, which only the pillar used, is gone with it.)
+     */
     public double pillarFill(double t) {
         return Math.pow(ramp(t, this.at.PILLAR, this.at.IMPACT), 1.35);
-    }
-
-    /**
-     * How strongly the pillar shows: from the moment it starts until two seconds after it landed. (2026-12-18, Fable, C3, round 3, first run: it
-     * goes before its gate folds up at {@link ProximaCmeClock#GATE_FOLDS}; it stood on for a second out of a gate that was already folding.)
-     */
-    public double pillarShown(double t) {
-        return t <= this.at.PILLAR ? 0.0 : 1.0 - smooth((t - this.at.IMPACT - 8.0) / 32.0);
     }
 
     /** The way to Proxima Centauri from the land: high, a little behind the caster and to their right. It does not turn with the sky. */

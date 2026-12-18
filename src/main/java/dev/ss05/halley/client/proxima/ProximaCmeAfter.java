@@ -91,7 +91,7 @@ public final class ProximaCmeAfter {
 
     /**
      * 2026-12-17 (Fable, C3, round 3; Adam's bug: "the gates are in the sky forever and duplicate"): whether the {@code i}th of {@code sights} shows its
-     * gate, with everything that belongs to it (its plates, ring, disc, glow, the beam it catches, the light it vents, the card painted of it for a
+     * gate, with everything that belongs to it (its plates, ring, disc, glow, the mass it holds, the light it vents, the card painted of it for a
      * shader pack). Only a running strike's ({@link Sight#live}): what a strike leaves in the sky after it, and so whatever a client that joins later
      * is told of, never has one. Only while its clock has one ({@link dev.ss05.halley.ProximaCmeClock#gateThere}: from GATE until it has folded up,
      * GATE_GONE after the impact). And not while a newer strike of the same caster ({@link ProximaCmeFx#casterId}) shows its own; two casters'
@@ -127,7 +127,7 @@ public final class ProximaCmeAfter {
         return s != null && s.since() <= ProximaCmePlan.Sky.AURORA_LASTS;
     }
 
-    /** How hard the magnetic storm blows where the camera is, 0 to 1: from the pillar on, within the scorch, for five minutes. */
+    /** How hard the magnetic storm blows where the camera is, 0 to 1: from when the mass leaves the gate, within the scorch, for five minutes. */
     public static double storm(float partial, Vec3 camera) {
         double most = 0.0;
         for (Sight s : sights(partial)) {
@@ -169,7 +169,8 @@ public final class ProximaCmeAfter {
         double[] widest = null;
         for (ProximaCmeFx fx : ProximaCmeFx.active()) {
             double t = fx.time(0.0F);
-            if (t < fx.plan.at.PILLAR || t >= fx.plan.at.DURATION) {
+            // (2026-12-18, Fable, C3, round 4: nothing opens before the impact, ProximaCmePlan.cloudsOpen; the mass falls through them)
+            if (t < fx.plan.at.IMPACT || t >= fx.plan.at.DURATION) {
                 continue;
             }
             double open = fx.plan.cloudsOpen(t) * (fx.plan.params.stays() ? 1.0 : 1.0 - ProximaCmePlan.smooth((t - fx.plan.at.IMPACT - 240.0) / 180.0));
