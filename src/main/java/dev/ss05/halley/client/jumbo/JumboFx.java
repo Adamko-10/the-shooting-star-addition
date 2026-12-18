@@ -2,6 +2,7 @@ package dev.ss05.halley.client.jumbo;
 
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.StrikeMusic;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.content.HalleyContent;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -27,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * SA-03B JuMBO, part 1, on a client: what is heard and felt on the land (docs/2.0.0-PLAN.md, stage 3). The giant is
  * drawn in the sky by {@link JumboSky}; here: a very low drone as it comes, the whole sky lurching (a rumble and a
  * shake), the deep thud as the sun stops, the wind from the west (its roar, dust and torn leaves flying east), the
- * jolts, the remote at its limit, the pale flash as JuMBO is locked in time. Its sounds are the addon's others (and the
- * game's wind), pitched down, until it has its own (stage 5). It talks to the remote through Luna's {@link MoonFx.Host}.
+ * jolts, the remote at its limit, the pale flash as JuMBO is locked in time. Its sounds are its own (2026-12-18, Fable,
+ * sounds: art/make_jumbo_film.sh; the film's soundtrack for whoever watches the film, the same moments cut as world
+ * sounds for everyone else). It talks to the remote through Luna's {@link MoonFx.Host}.
  */
 public final class JumboFx {
     private static final List<JumboFx> ACTIVE = new ArrayList<>();
@@ -54,8 +55,19 @@ public final class JumboFx {
     private final List<dev.ss05.halley.JumboWeather.Fissure> fissures;
     /** The plan tick of the last client tick. */
     private double nowT;
+    /** 2026-12-18 (Fable, sounds, review): the latest tick seen before this one, and the latest of all (cues start once each). */
+    private int fromT = Integer.MIN_VALUE;
+    private int lastT = Integer.MIN_VALUE;
     /** 2026-12-16 (Fable, L1): the push that sends it off, while it passes. */
     private final JumboPush push = new JumboPush(this);
+    // 2026-12-18 (Fable, sounds): JuMBO's own sounds (art/make_jumbo_film.sh), as SA-04A's (ProximaFx): the film's
+    // soundtrack for whoever watches it from its start, the world sounds cut from it for everyone else
+    /** The film's soundtrack (jumbo_film), or null; whether it was looked for yet. */
+    @Nullable
+    private SoundInstance soundtrack;
+    private boolean soundtrackAsked;
+    /** Whether the wall of wind's roar has been started for this camera (it is heard coming for its last 81 ticks). */
+    private boolean wallHeard;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -145,57 +157,72 @@ public final class JumboFx {
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
         this.nowT = t;
+        // 2026-12-18 (Fable, sounds, review): The Shooting Star's clock can step more than one tick at a time (its speed slider;
+        // MoonFxAdapter and ProximaCmeFx handle it the same way), so each cue starts when its tick is crossed, not only when it
+        // is hit exactly, and once (a tick seen again, or the server's word setting the clock back, starts nothing twice)
+        this.fromT = this.lastT == Integer.MIN_VALUE ? t - 1 : this.lastT;
+        this.lastT = Math.max(this.lastT, t);
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         Vec3 sky = camera.add(JumboPlan.direction(Math.min(t, JumboPlan.LOCK)).scale(60.0));
-        if (t == JumboPlan.PRESS && this.mine) {
+        if (this.crossed(JumboPlan.PRESS, t) && this.mine) {
             SoundEvent press = this.host.remoteSound(true);
             if (press != null) {
-                this.play(press, camera, 0.06F, 1.0F);
+                this.sound(press, camera, 0.06F, 1.0F);
             }
         }
-        // the far drone as it comes (and animals going quiet: nothing to do for that, it is how it feels)
-        if (t == JumboPlan.DRONE || t == JumboPlan.DRONE + 150 || t == JumboPlan.DRONE + 300) {
-            this.play(HalleyContent.ROCHE_HUM.get(), sky, 0.7F, 0.5F);
+        // 2026-12-18 (Fable, sounds): the film's soundtrack from its first tick, as SA-04A's (ProximaFx): a stream only
+        // plays from its start, so a film already well under way goes without it; it stops when the film ends or is skipped.
+        // While it plays it carries the land's sounds too, and the world sounds below are left out (scored)
+        if (!this.soundtrackAsked) {
+            float film = this.host.filmTime(0.0F);
+            if (!Float.isNaN(film)) {
+                this.soundtrackAsked = true;
+                if (film < 10.0F) {
+                    this.soundtrack = StrikeMusic.film("jumbo_film", this.host, 0, () -> this.host.filmTime(0.0F),
+                        () -> !ACTIVE.contains(this) || Float.isNaN(this.host.filmTime(0.0F)));
+                }
+            }
         }
-        if (t == JumboPlan.BRAKE) {
-            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.7F, 0.55F);
+        // the far drone as it comes (and animals going quiet: nothing to do for that, it is how it feels); 2026-12-18
+        // (Fable, sounds): each of JuMBO's moments its own sound from here on (they were the other skills', pitched down)
+        if (this.crossed(JumboPlan.DRONE, t) || this.crossed(JumboPlan.DRONE + 150, t) || this.crossed(JumboPlan.DRONE + 300, t)) {
+            this.play(HalleyContent.JUMBO_DRONE.get(), sky, 0.7F, 1.0F);
+        }
+        if (this.crossed(JumboPlan.BRAKE - 8, t)) {
+            this.play(HalleyContent.JUMBO_BRAKE.get(), sky, 0.7F, 1.0F);
         }
         // the whole sky lurches, then stops dead
-        if (t == JumboPlan.LURCH) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera, 0.9F, 0.6F);
+        if (this.crossed(JumboPlan.LURCH, t)) {
+            this.play(HalleyContent.JUMBO_LURCH.get(), camera, 0.9F, 1.0F);
         }
         // the hard hits (2.0.0, Adam: "kinda too little screenshake"; his pick "Hard hits + steady rumble"): The Shooting
         // Star's own camera kick at the sky stopping, each jolt and the lock, on top of the screen shake in screen()
-        if (t == JumboPlan.IMPACT) {
-            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(0.0, 30.0, 0.0), 1.2F, 0.55F);
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 0.6F, 0.6F);
+        if (this.crossed(JumboPlan.IMPACT, t)) {
+            this.play(HalleyContent.JUMBO_STOP.get(), camera.add(0.0, 30.0, 0.0), 1.2F, 1.0F);
             this.host.shake(camera, 0.6F, 1.0E9);
         }
         for (int jolt : JumboPlan.JOLTS) {
-            if (t == jolt) {
-                this.play(HalleyContent.MOON_DEBRIS.get(), camera.add(-12.0, 2.0, 0.0), 0.7F, 0.7F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.5F, 0.7F);
+            if (this.crossed(jolt, t)) {
                 // 2.0.0 round 2 (Adam: "more explosive"): each later blast a boom of its own (the first is the shockwave)
                 if (jolt != JumboPlan.JOLTS[0]) {
-                    this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-30.0, 6.0, 0.0), 0.7F, 0.6F + this.random.nextFloat() * 0.08F);
+                    this.play(HalleyContent.JUMBO_JOLT.get(), camera.add(-30.0, 6.0, 0.0), 0.7F, 0.95F + this.random.nextFloat() * 0.1F);
                 }
                 this.host.shake(camera, 0.5F, 1.0E9);
             }
         }
-        if (t == JumboPlan.LOCK) {
+        if (this.crossed(JumboPlan.LOCK, t)) {
             this.host.shake(camera, 0.5F, 1.0E9);
         }
         // the remote at its limit (for the caster): crackles coming faster
         if (this.mine && t >= JumboPlan.OVERLOAD && t < JumboPlan.LOCK) {
             int every = Math.max(3, 20 - (t - JumboPlan.OVERLOAD) / 9);
             if (t % every == 0) {
-                this.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.25F, 1.4F + this.random.nextFloat() * 0.4F);
+                this.play(HalleyContent.JUMBO_CRACKLE.get(), camera, 0.25F, 0.9F + this.random.nextFloat() * 0.3F);
             }
         }
-        // the lock: a clunk, a held chime
-        if (t == JumboPlan.LOCK) {
-            this.play(HalleyContent.MOON_SETTLE.get(), camera, 0.8F, 0.7F);
-            this.play(HalleyContent.ROCHE_RING.get(), sky, 0.9F, 0.6F);
+        // the lock: the beam's flash, the ice shatter, a clunk, the ringing (one sound)
+        if (this.crossed(JumboPlan.LOCK, t)) {
+            this.play(HalleyContent.JUMBO_LOCK.get(), camera, 0.9F, 1.0F);
         }
         // 2.0.0 (Adam: "an indicator that the remote froze jumbo"); round 5 ("make the 3rd person beam much cooler like a
         // chargeup and wind up"): the remote gathering light over the overload, then a beam up to the giant (our own light)
@@ -230,14 +257,14 @@ public final class JumboFx {
         }
         if (t - this.lastWindSound >= 90) {
             this.lastWindSound = t;
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-14.0, 3.0, 0.0), (float) (1.0 * w), 0.6F);
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-30.0, 8.0, 6.0), (float) (0.8 * w), 0.45F);
+            // 2026-12-18 (Fable, sounds): its own roar (4.5 s, ends faded so one runs into the next)
+            this.play(HalleyContent.JUMBO_WIND.get(), camera.add(-14.0, 3.0, 0.0), (float) (1.0 * w), 1.0F);
         }
         // gusts: a kick of the camera and a howl now and then while the wind is strong (his pick "Hard hits + steady rumble")
         if (w > 0.4 && t >= this.nextGust) {
             this.nextGust = t + 22 + this.random.nextInt(50);
             this.host.shake(camera, (float) (0.22 * w), 1.0E9);
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.8F + this.random.nextFloat() * 0.2F);
+            this.play(HalleyContent.JUMBO_GUST.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.9F + this.random.nextFloat() * 0.2F);
         }
         // the steady rumble of it, felt through the ground
         this.host.shake(camera, (float) (0.035 * w), 1.0E9);
@@ -365,8 +392,7 @@ public final class JumboFx {
             if ((t + i * 13) % 40 == 0 && d < 220.0) {
                 Vec3 foot = new Vec3(tw.x(), gy + 4.0, tw.z());
                 float near = (float) (1.0 - d / 220.0);
-                this.play(SoundEvents.ELYTRA_FLYING, foot, 1.8F * near * (float) tw.strength(), 0.32F);
-                this.play(HalleyContent.MOON_RUMBLE.get(), foot, 0.9F * near, 0.45F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.JUMBO_TWISTER.get(), foot, 1.8F * near * (float) tw.strength(), 0.95F + this.random.nextFloat() * 0.1F);
             }
             if (d < 45.0) {
                 this.host.shake(camera, (float) (0.08 * (1.0 - d / 45.0) * tw.strength()), 1.0E9);
@@ -378,12 +404,10 @@ public final class JumboFx {
         for (dev.ss05.halley.JumboWeather.Fissure f : this.fissures) {
             Vec3 mid = f.at(0.5);
             double d = Math.hypot(mid.x - camera.x, mid.z - camera.z);
-            if (t == f.opens() && d < 500.0) {
+            if (this.crossed(f.opens(), t) && d < 500.0) {
                 float near = (float) (1.0 - d / 500.0);
                 Vec3 sound = new Vec3(mid.x, camera.y, mid.z);
-                this.play(HalleyContent.MOON_TEAR.get(), sound, 1.8F * near + 0.4F, 0.45F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 1.0F * near + 0.25F, 0.55F);
-                this.play(HalleyContent.ROCHE_GROAN.get(), sound, 0.9F * near + 0.2F, 0.45F);
+                this.play(HalleyContent.JUMBO_SPLIT.get(), sound, 1.8F * near + 0.4F, 0.95F + this.random.nextFloat() * 0.1F);
                 this.host.shake(camera, 0.3F + 0.6F * near, 1.0E9);
             }
             double open = f.open(t);
@@ -432,7 +456,7 @@ public final class JumboFx {
                         }
                     }
                     if ((t + side) % 5 == 0 && d < 300.0) {
-                        this.play(HalleyContent.MOON_DEBRIS.get(), new Vec3(tip.x, gy, tip.z), 0.6F, 0.5F + this.random.nextFloat() * 0.15F);
+                        this.play(HalleyContent.JUMBO_CRUMBLE.get(), new Vec3(tip.x, gy, tip.z), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
                     }
                 }
             }
@@ -461,15 +485,12 @@ public final class JumboFx {
                 }
             }
         }
-        // one of JuMBO's moons flung past: a whistle as it comes, a roar and a jolt as it passes closest
-        if (t == dev.ss05.halley.JumboWeather.FLING_FROM + 30) {
-            this.play(HalleyContent.ROCHE_WHISTLE.get(), camera.add(-40.0, 60.0, 0.0), 1.0F, 0.45F);
+        // one of JuMBO's moons flung past: a roar coming on and passing over (2026-12-18, Fable, sounds: one sound of 4 s,
+        // loudest 2 s in, as it passes closest), and a jolt
+        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST - 40, t)) {
+            this.play(HalleyContent.JUMBO_FLING.get(), camera.add(0.0, 60.0, 20.0), 1.2F, 1.0F);
         }
-        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST - 18) {
-            this.play(HalleyContent.ROCHE_GROAN.get(), camera.add(0.0, 60.0, 20.0), 1.2F, 0.4F);
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera, 1.0F, 0.45F);
-        }
-        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST) {
+        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST, t)) {
             this.host.shake(camera, 0.7F, 1.0E9);
         }
         // the sea, drawing back and surging in (2026-12-08 round 5: sooner, and plain to see)
@@ -501,7 +522,7 @@ public final class JumboFx {
             }
             return;
         }
-        if (t == from - 2 || this.seaAt == null && t < surge) {
+        if (this.crossed(from - 2, t) || this.seaAt == null && t < surge) {
             this.seaAt = this.findSea(level, camera);
         }
         if (this.seaAt == null) {
@@ -511,27 +532,22 @@ public final class JumboFx {
         double front = dev.ss05.halley.JumboWeather.seaFront(t);
         double crest = dev.ss05.halley.JumboWeather.crest(t);
         // sounds: the sea sucked out (a long low roar and hiss), the crest's roar growing, the break on the shore
-        if (t == from + 2) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), sea, 1.4F, 0.38F);
-            this.play(HalleyContent.ROCHE_STEAM.get(), sea, 1.2F, 0.5F);
-            this.play(SoundEvents.ELYTRA_FLYING, sea, 1.2F, 0.3F);
+        if (this.crossed(from + 2, t)) {
+            this.play(HalleyContent.JUMBO_DRAWBACK.get(), sea, 1.4F, 1.0F);
         }
         if (crest >= 0.0 && t % 8 == 0) {
             float k = (float) (1.0 - crest / dev.ss05.halley.JumboWeather.CREST_OUT);
-            this.play(HalleyContent.PROXIMA_WAVE.get(), sea, 0.6F + 1.0F * k, 0.42F + 0.12F * k);
-            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 0.6F + 0.9F * k, 0.4F + this.random.nextFloat() * 0.1F);
+            this.play(HalleyContent.JUMBO_CREST.get(), sea, 0.6F + 1.0F * k, 0.88F + 0.15F * k);
         }
-        if (t == surge) {
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), sea, 1.4F, 0.5F);
-            this.play(HalleyContent.ROCHE_IMPACT.get(), sea, 1.0F, 0.7F);
-            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 2.0F, 0.45F);
+        if (this.crossed(surge, t)) {
+            this.play(HalleyContent.JUMBO_SEA.get(), sea, 1.4F, 1.0F);
             if (sea.distanceTo(camera) < 90.0) {
                 this.host.shake(camera, 0.35F, 1.0E9);
             }
         }
         if (t > surge && t < dev.ss05.halley.JumboWeather.SURGE_BACK && t % 9 == 0) {
-            this.play(SoundEvents.GENERIC_SPLASH, sea.add(this.random.nextGaussian() * 10.0, 0.0, this.random.nextGaussian() * 10.0), 1.2F,
-                0.45F + this.random.nextFloat() * 0.2F);
+            this.play(HalleyContent.JUMBO_SPLASH.get(), sea.add(this.random.nextGaussian() * 10.0, 0.0, this.random.nextGaussian() * 10.0), 1.2F,
+                0.9F + this.random.nextFloat() * 0.2F);
         }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // (many while the crest comes in: each column's shore is kept, so a look is cheap; the test run's crest was a few
@@ -787,18 +803,15 @@ public final class JumboFx {
                 m[5] = m[8];
             }
         }
-        // sounds: a rising hum, the wind-up's inhale, the beam's crack
-        if (t == JumboPlan.OVERLOAD + 40 || t == JumboPlan.OVERLOAD + 90) {
-            this.play(HalleyContent.HUM.get(), at, 0.5F + 0.4F * load, 0.9F + 0.5F * load);
+        // sounds (2026-12-18, Fable, sounds): the remote's hum rising at its limit (3 s), the wind-up (2 s, ending on the
+        // lock); the beam's flash is in the lock's own sound (tick)
+        if (this.crossed(JumboPlan.OVERLOAD + 40, t)) {
+            this.play(HalleyContent.JUMBO_OVERLOAD.get(), at, 0.5F + 0.4F * load, 1.0F);
         }
-        if (t == JumboPlan.LOCK - 40) {
-            this.play(HalleyContent.MOON_BUILDUP.get(), at, 0.8F, 1.35F);
+        if (this.crossed(JumboPlan.LOCK - 40, t)) {
+            this.play(HalleyContent.JUMBO_WINDUP.get(), at, 0.9F, 1.0F);
         }
-        if (t == JumboPlan.LOCK - 14) {
-            this.play(HalleyContent.PROXIMA_INHALE.get(), at, 0.9F, 1.2F);
-        }
-        if (t == JumboPlan.LOCK) {
-            this.play(HalleyContent.PROXIMA_FLASH.get(), at, 1.0F, 1.3F);
+        if (this.crossed(JumboPlan.LOCK, t)) {
             // dust blown out round the caster's feet as it fires
             for (int i = 0; i < this.count(24); i++) {
                 double a = Math.PI * 2.0 * i / 24.0;
@@ -1181,12 +1194,11 @@ public final class JumboFx {
             return;
         }
         if (since == 0 || since2 == 0) {
-            this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 1.4F, 0.45F);
-            this.play(HalleyContent.MOON_TEAR.get(), camera.add(0.0, -6.0, 0.0), 1.2F, 0.4F);
+            this.play(HalleyContent.JUMBO_QUAKE.get(), camera.add(0.0, -6.0, 0.0), 1.4F, 1.0F);
         }
         if (t % 9 == 0) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(this.random.nextGaussian() * 8.0, -4.0, this.random.nextGaussian() * 8.0),
-                (float) (0.6 + 0.6 * k), 0.4F + this.random.nextFloat() * 0.15F);
+            this.play(HalleyContent.JUMBO_RUMBLE.get(), camera.add(this.random.nextGaussian() * 8.0, -4.0, this.random.nextGaussian() * 8.0),
+                (float) (0.6 + 0.6 * k), 0.9F + this.random.nextFloat() * 0.2F);
         }
         if (t % 3 == 0) {
             this.host.shake(camera, (float) (0.25 * k), 1.0E9);
@@ -1310,28 +1322,26 @@ public final class JumboFx {
         // breath drawn in just before it reaches the camera, then the boom, a deep hit under it, and the hardest kick
         if (!this.inhaled && ahead <= 13.0 * JumboPlan.FRONT_SPEED) {
             this.inhaled = true;
-            this.play(HalleyContent.MOON_INHALE.get(), camera, 1.0F, 0.7F);
+            this.play(HalleyContent.JUMBO_INHALE.get(), camera, 1.0F, 1.0F);
         }
         if (!this.frontPassed && ahead <= 0.0) {
             this.frontPassed = true;
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 1.2F, 0.5F);
-            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-20.0, 2.0, 0.0), 1.2F, 0.5F);
-            this.play(HalleyContent.MOON_IMPACT.get(), camera, 1.0F, 0.5F);
+            this.play(HalleyContent.JUMBO_HIT.get(), camera, 1.2F, 1.0F);
             this.host.shake(camera, 1.6F, 1.0E9);
-            this.play(HalleyContent.MOON_IMPACT.get(), camera.add(10.0, 0.0, 0.0), 1.0F, 0.4F);
-            this.play(HalleyContent.ROCHE_GROAN.get(), camera.add(0.0, 40.0, 0.0), 1.0F, 0.4F);
             // the shockwave shoves the clouds over the camera east
             if (this == current()) {
                 cloudSpeed += 9.0;
             }
         }
         // 2026-12-04 (Adam: "make the shockwave take a little longer to arrive and make it more epic"): its roar heard
-        // coming for the whole five seconds, louder and deeper as it nears
+        // coming, louder and deeper as it nears. 2026-12-18 (Fable, sounds): one sound, the film's, rising over its last
+        // 81 ticks into the hush (the inhale above) and the hit
+        if (!this.wallHeard && ahead > 13.0 * JumboPlan.FRONT_SPEED && ahead <= 81.0 * JumboPlan.FRONT_SPEED) {
+            this.wallHeard = true;
+            this.play(HalleyContent.JUMBO_WALL.get(), camera.add(-60.0, 4.0, 0.0), 1.6F, 1.0F);
+        }
         if (ahead > 0.0 && ahead < 760.0 && t % 16 == 0) {
             float near = (float) (1.0 - ahead / 760.0);
-            Vec3 from = camera.add(-Math.min(ahead, 60.0), 4.0, 0.0);
-            this.play(HalleyContent.MOON_RUMBLE.get(), from, 0.35F + 0.9F * near, 0.4F + 0.25F * near);
-            this.play(SoundEvents.ELYTRA_FLYING, from, 0.4F + 1.2F * near, 0.35F + 0.2F * near);
             if (near > 0.5F) {
                 this.host.shake(camera, 0.1F + 0.25F * near, 1.0E9);
             }
@@ -1670,8 +1680,87 @@ public final class JumboFx {
 
     // ---- Helpers. --------------------------------------------------------------------------------------------------
 
+    /**
+     * One of JuMBO's world sounds. 2026-12-18 (Fable, sounds): left out while this client hears a film's soundtrack (the
+     * cast's, or LET IT PASS's), which carries the land's sounds itself, as SA-04A's scored() does.
+     */
     void play(SoundEvent event, Vec3 at, float volume, float pitch) {
-        float speed = Mth.clamp(this.host.speed(), 0.5F, 2.0F);
+        if (!this.scored()) {
+            this.sound(event, at, volume, pitch);
+        }
+    }
+
+    /**
+     * One of LET IT PASS's world sounds. 2026-12-18 (Fable, sounds, review): as play(), but at the world's pace: LET IT PASS
+     * runs on world ticks (JumboState.sincePass) and its cuts are timed by their length (jumbo_pass_windup ends on the
+     * push), so the remote's speed slider must not pitch them up or down (its soundtrack is kept at speed 1 the same way).
+     */
+    void playPaced(SoundEvent event, Vec3 at, float volume, float pitch) {
+        if (!this.scored()) {
+            this.sound(event, at, volume, pitch, 1.0F);
+        }
+    }
+
+    /** Whether the plan tick x was crossed since the last client tick (t is this one's). */
+    private boolean crossed(int x, int t) {
+        return this.fromT < x && x <= t;
+    }
+
+    /** Whether this client hears one of JuMBO's films' soundtracks now. */
+    boolean scored() {
+        return this.soundtrack != null && Minecraft.getInstance().getSoundManager().isActive(this.soundtrack) || this.push.scored();
+    }
+
+    /**
+     * The strike's host with the world's own pace (speed 1): LET IT PASS runs on the world's ticks
+     * (JumboState.sincePass), not at the remote's speed slider, so its soundtrack is kept in step at that pace.
+     */
+    MoonFx.Host worldPaced() {
+        MoonFx.Host host = this.host;
+        return new MoonFx.Host() {
+            @Override
+            public float filmWeight() {
+                return host.filmWeight();
+            }
+
+            @Override
+            public float filmTime(float partial) {
+                return host.filmTime(partial);
+            }
+
+            @Override
+            public void shake(Vec3 source, float amount, double range) {
+                host.shake(source, amount, range);
+            }
+
+            @Nullable
+            @Override
+            public SoundEvent remoteSound(boolean press) {
+                return host.remoteSound(press);
+            }
+
+            @Override
+            public float clock(float partial) {
+                return host.clock(partial);
+            }
+
+            @Override
+            public float speed() {
+                return 1.0F;
+            }
+        };
+    }
+
+    /** Whether this effect is still running (a soundtrack started for it stops once it is not). */
+    boolean running() {
+        return ACTIVE.contains(this);
+    }
+
+    private void sound(SoundEvent event, Vec3 at, float volume, float pitch) {
+        this.sound(event, at, volume, pitch, Mth.clamp(this.host.speed(), 0.5F, 2.0F));
+    }
+
+    private void sound(SoundEvent event, Vec3 at, float volume, float pitch, float speed) {
         SoundInstance sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume * 16.0F, Mth.clamp(pitch * speed, 0.5F, 2.0F),
             SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false);
         Minecraft.getInstance().getSoundManager().play(sound);

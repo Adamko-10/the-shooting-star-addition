@@ -1016,9 +1016,9 @@ public final class JumboStrike {
         this.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, most),
             cx + 0.5, cy + 0.5, cz + 0.5, 50, r * 0.6, r * 0.5, r * 0.6, 0.4);
         if (this.mountainHeard++ < 20) {
-            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_DEBRIS.get(),
+            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.JUMBO_CRUMBLE.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 8.0F, 0.5F + (float) this.noise(cx, 0, cz, 49) * 0.15F);
-            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.MOON_TEAR.get(),
+            this.level.playSound(null, cx + 0.5, top, cz + 0.5, dev.ss05.halley.content.HalleyContent.JUMBO_SPLIT.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 6.0F, 0.55F);
         }
     }

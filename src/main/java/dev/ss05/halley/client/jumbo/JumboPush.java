@@ -3,6 +3,7 @@ package dev.ss05.halley.client.jumbo;
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.StrikeMusic;
 import dev.ss05.halley.client.film.FilmLand;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.render.GlowBatch;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.core.BlockPos;
@@ -30,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * the wave that ran round the Earth rolls over once more ({@link JumboPass#WAVE_BACK}).
  *
  * <p>One to a {@link JumboFx}, which hands its tick, its light and its screen on to it while JuMBO passes. Its sounds are
- * borrowed from the other skills, as all of JuMBO's are.
+ * JuMBO's own (2026-12-18, Fable, sounds: art/make_jumbo_film.sh): the film's soundtrack (jumbo_pass_film) for whoever
+ * watches the film from its start, the same moments cut as world sounds for everyone else.
  */
 final class JumboPush {
     private static final int GOLD = 0xFFD48A;
@@ -46,6 +49,9 @@ final class JumboPush {
     private double land = Double.NEGATIVE_INFINITY;
     /** Motes drawn into the remote: angle, radius, height, the last place, this place, age, pull (as JumboFx's). */
     private final List<double[]> motes = new ArrayList<>();
+    /** 2026-12-18 (Fable, sounds): the film's soundtrack (jumbo_pass_film), or null; whether it was looked for yet. */
+    private SoundInstance soundtrack;
+    private boolean soundtrackAsked;
 
     JumboPush(JumboFx fx) {
         this.fx = fx;
@@ -54,6 +60,11 @@ final class JumboPush {
     /** Where the remote is (in the hand of whoever pushes; over the spot if they are gone). */
     private Vec3 tip(ClientLevel level, float partial) {
         return this.fx.remoteAt(level, partial, JumboState.pusher(), JumboState.pushAt().add(0.0, 1.9, 0.0));
+    }
+
+    /** Whether this client hears LET IT PASS's soundtrack now. */
+    boolean scored() {
+        return this.soundtrack != null && Minecraft.getInstance().getSoundManager().isActive(this.soundtrack);
     }
 
     private boolean at(int now, int tick) {
@@ -74,13 +85,21 @@ final class JumboPush {
         }
         Vec3 tip = this.tip(level, 1.0F);
         Vec3 feet = JumboState.pushAt();
+        // 2026-12-18 (Fable, sounds): the film's soundtrack, as JumboFx's for the cast's film: only for whoever watches it
+        // from its start (its clock is the world's, since L was pressed); while it plays the world sounds are left out
+        if (!this.soundtrackAsked && JumboPassHud.watching) {
+            this.soundtrackAsked = true;
+            if (s < 10) {
+                this.soundtrack = StrikeMusic.film("jumbo_pass_film", this.fx.worldPaced(), 0, JumboState::sincePass,
+                    () -> !this.fx.running() || JumboState.skyPhase() != JumboState.PASSING || !JumboPassHud.watching);
+            }
+        }
         // its time comes back: a clock's ticks, closer and closer, ice cracking as the colour returns
         if (s < JumboPass.WINDUP && JumboPass.steps(s) > JumboPass.steps(this.last) && JumboPass.blur(s) < 0.6) {
-            this.fx.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.22F, 1.9F);
+            this.fx.playPaced(HalleyContent.JUMBO_TICK.get(), camera, 0.22F, 1.0F);
         }
         if (this.at(s, JumboPass.THAW_FROM)) {
-            this.fx.play(HalleyContent.ROCHE_GROAN.get(), camera.add(JumboPass.direction(0.0).scale(40.0)), 0.8F, 0.8F);
-            this.fx.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.6F, 0.8F);
+            this.fx.playPaced(HalleyContent.JUMBO_THAW.get(), camera.add(JumboPass.direction(0.0).scale(40.0)), 0.8F, 1.0F);
         }
         this.land = FilmLand.level(feet);
         this.slideDay(level, s);
@@ -92,16 +111,12 @@ final class JumboPush {
         if (since > 0.0 && since < 30.0) {
             this.groundRing(level, feet, ringRadius(since));
         }
-        if (this.at(s, JumboPass.PUSH + 30)) {
-            this.fx.play(HalleyContent.MOON_RUMBLE.get(), camera, 0.9F, 0.6F);
-        }
-        // the wave again, from everywhere at once: it has run right round the Earth
+        // the wave again, from everywhere at once: it has run right round the Earth (2026-12-18, Fable, sounds: one sound,
+        // its roar rising for 2 s to the moment it rolls over; the rumble after the push is in jumbo_push itself)
         if (this.at(s, JumboPass.WAVE_BACK - 40)) {
-            this.fx.play(HalleyContent.MOON_RUMBLE.get(), camera, 0.8F, 0.5F);
+            this.fx.playPaced(HalleyContent.JUMBO_WAVE_BACK.get(), camera, 0.8F, 1.0F);
         }
         if (this.at(s, JumboPass.WAVE_BACK)) {
-            this.fx.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 0.7F, 0.6F);
-            this.fx.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(0.0, 20.0, 0.0), 0.5F, 0.5F);
             this.fx.kick(camera, 0.4F);
         }
         double back = s - JumboPass.WAVE_BACK;
@@ -131,14 +146,9 @@ final class JumboPush {
             return;
         }
         float charge = (float) JumboPass.charge(s);
-        if (this.at(s, 104) || this.at(s, 126) || this.at(s, 146)) {
-            this.fx.play(HalleyContent.HUM.get(), tip, 0.5F + 0.5F * charge, 0.7F + 0.8F * charge);
-        }
-        if (this.at(s, 112)) {
-            this.fx.play(HalleyContent.MOON_BUILDUP.get(), tip, 0.9F, 0.9F);
-        }
-        if (this.at(s, 138)) {
-            this.fx.play(HalleyContent.PROXIMA_INHALE.get(), tip, 1.0F, 0.9F);
+        // 2026-12-18 (Fable, sounds): the whole wind-up and the held breath in one sound (4.15 s), ending on the push
+        if (this.at(s, 104)) {
+            this.fx.playPaced(HalleyContent.JUMBO_PASS_WINDUP.get(), tip, 1.0F, 1.0F);
         }
         int n = this.fx.count(2 + Math.round(12.0F * charge));
         for (int i = 0; i < n; i++) {
@@ -164,9 +174,7 @@ final class JumboPush {
     }
 
     private void fire(ClientLevel level, Vec3 camera, Vec3 tip, Vec3 feet) {
-        this.fx.play(HalleyContent.PROXIMA_FLASH.get(), tip, 1.2F, 0.9F);
-        this.fx.play(HalleyContent.ROCHE_IMPACT.get(), camera, 1.3F, 0.6F);
-        this.fx.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 0.9F, 0.7F);
+        this.fx.playPaced(HalleyContent.JUMBO_PUSH.get(), camera, 1.3F, 1.0F);
         this.fx.kick(camera, 1.0F);
         this.motes.clear();
         this.groundRing(level, feet, 1.5);

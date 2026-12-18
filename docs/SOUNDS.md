@@ -133,3 +133,117 @@ aimed, about -14 after the limiter; Adam could barely hear Halley's). New in 1.9
 | proxima_impact | the impact | sub drop, crack, roaring tail, plasma sizzle | bass drop, trailer boom, fire, electric |
 | proxima_wave | the wave passing | a roar coming on high and leaving low | wind blast, fire whoosh, debris |
 | proxima_after | afterwards | wind returning, sizzling glass | wind, fire crackle, ice/glass ticks |
+
+## SA-03B JuMBO (2026-12-18, Fable, sounds part E): its own sounds, made as SA-04A's
+
+`art/make_jumbo_film.sh` (a copy of `make_proxima_film.sh`: its helpers, mix and `cut()`; JuMBO's sources, layers and
+lengths). Run: `SONNISS=<the bundle's files folder> bash art/make_jumbo_film.sh` (about 25 minutes; `KEEP=<dir>` keeps the
+three mixes as wav, `SOURCES=<file>` writes the rows of `art/sounds/sources.md`). Every borrowed (MOON_*, ROCHE_*, HUM,
+PROXIMA_*) and vanilla sound JuMBO's client played is gone (`client/jumbo/JumboFx`, `JumboPush`).
+
+- **Two film soundtracks** (stereo, streamed, played through `StrikeMusic.film` only when the film is seen from its start,
+  as `ProximaFx` does; while one plays, JuMBO's world sounds are left out for that player: `JumboFx.scored()`):
+  `jumbo_film` (54.0 s, time 0 = the cast, the film's clock `host.filmTime`, `JumboPlan.FILM_END` 1080) and
+  `jumbo_pass_film` (23.0 s, time 0 = L pressed; LET IT PASS's clock is `JumboState.sincePass()`, world ticks, so it is
+  kept in step at speed 1 whatever the remote's slider; it plays while `JumboPassHud.watching`, i.e.
+  `JumboPassCutscene.weight > 0`). Film mixes at -16 LUFS (measured: -16.2 and -16.2; the pass film is limited at 0.80 so
+  that the encode need not turn it down), true peak under -1 dBTP. LET IT PASS's world cuts (`JumboPush`) play at the world's
+  pace too (`JumboFx.playPaced`: not pitched by the speed slider), since they are timed by their length.
+- **Cue list of the cast's film** (seconds): press 0.35 (SA-04A's uplink), lift-off and punch to orbit 1.5-3.0 (SA-04A
+  section 2), space bed 3-25 (SA-04A's orbit bed made 22 s long, a deep hum under it), JuMBO's drone from 7.0 (a death
+  whistle's drone two octaves down, a far animal moan), the title card 9.5 (SA-04A's title hit), Earth's bearings and
+  spin braking 16-25 (low metal drag, a slow dark braam, metal scrape, a downer, an ice squeal two octaves down), the sky
+  lurching 27.2, **the sun stops 29.0** (SA-04A's impact layers plus a metal thud two octaves down and a braam), the sea
+  drawn back 29.4, the wall of wind 30.5-33.75 (storm, rocket blast, freight pass-by, rumble, gusts, a dark horn), the
+  sea breaking 33.2, the hush 33.75, **the wall hits 34.45** (SA-04A's section 11 and 12), trees torn 35.6-41.2, THE
+  SPLIT 36.1 (a boom, an ice fissure an octave down, an ice field grinding), blasts 37.9 / 40.0 / 42.4, the flung moon
+  39.5, the remote's overload 37-44 (arcs faster and faster, hum and power-up rising), the wind-up 43.0, **TIME LOCK
+  44.0** (flash boom, ice shatter, electric hit, chord, clunk, the `ring`), frozen to 54.0 (a thin tension drone, a small
+  bells' shimmer an octave down, the deep hum: near-silent, glassy).
+- **LET IT PASS's film**: still frozen, the card 1.9 (chord, ice snapping), the clock's ticks on `JumboPass.steps`, ice
+  cracking as its colour comes back, the wind-up 5.0-8.25 (SA-04A's lens charge), the held breath 8.25 (SA-04A's hush),
+  **the push 9.35** (SA-04A's shot), the wave over the Earth 11.4, JuMBO sent 15.4, the day back 18.4 (wind, a meadow
+  faintly, a soft hit on its card 19.0), the remote's ping 21.8.
+- **World sounds** (mono, `sounds.json` + `HalleyContent` + subtitles, played by `JumboFx`/`JumboPush` where the code
+  played the borrowed ones, pitch 1.0 times the speed slider as before; LUFS measured on the whole cut, the hits' own
+  first second in brackets):
+
+| Sound | Length | LUFS | When it plays |
+|---|---|---|---|
+| jumbo_drone | 7.5 | -19.0 | DRONE 140, +150, +300 (from the sky) |
+| jumbo_brake | 3.3 | -16.4 | BRAKE 440 - 8 |
+| jumbo_lurch | 1.75 | -15.8 | LURCH 544 |
+| jumbo_stop | 3.0 | -13.6 (-12.4) | IMPACT 580, the hit ~0.1 s in |
+| jumbo_wall | 3.35 | -16.0 | 81 ticks before the wall reaches the camera |
+| jumbo_inhale | 0.65 | -17.2 | 13 ticks before it |
+| jumbo_hit | 6.5 | -13.3 (-12.8) | the wall reaching the camera |
+| jumbo_jolt | 2.6 | -16.3 (-14.0) | the later blasts (JOLTS[1..]) |
+| jumbo_split | 4.0 | -15.9 (-13.4) | a fissure opening |
+| jumbo_crumble | 0.8 | -18.4 | a fissure's running tip, every 5 ticks |
+| jumbo_quake | 3.0 | -16.8 | the quake's start and second blast |
+| jumbo_rumble | 1.6 | -18.8 | the quake, every 9 ticks |
+| jumbo_wind | 4.5 | -18.1 | every 90 ticks while the wind blows (ends faded) |
+| jumbo_gust | 2.0 | -17.2 | gusts |
+| jumbo_twister | 2.5 | -17.1 | near a tornado, every 40 ticks |
+| jumbo_drawback | 3.0 | -17.4 | the sea drawing back |
+| jumbo_crest | 1.6 | -17.1 | the crest coming in, every 8 ticks |
+| jumbo_sea | 3.5 | -14.4 (-13.3) | SURGE 664 |
+| jumbo_splash | 1.0 | -16.6 | the flood held, every 9 ticks |
+| jumbo_fling | 4.0 | -15.1 | FLING_CLOSEST - 40 (loudest 2 s in) |
+| jumbo_crackle | 0.5 | -18.1 | the overload 740-880, faster and faster (the caster) |
+| jumbo_overload | 3.0 | -18.1 | OVERLOAD + 40 |
+| jumbo_windup | 2.0 | -17.8 | LOCK - 40, ends on the lock |
+| jumbo_lock | 5.0 | -16.4 (-12.3) | LOCK 880, the hit ~0.1 s in |
+| jumbo_tick | 0.5 | -21.2 | LET IT PASS: each step of its clock |
+| jumbo_thaw | 2.0 | -17.1 | JumboPass.THAW_FROM 44 |
+| jumbo_pass_windup | 4.15 | -16.6 | pass tick 104, ends on the push 187 |
+| jumbo_push | 5.0 | -14.6 (-12.8) | PUSH 187 |
+| jumbo_wave_back | 5.0 | -15.7 | WAVE_BACK - 40 (it rolls over 2 s in) |
+
+Nobody has listened to any of it (Claude can't hear): levels, envelopes and where each hit lands were measured; how it
+sounds is for Adam's ears.
+
+## SA-04B Proxima CME (2026-12-18, Fable, sounds part D1): its film soundtracks and world cuts, made as SA-04A's
+
+Recipe `art/make_proxima_cme_film.sh` (a copy of `make_proxima_film.sh`: its helpers, mix and `cut()`, with its own layers and a
+clock switch): `CLOCK=short|long|both bash art/make_proxima_cme_film.sh [out dir]` (`SONNISS=` the bundle's files folder; about
+10 minutes a clock). Laid out on `ProximaCmeClock` (ticks / 20 = seconds, time 0 = the cast); the recipe warns if the clock's jolts
+or snaps change. Where SA-04A has the same moment (uplink, pull-up and punch, orbit, warp, the arrival and its card, the flash and
+its card, the hush, the impact, the wave) its layers are reused, shifted to our seconds. New for the CME: thirteen jolts (a metal
+thud, a blade-on-metal clang slowed far down, a deep latch, a sub thump, the field groaning), the hold (thin: a wire whine, dry ice
+squealing), twelve snaps (a whip crack, an ice snap, a clang, a sub, an arc), the implosion cut dead to almost nothing for 0.4 s, the
+shot as a heavy roaring fireball (no zaps), the ride beside it (jet roar and fire pitched down, a deep hum), the gate's catch (a deep
+clang, a strained hum rising), its shock wave (a deep whump, highs cut), the fall (a growing roar, a truck's pass slowed for the
+doppler), and a clean glassy aftermath (bell shimmer, a spell's tone, radio static, a coil's hum), no fire.
+
+| File | Length (s) | LUFS | True peak (dBTP) | What |
+|---|---|---|---|---|
+| proxima_cme_film | 59.5 | -16.1 | -1.5 | the short film, stereo, streamed |
+| proxima_cme_film_ext | 102.5 | -16.2 | -1.4 | the extended film, stereo, streamed |
+| proxima_cme_gate | 3.25 | -15.4 | -1.7 | the catch and the hold (CATCH to SHOCK) |
+| proxima_cme_shock | 2.5 | -14.3 | -1.7 | the gate's shock wave |
+| proxima_cme_flash | 2.6 | -14.4 | -1.5 | the flash |
+| proxima_cme_fall | 4.05 | -15.3 | -1.5 | the mass coming down (PILLAR to HUSH) |
+| proxima_cme_fall_ext | 6.45 | -15.5 | -1.5 | the same on the long clock |
+| proxima_cme_inhale | 0.6 | -21.4 | -1.7 | the hush's drawn-in air (SA-04A's own inhale: -23.8) |
+| proxima_cme_impact | 7.0 | -13.5 | -1.2 | the impact (SA-04A's: -13.4) |
+| proxima_cme_wave | 3.5 | -15.4 | -1.5 | the shock wall passing (at 0.5 s into the file) |
+| proxima_cme_after | 8.0 | -18.2 | -1.7 | auroras and static, ends faded, to loop |
+| proxima_cme_windup_far | 18.65 | -20.1 | -1.5 | the jolts and snaps from far off (lowpass 800) |
+| proxima_cme_windup_far_ext | 21.1 | -20.1 | -1.8 | the same on the long clock |
+
+Limiter 0.80 (SA-04A's 0.89 let the Vorbis files reach -0.6 dBTP); the film and each cut get a second gain pass after the limiter,
+and a cut still over -1.1 dBTP is encoded again that much quieter. Measured in the rendered files: every jolt's and snap's onset
+within 0.05 s (one tick) of its tick on both clocks, every cue's hit on its second (table in `RETURN/parts/C3-cme/sounds/D1-notes.md`).
+Sources: `art/sounds/sources.md`, its last section. Nobody has listened to any of it (Claude can't hear): how it sounds is for
+Adam's ears. Not wired yet: part D2 plays them (`ProximaCmeFx`, `HalleyContent`, `sounds.json`).
+
+### The review (2026-12-18, Fable, sounds): what changed in both recipes
+- Every `.ogg` of both recipes is encoded with `-map_metadata -1 -map_metadata:s:a -1`: ffmpeg copied the first input's tags into
+  the output, so the shipped mixes carried a library file's comment (keyword lists), `encoded_by` (publishers' names) and date.
+  Now only the encoder's own tag is left (checked with ffprobe on all 44 files). **SA-04A's `make_proxima_film.sh` has the same
+  leak** (its `proxima_film`, `proxima_impact` ...): it needs the same line and a re-render (not done here: not this part's file).
+- The CME's SA-04B PROXIMA card: its braam now on the card's second (FLASH + 0.25, was + 0.15) with the CORONAL MASS EJECTION card's
+  chord hit under it. Measured: no change in the loudness envelope; the flash's boom 0.25 s before covers it at both clocks.
+- Measuring trap: ffmpeg reading an `.ogg` straight from `G:\My Drive` decodes only the first ~1.0 s of some files (proxima_cme_flash:
+  1.00 s of 2.60). Measure a local copy or a pipe (`cat file | ffmpeg -i pipe: ...`).

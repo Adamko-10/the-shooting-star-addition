@@ -14,7 +14,7 @@ import dev.ss05.halley.client.sky.SkyLook;
 import dev.ss05.halley.content.HalleyContent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.DoubleUnaryOperator;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -29,7 +29,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -47,9 +46,13 @@ import org.joml.Vector3f;
  *
  * <p>Built after the previz Adam approved ({@code RETURN/previz/C2b}, story.js's cmeLand, the shot lists' sounds and cameras.js's
  * filmFrame): every moment is a tick of the plan's clock ({@link ProximaCmePlan#at}: the 59 s film's, or the extended one's when the
- * caster has "Extended cutscenes" on; the whole strike runs on it). There are no sound files of its own: each sound is one of the addon's others or the game's, pitched and
- * layered, and kept ({@link Layer}) so that it can be faded, bent and cut on the strike's clock, whatever the remote's speed slider.
- * The film's space shots get their own layers, heard only while that film plays; the land's own sounds give way to them.
+ * caster has "Extended cutscenes" on; the whole strike runs on it).
+ *
+ * <p>2026-12-18 (Fable, sounds, part D2): its sounds are its own, as SA-04A's ({@link ProximaFx}): the caster's film plays one soundtrack
+ * (proxima_cme_film, or proxima_cme_film_ext for the extended film) through {@link StrikeMusic#film}, and while it plays ({@link #scored})
+ * the land's sounds are left out, so the caster hears only the mix. Everyone else, and a caster without the film, hears the same moments
+ * cut from that mix (art/make_proxima_cme_film.sh) at their ticks, from where they come (the gate, the falling mass, the mark, the star),
+ * kept ({@link Layer}) so that they follow the speed slider and the fall can be cut at the hush. No borrowed or vanilla sound is left.
  */
 public final class ProximaCmeFx {
     private static final List<ProximaCmeFx> ACTIVE = new ArrayList<>();
@@ -59,13 +62,22 @@ public final class ProximaCmeFx {
     /** The impact frames, one tick each: SA-04A's five (ProximaFx.screen; 2026-12-17, C3, round 3: it was its first three, 1.5 ticks each). */
     private static final int[] FRAMES = {9, 15, 10, 17, 2};
     private static final float FRAME_TICKS = 1.0F;
-    private static final String MUSIC = "proxima_cme_music";
-    private static final int MUSIC_AT = 60;
-    private static final double MUSIC_RANGE = 1500.0;
+    // 2026-12-18 (Fable, sounds, D2): the request for "proxima_cme_music" is gone: that track was never made (no file, no sounds.json entry),
+    // so the CME has no music yet; its film's soundtrack carries it
     /** The land's sounds while the caster's film shows space: a breath of them, as if heard from outside. */
     private static final float DUCKED = 0.12F;
+    /**
+     * 2026-12-18 (Fable, sounds, D2): how many ticks before a shock wall reaches the camera its sound starts: proxima_cme_wave peaks 0.5 s in
+     * (D1-notes); the air's shock plays it at pitch 1.25, so 8 ticks there (worked out where it starts, from the pitch it really plays at).
+     */
+    private static final int WAVE_LEAD = 10;
+    /** The aftermath's bed (auroras, static) at its loudest, within the scorch round the bowl: quiet, under everything. */
+    private static final float AFTER_VOLUME = 0.45F;
     private static final int GLINTS = 26;
     private static boolean afterFailed;
+    @Nullable
+    private static AfterBed afterBed;
+    private static int afterAsked;
 
     public final ProximaCmePlan plan;
     public final boolean mine;
@@ -90,15 +102,14 @@ public final class ProximaCmeFx {
     /** The orange glints over the bowl's floor: angle, share of the radius, size and phase, four to one. */
     private final double[] glints = new double[GLINTS * 4];
     private final List<Layer> layers = new ArrayList<>();
+    /** The caster's film's soundtrack (2026-12-18, Fable, sounds, D2: as ProximaFx's), or null; asked for once, when the film is first seen. */
     @Nullable
-    private StrikeMusic music;
-    /** The last tick of the strike's clock and of the film's that were seen (MIN_VALUE: none yet). */
+    private StrikeMusic soundtrack;
+    private boolean soundtrackAsked;
+    /** The last tick of the strike's clock that was seen (MIN_VALUE: none yet). */
     private int last = Integer.MIN_VALUE;
-    private int lastFilm = Integer.MIN_VALUE;
     private double lastAir;
     private double lastWave;
-    private boolean roared;
-    private int nextRumble;
     private boolean removed;
     private boolean broken;
 
@@ -132,6 +143,10 @@ public final class ProximaCmeFx {
             fx.removed();
         }
         ACTIVE.clear();
+        if (afterBed != null) {
+            Minecraft.getInstance().getSoundManager().stop(afterBed);
+            afterBed = null;
+        }
     }
 
     public void removed() {
@@ -143,10 +158,18 @@ public final class ProximaCmeFx {
             minecraft.getSoundManager().stop(layer);
         }
         this.layers.clear();
-        if (this.music != null) {
-            minecraft.getSoundManager().stop(this.music);
-            this.music = null;
+        if (this.soundtrack != null) {
+            minecraft.getSoundManager().stop(this.soundtrack);
+            this.soundtrack = null;
         }
+    }
+
+    /**
+     * Whether this client hears the caster's film's soundtrack, which carries the land's sounds too (2026-12-18, Fable, sounds, D2: ProximaFx's
+     * own): then the world sounds are left out.
+     */
+    boolean scored() {
+        return this.soundtrack != null && Minecraft.getInstance().getSoundManager().isActive(this.soundtrack);
     }
 
     /** The strike's clock (ticks since the cast, at the remote's speed slider). */
@@ -202,27 +225,52 @@ public final class ProximaCmeFx {
                 this.last = t - 1;
                 this.lastAir = this.plan.airRadius(t - 1);
                 this.lastWave = this.plan.waveRadius(t - 1);
-                this.roared = t > this.plan.at.IMPACT + ProximaCmePlan.WAVE_DELAY;
             }
             int from = this.last;
             this.last = Math.max(this.last, t);
+            this.soundtrack();
             if (t > from) {
                 this.landSounds(minecraft, level, camera, from, t);
                 this.shockPassing(level, camera, from, t);
             }
-            this.filmSounds();
             this.landParticles(level, camera, t);
         } catch (RuntimeException failed) {
             this.fail("sounds and particles", failed);
         }
     }
 
+    /**
+     * Your soundtrack, caster: SA-04A's way (ProximaFx), from the film's first tick only (a stream plays only from its start: a film already
+     * well under way, as for a player who joined late, goes without it, and the world sounds play instead); it stops when the film ends or is
+     * skipped (2026-12-18, Fable, sounds, D2).
+     */
+    private void soundtrack() {
+        if (this.soundtrackAsked) {
+            return;
+        }
+        float film = this.host.filmTime(0.0F);
+        if (Float.isNaN(film)) {
+            return;
+        }
+        this.soundtrackAsked = true;
+        if (film < 10.0F) {
+            this.soundtrack = StrikeMusic.film(this.plan.at.extended ? "proxima_cme_film_ext" : "proxima_cme_film", this.host, 0,
+                () -> this.host.filmTime(0.0F), () -> !ACTIVE.contains(this) || Float.isNaN(this.host.filmTime(0.0F)));
+        }
+    }
+
+    /**
+     * 2026-12-18 (Fable, sounds, D2): the land's sounds, the CME's own world cuts (D1-notes' table), each started a tick or two before its moment
+     * so that its hit lands on it (the cut begins 0.05 to 0.1 s before its hit), from where it comes. Volumes by role as SA-04A's (every cut is
+     * levelled for its role already, so each plays whole), falling off with distance as the strike's light does: what comes out of the sky
+     * is heard everywhere in range, the ground's things fall off past the scorch. None while the caster's soundtrack plays.
+     */
     private void landSounds(Minecraft minecraft, ClientLevel level, Vec3 camera, int from, int t) {
         ProximaCmePlan p = this.plan;
         ProximaCmeClock at = p.at;
         double scorch = p.params.scorchRadius();
+        double bowl = p.params.bowlRadius();
         double away = p.horizontal(camera.x, camera.z);
-        // what comes out of the sky is heard everywhere in range, the ground's things fall off past the scorch
         float sky = (float) (1.0 - 0.5 * ProximaCmePlan.smooth((away - 1800.0) / 1400.0));
         float near = (float) (1.0 - 0.75 * ProximaCmePlan.smooth((away - scorch * 1.5) / 2400.0));
         Vec3 gate = p.gatePosition();
@@ -233,142 +281,72 @@ public final class ProximaCmeFx {
                 this.play(press, camera, 0.06F, 1.0F);
             }
         }
-        if (at(from, t, MUSIC_AT) && HalleyClientConfig.lunaMusic() && (this.mine || camera.distanceTo(mark) <= MUSIC_RANGE)
-            && minecraft.getSoundManager().getSoundEvent(HalleyAddon.id(MUSIC)) != null) {
-            this.music = StrikeMusic.play(MUSIC, this.host, MUSIC_AT, () -> this.time(0.0F), () -> !ACTIVE.contains(this));
-        }
-        this.windupFar(camera, from, t, sky);
-        // the gate: heavy panels unfolding far up, the bolt caught, a strained groan while it holds, the thump, the release
-        // 2026-12-17 (Fable, C3, round 3, review): on the gate's new unfolding (SA-04A's speed, GATE+7..GATE+19, ProximaCmeClock.gateOpen), not
-        // the old 44 ticks: the settle ends as it has opened, four clanks 3 ticks apart while the plates swing out (the sound step replaces both)
-        if (at(from, t, at.GATE + 7)) {
-            this.land(HalleyContent.MOON_SETTLE.get(), at.GATE + 7, at.GATE + 20, 0.4F * sky, 0.5F, gate).fade(0, 8).start();
-        }
-        for (int k = 0; k < 4; k++) {
-            if (at(from, t, at.GATE + 7 + 3 * k)) {
-                this.shot(SoundEvents.IRON_DOOR_OPEN, 0.3F * sky, 0.5F + 0.04F * (k % 3), gate);
+        boolean scored = this.scored();
+        if (!scored) {
+            // the windup heard from the land: the jolts and snaps far off, dull, from the red star's way
+            if (at(from, t, at.JOLT0 - 2)) {
+                this.cue(at.extended ? HalleyContent.PROXIMA_CME_WINDUP_FAR_EXT.get() : HalleyContent.PROXIMA_CME_WINDUP_FAR.get(), sky, 1.0F,
+                    this::starWay);
+            }
+            // the gate catches the mass: a deep clang, a strained hum rising while it holds
+            if (at(from, t, at.CATCH - 1)) {
+                this.cue(HalleyContent.PROXIMA_CME_GATE.get(), sky, 1.0F, () -> gate);
+            }
+            // its shock wave: a deep whump from the sky, the highs cut (it is felt as it passes: shockPassing)
+            if (at(from, t, at.SHOCK - 2)) {
+                this.cue(HalleyContent.PROXIMA_CME_SHOCK.get(), sky, 1.0F, () -> gate);
+            }
+            // the flash: all round, as SA-04A's
+            if (at(from, t, at.FLASH - 1)) {
+                this.cue(HalleyContent.PROXIMA_CME_FLASH.get(), sky, 1.0F, null);
+            }
+            // the mass coming down from the gate: a growing roar from where it is, cut at the hush as SA-04A cuts its front's
+            if (at(from, t, at.PILLAR - 1)) {
+                new Layer(at.extended ? HalleyContent.PROXIMA_CME_FALL_EXT.get() : HalleyContent.PROXIMA_CME_FALL.get(), at.HUSH, sky, 1.0F,
+                    () -> ProximaCmeHeavens.massCentre(p, this.time(0.0F))).start();
+            }
+            // the air drawn in, ending on the impact; the impact at the mark
+            if (at(from, t, at.HUSH - 1)) {
+                this.cue(HalleyContent.PROXIMA_CME_INHALE.get(), near, 1.0F, () -> mark);
+            }
+            if (at(from, t, at.IMPACT - 1)) {
+                this.cue(HalleyContent.PROXIMA_CME_IMPACT.get(), near, 1.0F, () -> mark);
             }
         }
-        if (at(from, t, at.CATCH)) {
-            this.shot(HalleyContent.ROCHE_CRACK.get(), 0.6F * sky, 0.7F, gate);
-            this.land(HalleyContent.ROCHE_GROAN.get(), at.CATCH, at.SHOCK, 0.8F * sky, 0.5F, gate)
-                .looping().fade(10, 0)
-                .swell(s -> 0.3 + 0.7 * at.gateHold(s)).bend(s -> 1.0 + 0.7 * at.gateHold(s)).start();
-        }
-        // its shock wave: a deep "whump" from the sky, all highs cut, then a second of nothing (it hits as it passes: shockPassing)
-        if (at(from, t, at.SHOCK)) {
-            this.land(HalleyContent.PROXIMA_IMPACT.get(), at.SHOCK, at.SHOCK + 26, 0.85F * sky, 0.5F, gate).fade(0, 12).start();
-            this.land(HalleyContent.MOON_SHOCKWAVE.get(), at.SHOCK, at.SHOCK + 20, 0.5F * sky, 0.5F, gate).fade(0, 10).start();
-        }
-        if (at(from, t, at.GATE_FIRES)) {
-            this.land(HalleyContent.ROCHE_TEAR.get(), at.GATE_FIRES, at.FLASH + 10, 0.6F * sky, 1.3F, gate).fade(0, 10).start();
-        }
-        // the flash: a searing white rush
-        if (at(from, t, at.FLASH)) {
-            this.shot(HalleyContent.PROXIMA_FLASH.get(), sky, 1.0F, null);
-        }
-        // the mass leaving the gate (was the pillar; the sounds are remade next): a roar coming down from above, lower and louder, the radio's whine in it, the ground starting
-        // to hum; all cut at the hush
-        if (at(from, t, at.PILLAR)) {
-            Vec3 above = mark.add(0.0, 150.0, 0.0);
-            this.land(HalleyContent.PROXIMA_FRONT.get(), at.PILLAR, at.HUSH, 0.9F * sky, 1.0F, gate).start();
-            this.land(HalleyContent.MOON_FALL.get(), at.PILLAR, at.HUSH, sky, 0.85F, above).fade(20, 0)
-                .swell(s -> 0.4 + 0.6 * ProximaCmePlan.ramp(s, at.PILLAR, at.HUSH))
-                .bend(s -> 1.1 - 0.3 * ProximaCmePlan.ramp(s, at.PILLAR, at.HUSH)).start();
-        }
-        int hum = at.PILLAR + (at.HUSH - at.PILLAR) * 3 / 8;
-        if (at(from, t, hum)) {
-            this.land(HalleyContent.ROCHE_HUM.get(), hum, at.HUSH, 0.7F * near, 0.6F, mark).looping().fade((at.HUSH - hum) * 3 / 4, 0).start();
-        }
-        // the breath drawn in, ending on the impact
-        if (at(from, t, at.IMPACT - 13)) {
-            this.shot(HalleyContent.PROXIMA_INHALE.get(), 0.9F * near, 1.0F, null);
-        }
         if (at(from, t, at.IMPACT)) {
-            this.impact(level, near);
+            this.impact(level);
         }
-        // the air's shock passing the camera: a hard slap, a jolt, dust and leaves thrown outward
+        // the air's shock passing the camera: its sound a little ahead (it peaks as the shock arrives), then a hard slap, a jolt, dust and leaves
+        // thrown outward (inside the bowl the impact itself is the blast)
         double air = p.airRadius(t);
+        // 2026-12-18 (Fable, sounds, review): the lead from the pitch it really plays at: 1.25 x the speed is held at 2.0, so above speed 1.6
+        // the file runs slower than the clock and its peak needs more ticks (8 at speed 1, as before)
+        int airLead = (int) Math.ceil(WAVE_LEAD * this.speedPitch / Mth.clamp(1.25F * this.speedPitch, 0.5F, 2.0F) - 1.0E-4);
+        if (!scored && away >= bowl && away < scorch * 4.0 && p.airRadius(from + airLead) < away && p.airRadius(t + airLead) >= away) {
+            this.cue(HalleyContent.PROXIMA_CME_WAVE.get(), 0.7F * near, 1.25F, null);
+        }
         if (t > at.IMPACT && this.lastAir < away && air >= away && away < scorch * 4.0) {
-            this.shot(HalleyContent.PROXIMA_WAVE.get(), near, 1.25F, null);
-            this.shot(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6F * near, 0.6F, null);
             this.host.shake(camera, away < scorch * 2.0 ? 0.6F : 0.35F, 60.0);
             this.slap(level, camera, new Vec3(camera.x - mark.x, 0.0, camera.z - mark.z), 1.0F, true);
         }
         this.lastAir = air;
-        // the wall of fire: its roar as it nears (arriving high, leaving low), a jolt as it reaches the camera
+        // the shock wall: its sound from the wall's way, starting so that it peaks as the wall reaches the camera; a jolt as it does
         double wave = p.waveRadius(t);
         boolean rolling = this.rolling(t);
-        if (rolling && !this.roared && away >= wave - 2.0 && away - wave < 120.0) {
-            this.roared = true;
-            Vec3 front = this.toward(camera, wave);
-            this.land(HalleyContent.MOON_SHOCKWAVE.get(), t, t + 260, 1.0F, 1.0F, front).fade(0, 40)
-                .bend(s -> 1.15 - 0.45 * ProximaCmePlan.ramp(s, t, t + 200)).start();
+        if (!scored && away > bowl && away <= scorch && p.waveRadius(from + WAVE_LEAD) < away && p.waveRadius(t + WAVE_LEAD) >= away) {
+            this.cue(HalleyContent.PROXIMA_CME_WAVE.get(), near, 1.0F, () -> this.toward(Minecraft.getInstance().gameRenderer.getMainCamera()
+                .getPosition(), this.plan.waveRadius(this.time(0.0F))));
         }
         if (rolling && this.lastWave < away && wave >= away) {
-            this.shot(HalleyContent.PROXIMA_WAVE.get(), 1.0F, 0.9F, null);
             this.host.shake(camera, 0.5F, 60.0);
         }
         this.lastWave = wave;
-        // afterwards: far rumbles, glass ticking in the bowl as it cools
-        if (t > at.IMPACT + 80 && t >= this.nextRumble) {
-            this.nextRumble = t + 100 + this.random.nextInt(80);
-            this.shot(HalleyContent.MOON_AFTERSHOCK.get(), 0.45F * near, 0.7F + 0.2F * this.random.nextFloat(), mark);
-        }
-        if (t > at.IMPACT + 40 && away < p.params.bowlRadius() * 1.3) {
-            if (this.random.nextFloat() < 0.08F) {
-                this.play(SoundEvents.GLASS_HIT, camera.add(this.gauss(6.0), -1.0, this.gauss(6.0)), 0.03F,
-                    1.5F + 0.5F * this.random.nextFloat());
-            }
-            if (this.random.nextFloat() < 0.01F) {
-                this.play(HalleyContent.ROCHE_STEAM.get(), camera.add(this.gauss(8.0), -1.0, this.gauss(8.0)), 0.04F, 1.2F);
-            }
-        }
+        // (afterwards: the auroras and the static, a quiet bed round the bowl: tickAfter)
     }
 
-    /**
-     * 2026-12-17 (Fable, C3): the windup as the land hears it, far off and quiet, from the red star's way (the previz's reel cme_ground: "a faint
-     * high tone; far, dull clangs with the jolts", then "cracks, far off, faster and faster; silence as it goes out; two far booms"): the
-     * star's tone swelling with its throbs and climbing with the winding, a clang and a groan on every jolt (each a step higher), a thin
-     * whine while it is held, a whip crack on every snap, the suck-in of the implosion and its silence, then the bounce.
-     */
-    private void windupFar(Vec3 camera, int from, int t, float sky) {
-        ProximaCmeClock at = this.plan.at;
-        Vec3 star = camera.add(this.plan.starDirection().scale(1000.0));
-        int kindle = Math.max(20, at.STAR - 40);
-        if (at(from, t, kindle)) {
-            this.land(HalleyContent.HUM.get(), kindle, at.POINT, 0.35F * sky, 1.5F, star).looping()
-                .swell(s -> Math.min(1.0, at.starBright(s) * 1.4))
-                .bend(s -> 1.0 + 0.22 * ProximaCmePlan.smooth(at.wound(s)) + 0.1 * at.strain(s)).start();
-        }
-        for (int i = 0; i < at.jolts(); i++) {
-            int jolt = (int) Math.ceil(at.jolt(i));
-            float step = i / (float) (at.jolts() - 1);
-            if (at(from, t, jolt)) {
-                this.shot(SoundEvents.ANVIL_LAND, 0.14F * sky, 0.5F + 0.1F * step, star);
-            }
-            if (at(from, t, jolt + 3)) {
-                this.land(HalleyContent.ROCHE_GROAN.get(), jolt + 3, jolt + 28, 0.16F * sky, 0.5F + 0.3F * step, star).fade(2, 12).start();
-            }
-        }
-        if (at(from, t, at.HOLD)) {
-            this.land(SoundEvents.BEACON_AMBIENT, at.HOLD, at.SNAP, 0.1F * sky, 1.6F, star).looping().fade(20, 6).start();
-        }
-        for (int n = 0; n < ProximaCmeClock.LINES; n++) {
-            if (at(from, t, (int) Math.ceil(at.snap(n)))) {
-                this.shot(HalleyContent.ROCHE_CRACK.get(), 0.22F * sky, 1.35F, star);
-            }
-        }
-        if (at(from, t, at.IMPLOSION)) {
-            this.land(HalleyContent.PROXIMA_INHALE.get(), at.IMPLOSION, at.POINT, 0.35F * sky, 0.6F, star).start();
-        }
-        // eight ticks of silence, then two far booms, the second lower
-        if (at(from, t, at.BOUNCE)) {
-            this.shot(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.55F * sky, 0.5F, star);
-        }
-        if (at(from, t, at.BOUNCE + 4)) {
-            this.shot(HalleyContent.BOOM.get(), 0.6F * sky, 0.5F, star);
-        }
+    /** Where the red star is from the camera: the windup's far sounds come from there. */
+    private Vec3 starWay() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(this.plan.starDirection().scale(1000.0));
     }
 
     /**
@@ -385,28 +363,28 @@ public final class ProximaCmeFx {
         }
         double passes = p.shockPasses(camera);
         float k = (float) Math.min(1.0, 2.5 * p.shockShown(passes));
-        if (k < 0.05F || !at(from, t, (int) Math.ceil(passes))) {
+        if (k < 0.05F) {
             return;
         }
         Vec3 gate = p.gatePosition();
-        this.shot(HalleyContent.PROXIMA_WAVE.get(), 0.8F * k, 1.1F, gate);
-        this.land(SoundEvents.ELYTRA_FLYING, t, t + 44, 0.55F * k, 0.8F, null).looping().fade(3, 32).start();
-        for (int i = 0; i < 3; i++) {
-            this.play(SoundEvents.GRASS_BREAK, camera.add(this.gauss(5.0), this.gauss(1.0), this.gauss(5.0)), 0.04F * k,
-                0.6F + 0.3F * this.random.nextFloat());
+        // 2026-12-18 (Fable, sounds, D2): the CME's own shock-wall sound from the gate's way (SA-04A plays its one wave sound for both its walls,
+        // pitched apart; so does this), started so that it peaks as the shell passes; no vanilla wind or grass any more
+        int lead = (int) Math.ceil(passes) - WAVE_LEAD;
+        if (at(from, t, Math.max(p.at.SHOCK, lead)) && !this.scored()) {
+            this.cue(HalleyContent.PROXIMA_CME_WAVE.get(), 0.8F * k, 1.1F, () -> gate);
+        }
+        if (!at(from, t, (int) Math.ceil(passes))) {
+            return;
         }
         this.host.shake(camera, 0.4F * k, 60.0);
         this.slap(level, camera, new Vec3(camera.x - gate.x, 0.0, camera.z - gate.z), k, false);
     }
 
-    /** IMPACT: a falling sub thump and a crack, the explosion, fire thrown out of the bowl, a hard shake reaching far. */
-    private void impact(ClientLevel level, float near) {
+    /** IMPACT: the explosion, fire thrown out of the bowl, a hard shake reaching far (its sound: proxima_cme_impact, from landSounds). */
+    private void impact(ClientLevel level) {
         ProximaCmePlan p = this.plan;
         Vec3 mark = p.target;
         double bowl = p.params.bowlRadius();
-        this.land(HalleyContent.PROXIMA_IMPACT.get(), p.at.IMPACT, p.at.IMPACT + 140, near, 1.0F, mark).start();
-        this.land(HalleyContent.ROCHE_IMPACT.get(), p.at.IMPACT, p.at.IMPACT + 320, 0.8F * near, 0.7F, mark)
-            .fade(0, 60).start();
         this.host.shake(mark, 0.9F, p.params.scorchRadius() * 4.0);
         // (2026-12-18, Fable, C3, round 4 review: SA-04A's one explosion at the mark (ProximaFx), no longer a ring of six more round the bowl: each
         // threw vanilla's grey puffs for about eight ticks, the smoke Adam turned down ("too much smoke"; his pick: no smoke at all))
@@ -449,263 +427,6 @@ public final class ProximaCmeFx {
                 double fling = 0.6 + this.random.nextDouble() * 0.8;
                 this.particle(level, leaf, new Vec3(x, ground + 2.0 + this.random.nextDouble() * 4.0, z), out.x * fling, 0.1, out.z * fling);
             }
-        }
-    }
-
-    /** The film's own sounds, a set for each of its shots the land does not cover; each heard only while the film plays. */
-    private void filmSounds() {
-        float now = this.filmTime(0.0F);
-        if (Float.isNaN(now)) {
-            this.lastFilm = Integer.MIN_VALUE;
-            return;
-        }
-        int ft = Mth.floor(now);
-        if (this.lastFilm == Integer.MIN_VALUE) {
-            this.lastFilm = ft < 20 ? -1 : ft - 1;
-        }
-        int from = this.lastFilm;
-        if (ft <= from) {
-            return;
-        }
-        this.lastFilm = ft;
-        ProximaCmeClock at = this.plan.at;
-        this.filmOpening(from, ft);
-        this.filmStar(from, ft);
-        this.filmWindup(from, ft);
-        this.filmBolt(from, ft);
-        // long only: seen from orbit: nearly silent, the thump felt rather than heard, a faint crackle as the auroras light
-        if (at(from, ft, at.ORBIT)) {
-            this.film(HalleyContent.PROXIMA_IMPACT.get(), at.ORBIT, at.WAVE_SHOT, 0.35F, 0.5F).fade(0, 30).start();
-        }
-        if (every(from, ft, at.ORBIT + 18, at.WAVE_SHOT - 10, 18)) {
-            this.filmShot(HalleyContent.MOON_SIZZLE.get(), ft, 0.12F, 1.6F, 40);
-        }
-        // the wave, from in front of it: trees bursting like gunfire, debris
-        if (at(from, ft, at.WAVE_SHOT + 10)) {
-            this.film(HalleyContent.MOON_DEBRIS.get(), at.WAVE_SHOT + 10, at.AFTER, 0.6F, 0.8F).fade(0, 20).start();
-        }
-        // afterwards: the wind coming back
-        if (at(from, ft, at.AFTER)) {
-            this.film(SoundEvents.ELYTRA_FLYING, at.AFTER, at.FILM_END, 0.3F, 0.5F).looping().fade(40, 30).start();
-        }
-    }
-
-    /** The uplink, leaving Earth, the transit. */
-    private void filmOpening(int from, int ft) {
-        ProximaCmeClock at = this.plan.at;
-        // the uplink: the Flare's hum an octave lower, a second tone under it
-        if (at(from, ft, 9)) {
-            this.film(HalleyContent.HUM.get(), 9, at.LEAVE, 0.6F, 0.5F).fade(10, 10).start();
-            this.film(HalleyContent.ROCHE_HUM.get(), 9, at.LEAVE, 0.45F, 0.75F).fade(14, 10).start();
-        }
-        // leaving Earth: wind rushing past, cut at the white punch to near silence and a deep drone for space
-        if (at(from, ft, at.LEAVE)) {
-            this.film(SoundEvents.ELYTRA_FLYING, at.LEAVE, at.ORBIT_VIEW, 0.8F, 1.2F).looping().fade(6, 0)
-                .swell(s -> 0.4 + 0.6 * ProximaCmePlan.ramp(s, at.LEAVE, at.ORBIT_VIEW)).start();
-        }
-        if (at(from, ft, at.ORBIT_VIEW - 3)) {
-            this.filmShot(HalleyContent.EVAC.get(), ft, 0.6F, 0.7F, 30);
-        }
-        if (at(from, ft, at.ORBIT_VIEW)) {
-            this.film(HalleyContent.ROCHE_HUM.get(), at.ORBIT_VIEW, at.TRANSIT + 4, 0.7F, 0.55F).fade(12, 6).start();
-        }
-        // the transit: a long rising rush, stopped hard into silence at the white (the short film's runs straight on into the star)
-        if (at(from, ft, at.TRANSIT)) {
-            int end = at.STAR - 2;
-            this.film(HalleyContent.APPROACH.get(), at.TRANSIT, end, 0.9F, 1.9F).start();
-            this.film(SoundEvents.ELYTRA_FLYING, at.TRANSIT, end, 0.7F, 0.6F).looping().fade(20, 0)
-                .swell(s -> 0.3 + 0.7 * ProximaCmePlan.ramp(s, at.TRANSIT, end))
-                .bend(s -> 1.0 + 1.6 * ProximaCmePlan.ramp(s, at.TRANSIT, end)).start();
-        }
-    }
-
-    /**
-     * At Proxima. The long film: the star's surface (a huge low roar, close, that echoes on lower inside the sphere; crackle and hiss; the
-     * arch's hum passing overhead), the inside, servos by the thousand as the iris opens, falling away as it leaves. The short film comes out
-     * of the streaks upon the sphere already being wound: the rush breaks off into a deep hum, and a clang at once.
-     */
-    private void filmStar(int from, int ft) {
-        ProximaCmeClock at = this.plan.at;
-        if (!at.extended) {
-            if (at(from, ft, at.STAR)) {
-                this.filmShot(SoundEvents.ANVIL_LAND, ft, 0.6F, 0.5F, 40);
-                this.filmShot(HalleyContent.ROCHE_GROAN.get(), ft, 0.5F, 0.55F, 30);
-            }
-            return;
-        }
-        if (at(from, ft, at.STAR)) {
-            this.film(HalleyContent.MOON_FALL.get(), at.STAR, at.OUT + 20, 1.0F, 0.5F).fade(4, 40)
-                .swell(s -> s < at.INSIDE ? 1.0 : 0.6).start();
-        }
-        if (at(from, ft, at.STAR + 6) || at(from, ft, at.STAR + 72)) {
-            this.film(HalleyContent.MOON_SIZZLE.get(), ft, at.INSIDE, 0.45F, 0.8F).fade(0, 6).start();
-        }
-        if (at(from, ft, at.STAR + 24)) {
-            int arch = at.STAR + 24;
-            this.film(HalleyContent.ROCHE_HUM.get(), arch, at.INSIDE, 0.8F, 0.5F)
-                .swell(s -> 0.2 + 0.8 * Math.sin(Math.PI * ProximaCmePlan.ramp(s, arch, at.INSIDE))).start();
-        }
-        if (ft >= at.IRIS && ft < at.OUT && this.random.nextFloat() < 0.3F) {
-            this.filmShot(this.random.nextBoolean() ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT, ft,
-                0.08F + 0.1F * this.random.nextFloat(), 0.5F + 0.5F * this.random.nextFloat(), 20);
-        }
-        if (every(from, ft, at.IRIS + 2, at.OUT, 3)) {
-            this.filmShot(SoundEvents.IRON_DOOR_CLOSE, ft, 0.4F, (ft - at.IRIS) % 6 < 3 ? 0.5F : 0.62F, 30);
-        }
-    }
-
-    /**
-     * 2026-12-17 (Fable, C3): THE WINDUP ("wind and snap", his pick), as the film's shot lists hear it. The rings take hold: two enormous
-     * bearings beginning to turn, one low, one lower, and a rising hum as each line catches. Each jolt: a ratchet the size of a moon, a
-     * clang, a groan of metal after it; the hum climbs a step with every one. Held: almost nothing, a wire-thin whine, metal ticking, one
-     * long creak. The snaps: a crack like a whip, a falling twang, an echo off the sphere, at the end run together into one tearing roar.
-     * The implosion: every sound sucked backwards into one point (all of these are cut there), eight ticks of true silence, then a double
-     * boom, the second one lower, and glass.
-     */
-    private void filmWindup(int from, int ft) {
-        ProximaCmeClock at = this.plan.at;
-        // (the short film comes upon it already wound a little: nothing of it before the film is there)
-        int bed = Math.max(at.RINGS, at.STAR);
-        // 2026-12-17 (Fable, C3, integration): the long film's hum comes in as it backs out of the iris (its shot "the rings take hold"
-        // starts at OUT), under the surface's roar falling away, so the pull back to the whole sphere is not two seconds of silence
-        int hum = at.extended ? at.OUT : bed;
-        if (at(from, ft, hum)) {
-            this.film(HalleyContent.ROCHE_HUM.get(), hum, at.POINT, 0.7F, 0.5F).looping().fade(at.extended ? 40 : 6, 0)
-                .swell(s -> s < at.HOLD ? 1.0 : s < at.SNAP ? 0.4 : 0.8)
-                .bend(s -> 1.0 + 0.9 * at.wound(s) + 1.2 * at.cave(s)).start();
-        }
-        if (at(from, ft, bed) && at.JOLT0 - bed > 20) {
-            this.film(HalleyContent.MOON_SETTLE.get(), bed, at.JOLT0, 0.6F, 0.5F).fade(10, 20).start();
-            this.film(HalleyContent.ROCHE_GROAN.get(), bed, at.JOLT0, 0.45F, 0.5F).looping().fade(30, 20)
-                .bend(s -> 1.0 + 0.2 * at.align(s)).start();
-        }
-        for (int k = 0; k < ProximaCmeClock.LINES; k++) {
-            int caught = at.RINGS + 24 + (int) ((at.JOLT0 - at.RINGS - 26) * (k + 0.5) / ProximaCmeClock.LINES);
-            if (caught >= bed && at(from, ft, caught)) {
-                this.filmShot(SoundEvents.BEACON_POWER_SELECT, ft, 0.3F, 0.5F + 0.04F * k, 40);
-            }
-        }
-        for (int i = 0; i < at.jolts(); i++) {
-            int jolt = (int) Math.ceil(at.jolt(i));
-            if (jolt < bed) {
-                continue;
-            }
-            float step = i / (float) (at.jolts() - 1);
-            if (at(from, ft, jolt)) {
-                this.filmShot(SoundEvents.IRON_DOOR_CLOSE, ft, 0.8F, 0.5F, 20);
-                this.filmShot(SoundEvents.ANVIL_LAND, ft, 0.6F, 0.5F + 0.15F * step, 40);
-                this.filmShot(HalleyContent.ROCHE_CRACK.get(), ft, 0.35F, 0.55F, 30);
-            }
-            if (at(from, ft, jolt + 3)) {
-                this.film(HalleyContent.ROCHE_GROAN.get(), jolt + 3, jolt + 30, 0.55F, 0.55F + 0.35F * step).fade(2, 14).start();
-            }
-        }
-        if (at(from, ft, at.HOLD)) {
-            this.film(SoundEvents.BEACON_AMBIENT, at.HOLD, at.SNAP, 0.35F, 1.7F).looping().fade(20, 0).start();
-            this.film(HalleyContent.MOON_SETTLE.get(), at.HOLD + 10, at.SNAP, 0.5F, 0.5F).fade(10, 20).start();
-        }
-        if (ft >= at.HOLD && ft < at.SNAP && this.random.nextFloat() < 0.12F) {
-            this.filmShot(SoundEvents.CHAIN_HIT, ft, 0.1F + 0.08F * this.random.nextFloat(), 1.4F + 0.5F * this.random.nextFloat(), 10);
-        }
-        for (int n = 0; n < ProximaCmeClock.LINES; n++) {
-            int snap = (int) Math.ceil(at.snap(n));
-            if (at(from, ft, snap)) {
-                this.filmShot(HalleyContent.ROCHE_CRACK.get(), ft, 0.9F, 1.3F + 0.02F * n, 30);
-                this.film(HalleyContent.ROCHE_RING.get(), snap, snap + 24, 0.5F, 1.4F).fade(0, 8)
-                    .bend(s -> 1.0 - 0.45 * ProximaCmePlan.ramp(s, snap, snap + 20)).start();
-            }
-            // the echo off the sphere, until they come too fast for one
-            if (n < 8 && at(from, ft, snap + 6)) {
-                this.filmShot(HalleyContent.ROCHE_CRACK.get(), ft, 0.3F, 0.9F, 30);
-            }
-        }
-        int roar = (int) Math.ceil(at.snap(6));
-        if (at(from, ft, roar)) {
-            this.film(HalleyContent.MOON_TEAR.get(), roar, at.POINT, 0.85F, 0.8F).fade(8, 0)
-                .swell(s -> 0.4 + 0.6 * ProximaCmePlan.ramp(s, roar, at.IMPLOSION)).start();
-        }
-        if (at(from, ft, at.IMPLOSION)) {
-            this.film(HalleyContent.PROXIMA_INHALE.get(), at.IMPLOSION, at.POINT, 1.0F, 0.5F).start();
-        }
-        int suck = at.IMPLOSION + (at.POINT - at.IMPLOSION) / 4;
-        if (at(from, ft, suck)) {
-            this.film(HalleyContent.MOON_INHALE.get(), suck, at.POINT, 0.9F, 0.75F).start();
-        }
-        if (at(from, ft, at.BOUNCE)) {
-            this.film(HalleyContent.PROXIMA_IMPACT.get(), at.BOUNCE, at.FIRE + 6, 1.0F, 0.9F).fade(0, 6).start();
-        }
-        if (at(from, ft, at.BOUNCE + 2)) {
-            this.filmShot(SoundEvents.GLASS_BREAK, ft, 0.8F, 0.5F, 30);
-        }
-        if (at(from, ft, at.BOUNCE + 4)) {
-            this.film(HalleyContent.BOOM.get(), at.BOUNCE + 4, at.FIRE + 20, 1.0F, 0.6F).fade(0, 12).start();
-        }
-        if (at(from, ft, at.BOUNCE + 5)) {
-            this.filmShot(SoundEvents.GLASS_BREAK, ft, 0.6F, 0.7F, 30);
-        }
-        if (at(from, ft, at.BOUNCE + 6)) {
-            this.film(HalleyContent.ROCHE_RING.get(), at.BOUNCE + 6, at.RIDE, 0.5F, 1.0F).fade(0, 10).start();
-        }
-    }
-
-    /** It fires, the relay (long only), the gate. */
-    private void filmBolt(int from, int ft) {
-        ProximaCmeClock at = this.plan.at;
-        // the bolt's scream runs on to the relay, or in the short film all the way to the gate
-        int ride = at.extended ? at.RELAY_SHOT : at.GATE;
-        // a crack, a falling sub, a roar with a metal ring; then beside the bolt its steady scream
-        if (at(from, ft, at.FIRE)) {
-            this.film(HalleyContent.ROCHE_CRACK.get(), at.FIRE, at.RIDE + 20, 1.0F, 1.0F).start();
-            this.film(HalleyContent.PROXIMA_IMPACT.get(), at.FIRE, ride, 0.9F, 0.6F).fade(0, 20).start();
-        }
-        if (at(from, ft, at.FIRE + 2)) {
-            this.film(HalleyContent.MOON_TEAR.get(), at.FIRE + 2, ride, 0.8F, 0.9F).fade(0, 10).start();
-        }
-        if (at(from, ft, at.RIDE)) {
-            this.film(HalleyContent.ROCHE_WHISTLE.get(), at.RIDE, ride, 0.55F, 0.9F).looping().fade(8, 4).start();
-            this.film(SoundEvents.ELYTRA_FLYING, at.RIDE, ride, 0.6F, 1.5F).looping().fade(8, 4).start();
-        }
-        // long only: the bolt arriving as a rising scream, a deep gong as it hits the relay, the narrower bolt's hum after
-        if (at(from, ft, at.RELAY_SHOT)) {
-            this.film(HalleyContent.ROCHE_WHISTLE.get(), at.RELAY_SHOT, at.RELAY_HIT + 1, 0.8F, 2.0F)
-                .swell(s -> 0.3 + 0.7 * ProximaCmePlan.ramp(s, at.RELAY_SHOT, at.RELAY_HIT)).start();
-        }
-        if (at(from, ft, at.RELAY_HIT)) {
-            this.filmShot(SoundEvents.BELL_BLOCK, ft, 1.0F, 0.5F, 60);
-            this.filmShot(SoundEvents.BELL_RESONATE, ft, 0.6F, 0.5F, at.GATE - ft);
-            this.film(HalleyContent.ROCHE_RING.get(), at.RELAY_HIT, at.GATE, 0.6F, 0.5F).fade(0, 24).start();
-        }
-        if (at(from, ft, at.RELAY_HIT + 4)) {
-            this.film(SoundEvents.BEACON_AMBIENT, at.RELAY_HIT + 4, at.GATE, 0.3F, 1.6F).looping().fade(10, 10).start();
-        }
-        // the gate: heavy panels unfolding over a low, tense bed; a strained, rising groan and rattling as it holds; the whump
-        // with all highs cut as it vents; the release
-        if (at(from, ft, at.GATE)) {
-            this.film(HalleyContent.ROCHE_HUM.get(), at.GATE, at.SHOCK, 0.45F, 0.5F).looping().fade(20, 0).start();
-        }
-        if (at(from, ft, at.GATE + 8)) {
-            this.film(HalleyContent.MOON_SETTLE.get(), at.GATE + 8, at.CATCH, 0.6F, 0.6F).fade(0, 8).start();
-        }
-        if (every(from, ft, at.GATE + 8, at.CATCH - 4, 3)) {
-            this.filmShot(SoundEvents.IRON_DOOR_OPEN, ft, 0.45F, (ft - at.GATE) / 3 % 2 == 0 ? 0.5F : 0.56F, 30);
-        }
-        if (at(from, ft, at.CATCH)) {
-            this.filmShot(HalleyContent.ROCHE_CRACK.get(), ft, 0.8F, 0.7F, 80);
-            this.filmShot(HalleyContent.PROXIMA_WAVE.get(), ft, 0.7F, 0.7F, 80);
-            this.film(HalleyContent.ROCHE_GROAN.get(), at.CATCH, at.SHOCK, 1.0F, 0.5F).looping().fade(10, 0)
-                .swell(s -> 0.35 + 0.65 * at.gateHold(s)).bend(s -> 1.0 + 0.8 * at.gateHold(s)).start();
-        }
-        double shake = at.gateShake(ft);
-        if (ft > at.CATCH && this.random.nextFloat() < 0.6 * shake * shake) {
-            this.filmShot(SoundEvents.CHAIN_HIT, ft, 0.25F, 0.6F + 0.4F * this.random.nextFloat(), 10);
-        }
-        if (at(from, ft, at.SHOCK)) {
-            this.film(HalleyContent.PROXIMA_IMPACT.get(), at.SHOCK, at.FLASH, 1.0F, 0.5F).fade(0, 8).start();
-            this.film(HalleyContent.MOON_SHOCKWAVE.get(), at.SHOCK, at.FLASH, 0.7F, 0.55F).fade(0, 8).start();
-        }
-        if (at(from, ft, at.GATE_FIRES)) {
-            this.film(HalleyContent.MOON_TEAR.get(), at.GATE_FIRES, at.FLASH + 2, 0.9F, 1.3F).start();
-            this.filmShot(HalleyContent.ROCHE_CRACK.get(), ft, 0.7F, 1.2F, 40);
         }
     }
 
@@ -820,9 +541,7 @@ public final class ProximaCmeFx {
             if (level.getFluidState(at).is(FluidTags.WATER) && level.canSeeSky(at.above())) {
                 this.particle(level, ParticleTypes.CLOUD, Vec3.atCenterOf(at).add(0.0, 0.6, 0.0), this.gauss(0.02),
                     0.06 + this.random.nextDouble() * 0.08, this.gauss(0.02));
-                if (this.random.nextFloat() < 0.04F) {
-                    this.play(SoundEvents.FIRE_EXTINGUISH, Vec3.atCenterOf(at), 0.02F, 0.6F + this.random.nextFloat() * 0.4F);
-                }
+                // (2026-12-18, Fable, sounds, D2: its vanilla hiss is gone: no vanilla sound in the CME)
             }
         }
     }
@@ -832,7 +551,6 @@ public final class ProximaCmeFx {
         Vec3 mark = this.plan.target;
         double facing = Math.atan2(camera.z - mark.z, camera.x - mark.x);
         double spread = wide ? 1.1 : Math.min(1.0, 60.0 / Math.max(1.0, wave));
-        boolean heard = false;
         for (int i = 0; i < this.count(wide ? 36 : 14); i++) {
             double a = facing + this.gauss(spread);
             double x = mark.x + Math.cos(a) * (wave + 3.0);
@@ -849,16 +567,8 @@ public final class ProximaCmeFx {
                 }
                 // (2026-12-18, C3, round 4: a flame, no smoke)
                 this.particle(level, ParticleTypes.FLAME, top, Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4);
-                // a tree bursting: like gunfire, one at a time; heard from the film's camera far off too, along its line
-                if (!heard && this.random.nextFloat() < (wide ? 0.4F : 0.3F)) {
-                    heard = true;
-                    if (top.distanceTo(camera) < 48.0) {
-                        this.play(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, top, 0.12F, 0.5F + 0.3F * this.random.nextFloat());
-                    } else if (wide) {
-                        this.shot(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.25F + 0.25F * this.random.nextFloat(),
-                            0.5F + 0.3F * this.random.nextFloat(), top);
-                    }
-                }
+                // (2026-12-18, Fable, sounds, D2: the trees bursting were vanilla's door-breaking sound: gone; the wall's own sound,
+                // proxima_cme_wave, carries it)
                 continue;
             }
             Vec3 at = new Vec3(x, ground + 0.5, z);
@@ -871,7 +581,7 @@ public final class ProximaCmeFx {
 
     // ---- After the strike, every client tick: the storm, the hot bowl. --------------------------------------------------------
 
-    /** From the client tick, also long after a strike: the storm, the hot bowl. */
+    /** From the client tick, also long after a strike: the storm, the hot bowl, the aftermath's sound. */
     public static void tickAfter() {
         if (afterFailed) {
             return;
@@ -881,11 +591,12 @@ public final class ProximaCmeFx {
         if (level == null || minecraft.isPaused()) {
             return;
         }
-        ProximaCmeAfter.Sight sight = ProximaCmeAfter.sight(0.0F);
-        if (sight == null) {
-            return;
-        }
         try {
+            ProximaCmeAfter.Sight sight = ProximaCmeAfter.sight(0.0F);
+            if (sight == null) {
+                afterBed(minecraft, 0.0F);
+                return;
+            }
             boolean first = true;
             for (ProximaCmeAfter.Sight each : ProximaCmeAfter.sights(0.0F)) {
                 after(minecraft, level, each, first);
@@ -904,26 +615,72 @@ public final class ProximaCmeFx {
         double storm = first ? ProximaCmeAfter.storm(0.0F, camera) : 0.0;
         if (storm > 0.03) {
             sparks(level, camera, random, storm);
-            // the radio out: a faint static crackle now and then
-            if (sight.since() < ProximaCmePlan.Sky.RADIO_LASTS && random.nextFloat() < 0.025F * storm) {
-                minecraft.getSoundManager().play(new SimpleSoundInstance(SoundEvents.FIRE_AMBIENT.getLocation(), SoundSource.AMBIENT,
-                    (float) (0.25 * storm), 1.6F + 0.4F * random.nextFloat(), SoundInstance.createUnseededRandom(), false, 0,
-                    SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true));
-            }
         }
         double since = sight.since();
-        // a faint crackle now and then while the auroras burn overhead
-        if (first && since > 0.0 && random.nextFloat() < 0.004F) {
-            SkyLook aurora = aurora(0.0F, camera);
-            if (aurora != null && random.nextFloat() < aurora.aurora()) {
-                minecraft.getSoundManager().play(new SimpleSoundInstance(SoundEvents.FIRE_AMBIENT.getLocation(), SoundSource.AMBIENT,
-                    0.08F, 1.9F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true));
-            }
+        // 2026-12-18 (Fable, sounds, D2): the auroras and the static (the radio out) as one quiet bed, proxima_cme_after looped, while the storm
+        // blows here (within the scorch round the bowl, for its five minutes), from when the shock wall has passed the camera; half as loud at
+        // the scorch's edge as by the bowl; not while the caster's soundtrack plays (its mix has its own aftermath). It replaces the game's
+        // fire crackles that stood for the static and the auroras.
+        if (first) {
+            ProximaCmePlan plan = sight.plan();
+            double bowl = plan.params.bowlRadius();
+            double scorch = plan.params.scorchRadius();
+            double away = plan.horizontal(camera.x, camera.z);
+            boolean passed = plan.waveRadius(sight.t()) >= Math.min(away, scorch - 1.0)
+                || since > ProximaCmePlan.WAVE_DELAY + ProximaCmePlan.WAVE_TICKS;
+            boolean scored = sight.live() != null && sight.live().scored();
+            double close = 1.0 - 0.5 * ProximaCmePlan.smooth((away - bowl) / Math.max(1.0, scorch - bowl));
+            afterBed(minecraft, since > 0.0 && passed && !scored ? (float) (AFTER_VOLUME * Math.min(1.0, 1.5 * storm) * close) : 0.0F);
         }
         int radiation = sight.plan().params.radiationTicks();
         if (radiation != 0 && since >= 0.0 && (radiation == ProximaParams.PERMANENT || since < radiation)) {
             float left = radiation == ProximaParams.PERMANENT ? 1.0F : (float) (1.0 - since / radiation);
             hotBowl(minecraft, level, camera, random, sight.plan(), left * sight.left());
+        }
+    }
+
+    /** Asks for the aftermath's bed at {@code volume} (0: let it fade out and stop); starts it when it is wanted and not playing. */
+    private static void afterBed(Minecraft minecraft, float volume) {
+        if (afterBed != null && (afterBed.isStopped() || ++afterAsked > 40 && !minecraft.getSoundManager().isActive(afterBed))) {
+            afterBed = null;
+        }
+        if (afterBed == null) {
+            if (volume < 0.01F) {
+                return;
+            }
+            afterBed = new AfterBed();
+            afterAsked = 0;
+            minecraft.getSoundManager().play(afterBed);
+        }
+        afterBed.want = volume;
+    }
+
+    /**
+     * 2026-12-18 (Fable, sounds, D2): proxima_cme_after (auroras, static, wind; its ends faded 1 s each, D1), looped all round, easing toward
+     * the volume asked for (about a second from nothing to full), stopping once it has faded out.
+     */
+    private static final class AfterBed extends AbstractTickableSoundInstance {
+        private float want;
+
+        AfterBed() {
+            super(HalleyContent.PROXIMA_CME_AFTER.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+            this.looping = true;
+            this.relative = true;
+            this.attenuation = SoundInstance.Attenuation.NONE;
+            this.volume = 0.0F;
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            this.volume += Mth.clamp(this.want - this.volume, -0.02F, 0.02F);
+            if (this.want < 0.01F && this.volume < 0.01F) {
+                this.stop();
+            }
         }
     }
 
@@ -947,7 +704,7 @@ public final class ProximaCmeFx {
         }
     }
 
-    /** The bowl while it stays dangerous: crimson motes and sparks shimmering up near the camera (about 12 a tick), a hum at its edge. */
+    /** The bowl while it stays dangerous: crimson motes and sparks shimmering up near the camera (about 12 a tick). */
     private static void hotBowl(Minecraft minecraft, ClientLevel level, Vec3 camera, RandomSource random, ProximaCmePlan plan, float left) {
         double radius = plan.params.bowlRadius() + 40.0;
         double away = plan.horizontal(camera.x, camera.z);
@@ -968,10 +725,7 @@ public final class ProximaCmeFx {
                 : ParticleTypes.END_ROD,
                 x, y, z, 0.0, 0.03 + random.nextDouble() * 0.04, 0.0);
         }
-        if (Math.abs(away - radius) < 12.0 && level.getGameTime() % 50 == 0) {
-            minecraft.getSoundManager().play(new SimpleSoundInstance(HalleyContent.HUM.get().getLocation(), SoundSource.AMBIENT,
-                0.5F * left, 0.5F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true));
-        }
+        // (2026-12-18, Fable, sounds, D2: the hum at its edge was the Flare's HUM, borrowed: gone; the aftermath's bed is heard here)
     }
 
     // ---- The sky (drawn by client/sky/HalleySky). ---------------------------------------------------------------------------
@@ -1382,28 +1136,21 @@ public final class ProximaCmeFx {
     // ---- Sounds. --------------------------------------------------------------------------------------------------------------
 
     /**
-     * One kept sound: on the strike's clock (the land's) or the film's, faded in and out, its volume and pitch bent by the clock, cut
-     * at {@code until}. The land's come from {@code source}'s way (null: all round), at the volume given whatever the distance; they
-     * give way to the film's space shots. The film's are heard only while the film plays, and stop when it is skipped.
+     * One kept world sound, on the strike's clock: pitched with the remote's speed slider, cut at {@code until} (or when it is done), heard
+     * from {@code source}'s way (null: all round) at the volume given whatever the distance, a breath of it while the caster's film shows space.
+     * 2026-12-18 (Fable, sounds, D2): kept for the CME's own world cuts; the film's layers, the fades and the bends it had for the borrowed
+     * sounds are gone with them.
      */
     private final class Layer extends AbstractTickableSoundInstance {
-        private final boolean film;
-        private final int from;
         private final int until;
         private final float gain;
         private final float tone;
         @Nullable
-        private final Vec3 source;
-        private DoubleUnaryOperator swell = s -> 1.0;
-        private DoubleUnaryOperator bend = s -> 1.0;
-        private int fadeIn;
-        private int fadeOut;
+        private final Supplier<Vec3> source;
         private int checks;
 
-        Layer(SoundEvent event, boolean film, int from, int until, float gain, float tone, @Nullable Vec3 source) {
+        Layer(SoundEvent event, int until, float gain, float tone, @Nullable Supplier<Vec3> source) {
             super(event, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
-            this.film = film;
-            this.from = from;
             this.until = until;
             this.gain = gain;
             this.tone = tone;
@@ -1411,27 +1158,6 @@ public final class ProximaCmeFx {
             this.attenuation = SoundInstance.Attenuation.NONE;
             this.relative = source == null;
             this.looping = false;
-        }
-
-        Layer looping() {
-            this.looping = true;
-            return this;
-        }
-
-        Layer fade(int in, int out) {
-            this.fadeIn = in;
-            this.fadeOut = out;
-            return this;
-        }
-
-        Layer swell(DoubleUnaryOperator shape) {
-            this.swell = shape;
-            return this;
-        }
-
-        Layer bend(DoubleUnaryOperator shape) {
-            this.bend = shape;
-            return this;
         }
 
         void start() {
@@ -1458,22 +1184,14 @@ public final class ProximaCmeFx {
         }
 
         private void update() {
-            double t = this.film ? ProximaCmeFx.this.filmTime(0.0F) : ProximaCmeFx.this.time(0.0F);
+            double t = ProximaCmeFx.this.time(0.0F);
             if (ProximaCmeFx.this.removed || Double.isNaN(t) || t >= this.until) {
                 this.stop();
                 return;
             }
-            double v = this.gain * this.swell.applyAsDouble(t);
-            if (this.fadeIn > 0) {
-                v *= ProximaCmePlan.smooth((t - this.from) / this.fadeIn);
-            }
-            if (this.fadeOut > 0) {
-                v *= 1.0 - ProximaCmePlan.smooth((t - (this.until - this.fadeOut)) / this.fadeOut);
-            }
-            v *= this.film ? Mth.clamp(ProximaCmeFx.this.filmWeight() * 1.5F, 0.0F, 1.0F) : ProximaCmeFx.this.inSpace(0.0F) ? DUCKED : 1.0F;
-            this.volume = v > 0.0 ? (float) Math.min(1.0, v) : 0.0F;
-            double p = this.tone * this.bend.applyAsDouble(t) * ProximaCmeFx.this.speedPitch;
-            this.pitch = p > 0.5 ? (float) Math.min(2.0, p) : 0.5F;
+            float v = this.gain * (ProximaCmeFx.this.inSpace(0.0F) ? DUCKED : 1.0F);
+            this.volume = Mth.clamp(v, 0.0F, 1.0F);
+            this.pitch = Mth.clamp(this.tone * ProximaCmeFx.this.speedPitch, 0.5F, 2.0F);
             this.place();
         }
 
@@ -1485,35 +1203,20 @@ public final class ProximaCmeFx {
                 return;
             }
             Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            Vec3 way = this.source.subtract(camera);
+            Vec3 from = this.source.get();
+            Vec3 way = from.subtract(camera);
             double d = way.length();
             // a few blocks off the way it comes from: heard from there, at the volume it was given
-            Vec3 at = d < 6.0 ? this.source : camera.add(way.scale(6.0 / d));
+            Vec3 at = d < 6.0 ? from : camera.add(way.scale(6.0 / d));
             this.x = at.x;
             this.y = at.y;
             this.z = at.z;
         }
     }
 
-    /** A land layer, on the strike's clock; call {@code start()}. */
-    private Layer land(SoundEvent event, int from, int until, float volume, float pitch, @Nullable Vec3 source) {
-        return new Layer(event, false, from, until, volume, pitch, source);
-    }
-
-    /** A short land sound, started now; it comes from {@code source}'s way (null: all round). */
-    private void shot(SoundEvent event, float volume, float pitch, @Nullable Vec3 source) {
-        int now = Mth.floor(this.time(0.0F));
-        this.land(event, now, now + 400, volume, pitch, source).start();
-    }
-
-    /** A film layer, on the film's clock; call {@code start()}. */
-    private Layer film(SoundEvent event, int from, int until, float volume, float pitch) {
-        return new Layer(event, true, from, until, volume, pitch, null);
-    }
-
-    /** A short film sound, started now and cut {@code length} ticks later. */
-    private void filmShot(SoundEvent event, int now, float volume, float pitch, int length) {
-        this.film(event, now, now + Math.max(1, length), volume, pitch).start();
+    /** One of the CME's world cuts, started now and played whole; it comes from {@code source}'s way (null: all round). */
+    private void cue(SoundEvent event, float volume, float pitch, @Nullable Supplier<Vec3> source) {
+        new Layer(event, Integer.MAX_VALUE, volume, pitch, source).start();
     }
 
     /** A sound near the camera, in the world (not on the clock: unpitched by the speed slider); {@code volume} as for the other skills. */
@@ -1528,16 +1231,6 @@ public final class ProximaCmeFx {
     /** Whether the clock passed {@code tick} since it last stood at {@code from}: robust to the speed slider's skipped ticks. */
     private static boolean at(int from, int t, int tick) {
         return from < tick && tick <= t;
-    }
-
-    /** Whether one of {@code start}, {@code start + period}, ... (before {@code end}) was passed since {@code from}. */
-    private static boolean every(int from, int t, int start, int end, int period) {
-        int lo = Math.max(from + 1, start);
-        int hi = Math.min(t, end - 1);
-        if (lo > hi) {
-            return false;
-        }
-        return start + Math.floorDiv(lo - start + period - 1, period) * period <= hi;
     }
 
     /** A point on the wall of fire, {@code wave} blocks out, on the camera's side of the mark. */
