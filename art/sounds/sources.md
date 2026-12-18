@@ -300,9 +300,10 @@ Written by `art/make_jumbo_film.sh` (`SOURCES=<file>` writes these rows; don't e
 (the cast's film, 54.0 s), `jumbo_pass_film` (LET IT PASS's film, 23.0 s) and a world track that is never shipped. The
 world sounds are mono cuts of the finished mixes (as SA-04A's `cut()`): `jumbo_brake`, `_lurch`, `_stop`, `_wall`, `_inhale`,
 `_lock` from `jumbo_film`; `jumbo_thaw`, `_pass_windup`, `_push` from `jumbo_pass_film`; `jumbo_drone`, `_hit`, `_jolt`,
-`_split`, `_crumble`, `_quake`, `_rumble`, `_wind`, `_gust`, `_twister`, `_drawback`, `_crest`, `_sea`, `_splash`, `_fling`,
-`_crackle`, `_overload`, `_windup`, `_tick`, `_wave_back` from the world track. At: seconds into that mix. Two layers are
-synthesised here (as SA-04A's): `ring` and `scream`.
+`_split`, `_crumble`, `_quake`, `_rumble`, `_gust_1` to `_gust_4`, `_twister`, `_drawback`, `_crest`, `_sea`, `_splash`, `_fling`,
+`_crackle`, `_overload`, `_windup`, `_tick`, `_wave_back`, `_treecrack` from the world track. At: seconds into that mix. Two layers are
+synthesised here (as SA-04A's): `ring` and `scream`. Round 5 (2026-12-18, S2): `jumbo_wind` is no cut of a mix but one seamless
+loop straight from one recording (the last row); the "Synthesized Nature" whip and the metal box are gone.
 
 | Sound | Source | From | Length | Gain | At | Processing |
 |---|---|---|---|---|---|---|
@@ -325,19 +326,19 @@ synthesised here (as SA-04A's): `ring` and `scream`.
 | jumbo_film | Alexander Kopeikin - Emotion and Magic/magic, drone, tension, spellbound, evanescence-002.wav | 0 | 2.1 | -8 | 3.05 | afade=t=in:d=0.8,volume='pow(min(t/2.1,1),2.2)':eval=frame |
 | jumbo_film | Sonic Bat - Vintage Radio/SBvr_AM EQ Sweeping 002.wav | 20 | 2.0 | -19 | 3.15 | highpass=f=400,lowpass=f=3200,afade=t=in:d=0.4,afade=t=out:st=1.2:d=0.8,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | jumbo_film | InMotionAudio - The Death Whistle/CREAEthr_Aztec Death Whistle Drone_05_IMA_Death Whistle Samples.wav | 0 | 7.4 | -7 | 6.4 | asetrate=17640,aresample=44100,lowpass=f=600,afade=t=in:d=1.5,afade=t=out:st=17.0:d=1.5 |
-| jumbo_film | 344 Audio - Dinosaurs Vol. 2/ANMLRept_Large Herbivore Roar 01_344 Audio_Dinosaurs Vol 2.wav | 4.8 | 2.4 | -17 | 11.0 | asetrate=13230,aresample=44100,lowpass=f=500,afade=t=in:d=1.5,afade=t=out:st=6.0:d=2.0 |
-| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Woosh Sweep Slide Infographics Basic.wav | 0 | 0.5 | -15 | 8.95 | asetrate=22050,aresample=44100 |
-| jumbo_film | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.0 | -8 | 7.83 | asetrate=26460,aresample=44100,volume='pow(min(t/1.67,1),2.2)':eval=frame |
-| jumbo_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_214.wav | 0.15 | 4.2 | -1 | 9.4 | afade=t=out:st=2.4:d=1.8 |
-| jumbo_film | Jake Fielding - Cinematic Horn Braams/DSGNBram____Cinematic Horn Braam, Epic, Cinematic, Dark, Instrument, Huge-67.wav | 0 | 3.8 | -6 | 9.46 | afade=t=out:st=2.2:d=1.6 |
-| jumbo_film | The Noisery - Moaning Metal/DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7_The Noisery_Moaning Metal.wav | 2 | 2.6 | -16 | 11.0 | lowpass=f=3000,afade=t=in:d=0.4,afade=t=out:st=1.8:d=0.8,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
-| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Woosh Sweep Slide Infographics Basic.wav | 0 | 0.5 | -16 | 14.9 | asetrate=19845,aresample=44100 |
-| jumbo_film | 344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.2 | -9 | 15.85 | asetrate=35280,aresample=44100 |
-| jumbo_film | 344 Audio - Extreme Winds Vol. 1/METLFric_Large Metal Box, Drag, Geofon_344 Audio_Extreme Winds Vol 1.wav | 20 | 4.5 | -12 | 16.0 | asetrate=22050,aresample=44100,volume='0.25+0.75*pow(min(t/9.0,1),1.5)':eval=frame,afade=t=out:st=8.5:d=0.5 |
-| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Transition Braam Slow Dark Creepy.wav | 0 | 4.5 | -6 | 21.6 | asetrate=35280,aresample=44100,afade=t=out:st=3.0:d=0.4 |
-| jumbo_film | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 2.4 | -6 | 21.9 | asetrate=22050,aresample=44100,afade=t=out:st=2.6:d=0.5 |
-| jumbo_film | 344 Audio - Bass Drops & Downers Vol. 3/DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav | 0.25 | 3.0 | -8 | 22.2 | lowpass=f=400,afade=t=out:st=2.4:d=0.4 |
-| jumbo_film | Epic Stock Media - HD Game Materials/ICEFric_Dry Ice High Metal Squeal Groan Bright Squeak Dissonant Short 13_ESM_HDGM.wav | 0 | 3.9 | -16 | 23.0 | asetrate=22050,aresample=44100,lowpass=f=2500,afade=t=out:st=1.6:d=0.4 |
+| jumbo_film | 344 Audio - Dinosaurs Vol. 2/ANMLRept_Large Herbivore Roar 01_344 Audio_Dinosaurs Vol 2.wav | 4.8 | 2.4 | -17 | 9.5 | asetrate=13230,aresample=44100,lowpass=f=500,afade=t=in:d=1.5,afade=t=out:st=6.0:d=2.0 |
+| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Woosh Sweep Slide Infographics Basic.wav | 0 | 0.5 | -15 | 7.45 | asetrate=22050,aresample=44100 |
+| jumbo_film | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.0 | -8 | 6.33 | asetrate=26460,aresample=44100,volume='pow(min(t/1.67,1),2.2)':eval=frame |
+| jumbo_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_214.wav | 0.15 | 4.2 | -1 | 7.9 | afade=t=out:st=2.4:d=1.8 |
+| jumbo_film | Jake Fielding - Cinematic Horn Braams/DSGNBram____Cinematic Horn Braam, Epic, Cinematic, Dark, Instrument, Huge-67.wav | 0 | 3.8 | -6 | 7.96 | afade=t=out:st=2.2:d=1.6 |
+| jumbo_film | The Noisery - Moaning Metal/DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7_The Noisery_Moaning Metal.wav | 2 | 2.6 | -16 | 9.5 | lowpass=f=3000,afade=t=in:d=0.4,afade=t=out:st=1.8:d=0.8,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
+| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Woosh Sweep Slide Infographics Basic.wav | 0 | 0.5 | -16 | 13.4 | asetrate=19845,aresample=44100 |
+| jumbo_film | Just Sound Effects - Rocky Coast of Norway/WATRWave_Medium Waves at Pebble Beach_JSE_RCoN_Stereo.wav | 74.9 | 2.4 | -7 | 14.3 | asetrate=17640,aresample=44100,lowpass=f=280,lowpass=f=280,afade=t=in:d=0.8:curve=qsin,afade=t=out:st=3.4:d=2.2 |
+| jumbo_film | Cinematic Sound Design - Ultra Transitions & Impacts/Transition Braam Slow Dark Creepy.wav | 0 | 4.5 | -6 | 18.6 | asetrate=35280,aresample=44100,afade=t=out:st=3.0:d=0.4 |
+| jumbo_film | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 2.4 | -6 | 18.9 | asetrate=22050,aresample=44100,afade=t=out:st=2.6:d=0.5 |
+| jumbo_film | 344 Audio - Bass Drops & Downers Vol. 3/DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav | 0.25 | 3.0 | -8 | 19.2 | lowpass=f=400,afade=t=out:st=2.4:d=0.4 |
+| jumbo_film | Epic Stock Media - HD Game Materials/ICEFric_Dry Ice High Metal Squeal Groan Bright Squeak Dissonant Short 13_ESM_HDGM.wav | 0 | 3.9 | -16 | 20.0 | asetrate=22050,aresample=44100,lowpass=f=2500,afade=t=out:st=1.6:d=0.4 |
+| jumbo_film | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Slow 10_344 Audio_Bass Drops & Downers.wav | 0 | 3.0 | -11 | 21.4 | lowpass=f=250,afade=t=in:d=0.8,afade=t=out:st=2.4:d=0.6 |
 | jumbo_film | Cinematic Sound Design - Colossal Impacts/Impact Cut Sweep.wav | 0 | 1.0 | -6 | 24.4 | highpass=f=100 |
 | jumbo_film | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Fast 16_344 Audio_Bass Drops & Downers.wav | 0 | 2.0 | -5 | 24.95 |  |
 | jumbo_film | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 60 | 4.0 | -11 | 25.0 | afade=t=in:d=0.5,afade=t=out:st=3.6:d=0.4 |
@@ -374,7 +375,7 @@ synthesised here (as SA-04A's): `ring` and `scream`.
 | jumbo_film | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.1 | 2.0 | -4 | 34.55 |  |
 | jumbo_film | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 150 | 9.5 | -13 | 34.6 | afade=t=in:d=0.3,afade=t=out:st=9.35:d=0.05 |
 | jumbo_film | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 30 | 9.4 | -14 | 34.6 | afade=t=in:d=0.3,afade=t=out:st=9.35:d=0.05 |
-| jumbo_film | Epic Stock Media - Synthesized Nature Loops and Sounds/WINDInt_Loop Weather Wind Whipping Constricted Flow Turbulent 01_ESM_SNLS.wav | 0 | 7.5 | -18 | 36.5 | asetrate=35280,aresample=44100,highpass=f=300,afade=t=in:d=0.5,afade=t=out:st=7.45:d=0.05 |
+| jumbo_film | InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav | 119.5 | 7.5 | -16 | 36.5 | highpass=f=300,afade=t=in:d=0.5,afade=t=out:st=7.45:d=0.05 |
 | jumbo_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 2.2 | 0.9 | -8 | 35.6 | pan=stereo\|c0=0.612*c0+0.612*c1\|c1=0.353*c0+0.353*c1 |
 | jumbo_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 10.75 | 0.9 | -7 | 36.6 | pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
 | jumbo_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 12.2 | 0.9 | -6 | 37.3 |  |
@@ -397,7 +398,9 @@ synthesised here (as SA-04A's): `ring` and `scream`.
 | jumbo_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_075.wav | 0.15 | 2.5 | 2 | 42.35 | afade=t=out:st=1.2:d=1.3 |
 | jumbo_film | Alexander Kopeikin - 100 kHz Designed Ice/ice, surface cracking, fissure, fast, hard-003.wav | 0.25 | 1.6 | -1 | 42.4 | asetrate=26460,aresample=44100,lowpass=f=5000,afade=t=out:st=1.1:d=0.5 |
 | jumbo_film | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.2 | 1.0 | -10 | 42.45 |  |
-| jumbo_film | SoundBits - Pass-By - Trains, Trucks & Cars 2/VEHFrght_Freight Truck Pass By 22_SNDBTS_PB-TTC2.wav | 0 | 5.2 | -13 | 36.2 | asetrate=26460,aresample=44100,lowpass=f=1500,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1,afade=t=out:st=7.7:d=0.1 |
+| jumbo_film | SoundBits - Pass-By - Trains, Trucks & Cars 2/VEHFrght_Freight Truck Pass By 22_SNDBTS_PB-TTC2.wav | 0.8 | 2.7 | -1 | 37.5 | asetrate=26460,aresample=44100,lowpass=f=2500,pan=stereo\|c0=0.418*c0+0.418*c1\|c1=0.570*c0+0.570*c1,afade=t=out:st=3.7:d=0.5 |
+| jumbo_film | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.0 | -5 | 37.83 | asetrate=26460,aresample=44100,volume='pow(min(t/1.67,1),2.2)':eval=frame |
+| jumbo_film | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 2.0 | -10 | 39.5 | asetrate=22050,aresample=44100,lowpass=f=800,afade=t=out:st=1.7:d=0.5 |
 | jumbo_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -15 | 37.4 | asetrate=35280,aresample=44100,pan=stereo\|c0=0.612*c0+0.612*c1\|c1=0.353*c0+0.353*c1 |
 | jumbo_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -14 | 38.4 | asetrate=39690,aresample=44100,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | jumbo_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -13 | 39.2 | asetrate=44100,aresample=44100,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
@@ -551,13 +554,9 @@ synthesised here (as SA-04A's): `ring` and `scream`.
 | world track | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 1.5 | -10 | 29.1 | asetrate=22050,aresample=44100 |
 | world track | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 2 | 1.6 | -2 | 33.0 | afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.6 |
 | world track | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Slow 10_344 Audio_Bass Drops & Downers.wav | 1.0 | 1.6 | -10 | 33.0 | lowpass=f=150,afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.6 |
-| world track | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 80 | 4.5 | -3 | 36.0 | afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4 |
-| world track | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 60 | 4.5 | -5 | 36.0 | highpass=f=150,afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4 |
-| world track | Epic Stock Media - Synthesized Nature Loops and Sounds/WINDInt_Loop Weather Wind Whipping Constricted Flow Turbulent 01_ESM_SNLS.wav | 0 | 3.6 | -10 | 36.0 | asetrate=35280,aresample=44100,afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4 |
-| world track | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 100 | 2.0 | -2 | 42.0 | afade=t=in:d=0.5,afade=t=out:st=1.2:d=0.8 |
-| world track | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.0 | -6 | 42.0 | asetrate=26460,aresample=44100,volume='0.25+0.75*pow(min(t/1.0,1),1.5)':eval=frame |
-| world track | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 100 | 2.5 | -3 | 45.0 | afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6 |
-| world track | Epic Stock Media - Synthesized Nature Loops and Sounds/WINDInt_Loop Weather Wind Whipping Constricted Flow Turbulent 01_ESM_SNLS.wav | 2 | 1.5 | -6 | 45.0 | asetrate=26460,aresample=44100,lowpass=f=1500,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6 |
+| world track | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 14.0 | 3.2 | -3 | 36.0 | highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.4:d=0.8 |
+| world track | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 32.5 | 1.5 | -3 | 45.0 | asetrate=26460,aresample=44100,lowpass=f=1500,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6 |
+| world track | InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav | 121.0 | 2.5 | -5 | 45.0 | highpass=f=150,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6 |
 | world track | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 4 | 2.5 | -6 | 45.0 | afade=t=out:st=1.9:d=0.6 |
 | world track | Just Sound Effects - Rocky Coast of Norway/WATRWave_Medium Waves at Pebble Beach_JSE_RCoN_Stereo.wav | 73.0 | 1.5 | -2 | 49.0 | areverse,asetrate=22050,aresample=44100,lowpass=f=3000 |
 | world track | Just Sound Effects - Rocky Coast of Norway/WATRWave_Medium Waves at Pebble Beach_JSE_RCoN_Stereo.wav | 140 | 3.0 | -10 | 49.0 | lowpass=f=400 |
@@ -592,16 +591,27 @@ synthesised here (as SA-04A's): `ring` and `scream`.
 | world track | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_075.wav | 0.15 | 3.0 | -2 | 79.95 | lowpass=f=400,afade=t=out:st=1.5:d=1.5 |
 | world track | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Slow 10_344 Audio_Bass Drops & Downers.wav | 0 | 3.0 | -4 | 80.0 | lowpass=f=300,afade=t=out:st=2.0:d=1.0 |
 | world track | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 140 | 3.0 | -8 | 80.0 | highpass=f=150,afade=t=out:st=1.5:d=1.5 |
+| world track | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 22.4 | 3.8 | -3 | 84.0 | highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.9:d=0.9 |
+| world track | InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav | 120.4 | 4.2 | -3 | 89.0 | highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=3.3:d=0.9 |
+| world track | InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav | 150.2 | 3.6 | -3 | 94.0 | highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.8:d=0.8 |
+| world track | 344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.wav | 0.62 | 0.3 | 0 | 98.5 | asetrate=24255,aresample=44100 |
+| world track | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 12.2 | 0.9 | -4 | 98.5 |  |
+| world track | Alexander Kopeikin - 100 kHz Designed Ice/ice, crack, ice block snapping-001.wav | 0.45 | 0.7 | -6 | 98.52 | asetrate=30870,aresample=44100,lowpass=f=5000 |
+| world track | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.2 | 1.0 | -14 | 98.6 | lowpass=f=3000 |
+| jumbo_wind (loop) | InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav | 40.0 | 30.0 + 3.0 crossfaded | to -20 LUFS | - | highpass=f=40,lowpass=f=4500:p=1 |
 
 ## SA-04B Proxima CME (2026-12-18, Fable, sounds part D1)
 
 Written by `art/make_proxima_cme_film.sh` (`SOURCES=<file>` writes these rows; don't edit by hand). Two film mixes, time 0 =
 the cast: `proxima_cme_film` (the 59.5 s film, `ProximaCmeClock.SHORT`) and `proxima_cme_film_ext` (102.5 s, `LONG`). The
 world sounds are mono cuts of the finished mixes (as SA-04A's `cut()`): `proxima_cme_gate`, `_shock`, `_flash`, `_fall`,
-`_inhale`, `_impact`, `_wave`, `_after` from `proxima_cme_film`, `proxima_cme_fall_ext` from `proxima_cme_film_ext`;
+`_inhale`, `_impact`, `_wave` from `proxima_cme_film`, `proxima_cme_fall_ext` from `proxima_cme_film_ext`;
 `proxima_cme_windup_far` / `_windup_far_ext` from a second mix of the same film's windup layers alone (its jolts and snaps),
-lowpassed. At: seconds into the film. Four layers are synthesised here (three as SA-04A's: `warp`, `scream`, `ring`; one
-quiet whine of our own: `strain`).
+lowpassed. At: seconds into the film. Three layers are synthesised here (as SA-04A's: `warp`, `scream`, `ring`).
+Round 5 (2026-12-19; rows regenerated by S1's render 3, pasted here by the integrator): the CME's own synthesised `strain` is
+gone (a real dry-ice squeal, slowed, instead); `proxima_cme_after` is cut from its own stem (`STEM=afteronly`: chimney wind,
+dark tone, shimmer, drone; those rows are listed under `proxima_cme_film` but are left out of the film's mix), a 24 s
+seamless loop; `proxima_cme_bounce_far` / `_ext` are the films from the implosion to 3 s after the shot, lowpassed at 800 Hz.
 
 | Sound | Source | From | Length | Gain | At | Processing |
 |---|---|---|---|---|---|---|
@@ -647,8 +657,8 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 90 | 3.720 | -12 | 7.200 | asetrate=26460,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=5.200:d=1,lowpass=f=900 |
 | proxima_cme_film | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 93.120 | 3.720 | -12 | 12.400 | asetrate=26460,aresample=44100,afade=t=in:d=1,afade=t=out:st=5.600:d=0.6,lowpass=f=900 |
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 100 | 1.215 | -19 | 18.200 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=2.100:d=0.6,lowpass=f=300 |
-| proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 120 | 2.138 | -11 | 20.500 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=4.150:d=0.6,lowpass=f=1500 |
-| proxima_cme_film | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 150 | 2.850 | -12 | 20.500 | asetrate=26460,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=4.150:d=0.6,lowpass=f=900 |
+| proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 120 | 2.520 | -11 | 20.500 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=5.000:d=0.6,lowpass=f=1500 |
+| proxima_cme_film | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 150 | 3.360 | -12 | 20.500 | asetrate=26460,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=5.000:d=0.6,lowpass=f=900 |
 | proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz_ESM_SGA3.wav | 15 | 11.700 | -8 | 6.600 | volume='0.25+0.75*pow(min(t/11.600,1),1.5)':eval=frame,lowpass=f=3000,afade=t=out:st=11.400:d=0.3 |
 | proxima_cme_film | Alexander Kopeikin - Emotion and Magic/magic, drone, tension, spellbound, evanescence-002.wav | 5 | 11.700 | -7 | 6.600 | volume='0.25+0.75*pow(min(t/11.600,1),1.5)':eval=frame,afade=t=out:st=11.400:d=0.3 |
 | proxima_cme_film | The Noisery - Moaning Metal/DSGNImpt_Metal Hit Thud Thump Low Ring Geofon 1_The Noisery_Moaning Metal.wav | 0 | 1.4 | -12.000 | 6.570 | afade=t=out:st=0.8:d=0.6,lowpass=f=500 |
@@ -783,14 +793,21 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | (synthesised here: scream.wav) | 0 | 1.0 | 0 | 23.750 | volume='0.25+0.75*pow(min(t/1.0,1),1.5)':eval=frame,lowpass=f=7000 |
 | proxima_cme_film | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 1.750 | -7 | 23.000 | volume='pow(min(t/1.750,1),2.2)':eval=frame |
 | proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 1.5 | 1.225 | -5 | 23.000 | asetrate=30870,aresample=44100,volume='pow(min(t/1.750,1),2.2)':eval=frame,lowpass=f=2500 |
-| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.350 | -1 | 24.750 | areverse,volume='pow(min(t/1.350,1),2.2)':eval=frame |
-| proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.25 | 1.350 | -2 | 24.750 | areverse,volume='pow(min(t/1.350,1),2.2)':eval=frame |
-| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 0 | 1.350 | -6 | 24.750 | areverse,volume='pow(min(t/1.350,1),2.2)':eval=frame,highpass=f=800 |
+| proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz_ESM_SGA3.wav | 19.150 | 1.080 | -5 | 24.750 | asetrate=35280,aresample=44100,lowpass=f=2000 |
+| proxima_cme_film | InMotionAudio - Arc/ELECArc_ArcPowerUpDesign04_InMotionAudio_Arc.wav | 4.150 | 0.945 | -8 | 24.750 | asetrate=30870,aresample=44100,lowpass=f=3000 |
+| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.350 | -1 | 24.750 | areverse,volume='0.25+0.75*pow(min(t/1.350,1),1.5)':eval=frame |
+| proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.25 | 1.350 | -2 | 24.750 | areverse,volume='0.25+0.75*pow(min(t/1.350,1),1.5)':eval=frame |
+| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 0 | 1.350 | -6 | 24.750 | areverse,volume='0.25+0.75*pow(min(t/1.350,1),1.5)':eval=frame,highpass=f=800 |
 | proxima_cme_film | 344 Audio - Bass Drops & Downers Vol. 3/DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav | 1.0 | 1.350 | -12 | 24.750 | lowpass=f=200 |
-| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 20 | 0.45 | -24 | 26.100 | lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2 |
-| proxima_cme_film | Cinematic Sound Design - Ultra Transitions & Impacts/Impact Hit Rapid Chord Reverb.wav | 0 | 2.0 | -5 | 26.500 | highpass=f=150,afade=t=out:st=0.9:d=0.6 |
-| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/ELECMisc_Impact Electric Tonal Deep Movement Motion Hiss Glitch 01_ESM_EMWI.wav | 0 | 1.0 | -3 | 26.500 | lowpass=f=5000,afade=t=out:st=0.5:d=0.5 |
-| proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.2 | 2.0 | -3 | 26.450 | afade=t=out:st=0.6:d=0.4 |
+| proxima_cme_film | InMotionAudio - Sinister Textures 4/DSGNErie_NoiseBoxHit_36_InMotionAudio_SinisterTextures4.wav | 0 | 1.350 | -3 | 24.750 | areverse,volume='0.25+0.75*pow(min(t/1.350,1),1.5)':eval=frame |
+| proxima_cme_film | Alexander Kopeikin - Emotion and Magic/magic, action gesture, evil presence, onslaught-004.wav | 10.250 | 1.350 | -6 | 24.750 | volume='0.25+0.75*pow(min(t/1.350,1),1.5)':eval=frame |
+| proxima_cme_film | 344 Audio - Bass Drops & Downers Vol. 2/DSGNBass_Bass Drop & Downer Medium 15_344 Audio_Bass Drops & Downers Vol 2.wav | 0 | 1.350 | -4 | 24.750 | areverse,lowpass=f=200 |
+| proxima_cme_film | Epic Stock Media - Anime Game/DSGNMisc_Misc Monster Tentacle Modulated Creature Shadow Abstract Swept Wobble Lfo 02_ESM_AG.wav | 0.3 | 0.3 | -14 | 26.100 | asetrate=22050,aresample=44100,lowpass=f=900,afade=t=out:st=0.3:d=0.3 |
+| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 20 | 0.45 | -16 | 26.100 | lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2 |
+| proxima_cme_film | Cinematic Sound Design - Ultra Transitions & Impacts/Impact Hit Rapid Chord Reverb.wav | 0 | 2.0 | -2 | 26.500 | highpass=f=150,afade=t=out:st=0.9:d=0.6 |
+| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/ELECMisc_Impact Electric Tonal Deep Movement Motion Hiss Glitch 01_ESM_EMWI.wav | 0 | 1.0 | 0 | 26.500 | lowpass=f=5000,afade=t=out:st=0.5:d=0.5 |
+| proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.2 | 2.0 | 0 | 26.450 | afade=t=out:st=0.6:d=0.4 |
+| proxima_cme_film | Epic Stock Media - Anime Game/DSGNStngr_Power Up Bright Positive Successful Light Saturation Crash Shimmer 05_ESM_AG.wav | 0 | 1.0 | -8 | 26.500 | asetrate=26460,aresample=44100,lowpass=f=6000,afade=t=out:st=1.1:d=0.5 |
 | proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 1.0 | 1.0 | -9 | 26.470 | highpass=f=1200 |
 | proxima_cme_film | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Fast 16_344 Audio_Bass Drops & Downers.wav | 0 | 1.0 | -6 | 26.500 | afade=t=out:st=0.6:d=0.4 |
 | proxima_cme_film | (synthesised here: scream.wav) | 0 | 1.0 | 1 | 26.500 | volume='0.25+0.75*pow(min(t/1.0,1),1.5)':eval=frame,lowpass=f=7000 |
@@ -813,11 +830,11 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.2 | 1.0 | -9 | 27.680 | pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film | 344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.2 | -9 | 27.550 | asetrate=39690,aresample=44100,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
 | proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.1 | -6 | 28.100 | asetrate=22050,aresample=44100,lowpass=f=2500,volume='pow(min(t/1.0,1),2.2)':eval=frame,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
-| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 1.740 | -4 | 28.200 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
-| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 2.030 | -10 | 28.200 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
-| proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 1.740 | -9 | 28.200 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
+| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 1.740 | 1 | 28.200 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
+| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 2.030 | -7 | 28.200 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
+| proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 1.740 | -6 | 28.200 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
 | proxima_cme_film | Epic Stock Media - Synthesized Nature Loops and Sounds/FIREBurn_Loop Elements Fire Crackling Crunchy Flame Burn 03_ESM_SNLS.wav | 2 | 2.900 | -13 | 28.200 | highpass=f=800,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
-| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 2.900 | -8 | 28.200 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
+| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 2.900 | -5 | 28.200 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=2.500:d=0.4 |
 | proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -8 | 28.500 | asetrate=22050,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
 | proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -9 | 29.700 | asetrate=19845,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film | Cinematic Sound Design - Colossal Impacts/Impact Cut Sweep.wav | 0 | 1.0 | -4 | 30.000 | highpass=f=100 |
@@ -833,8 +850,10 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | The Noisery - Moaning Metal/DSGNImpt_Metal Hit Thud Thump Low Ring Geofon 1_The Noisery_Moaning Metal.wav | 0 | 0.6 | -6 | 31.630 | lowpass=f=1500,afade=t=out:st=0.3:d=0.3 |
 | proxima_cme_film | Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.wav | 0 | 0.38 | -2 | 31.790 | asetrate=26460,aresample=44100,pan=stereo\|c0=0.371*c0+0.371*c1\|c1=0.602*c0+0.602*c1 |
 | proxima_cme_film | The Noisery - Moaning Metal/DSGNImpt_Metal Hit Thud Thump Low Ring Geofon 1_The Noisery_Moaning Metal.wav | 0 | 0.6 | -6 | 31.780 | lowpass=f=1500,afade=t=out:st=0.3:d=0.3 |
-| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.5 | -4 | 31.500 | areverse,volume='pow(min(t/1.5,1),2.2)':eval=frame |
-| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 3 | 1.05 | -4 | 31.500 | asetrate=30870,aresample=44100,volume='pow(min(t/1.5,1),2.2)':eval=frame,lowpass=f=3000 |
+| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 0.960 | 3 | 31.400 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 1.600 | -1 | 31.400 | lowpass=f=250,afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.5 | 2 | 31.500 | areverse,volume='0.25+0.75*pow(min(t/1.5,1),1.5)':eval=frame |
+| proxima_cme_film | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 3 | 1.05 | 2 | 31.500 | asetrate=30870,aresample=44100,volume='0.25+0.75*pow(min(t/1.5,1),1.5)':eval=frame,lowpass=f=3000 |
 | proxima_cme_film | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0.3 | 0.75 | -5 | 32.250 | volume='pow(min(t/0.75,1),2.2)':eval=frame,highpass=f=300 |
 | proxima_cme_film | David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.wav | 0.16 | 2.6 | 0 | 33.000 | asetrate=17640,aresample=44100,lowpass=f=2500,afade=t=out:st=2.900:d=0.6 |
 | proxima_cme_film | David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.wav | 0.16 | 2.0 | -6 | 33.000 | asetrate=27342,aresample=44100,lowpass=f=4000,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
@@ -847,7 +866,7 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | The Noisery - Moaning Metal/DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7_The Noisery_Moaning Metal.wav | 8 | 3.200 | -10 | 33.200 | afade=t=in:d=0.6,volume='0.25+0.75*pow(min(t/3.200,1),1.5)':eval=frame |
 | proxima_cme_film | The Noisery - City Rain/WINDInt_Wind Strong Metal Rattle_The Noisery_City Rain.wav | 30 | 3.200 | -12 | 33.000 | afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/3.200,1),1.5)':eval=frame |
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 40 | 1.440 | -10 | 33.000 | asetrate=19845,aresample=44100,lowpass=f=1500,volume='0.25+0.75*pow(min(t/3.200,1),1.5)':eval=frame |
-| proxima_cme_film | (synthesised here: strain.wav) | 0 | 3.200 | -16 | 33.000 | afade=t=in:d=0.8,volume='0.25+0.75*pow(min(t/3.200,1),1.5)':eval=frame |
+| proxima_cme_film | Epic Stock Media - HD Game Materials/ICEFric_Dry Ice High Metal Squeal Groan Bright Squeak Dissonant Short 13_ESM_HDGM.wav | 0.3 | 1.120 | -16 | 33.000 | asetrate=15435,aresample=44100,lowpass=f=2500,afade=t=in:d=0.8,volume='0.25+0.75*pow(min(t/3.200,1),1.5)':eval=frame |
 | proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_075.wav | 0.15 | 3.0 | 2 | 36.100 | lowpass=f=400,afade=t=out:st=1.4:d=1.6 |
 | proxima_cme_film | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_214.wav | 0.2 | 3.0 | 0 | 36.150 | lowpass=f=300,afade=t=out:st=1.4:d=1.6 |
 | proxima_cme_film | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Slow 10_344 Audio_Bass Drops & Downers.wav | 0 | 3.0 | -2 | 36.200 | lowpass=f=300,afade=t=out:st=1.8:d=1.2 |
@@ -903,7 +922,7 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0 | 2.2 | -2 | 50.000 |  |
 | proxima_cme_film | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0 | 2.2 | -5 | 50.300 | asetrate=35280,aresample=44100,pan=stereo\|c0=0.592*c0+0.592*c1\|c1=0.387*c0+0.387*c1 |
 | proxima_cme_film | Ivo Vicic - Fireworks FX/13 Fireworks_powerful explosions_multiples in a row_near.wav | 4.15 | 1.2 | -6 | 50.150 | lowpass=f=5000 |
-| proxima_cme_film | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 20 | 3.5 | -6 | 50.200 | afade=t=out:st=2.0:d=1.5 |
+| proxima_cme_film | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 17 | 3.5 | -6 | 50.200 | lowpass=f=1500,afade=t=out:st=2.0:d=1.5 |
 | proxima_cme_film | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 1.0 | 1.5 | -8 | 50.000 | highpass=f=1500 |
 | proxima_cme_film | Epic Stock Media - Tower Defense Game/ICEBrk_Skill Freeze Whoosh Break Impact Layered Movement Shatter 03_ESM_TDG.wav | 0 | 2.0 | -9 | 50.050 | asetrate=26460,aresample=44100,lowpass=f=6000 |
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 2.2 | 0.9 | -11 | 48.900 | pan=stereo\|c0=0.612*c0+0.612*c1\|c1=0.353*c0+0.353*c1 |
@@ -912,18 +931,16 @@ quiet whine of our own: `strain`).
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 20.42 | 0.9 | -12 | 51.300 | pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 22.3 | 0.9 | -14 | 51.900 | pan=stereo\|c0=0.592*c0+0.592*c1\|c1=0.387*c0+0.387*c1 |
 | proxima_cme_film | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 26.17 | 0.9 | -16 | 52.600 | pan=stereo\|c0=0.418*c0+0.418*c1\|c1=0.570*c0+0.570*c1 |
-| proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 6 | 4.300 | -10 | 50.900 | asetrate=22050,aresample=44100,afade=t=in:d=1.2,afade=t=out:st=6.600:d=2.0,volume='1-0.5*min(t/8.600,1)':eval=frame |
-| proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 20 | 8.600 | -16 | 51.400 | afade=t=in:d=1.5,afade=t=out:st=6.100:d=2.0 |
-| proxima_cme_film | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 4.0 | -8 | 51.200 | asetrate=22050,aresample=44100,afade=t=in:d=0.8,afade=t=out:st=5.0:d=3.0,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
-| proxima_cme_film | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 4.0 | -12 | 55.400 | asetrate=18522,aresample=44100,afade=t=in:d=1.0,afade=t=out:st=5.5:d=3.5,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
-| proxima_cme_film | Epic Stock Media - Fake Advertisements and Radio Sound Effects Audio Construction Kit/COMStatic_Radio Ham Loop Static Hum Active Powered On Garbled Noise 01_ESM_FA.wav | 3 | 8.600 | -19 | 50.900 | highpass=f=1800,lowpass=f=9000,afade=t=in:d=1.0,afade=t=out:st=6.600:d=2.0,volume='0.55+0.45*sin(2*PI*0.37*t)':eval=frame |
-| proxima_cme_film | 344 Audio - East Coast America Vol. 1/AMBSubn_Electricity Hum, Lightbulb,  Coil Pickup 01_344 Audio_East Coast America.wav | 5 | 8.600 | -19 | 51.300 | afade=t=in:d=1.5,afade=t=out:st=6.600:d=2.0,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
-| proxima_cme_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -16 | 52.200 | asetrate=30870,aresample=44100,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
-| proxima_cme_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -18 | 54.500 | asetrate=26460,aresample=44100,pan=stereo\|c0=0.316*c0+0.316*c1\|c1=0.632*c0+0.632*c1 |
-| proxima_cme_film | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -19 | 57.100 | asetrate=33075,aresample=44100,pan=stereo\|c0=0.548*c0+0.548*c1\|c1=0.447*c0+0.447*c1 |
-| proxima_cme_film | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 60 | 8.600 | -11 | 50.900 | lowpass=f=1500,afade=t=in:d=1.0,afade=t=out:st=6.600:d=2.0 |
-| proxima_cme_film | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 8 | 3.5 | -9 | 51.600 | afade=t=out:st=2.0:d=1.5 |
-| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 140 | 8.600 | -13 | 50.900 | lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=6.600:d=2.0 |
+| proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 6 | 1.600 | -18 | 50.900 | asetrate=22050,aresample=44100,lowpass=f=5000,afade=t=in:d=1.0,afade=t=out:st=1.400:d=1.8 |
+| proxima_cme_film | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 2.0 | -13 | 51.100 | asetrate=18522,aresample=44100,lowpass=f=3000,afade=t=in:d=0.6,afade=t=out:st=2.4:d=2.2,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
+| proxima_cme_film | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 40 | 3.200 | -11 | 50.900 | lowpass=f=800,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |
+| proxima_cme_film | 344 Audio - Ghostly Presences Vol. 1/AMBDsgn_Evil Spell Ambience_344 Audio_Ghostly Presences.wav | 30 | 2.240 | -15 | 50.900 | asetrate=30870,aresample=44100,lowpass=f=900,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |
+| proxima_cme_film | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 8 | 3.0 | -10 | 51.300 | lowpass=f=400,afade=t=out:st=1.4:d=1.6 |
+| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 140 | 3.200 | -14 | 50.900 | lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |
+| proxima_cme_film | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 30 | 28.000 | -11 | 0 | lowpass=f=800 |
+| proxima_cme_film | 344 Audio - Ghostly Presences Vol. 1/AMBDsgn_Evil Spell Ambience_344 Audio_Ghostly Presences.wav | 60 | 19.600 | -15 | 0 | asetrate=30870,aresample=44100,lowpass=f=900 |
+| proxima_cme_film | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 8 | 14.000 | -22 | 0 | asetrate=22050,aresample=44100,lowpass=f=5000 |
+| proxima_cme_film | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 150 | 28.000 | -16 | 0 | lowpass=f=200 |
 | proxima_cme_film_ext | Cinematic Sound Design - System & UI Feedback Elements/Interface Sci-Fi Ping Down.wav | 0 | 0.8 | -5 | 0.35 | highpass=f=300 |
 | proxima_cme_film_ext | Cinematic Sound Design - User Interface/Readout Thin Long.wav | 0 | 1.5 | -7 | 0.45 | highpass=f=500,afade=t=out:st=1.0:d=0.5 |
 | proxima_cme_film_ext | Epic Stock Media - Strange Game Ambient Loops 3/DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz_ESM_SGA3.wav | 5 | 3.100 | -7 | 0.1 | lowpass=f=2400,afade=t=in:d=0.4,afade=t=out:st=2.400:d=0.7 |
@@ -982,8 +999,8 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 133.440 | 4.040 | -13 | 28.933 | asetrate=26460,aresample=44100,afade=t=in:d=1,afade=t=out:st=5.733:d=1,lowpass=f=900 |
 | proxima_cme_film_ext | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 136.880 | 4.040 | -13 | 34.666 | asetrate=26460,aresample=44100,afade=t=in:d=1,afade=t=out:st=6.133:d=0.6,lowpass=f=900 |
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 100 | 2.160 | -19 | 41.000 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=4.200:d=0.6,lowpass=f=300 |
-| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 120 | 2.745 | -11 | 45.400 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=5.500:d=0.6,lowpass=f=1500 |
-| proxima_cme_film_ext | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 150 | 3.660 | -12 | 45.400 | asetrate=26460,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=5.500:d=0.6,lowpass=f=900 |
+| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 120 | 3.240 | -11 | 45.400 | asetrate=19845,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=6.600:d=0.6,lowpass=f=1500 |
+| proxima_cme_film_ext | 344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.wav | 150 | 4.320 | -12 | 45.400 | asetrate=26460,aresample=44100,afade=t=in:d=0.6,afade=t=out:st=6.600:d=0.6,lowpass=f=900 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -9 | 10.300 | asetrate=22050,aresample=44100,lowpass=f=2500,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -10 | 11.400 | asetrate=19845,aresample=44100,lowpass=f=2000,pan=stereo\|c0=0.316*c0+0.316*c1\|c1=0.632*c0+0.632*c1 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -9 | 12.400 | asetrate=24255,aresample=44100,lowpass=f=2500,pan=stereo\|c0=0.548*c0+0.548*c1\|c1=0.447*c0+0.447*c1 |
@@ -1151,14 +1168,21 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | (synthesised here: scream.wav) | 0 | 1.0 | 0 | 50.000 | volume='0.25+0.75*pow(min(t/1.0,1),1.5)':eval=frame,lowpass=f=7000 |
 | proxima_cme_film_ext | The Noisery - Moaning Metal/DSGNTonl_Metal Scrape Low Tonal LFE 4_The Noisery_Moaning Metal.wav | 0 | 2.200 | -7 | 48.800 | volume='pow(min(t/2.200,1),2.2)':eval=frame |
 | proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 1.5 | 1.540 | -5 | 48.800 | asetrate=30870,aresample=44100,volume='pow(min(t/2.200,1),2.2)':eval=frame,lowpass=f=2500 |
-| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.600 | -1 | 51.000 | areverse,volume='pow(min(t/1.600,1),2.2)':eval=frame |
-| proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.25 | 1.600 | -2 | 51.000 | areverse,volume='pow(min(t/1.600,1),2.2)':eval=frame |
-| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 0 | 1.600 | -6 | 51.000 | areverse,volume='pow(min(t/1.600,1),2.2)':eval=frame,highpass=f=800 |
+| proxima_cme_film_ext | Epic Stock Media - Strange Game Ambient Loops 3/DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz_ESM_SGA3.wav | 20.500 | 1.280 | -5 | 51.000 | asetrate=35280,aresample=44100,lowpass=f=2000 |
+| proxima_cme_film_ext | InMotionAudio - Arc/ELECArc_ArcPowerUpDesign04_InMotionAudio_Arc.wav | 5.500 | 1.120 | -8 | 51.000 | asetrate=30870,aresample=44100,lowpass=f=3000 |
+| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.600 | -1 | 51.000 | areverse,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.25 | 1.600 | -2 | 51.000 | areverse,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 0 | 1.600 | -6 | 51.000 | areverse,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame,highpass=f=800 |
 | proxima_cme_film_ext | 344 Audio - Bass Drops & Downers Vol. 3/DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav | 1.0 | 1.600 | -12 | 51.000 | lowpass=f=200 |
-| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 20 | 0.45 | -24 | 52.600 | lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2 |
-| proxima_cme_film_ext | Cinematic Sound Design - Ultra Transitions & Impacts/Impact Hit Rapid Chord Reverb.wav | 0 | 2.0 | -5 | 53.000 | highpass=f=150,afade=t=out:st=0.9:d=0.6 |
-| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/ELECMisc_Impact Electric Tonal Deep Movement Motion Hiss Glitch 01_ESM_EMWI.wav | 0 | 1.0 | -3 | 53.000 | lowpass=f=5000,afade=t=out:st=0.5:d=0.5 |
-| proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.2 | 2.0 | -3 | 52.950 | afade=t=out:st=0.6:d=0.4 |
+| proxima_cme_film_ext | InMotionAudio - Sinister Textures 4/DSGNErie_NoiseBoxHit_36_InMotionAudio_SinisterTextures4.wav | 0 | 1.600 | -3 | 51.000 | areverse,volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Alexander Kopeikin - Emotion and Magic/magic, action gesture, evil presence, onslaught-004.wav | 10.000 | 1.600 | -6 | 51.000 | volume='0.25+0.75*pow(min(t/1.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | 344 Audio - Bass Drops & Downers Vol. 2/DSGNBass_Bass Drop & Downer Medium 15_344 Audio_Bass Drops & Downers Vol 2.wav | 0 | 1.600 | -4 | 51.000 | areverse,lowpass=f=200 |
+| proxima_cme_film_ext | Epic Stock Media - Anime Game/DSGNMisc_Misc Monster Tentacle Modulated Creature Shadow Abstract Swept Wobble Lfo 02_ESM_AG.wav | 0.3 | 0.3 | -14 | 52.600 | asetrate=22050,aresample=44100,lowpass=f=900,afade=t=out:st=0.3:d=0.3 |
+| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 20 | 0.45 | -16 | 52.600 | lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2 |
+| proxima_cme_film_ext | Cinematic Sound Design - Ultra Transitions & Impacts/Impact Hit Rapid Chord Reverb.wav | 0 | 2.0 | -2 | 53.000 | highpass=f=150,afade=t=out:st=0.9:d=0.6 |
+| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/ELECMisc_Impact Electric Tonal Deep Movement Motion Hiss Glitch 01_ESM_EMWI.wav | 0 | 1.0 | 0 | 53.000 | lowpass=f=5000,afade=t=out:st=0.5:d=0.5 |
+| proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_011.wav | 0.2 | 2.0 | 0 | 52.950 | afade=t=out:st=0.6:d=0.4 |
+| proxima_cme_film_ext | Epic Stock Media - Anime Game/DSGNStngr_Power Up Bright Positive Successful Light Saturation Crash Shimmer 05_ESM_AG.wav | 0 | 1.0 | -8 | 53.000 | asetrate=26460,aresample=44100,lowpass=f=6000,afade=t=out:st=1.1:d=0.5 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 1.0 | 1.0 | -9 | 52.970 | highpass=f=1200 |
 | proxima_cme_film_ext | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Fast 16_344 Audio_Bass Drops & Downers.wav | 0 | 1.0 | -6 | 53.000 | afade=t=out:st=0.6:d=0.4 |
 | proxima_cme_film_ext | (synthesised here: scream.wav) | 0 | 1.0 | 1 | 53.000 | volume='0.25+0.75*pow(min(t/1.0,1),1.5)':eval=frame,lowpass=f=7000 |
@@ -1181,11 +1205,11 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.2 | 1.0 | -9 | 54.180 | pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film_ext | 344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0 | 1.2 | -9 | 54.050 | asetrate=39690,aresample=44100,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.1 | -6 | 54.600 | asetrate=22050,aresample=44100,lowpass=f=2500,volume='pow(min(t/1.0,1),2.2)':eval=frame,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
-| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 2.292 | -4 | 54.800 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
-| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 2.674 | -10 | 54.800 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
-| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 2.292 | -9 | 54.800 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 2.292 | 1 | 54.800 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 2.674 | -7 | 54.800 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 2.292 | -6 | 54.800 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
 | proxima_cme_film_ext | Epic Stock Media - Synthesized Nature Loops and Sounds/FIREBurn_Loop Elements Fire Crackling Crunchy Flame Burn 03_ESM_SNLS.wav | 2 | 3.820 | -13 | 54.800 | highpass=f=800,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
-| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 3.820 | -8 | 54.800 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
+| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 3.820 | -5 | 54.800 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=3.420:d=0.4 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -8 | 55.100 | asetrate=22050,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -9 | 56.300 | asetrate=19845,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film_ext | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0.3 | 0.75 | -5 | 57.770 | volume='pow(min(t/0.75,1),2.2)':eval=frame,highpass=f=300 |
@@ -1199,11 +1223,11 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -2 | 59.200 | asetrate=26460,aresample=44100,lowpass=f=4000 |
 | proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 5 | 1.4 | -2 | 59.200 | asetrate=30870,aresample=44100,afade=t=out:st=1.4:d=0.6 |
 | proxima_cme_film_ext | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0.2 | 1.0 | -9 | 59.250 | pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
-| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 1.620 | -4 | 59.400 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
-| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 1.890 | -10 | 59.400 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
-| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 1.620 | -9 | 59.400 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 1.620 | 1 | 59.400 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Unidentified Encounter_344 Audio_Air Designed.wav | 30 | 1.890 | -7 | 59.400 | asetrate=30870,aresample=44100,lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
+| proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 140 | 1.620 | -6 | 59.400 | asetrate=26460,aresample=44100,lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
 | proxima_cme_film_ext | Epic Stock Media - Synthesized Nature Loops and Sounds/FIREBurn_Loop Elements Fire Crackling Crunchy Flame Burn 03_ESM_SNLS.wav | 2 | 2.700 | -13 | 59.400 | highpass=f=800,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
-| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 2.700 | -8 | 59.400 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
+| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 2.700 | -5 | 59.400 | lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=2.300:d=0.4 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -8 | 59.700 | asetrate=22050,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 2.4 | -9 | 60.900 | asetrate=19845,aresample=44100,lowpass=f=3000,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film_ext | Cinematic Sound Design - Colossal Impacts/Impact Cut Sweep.wav | 0 | 1.0 | -4 | 61.000 | highpass=f=100 |
@@ -1219,8 +1243,10 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | The Noisery - Moaning Metal/DSGNImpt_Metal Hit Thud Thump Low Ring Geofon 1_The Noisery_Moaning Metal.wav | 0 | 0.6 | -6 | 62.630 | lowpass=f=1500,afade=t=out:st=0.3:d=0.3 |
 | proxima_cme_film_ext | Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.wav | 0 | 0.38 | -2 | 62.790 | asetrate=26460,aresample=44100,pan=stereo\|c0=0.371*c0+0.371*c1\|c1=0.602*c0+0.602*c1 |
 | proxima_cme_film_ext | The Noisery - Moaning Metal/DSGNImpt_Metal Hit Thud Thump Low Ring Geofon 1_The Noisery_Moaning Metal.wav | 0 | 0.6 | -6 | 62.780 | lowpass=f=1500,afade=t=out:st=0.3:d=0.3 |
-| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.5 | -4 | 63.500 | areverse,volume='pow(min(t/1.5,1),2.2)':eval=frame |
-| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 3 | 1.05 | -4 | 63.500 | asetrate=30870,aresample=44100,volume='pow(min(t/1.5,1),2.2)':eval=frame,lowpass=f=3000 |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 2 | 1.560 | 3 | 62.400 | asetrate=26460,aresample=44100,lowpass=f=2500,afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/2.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 60 | 2.600 | -1 | 62.400 | lowpass=f=250,afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/2.600,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav | 0 | 1.5 | 2 | 63.500 | areverse,volume='0.25+0.75*pow(min(t/1.5,1),1.5)':eval=frame |
+| proxima_cme_film_ext | 344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.wav | 3 | 1.05 | 2 | 63.500 | asetrate=30870,aresample=44100,volume='0.25+0.75*pow(min(t/1.5,1),1.5)':eval=frame,lowpass=f=3000 |
 | proxima_cme_film_ext | 344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.wav | 0.3 | 0.75 | -5 | 64.250 | volume='pow(min(t/0.75,1),2.2)':eval=frame,highpass=f=300 |
 | proxima_cme_film_ext | David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.wav | 0.16 | 2.6 | 0 | 65.000 | asetrate=17640,aresample=44100,lowpass=f=2500,afade=t=out:st=3.700:d=0.6 |
 | proxima_cme_film_ext | David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.wav | 0.16 | 2.0 | -6 | 65.000 | asetrate=27342,aresample=44100,lowpass=f=4000,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
@@ -1233,7 +1259,7 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | The Noisery - Moaning Metal/DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7_The Noisery_Moaning Metal.wav | 8 | 4.000 | -10 | 65.200 | afade=t=in:d=0.6,volume='0.25+0.75*pow(min(t/4.000,1),1.5)':eval=frame |
 | proxima_cme_film_ext | The Noisery - City Rain/WINDInt_Wind Strong Metal Rattle_The Noisery_City Rain.wav | 30 | 4.000 | -12 | 65.000 | afade=t=in:d=0.4,volume='0.25+0.75*pow(min(t/4.000,1),1.5)':eval=frame |
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 5/FIRECrkl_Fire Crackling, Popping, Witch's Cauldron_344 Audio_Haunting Ambiences Vol 5.wav | 40 | 1.800 | -10 | 65.000 | asetrate=19845,aresample=44100,lowpass=f=1500,volume='0.25+0.75*pow(min(t/4.000,1),1.5)':eval=frame |
-| proxima_cme_film_ext | (synthesised here: strain.wav) | 0 | 4.000 | -16 | 65.000 | afade=t=in:d=0.8,volume='0.25+0.75*pow(min(t/4.000,1),1.5)':eval=frame |
+| proxima_cme_film_ext | Epic Stock Media - HD Game Materials/ICEFric_Dry Ice High Metal Squeal Groan Bright Squeak Dissonant Short 13_ESM_HDGM.wav | 0.3 | 1.400 | -16 | 65.000 | asetrate=15435,aresample=44100,lowpass=f=2500,afade=t=in:d=0.8,volume='0.25+0.75*pow(min(t/4.000,1),1.5)':eval=frame |
 | proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_075.wav | 0.15 | 3.0 | 2 | 68.900 | lowpass=f=400,afade=t=out:st=1.4:d=1.6 |
 | proxima_cme_film_ext | Federico Soler - Effective Trailer Booms Vol. 2/EffectiveTrailer_Booms_Vol2_214.wav | 0.2 | 3.0 | 0 | 68.950 | lowpass=f=300,afade=t=out:st=1.4:d=1.6 |
 | proxima_cme_film_ext | 344 Audio - Bass Drops & Downers Vol. 1/DSGNBass_Bass Drop & Downer Slow 10_344 Audio_Bass Drops & Downers.wav | 0 | 3.0 | -2 | 69.000 | lowpass=f=300,afade=t=out:st=1.8:d=1.2 |
@@ -1297,7 +1323,7 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0 | 2.2 | -2 | 90.300 |  |
 | proxima_cme_film_ext | Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav | 0 | 2.2 | -5 | 90.600 | asetrate=35280,aresample=44100,pan=stereo\|c0=0.592*c0+0.592*c1\|c1=0.387*c0+0.387*c1 |
 | proxima_cme_film_ext | Ivo Vicic - Fireworks FX/13 Fireworks_powerful explosions_multiples in a row_near.wav | 4.15 | 1.2 | -6 | 90.450 | lowpass=f=5000 |
-| proxima_cme_film_ext | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 20 | 3.5 | -6 | 90.500 | afade=t=out:st=2.0:d=1.5 |
+| proxima_cme_film_ext | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 17 | 3.5 | -6 | 90.500 | lowpass=f=1500,afade=t=out:st=2.0:d=1.5 |
 | proxima_cme_film_ext | Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav | 1.0 | 1.5 | -8 | 90.300 | highpass=f=1500 |
 | proxima_cme_film_ext | Epic Stock Media - Tower Defense Game/ICEBrk_Skill Freeze Whoosh Break Impact Layered Movement Shatter 03_ESM_TDG.wav | 0 | 2.0 | -9 | 90.350 | asetrate=26460,aresample=44100,lowpass=f=6000 |
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 2.2 | 0.9 | -11 | 89.200 | pan=stereo\|c0=0.612*c0+0.612*c1\|c1=0.353*c0+0.353*c1 |
@@ -1306,16 +1332,9 @@ quiet whine of our own: `strain`).
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 20.42 | 0.9 | -12 | 91.600 | pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 22.3 | 0.9 | -14 | 92.200 | pan=stereo\|c0=0.592*c0+0.592*c1\|c1=0.387*c0+0.387*c1 |
 | proxima_cme_film_ext | 344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav | 26.17 | 0.9 | -16 | 92.900 | pan=stereo\|c0=0.418*c0+0.418*c1\|c1=0.570*c0+0.570*c1 |
-| proxima_cme_film_ext | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 6 | 5.650 | -10 | 91.200 | asetrate=22050,aresample=44100,afade=t=in:d=1.2,afade=t=out:st=9.300:d=2.0,volume='1-0.5*min(t/11.300,1)':eval=frame |
-| proxima_cme_film_ext | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 20 | 11.300 | -16 | 91.700 | afade=t=in:d=1.5,afade=t=out:st=8.800:d=2.0 |
-| proxima_cme_film_ext | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 4.0 | -8 | 91.500 | asetrate=22050,aresample=44100,afade=t=in:d=0.8,afade=t=out:st=5.0:d=3.0,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
-| proxima_cme_film_ext | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 4.0 | -12 | 95.700 | asetrate=18522,aresample=44100,afade=t=in:d=1.0,afade=t=out:st=5.5:d=3.5,pan=stereo\|c0=0.387*c0+0.387*c1\|c1=0.592*c0+0.592*c1 |
-| proxima_cme_film_ext | Epic Stock Media - Fake Advertisements and Radio Sound Effects Audio Construction Kit/COMStatic_Radio Ham Loop Static Hum Active Powered On Garbled Noise 01_ESM_FA.wav | 3 | 11.300 | -19 | 91.200 | highpass=f=1800,lowpass=f=9000,afade=t=in:d=1.0,afade=t=out:st=9.300:d=2.0,volume='0.55+0.45*sin(2*PI*0.37*t)':eval=frame |
-| proxima_cme_film_ext | 344 Audio - East Coast America Vol. 1/AMBSubn_Electricity Hum, Lightbulb,  Coil Pickup 01_344 Audio_East Coast America.wav | 5 | 11.300 | -19 | 91.600 | afade=t=in:d=1.5,afade=t=out:st=9.300:d=2.0,pan=stereo\|c0=0.353*c0+0.353*c1\|c1=0.612*c0+0.612*c1 |
-| proxima_cme_film_ext | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -16 | 92.500 | asetrate=30870,aresample=44100,pan=stereo\|c0=0.632*c0+0.632*c1\|c1=0.316*c0+0.316*c1 |
-| proxima_cme_film_ext | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -18 | 94.800 | asetrate=26460,aresample=44100,pan=stereo\|c0=0.316*c0+0.316*c1\|c1=0.632*c0+0.632*c1 |
-| proxima_cme_film_ext | InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.wav | 0 | 1.0 | -19 | 97.400 | asetrate=33075,aresample=44100,pan=stereo\|c0=0.548*c0+0.548*c1\|c1=0.447*c0+0.447*c1 |
-| proxima_cme_film_ext | The Noisery - City Rain/WINDTonl_Wind Strong Gusts Hurricane Vents Rattle 06_The Noisery_City Rain.wav | 60 | 11.300 | -11 | 91.200 | lowpass=f=1500,afade=t=in:d=1.0,afade=t=out:st=9.300:d=2.0 |
-| proxima_cme_film_ext | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 8 | 3.5 | -9 | 91.900 | afade=t=out:st=2.0:d=1.5 |
-| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 140 | 11.300 | -13 | 91.200 | lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=9.300:d=2.0 |
-| proxima_cme_film_ext | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 0 | 3.5 | -11 | 97.200 | lowpass=f=400,afade=t=in:d=0.5,afade=t=out:st=2.0:d=1.5 |
+| proxima_cme_film_ext | Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav | 6 | 1.600 | -18 | 91.200 | asetrate=22050,aresample=44100,lowpass=f=5000,afade=t=in:d=1.0,afade=t=out:st=1.400:d=1.8 |
+| proxima_cme_film_ext | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.wav | 0 | 2.0 | -13 | 91.400 | asetrate=18522,aresample=44100,lowpass=f=3000,afade=t=in:d=0.6,afade=t=out:st=2.4:d=2.2,pan=stereo\|c0=0.570*c0+0.570*c1\|c1=0.418*c0+0.418*c1 |
+| proxima_cme_film_ext | InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav | 40 | 3.200 | -11 | 91.200 | lowpass=f=800,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |
+| proxima_cme_film_ext | 344 Audio - Ghostly Presences Vol. 1/AMBDsgn_Evil Spell Ambience_344 Audio_Ghostly Presences.wav | 30 | 2.240 | -15 | 91.200 | asetrate=30870,aresample=44100,lowpass=f=900,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |
+| proxima_cme_film_ext | Jake Fielding - Interior Wind Rain and Storms/THUN_Interior Thunder Rumble_JF_INT Storm_01.wav | 8 | 3.0 | -10 | 91.600 | lowpass=f=400,afade=t=out:st=1.4:d=1.6 |
+| proxima_cme_film_ext | Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav | 140 | 3.200 | -14 | 91.200 | lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=1.200:d=2.0 |

@@ -18,6 +18,13 @@
 # proxima_cme_gate, _shock, _fall (and _fall_ext from the long mix), _impact, _wave, _after, _flash, _inhale; _windup_far (and
 # _windup_far_ext) from a second mix of the windup's jolts and snaps alone, lowpassed: the land hears them far off, without the film's
 # warp and title hits around them.
+# 2026-12-18 (Fable, round 5, S1; Adam on CME 7: "theres a lack of sfx during and after the implosion and the very end of cme sfx are too
+# much just like make them quieter and maybe swap them and also they last waaaaaaayyyyy too long"): the climax now runs on into the
+# implosion, which pulls inward (a reversed noise-box hit, an inward magic rush, a reversed sub drop) to a hard cut at the point, the point
+# keeps its short silent beat with a faint tail, the CME card hits harder, the ride is fuller; the film's aftermath is short, low and soft
+# (a low wind and a quiet dark tone instead of static, coil hum, arcs and the hurricane vents) and done by PASS + 4 s; the world's
+# proxima_cme_after is cut from its own clean stem (STEM=afteronly, never in the film), looped seamlessly; a far cut of the implosion,
+# bounce and shot for the land (proxima_cme_bounce_far, _ext from the long mix). Measured in round5/S1-notes.md.
 #
 # Usage: CLOCK=short|long|both bash art/make_proxima_cme_film.sh [out dir]   (default: the mod's sounds folder)
 # Needs ffmpeg (with libvorbis) and awk. SONNISS=<the bundle's files folder> to point elsewhere. SOURCES=<file> also writes the layer table
@@ -228,18 +235,33 @@ SPELL="Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAng
 STATIC="Epic Stock Media - Fake Advertisements and Radio Sound Effects Audio Construction Kit/COMStatic_Radio Ham Loop Static Hum Active Powered On Garbled Noise 01_ESM_FA.wav"
 # a lightbulb's hum through a coil pickup (6 kHz, crackling, steady): electric air
 COIL="344 Audio - East Coast America Vol. 1/AMBSubn_Electricity Hum, Lightbulb,  Coil Pickup 01_344 Audio_East Coast America.wav"
+# (2026-12-18, round 5: STATIC and COIL are no longer laid anywhere: Adam found the end "too much"; kept named for the history)
+# 2026-12-18 (Fable, round 5, S1; MAP-B B4): the implosion's own, envelopes measured in place by the round 5 reader (nothing copied)
+# a noise-box hit (its hit at 0.0, decaying 13 s): its first CAVE seconds reversed = a swell growing into a hit, the collapse
+NOISEBOX="InMotionAudio - Sinister Textures 4/DSGNErie_NoiseBoxHit_36_InMotionAudio_SinisterTextures4.wav"
+# an evil presence's onslaught (builds to its peak at about 11.6 s): the stretch up to its peak, forward, an inward rush
+ONSLAUGHT="Alexander Kopeikin - Emotion and Magic/magic, action gesture, evil presence, onslaught-004.wav"
+# a bass drop (2.6 s), reversed and lowpassed: a sub rising into the point
+SUBDROP="344 Audio - Bass Drops & Downers Vol. 2/DSGNBass_Bass Drop & Downer Medium 15_344 Audio_Bass Drops & Downers Vol 2.wav"
+# a swept, wobbling creature shadow (1.5 s, its peak at 0.5 s), slowed and dulled: the field shrinking into the point, the beat's faint tail
+WOBBLE="Epic Stock Media - Anime Game/DSGNMisc_Misc Monster Tentacle Modulated Creature Shadow Abstract Swept Wobble Lfo 02_ESM_AG.wav"
+# a bright crash shimmer (1 s), slowed: the CME card's sparkle
+CRASHSHIM="Epic Stock Media - Anime Game/DSGNStngr_Power Up Bright Positive Successful Light Saturation Crash Shimmer 05_ESM_AG.wav"
+# the end, softer: wind in a chimney (115 s; steady at -25..-32 LUFS short-term from 27 to 60 s, measured), lowpassed: a low soft wind
+CHIMNEY="InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav"
+# a dark spell ambience (180 s, 192 kHz; its energy 250 Hz-2 kHz, over 6 kHz -48 dB RMS, measured), slowed and lowpassed: a quiet dark tone
+DARKTONE="344 Audio - Ghostly Presences Vol. 1/AMBDsgn_Evil Spell Ambience_344 Audio_Ghostly Presences.wav"
 
 # synthesised (SA-04A's, the same expressions): the warp's rising roar, stretched to our zoom out (it is SA-04A's length, 1.3 s); the
 # lens's scream at the end of its charge; the ringing after the flash
 synth warp 1.3 "(0.4*sin(2*PI*80*(exp(1.69*t)-1)/1.69)+0.3*(random(0)-0.5))*(t/1.3)"
 synth scream 1.0 "0.45*sin(2*PI*300*(exp(2.08*t)-1)/2.08)+0.25*sin(PI*300*(exp(2.08*t)-1)/2.08)+0.1*(random(0)-0.5)"
 synth ring 2.6 "0.4*sin(2*PI*3150*t)*exp(-1.6*t)+0.2*sin(2*PI*4720*t)*exp(-2.4*t)"
-# ours, one, quiet: the gate's strained whine, 110 Hz rising two octaves over its hold, with a beat (two tones 3 Hz apart)
-synth strain "$HELD" "$(awk -v h="$HELD" 'BEGIN{c = h / log(4); printf "0.35*sin(2*PI*110*%.4f*(exp(%.5f*t)-1))+0.25*sin(2*PI*113*%.4f*(exp(%.5f*t)-1))+0.05*(random(0)-0.5)", c, 1 / c, c, 1 / c}')"
+# 2026-12-18 (Fable, round 5, S1): the CME's own synthesised strain (a 110 Hz whine rising two octaves) is gone: the gate's strained whine
+# is now a real recording, the dry ice squealing on metal (SQUEAL) slowed far down and rising over the hold (section 14)
 WARP="$TMP/warp.wav"
 SCREAM="$TMP/scream.wav"
 RING="$TMP/ring.wav"
-STRAIN="$TMP/strain.wav"
 
 # ---- 1. The press and the uplink (0 to LEAVE) = A §1, its hum held on to the leaving ----------------------------------------
 L "$PINGDOWN" 0 0.8 -5 0.35 "highpass=f=300"
@@ -299,8 +321,10 @@ else
   bed "$STORM" 90 175 -12 "$STAR" "$(m "$HOLD + 0.4")" 0.6 "lowpass=f=900"
 fi
 bed "$CAULDRON" 100 175 -19 "$HOLD" "$(m "$SNAP + 0.3")" 0.45 "lowpass=f=300"
-bed "$CAULDRON" 120 175 -11 "$(m "$SNAP - 0.1")" "$(m "$IMPLOSION + 0.5")" 0.45 "lowpass=f=1500"
-bed "$STORM" 150 175 -12 "$(m "$SNAP - 0.1")" "$(m "$IMPLOSION + 0.5")" 0.6 "lowpass=f=900"
+# 2026-12-18 (Fable, round 5, S1): the star's roar runs on into the implosion, to the point (was IMPLOSION + 0.5: it left a hole), its
+# last piece fading over its last 0.6 s
+bed "$CAULDRON" 120 175 -11 "$(m "$SNAP - 0.1")" "$POINT" 0.45 "lowpass=f=1500"
+bed "$STORM" 150 175 -12 "$(m "$SNAP - 0.1")" "$POINT" 0.6 "lowpass=f=900"
 
 # ---- 5. Long only: low over the surface under the arches (STAR + 2.4 to CLIMB), up off it (CLIMB), inside (INSIDE), the iris and the
 # DYSON SPHERE card (IRIS + 0.35) = A §5, later by IRIS + 0.35 - 8.95; out (OUT); the rings swing round like two huge bearings (RINGS) --
@@ -394,17 +418,33 @@ L "$BLASTOFF" 1.5 "$(m "$TEAR * 0.7")" -5 "${SNAPS[3]}" "$(rate 0.7),$(up "$TEAR
 # ---- 9. The implosion (IMPLOSION to POINT): everything drawn in, a backwards swell cut dead on the point = A §11; then almost nothing
 # for 0.4 s (POINT to BOUNCE) ------------------------------------------------------------------------------------------------
 CAVE=$(m "$POINT - $IMPLOSION")
-L "$FIREWHOOSH" 0 "$CAVE" -1 "$IMPLOSION" "areverse,$(up "$CAVE")"
-L "$BOOM_A" 0.25 "$CAVE" -2 "$IMPLOSION" "areverse,$(up "$CAVE")"
-L "$GLASSWHOOSH" 0 "$CAVE" -6 "$IMPLOSION" "areverse,$(up "$CAVE"),highpass=f=800"
+# 2026-12-18 (Fable, round 5, S1; MAP-B A1-A2): the implosion grows out of the climax instead of starting from silence (it measured 10-15 dB
+# under the last snap): the climax's power-up and reactor go on into it, pitched down as they are drawn in; the three backward swells
+# start at a quarter (rise, was up from nothing); and a deep inward pull under them: a noise-box hit reversed into the point, an evil
+# presence's onslaught up to its peak, a sub drop reversed. All cut dead on the point
+L "$REACTOR" "$(m "15 + $WIND")" "$(m "$CAVE * 0.8")" -5 "$IMPLOSION" "$(rate 0.8),lowpass=f=2000"
+L "$ARCUP" "$WIND" "$(m "$CAVE * 0.7")" -8 "$IMPLOSION" "$(rate 0.7),lowpass=f=3000"
+L "$FIREWHOOSH" 0 "$CAVE" -1 "$IMPLOSION" "areverse,$(rise "$CAVE")"
+L "$BOOM_A" 0.25 "$CAVE" -2 "$IMPLOSION" "areverse,$(rise "$CAVE")"
+L "$GLASSWHOOSH" 0 "$CAVE" -6 "$IMPLOSION" "areverse,$(rise "$CAVE"),highpass=f=800"
 L "$TONEDOWN" 1.0 "$CAVE" -12 "$IMPLOSION" "lowpass=f=200"
-L "$DRONE" 20 0.45 -24 "$POINT" "lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2"
+L "$NOISEBOX" 0 "$CAVE" -3 "$IMPLOSION" "areverse,$(rise "$CAVE")"
+L "$ONSLAUGHT" "$(m "11.6 - $CAVE")" "$CAVE" -6 "$IMPLOSION" "$(rise "$CAVE")"
+SUB=$(awk -v c="$CAVE" 'BEGIN{printf "%.3f", c < 2.6 ? c : 2.6}')
+L "$SUBDROP" 0 "$SUB" -4 "$(m "$POINT - $SUB")" "areverse,lowpass=f=200"
+# the point: the short silent beat is kept (SA-04A's), with a faint tail of the field shrinking into it, and the drone under it louder
+# (-16, was -24: it measured -46 dB, a dead hole after the pull)
+L "$WOBBLE" 0.3 0.3 -14 "$POINT" "$(rate 0.5),lowpass=f=900,afade=t=out:st=0.3:d=0.3"
+L "$DRONE" 20 0.45 -16 "$POINT" "lowpass=f=120,afade=t=in:d=0.1,afade=t=out:st=0.25:d=0.2"
 
 # ---- 10. The bounce (BOUNCE) and the CORONAL MASS EJECTION card (BOUNCE + 0.05) = A §6's title hit; the point going out to the lens,
 # the scream and the backwards boom into the shot = A §6's end, later by FIRE - 14.5 ----------------------------------------------
-L "$CHORD" 0 2.0 -5 "$BOUNCE" "highpass=f=150,afade=t=out:st=0.9:d=0.6"
-L "$ELECHIT" 0 1.0 -3 "$BOUNCE" "lowpass=f=5000,afade=t=out:st=0.5:d=0.5"
-L "$BOOM_A" 0.2 2.0 -3 "$(m "$BOUNCE - 0.05")" "afade=t=out:st=0.6:d=0.4"
+# 2026-12-18 (Fable, round 5, S1; MAP-B A3): the card's hit 3 dB up on each (it sat 8-10 dB under the snaps and the shot) and a crash
+# shimmer slowed on it
+L "$CHORD" 0 2.0 -2 "$BOUNCE" "highpass=f=150,afade=t=out:st=0.9:d=0.6"
+L "$ELECHIT" 0 1.0 0 "$BOUNCE" "lowpass=f=5000,afade=t=out:st=0.5:d=0.5"
+L "$BOOM_A" 0.2 2.0 0 "$(m "$BOUNCE - 0.05")" "afade=t=out:st=0.6:d=0.4"
+L "$CRASHSHIM" 0 1.0 -8 "$BOUNCE" "$(rate 0.6),lowpass=f=6000,afade=t=out:st=1.1:d=0.5"
 L "$GLASSWHOOSH" 1.0 1.0 -9 "$(m "$BOUNCE - 0.03")" "highpass=f=1200"
 L "$DROP_FAST" 0 1.0 -6 "$BOUNCE" "afade=t=out:st=0.6:d=0.4"
 F6=$(m "$FIRE - 14.5")
@@ -435,13 +475,15 @@ L "$FIREWHOOSH" 0 1.1 -6 "$(m "$FIRE + 0.6")" "$(rate 0.5),lowpass=f=2500,$(up 1
 # ---- 12. The ride (RIDE to GATE; long: to the relay, and on from it): beside the fireball: a jet's roar pitched down, the boiling, the
 # sparks crackling, a deep drone, its tail streaming past the camera ---------------------------------------------------------
 # ride <from s> <to s>: the roar between two seconds
+# 2026-12-18 (Fable, round 5, S1; MAP-B A4): fuller (BLASTOFF -4 -> +1, UFO -10 -> -7, CAULDRON -9 -> -6, DRONE -8 -> -5): from two
+# seconds after the shot it sank to -20..-22 dB (render 1 with 3 dB: still -18.5..-18.9 in the last second before the gate)
 ride() {
   local a=$1 b=$2 d; d=$(m "$2 - $1")
-  L "$BLASTOFF" 2 "$(m "$d * 0.6")" -4 "$a" "$(rate 0.6),lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
-  L "$UFO" 30 "$(m "$d * 0.7")" -10 "$a" "$(rate 0.7),lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
-  L "$CAULDRON" 140 "$(m "$d * 0.6")" -9 "$a" "$(rate 0.6),lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
+  L "$BLASTOFF" 2 "$(m "$d * 0.6")" 1 "$a" "$(rate 0.6),lowpass=f=2500,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
+  L "$UFO" 30 "$(m "$d * 0.7")" -7 "$a" "$(rate 0.7),lowpass=f=1500,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
+  L "$CAULDRON" 140 "$(m "$d * 0.6")" -6 "$a" "$(rate 0.6),lowpass=f=2000,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
   L "$FIRELOOP" 2 "$d" -13 "$a" "highpass=f=800,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
-  L "$DRONE" 60 "$d" -8 "$a" "lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
+  L "$DRONE" 60 "$d" -5 "$a" "lowpass=f=250,afade=t=in:d=0.5,afade=t=out:st=$(m "$d - 0.4"):d=0.4"
   L "$FIREWHOOSH" 0 2.4 -8 "$(m "$a + 0.3")" "$(rate 0.5),lowpass=f=3000,$(pan -0.6)"
   awk -v d="$d" 'BEGIN{exit !(d > 2.2)}' && L "$FIREWHOOSH" 0 2.4 -9 "$(m "$a + 1.5")" "$(rate 0.45),lowpass=f=3000,$(pan 0.5)"
   return 0
@@ -476,8 +518,15 @@ for c in 0.35 0.5 0.65 0.8; do
   L "$LATCH" 0 0.38 -2 "$(m "$GATE + $c - 0.01")" "$(rate 0.6),$(pan "$(m "$c * 2 - 1.15")")"
   L "$METALTHUD" 0 0.6 -6 "$(m "$GATE + $c - 0.02")" "lowpass=f=1500,afade=t=out:st=0.3:d=0.3"
 done
-L "$FIREWHOOSH" 0 1.5 -4 "$(m "$CATCH - 1.5")" "areverse,$(up 1.5)"
-L "$BLASTOFF" 3 1.05 -4 "$(m "$CATCH - 1.5")" "$(rate 0.7),$(up 1.5),lowpass=f=3000"
+# 2026-12-18 (Fable, round 5, S1): from a quarter (rise, was up from nothing: the mass coming in measured -27 dB), 6 dB up; and under the
+# whole gate shot after its white cut the mass's roar coming nearer (the ride's jet roar and deep hum, rising to the catch): render 1
+# still had -21..-26 dB here (long: 3 s from the gate to the catch, -23/-24)
+GR=$(m "$CATCH - $GATE - 0.4")
+# (render 2 with the roar at -3/-6 and the approach at -1: still -22..-25 dB a second after the gate's cut; render 3: +6/+5, +3)
+L "$BLASTOFF" 2 "$(m "$GR * 0.6")" 3 "$(m "$GATE + 0.4")" "$(rate 0.6),lowpass=f=2500,afade=t=in:d=0.4,$(rise "$GR")"
+L "$DRONE" 60 "$GR" -1 "$(m "$GATE + 0.4")" "lowpass=f=250,afade=t=in:d=0.4,$(rise "$GR")"
+L "$FIREWHOOSH" 0 1.5 2 "$(m "$CATCH - 1.5")" "areverse,$(rise 1.5)"
+L "$BLASTOFF" 3 1.05 2 "$(m "$CATCH - 1.5")" "$(rate 0.7),$(rise 1.5),lowpass=f=3000"
 L "$WINDRUSH" 0.3 0.75 -5 "$(m "$CATCH - 0.75")" "$(up 0.75),highpass=f=300"
 
 # ---- 14. The catch (CATCH): a deep metal clang, A §8's catch (thud, downer, thunder) and its hold to SHOCK: a strained hum rising
@@ -493,7 +542,7 @@ L "$REACTOR" 20 "$HELD" -7 "$CATCH" "$(rise "$HELD"),lowpass=f=2000"
 L "$METALBOW" 8 "$HELD" -10 "$(m "$CATCH + 0.2")" "afade=t=in:d=0.6,$(rise "$HELD")"
 L "$RATTLE" 30 "$HELD" -12 "$CATCH" "afade=t=in:d=0.4,$(rise "$HELD")"
 L "$CAULDRON" 40 "$(m "$HELD * 0.45")" -10 "$CATCH" "$(rate 0.45),lowpass=f=1500,$(rise "$HELD")"
-L "$STRAIN" 0 "$HELD" -16 "$CATCH" "afade=t=in:d=0.8,$(rise "$HELD")"
+L "$SQUEAL" 0.3 "$(m "$HELD * 0.35")" -16 "$CATCH" "$(rate 0.35),lowpass=f=2500,afade=t=in:d=0.8,$(rise "$HELD")"
 
 # ---- 15. The gate's shock wave (SHOCK): a deep whump with every high cut, then the gate venting, lower, till it lets go ------------
 L "$BOOM_B" 0.15 3.0 2 "$(m "$SHOCK - 0.1")" "lowpass=f=400,afade=t=out:st=1.4:d=1.6"
@@ -597,7 +646,9 @@ L "$BOOM_B" 0.15 4.0 -2 "$(m "$PASS - 0.1")" "afade=t=out:st=2.0:d=2.0"
 L "$DEBRIS" 0 2.2 -2 "$(m "28.9 + $W")"
 L "$DEBRIS" 0 2.2 -5 "$(m "29.2 + $W")" "$(rate 0.8),$(pan -0.4)"
 L "$FIREWORKS" 4.15 1.2 -6 "$(m "29.05 + $W")" "lowpass=f=5000"
-L "$GUSTS" 20 3.5 -6 "$(m "29.1 + $W")" "afade=t=out:st=2.0:d=1.5"
+# 2026-12-18 (Fable, round 5, S1): the wall's gust is the chimney's swell (from 17 s, measured -26 LUFS short-term), not the hurricane
+# vents' rattle
+L "$CHIMNEY" 17 3.5 -6 "$(m "29.1 + $W")" "lowpass=f=1500,afade=t=out:st=2.0:d=1.5"
 L "$GLASSWHOOSH" 1.0 1.5 -8 "$(m "$PASS - 0.1")" "highpass=f=1500"
 L "$ICEBREAK" 0 2.0 -9 "$(m "$PASS - 0.05")" "$(rate 0.6),lowpass=f=6000"
 L "$WOOD" 2.2 0.9 -11 "$(m "27.8 + $W")" "$(pan -0.5)"
@@ -610,21 +661,35 @@ L "$WOOD" 26.17 0.9 -16 "$(m "31.5 + $W")" "$(pan 0.3)"
 # ---- 23. Afterwards (from PASS + 1 to the end): clean, glassy, electric: the auroras as thin shimmering tones (a bell shimmer and a spell's
 # tone, slowed), strongest a second or two after the wall and fading; static crackling in the air, a coil's hum; the wind back; far
 # rumbles. No fire --------------------------------------------------------------------------------------------------------------
+# 2026-12-18 (Fable, round 5, S1; MAP-B B1-B2, Adam: "too much ... quieter and maybe swap them ... last waaaay too long"): short, low and
+# soft. It ends by PASS + 4 s (was the file's end: 8.6 s short, 11.3 s long), and the film's sound goes quiet there (the picture runs on
+# to FILM_END). The static, the coil's hum, the three arcs and the hurricane vents are gone; a low soft wind (a chimney's, lowpassed) and a
+# quiet dark tone (a spell ambience slowed and dulled) instead; the aurora's bell shimmer kept as a thin trace, slowed (8 dB lower), one
+# spell tone slowed far down; the far rumble and the deep hum stay
 A0=$(m "$PASS + 0.8")
-AL=$(m "$LEN - $A0")
-L "$SHIMMER" 6 "$(m "$AL * 0.5")" -10 "$A0" "$(rate 0.5),afade=t=in:d=1.2,afade=t=out:st=$(m "$AL - 2.0"):d=2.0,volume='1-0.5*min(t/$AL,1)':eval=frame"
-L "$SHIMMER" 20 "$AL" -16 "$(m "$A0 + 0.5")" "afade=t=in:d=1.5,afade=t=out:st=$(m "$AL - 2.5"):d=2.0"
-L "$SPELL" 0 4.0 -8 "$(m "$A0 + 0.3")" "$(rate 0.5),afade=t=in:d=0.8,afade=t=out:st=5.0:d=3.0,$(pan -0.3)"
-L "$SPELL" 0 4.0 -12 "$(m "$A0 + 4.5")" "$(rate 0.42),afade=t=in:d=1.0,afade=t=out:st=5.5:d=3.5,$(pan 0.4)"
-L "$STATIC" 3 "$AL" -19 "$A0" "highpass=f=1800,lowpass=f=9000,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0,volume='0.55+0.45*sin(2*PI*0.37*t)':eval=frame"
-L "$COIL" 5 "$AL" -19 "$(m "$A0 + 0.4")" "afade=t=in:d=1.5,afade=t=out:st=$(m "$AL - 2.0"):d=2.0,$(pan 0.5)"
-L "$ARC" 0 1.0 -16 "$(m "$A0 + 1.3")" "$(rate 0.7),$(pan -0.6)"
-L "$ARC" 0 1.0 -18 "$(m "$A0 + 3.6")" "$(rate 0.6),$(pan 0.6)"
-L "$ARC" 0 1.0 -19 "$(m "$A0 + 6.2")" "$(rate 0.75),$(pan -0.2)"
-L "$GUSTS" 60 "$AL" -11 "$A0" "lowpass=f=1500,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0"
-L "$RUMBLE" 8 3.5 -9 "$(m "$A0 + 0.7")" "afade=t=out:st=2.0:d=1.5"
-L "$DRONE" 140 "$AL" -13 "$A0" "lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0"
-awk -v a="$AL" 'BEGIN{exit !(a > 9)}' && L "$RUMBLE" 0 3.5 -11 "$(m "$A0 + 6.0")" "lowpass=f=400,afade=t=in:d=0.5,afade=t=out:st=2.0:d=1.5"
+AE=$(m "$PASS + 4.0")
+AL=$(m "$AE - $A0")
+L "$SHIMMER" 6 "$(m "$AL * 0.5")" -18 "$A0" "$(rate 0.5),lowpass=f=5000,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 1.8"):d=1.8"
+L "$SPELL" 0 2.0 -13 "$(m "$A0 + 0.2")" "$(rate 0.42),lowpass=f=3000,afade=t=in:d=0.6,afade=t=out:st=2.4:d=2.2,$(pan -0.3)"
+L "$CHIMNEY" 40 "$AL" -11 "$A0" "lowpass=f=800,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0"
+L "$DARKTONE" 30 "$(m "$AL * 0.7")" -15 "$A0" "$(rate 0.7),lowpass=f=900,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0"
+L "$RUMBLE" 8 3.0 -10 "$(m "$A0 + 0.4")" "lowpass=f=400,afade=t=out:st=1.4:d=1.6"
+L "$DRONE" 140 "$AL" -14 "$A0" "lowpass=f=200,afade=t=in:d=1.0,afade=t=out:st=$(m "$AL - 2.0"):d=2.0"
+
+# The world's aftermath bed (proxima_cme_after, short clock only): its own clean stem, never in the film (STEM=afteronly), so no boom,
+# rumble, wood or spell hit of the wall's is in it. The same soft wind and dark tone, the bell trace and the deep hum, laid from 0 for
+# AFTER_LOOP + AFTER_XF seconds; below, its last AFTER_XF seconds are crossfaded over its first ones, so it loops without a seam or a dip
+AFTER_LOOP=24
+AFTER_XF=4
+if [ "$CLOCK" = short ]; then
+  STEM=afteronly
+  AS=$(m "$AFTER_LOOP + $AFTER_XF")
+  L "$CHIMNEY" 30 "$AS" -11 0 "lowpass=f=800"
+  L "$DARKTONE" 60 "$(m "$AS * 0.7")" -15 0 "$(rate 0.7),lowpass=f=900"
+  L "$SHIMMER" 8 "$(m "$AS * 0.5")" -22 0 "$(rate 0.5),lowpass=f=5000"
+  L "$DRONE" 150 "$AS" -16 0 "lowpass=f=200"
+  STEM=
+fi
 
 # ---- The mix ----------------------------------------------------------------------------------------------------------
 # each distinct cut is one input, split to every layer that uses it; the graph goes through a file (Windows' command line
@@ -637,6 +702,8 @@ local -A input uses
 for spec in "${LAYERS[@]}"; do
   IFS='~' read -r file start dur gain at filt tag <<< "$spec"
   [ -n "$only" ] && [ "$tag" != "$only" ] && continue
+  # 2026-12-18 (Fable, round 5, S1): a stem's own layers (afteronly) are never in the film
+  [ -z "$only" ] && [ "$tag" = afteronly ] && continue
   case $file in /*|?:*) path=$file ;; *) path="$LIB/$file" ;; esac
   [ -f "$path" ] || { echo "no source $path" >&2; exit 1; }
   # 2026-12-18 (Fable, sounds): the short (8.3) name where Windows has one: the long film's ~230 cuts with their full paths passed
@@ -654,7 +721,7 @@ for spec in "${LAYERS[@]}"; do
   delay=$(awk -v a="$at" 'BEGIN{printf "%d", a * 1000 + 0.5}')
   layers+="[c${i}_$u]afade=t=in:d=0.004,afade=t=out:st=$fadeout:d=0.012${filt:+,$filt},volume=${norm}dB,aformat=channel_layouts=stereo,adelay=delays=$delay:all=1[l$n];"
   labels+="[l$n]"; n=$((n + 1))
-  [ -z "$only" ] && [ -n "${SOURCES:-}" ] && printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$NAME" "$file" "$start" "$dur" "$gain" "$at" \
+  { [ -z "$only" ] || [ "$only" = afteronly ]; } && [ -n "${SOURCES:-}" ] && printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$NAME" "$file" "$start" "$dur" "$gain" "$at" \
     "$(sed 's/|/\\|/g' <<< "$filt")" >> "$SOURCES"
 done
 for ((i = 0; i < m; i++)); do
@@ -670,6 +737,7 @@ ff "${args[@]}" -/filter_complex "$TMP/graph.txt" -map "[out]" -c:a pcm_f32le "$
 [ -n "${SOURCES:-}" ] && : > "$SOURCES"
 mixdown "$TMP/mix.wav"
 mixdown "$TMP/windup.wav" windup
+[ "$CLOCK" = short ] && mixdown "$TMP/afterstem.wav" afteronly
 
 # to its level (-16 LUFS over the film; its hits stand ~10 dB over its beds), peaks held under -1 dB
 gain=$(awk -v i="$(loudness "$TMP/mix.wav")" 'BEGIN{printf "%.2f", -16 - i}')
@@ -704,6 +772,14 @@ cut() {
   printf '%-24s %6s LUFS  %ss\n' "$1" "$(loudness "$OUT/$1.ogg")" "$3"
 }
 WINDUP_LEN=$(m "$IMPLOSION + 0.4 - $JOLT0 + 0.1")
+# 2026-12-18 (Fable, round 5, S1; MAP-B A5): the land heard nothing from the windup's end to the gate (7.8 s short, 13.5 s long): a far cut
+# of the climax, the implosion, the bounce and the shot, from the film's mix, dull; ProximaCmeFx plays it at IMPLOSION - 4 ticks (the cut
+# starts 0.2 s before the implosion) from the red star's way, next to the windup's
+BOUNCE_FROM=$(m "$IMPLOSION - 0.2")
+BOUNCE_LEN=$(m "$FIRE + 3.0 - $BOUNCE_FROM")
+bounce_far() {
+  cut "$1" "$BOUNCE_FROM" "$BOUNCE_LEN" -20 "lowpass=f=800,afade=t=in:d=0.1,afade=t=out:st=$(m "$BOUNCE_LEN - 0.8"):d=0.8"
+}
 if [ "$CLOCK" = short ]; then
   cut proxima_cme_gate "$(m "$CATCH - 0.05")" "$(m "$HELD + 0.05")" -15 "afade=t=out:st=$(m "$HELD - 0.2"):d=0.25"
   cut proxima_cme_shock "$(m "$SHOCK - 0.1")" 2.5 -14 "afade=t=out:st=1.9:d=0.6"
@@ -713,9 +789,16 @@ if [ "$CLOCK" = short ]; then
   cut proxima_cme_inhale "$(m "$HUSH - 0.05")" 0.6 -17 "afade=t=out:st=0.57:d=0.03"
   cut proxima_cme_impact "$(m "$IMPACT - 0.05")" 7.0 -12.5 "afade=t=out:st=5.4:d=1.6"
   cut proxima_cme_wave "$(m "$PASS - 0.5")" 3.5 -15 "afade=t=in:d=0.15,afade=t=out:st=2.9:d=0.6"
-  cut proxima_cme_after "$(m "$LEN - 8.0")" 8.0 -18 "afade=t=in:d=1.0,afade=t=out:st=7.0:d=1.0"
+  # 2026-12-18 (Fable, round 5, S1): the bed from its clean stem (was the film's last 8 s at -18 LUFS: the wall's boom and rumble opened
+  # every loop, and 1 s fades made a dip): the stem's last AFTER_XF seconds faded out over its first ones faded in (equal power), then
+  # the rest, so the file's end runs on into its start; -24 LUFS
+  printf '%s' "[0:a]asplit=3[h][t][r];[h]atrim=0:$AFTER_XF,asetpts=PTS-STARTPTS,afade=t=in:d=$AFTER_XF:curve=qsin[hi];[t]atrim=$AFTER_LOOP:$(m "$AFTER_LOOP + $AFTER_XF"),asetpts=PTS-STARTPTS,afade=t=out:d=$AFTER_XF:curve=qsin[to];[hi][to]amix=inputs=2:normalize=0[x];[r]atrim=$AFTER_XF:$AFTER_LOOP,asetpts=PTS-STARTPTS[rest];[x][rest]concat=n=2:v=0:a=1[out]" > "$TMP/loop.txt"
+  ff -i "$TMP/afterstem.wav" -/filter_complex "$TMP/loop.txt" -map "[out]" -c:a pcm_f32le "$TMP/afterloop.wav"
+  CUTFROM="$TMP/afterloop.wav" cut proxima_cme_after 0 "$AFTER_LOOP" -24
   CUTFROM="$TMP/windup_film.wav" cut proxima_cme_windup_far "$(m "$JOLT0 - 0.1")" "$WINDUP_LEN" -20 "lowpass=f=800,afade=t=out:st=$(m "$WINDUP_LEN - 0.4"):d=0.4"
+  bounce_far proxima_cme_bounce_far
 else
+  bounce_far proxima_cme_bounce_far_ext
   cut proxima_cme_fall_ext "$(m "$PILLAR - 0.05")" "$(m "$FALL + 0.05")" -15
   CUTFROM="$TMP/windup_film.wav" cut proxima_cme_windup_far_ext "$(m "$JOLT0 - 0.1")" "$WINDUP_LEN" -20 "lowpass=f=800,afade=t=out:st=$(m "$WINDUP_LEN - 0.4"):d=0.4"
 fi

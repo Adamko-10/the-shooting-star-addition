@@ -11,12 +11,20 @@
 # Every world sound (mono, placed in the world, for everyone else and for no-film play) is cut from one of these mixes as
 # SA-04A's cut() does: the films' moments from the films, the rest from the world track.
 # The cast film's moments, in seconds: press 0.35, lift-off 1.5, the cut to orbit 3.0 (white punch), JuMBO's drone 7.0,
-# the marble 9.0, title card SA-03B JuMBO 9.5 to 15.0, the brake shot 16.0 (Earth's spin slowing from 22.0), back on the
+# the marble 7.5, title card SA-03B JuMBO 8.0 to 13.5, the brake shot 14.5 (Earth's spin slowing from 19.0), back on the
 # land 25.0 (punch), the sky lurches 27.2, THE SUN STOPS 29.0 (card), the sea drawing back 29.3, the wall shot 30.0, the
 # crest 30.5, the surge 33.2, the hush 33.75, the wall hits 34.45 (stopped frame to 35.15), torn up 35.55, THE SPLIT 36.1
-# (card, the film's impact frames), the blasts 34.5 37.9 40.0 42.4, the land splitting 38.2, the flung moon closest 39.5,
-# the overload 37.0-44.0, the remote at its limit 41.5, the wind-up 43.0, TIME LOCK 44.0 (the beam; card 44.3; orbit
-# 44.2-47.2), frozen to the end 54.0 (fading to black from 52.0).
+# (card, the film's impact frames), the blasts 34.5 37.9 40.0 42.4, the land splitting 38.2, the flung moon's own shot
+# FLUNG PAST 38.9-41.5 (closest 39.5), the overload 37.0-44.0, the remote at its limit 41.5, the wind-up 43.0, TIME LOCK
+# 44.0 (the beam; card 44.3; orbit 44.2-47.2), frozen to the end 54.0 (fading to black from 52.0).
+# 2026-12-18 (Fable, round 5, S2): the clock of round 5's CONTRACT (JumboStoryboard ORBIT_MARBLE 150, TITLE_IN/OUT 160/270,
+# ORBIT_BRAKE 290, JumboPlan.BRAKE 380, the new shot 778-830): Adam, after CME 7, "the very intro shot of the earth to scale
+# lasts a little too long", "remove and maybe replace the sfx that plays right when 'its tides grip the earth' shot", "if u
+# have to extend the shot a bit to show the earth slowing down", "make the moon flinging past earth visible ... i do wanna see
+# it" and "also both the sfx for the wind dotn fit in". The shot 3/4 border and the title's cues 1.5 s earlier, the shot 5
+# border's 1.5 s earlier, the metal pass and drag gone and one soft deep swell (a real wave, slowed) under the cut instead, the
+# brake's cues 3.0 s earlier, the flung moon's pass on its own shot; the wind a seamless loop of one real storm recording,
+# the gusts four real swells, the "Synthesized Nature" whip gone from everything.
 # LET IT PASS's film: frozen 0, the space thaw 1.5, card TIME LOCK RELEASED 1.9, the clock's ticks 1.95-4.1 (JumboPass.
 # steps), the colour back from 2.2, the wind-up 5.0, the held breath 8.25, the push 9.35, the wave over the Earth 11.4,
 # JuMBO sent 15.4, the day 18.4 (card THE DAY TURNS AGAIN 19.0), the hand 21.8 (card JuMBO ON ITS WAY 21.9), the end 23.0.
@@ -111,6 +119,7 @@ DEEPHIT="Epic Stock Media - Elemental Mutation Whooshes and Impacts/WATRImpt_Imp
 ICECRUSH="Alexander Kopeikin - 100 kHz Designed Ice/ice, block of ice crushed, heavy-015.wav"
 WOOD="344 Audio - Haunting Ambiences Vol. 3/WOODImpt_Wooden Hit, Dark, Heavy Hit, Vampire's Prison_344 Audio_Haunting Ambiences Vol 3.wav"
 # JuMBO's own (measured with envelope.js before cutting: where each one's hit or swell is, in the comments)
+# (METALPASS above stays for LET IT PASS's film only: the cast film's metal pass by is gone, round 5)
 # the giant's drone: a death whistle's drone, steady with slow swells, fundamental 54 Hz (19.3 s)
 DEATHDRONE="InMotionAudio - The Death Whistle/CREAEthr_Aztec Death Whistle Drone_05_IMA_Death Whistle Samples.wav"
 # a far moan: the second roar rises from 4.78 s, steady to ~11.9 s
@@ -131,16 +140,27 @@ WAVES="Just Sound Effects - Rocky Coast of Norway/WATRWave_Medium Waves at Pebbl
 SHIMMER="Epic Stock Media - Strange Game Ambient Loops 3/MAGShim_Shimmer Loop Small Bell Metal Taps_ESM_SGA3.wav"
 # the clock's ticks as JuMBO's time comes back: a strong tick at 0.73 s (the cut starts 0.70)
 CLOCK="344 Audio - Antique Clocks/CLOCKTick_You're Running Late _344 Audio_Antique Clocks.wav"
-# Earth's bearings: a large metal box dragged, low (centroid 79 Hz), steady
-METALBOX="344 Audio - Extreme Winds Vol. 1/METLFric_Large Metal Box, Drag, Geofon_344 Audio_Extreme Winds Vol 1.wav"
+# (2026-12-18, round 5: METALBOX, the large metal box dragged under "its tides grip the Earth", is gone: Adam, "remove and
+# maybe replace the sfx that plays right when 'its tides grip the earth' shot")
 # a deep hum, mono, steady (266 s): the sub under space and under the frozen end
 DEEPHUM="Jake Fielding - Fridge Hums Vol.2/MACHAppl_Deep Fridge Hum, Buzz, Electric Tone, Deep_Jake Fielding_Fridge Hums Pt2.wav"
 # strain: dry ice on metal, a squeal from 0.05 s, 958 Hz (an octave or more down: a groan)
 ICESQUEAL="Epic Stock Media - HD Game Materials/ICEFric_Dry Ice High Metal Squeal Groan Bright Squeak Dissonant Short 13_ESM_HDGM.wav"
 # ice snapping: hits at 0.50 0.63 1.00 1.87
 ICESNAP="Alexander Kopeikin - 100 kHz Designed Ice/ice, crack, ice block snapping-001.wav"
-# the wind's turbulence: a steady whipping loop (7.5 s)
-WINDWHIP="Epic Stock Media - Synthesized Nature Loops and Sounds/WINDInt_Loop Weather Wind Whipping Constricted Flow Turbulent 01_ESM_SNLS.wav"
+# (2026-12-18, round 5: WINDWHIP, a loop from the "Synthesized Nature" pack, is gone from everything: Adam's rule, real
+# recordings only, and "both the sfx for the wind dotn fit in". Its places took GARDEN or CHIMNEY below.)
+# The wind (round 5), measured band by band (momentary LUFS per window, whole / under 150 Hz / 150-1500 / 1.5-5 k / over
+# 5 k) before cutting; nobody here can hear them, so the picks are by numbers and by the files' own tags:
+# a real storm in a back garden (UK; tagged wind, gusts, trees, bushes, rain), 205 s. Mostly 150-1500 Hz; over 5 kHz it sits
+# 20-25 dB under the whole (rain on its own lives up there), so any rain is far down; 40-70 s is the steadiest stretch
+# (-37.5 to -32.9 LUFS a second, no thump: the bump at 121 s is a gust), the loop's; gusts swell at 121-124 and 151-153
+GARDEN="InMotionAudio - Back Garden Storm/STORM_StormAmbience11_InMotionAudio_BackGardenStorm.wav"
+# a real gale in a chimney (tagged wind, gusts, gale, interior), 115 s, nothing over 5 kHz: big slow swells (15.5 s, 25 s,
+# 33 s, 92 s), up to 20 dB over its lulls: the gusts' howl, and a tornado's
+CHIMNEY="InMotionAudio - Chimney Wind/WINDInt_ChimneyWind05_InMotionAudio_ChimneyWind.wav"
+# a tree snapping (round 5, jumbo_treecrack): wooden stick impacts (dry, sharp clacks every ~0.65 s; one at 0.65 s)
+STICK="344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.wav"
 # water slapping down: hit at 0.08 s
 WATERHIT="344 Audio - Elemental Palette Designed Vol. 1/WATRMisc_Water, Liquid Impact, Bubble, Sci Fi, Hit 04_344 Audio_Elemental Palette Designed Vol 1.wav"
 # the day back: a meadow, wind in the grass, birds far off
@@ -260,9 +280,11 @@ L "$FIREWHOOSH" 0.4 1.0 -11 2.9 "$(rate 0.6),lowpass=f=1200"
 
 # ---- 3. Space (3.0-25.0): SA-04A's orbit bed made to last 22 s (the industrial drone twice, crossfaded; the ship's room;
 # a deep hum under it); JuMBO's drone from 7.0 (a death whistle's drone two octaves down, cold and huge), a far moan under
-# the title; the title card 9.5 (SA-04A's title hit: a trailer boom and a horn braam, a rush into it); the brake shot 16.0:
-# two huge bearings turning, then Earth's spin braking from 22.0 (a low metal scrape, a slow dark braam, a downer, strain);
-# the punch back down to the land at 25.0 ----------------------------------------------------------------------------
+# the title; the title card 8.0 (SA-04A's title hit: a trailer boom and a horn braam, a rush into it); the brake shot 14.5:
+# "its tides grip the Earth" under one soft, deep swell (a pebble-beach wave slowed to 0.4 and lowpassed: the tide), then
+# Earth's spin braking from 19.0 (a low metal scrape, a slow dark braam, a downer, strain, a long sub falling to the cut);
+# the punch back down to the land at 25.0. 2026-12-18 (Fable, round 5, S2): the clock of round 5 (shot 3 ends at 7.5, not
+# 9.0; shot 5 from 14.5, not 16.0; BRAKE 380, not 440), and the metal pair (METALPASS 15.85, METALBOX 16.0) gone -----------
 L "$INDUSTRIAL" 4 12.6 -11 2.97 "$(rate 0.8),lowpass=f=700,afade=t=in:d=0.5,afade=t=out:st=13.0:d=2.0"
 L "$INDUSTRIAL" 4 12.6 -11 15.6 "$(rate 0.8),lowpass=f=700,afade=t=in:d=2.0,afade=t=out:st=7.9:d=1.5"
 L "$SHIPROOM" 12 22.2 -17 3.0 "lowpass=f=1200,afade=t=in:d=0.8,afade=t=out:st=20.8:d=1.2"
@@ -271,19 +293,27 @@ L "$ASTRAL" 0 2.6 -4 3.0 "afade=t=in:d=0.3,afade=t=out:st=1.6:d=0.5"
 L "$SPELLBOUND" 0 2.1 -8 3.05 "afade=t=in:d=0.8,$(up 2.1)"
 L "$AMRADIO" 20 2.0 -19 3.15 "highpass=f=400,lowpass=f=3200,afade=t=in:d=0.4,afade=t=out:st=1.2:d=0.8,$(pan 0.5)"
 L "$DEATHDRONE" 0 7.4 -7 6.4 "$(rate 0.4),lowpass=f=600,afade=t=in:d=1.5,afade=t=out:st=17.0:d=1.5"
-L "$HERBIVORE" 4.8 2.4 -17 11.0 "$(rate 0.3),lowpass=f=500,afade=t=in:d=1.5,afade=t=out:st=6.0:d=2.0"
-L "$SWEEPSLIDE" 0 0.5 -15 8.95 "$(rate 0.5)"
-L "$WINDRUSH" 0 1.0 -8 7.83 "$(rate 0.6),$(up 1.67)"
-L "$BOOM_C" 0.15 4.2 -1 9.4 "afade=t=out:st=2.4:d=1.8"
-L "$BRAAM_B" 0 3.8 -6 9.46 "afade=t=out:st=2.2:d=1.6"
-L "$METALBOW" 2 2.6 -16 11.0 "lowpass=f=3000,afade=t=in:d=0.4,afade=t=out:st=1.8:d=0.8,$(pan 0.4)"
-L "$SWEEPSLIDE" 0 0.5 -16 14.9 "$(rate 0.45)"
-L "$METALPASS" 0 1.2 -9 15.85 "$(rate 0.8)"
-L "$METALBOX" 20 4.5 -12 16.0 "$(rate 0.5),$(rise 9.0),afade=t=out:st=8.5:d=0.5"
-L "$BRAAMSLOW" 0 4.5 -6 21.6 "$(rate 0.8),afade=t=out:st=3.0:d=0.4"
-L "$METALSCRAPE" 0 2.4 -6 21.9 "$(rate 0.5),afade=t=out:st=2.6:d=0.5"
-L "$TONEDOWN" 0.25 3.0 -8 22.2 "lowpass=f=400,afade=t=out:st=2.4:d=0.4"
-L "$ICESQUEAL" 0 3.9 -16 23.0 "$(rate 0.5),lowpass=f=2500,afade=t=out:st=1.6:d=0.4"
+# (round 5: the shot 3/4 border and the title 1.5 s earlier: they were 11.0, 8.95, 7.83, 9.4, 9.46, 11.0)
+L "$HERBIVORE" 4.8 2.4 -17 9.5 "$(rate 0.3),lowpass=f=500,afade=t=in:d=1.5,afade=t=out:st=6.0:d=2.0"
+L "$SWEEPSLIDE" 0 0.5 -15 7.45 "$(rate 0.5)"
+L "$WINDRUSH" 0 1.0 -8 6.33 "$(rate 0.6),$(up 1.67)"
+L "$BOOM_C" 0.15 4.2 -1 7.9 "afade=t=out:st=2.4:d=1.8"
+L "$BRAAM_B" 0 3.8 -6 7.96 "afade=t=out:st=2.2:d=1.6"
+L "$METALBOW" 2 2.6 -16 9.5 "lowpass=f=3000,afade=t=in:d=0.4,afade=t=out:st=1.8:d=0.8,$(pan 0.4)"
+# (round 5: the shot 5 border 1.5 s earlier, was 14.9)
+L "$SWEEPSLIDE" 0 0.5 -16 13.4 "$(rate 0.45)"
+# round 5, "its tides grip the Earth": the metal pass by (15.85) and the metal box drag (16.0-25.0) are gone; one soft, deep
+# swell instead, a real wave on a pebble beach (its break at 75.25-75.75 s, 9 dB up in half a second) slowed to 0.4 and
+# lowpassed twice at 280 Hz (-7 dB: at -10 the first render showed it only ~2 dB over the bed), so it rolls up over ~1.7 s from just before the cut (14.5), crests ~16.1 under the caption and
+# ebbs away before the brake's braam (18.6)
+L "$WAVES" 74.9 2.4 -7 14.3 "$(rate 0.4),lowpass=f=280,lowpass=f=280,afade=t=in:d=0.8:curve=qsin,afade=t=out:st=3.4:d=2.2"
+# (round 5: the brake's cues 3.0 s earlier, BRAKE 380 - 8 ticks; they were 21.6, 21.9, 22.2, 23.0); the shot now runs 6 s of
+# slowing to the cut at 25.0, so a slow sub drop, low and quiet, carries the spin winding down from 21.4 to the punch
+L "$BRAAMSLOW" 0 4.5 -6 18.6 "$(rate 0.8),afade=t=out:st=3.0:d=0.4"
+L "$METALSCRAPE" 0 2.4 -6 18.9 "$(rate 0.5),afade=t=out:st=2.6:d=0.5"
+L "$TONEDOWN" 0.25 3.0 -8 19.2 "lowpass=f=400,afade=t=out:st=2.4:d=0.4"
+L "$ICESQUEAL" 0 3.9 -16 20.0 "$(rate 0.5),lowpass=f=2500,afade=t=out:st=1.6:d=0.4"
+L "$DROP_SLOW" 0 3.0 -11 21.4 "lowpass=f=250,afade=t=in:d=0.8,afade=t=out:st=2.4:d=0.6"
 L "$CUTSWEEP" 0 1.0 -6 24.4 "highpass=f=100"
 L "$DROP_FAST" 0 2.0 -5 24.95
 
@@ -335,12 +365,13 @@ L "$DEBRIS" 0.1 2.0 -4 34.55
 
 # ---- 8. The storm (34.6-44.0, cut dead at the lock): the wind roaring, trees torn (35.6-41.2), THE SPLIT (36.1, its
 # card: a boom, the ice fissure an octave down, the ice field grinding), the blasts (37.9, 40.0, 42.4: a boom and a
-# fissure crack each), the land splitting (38.2), the flung moon passing over (closest 39.5), the remote at its limit
+# fissure crack each), the land splitting (38.2), the flung moon passing over on its own shot (38.9-41.5, closest 39.5), the remote at its limit
 # (37-44: arcs crackling faster, its hum and power-up rising from 41.0), the wind-up (43.0: ice shattering backwards, the
 # scream) ----------------------------------------------------------------------------------------------------------------
 L "$STORM" 150 9.5 -13 34.6 "afade=t=in:d=0.3,afade=t=out:st=9.35:d=0.05"
 L "$GUSTS" 30 9.4 -14 34.6 "afade=t=in:d=0.3,afade=t=out:st=9.35:d=0.05"
-L "$WINDWHIP" 0 7.5 -18 36.5 "$(rate 0.8),highpass=f=300,afade=t=in:d=0.5,afade=t=out:st=7.45:d=0.05"
+# (round 5: the "Synthesized Nature" whip here is gone; the real garden storm's gusty stretch in its place)
+L "$GARDEN" 119.5 7.5 -16 36.5 "highpass=f=300,afade=t=in:d=0.5,afade=t=out:st=7.45:d=0.05"
 L "$WOOD" 2.2 0.9 -8 35.6 "$(pan -0.5)"
 L "$WOOD" 10.75 0.9 -7 36.6 "$(pan 0.4)"
 L "$WOOD" 12.2 0.9 -6 37.3
@@ -363,7 +394,13 @@ L "$DEBRIS" 0.2 1.0 -10 40.05 "$(pan -0.4)"
 L "$BOOM_B" 0.15 2.5 2 42.35 "afade=t=out:st=1.2:d=1.3"
 L "$FISSURE" 0.25 1.6 -1 42.4 "$(rate 0.6),lowpass=f=5000,afade=t=out:st=1.1:d=0.5"
 L "$DEBRIS" 0.2 1.0 -10 42.45
-L "$FREIGHT" 0 5.2 -13 36.2 "$(rate 0.6),lowpass=f=1500,$(pan -0.3),afade=t=out:st=7.7:d=0.1"
+# round 5: the flung moon on its own shot FLUNG PAST (778-830 = 38.9-41.5, closest 790 = 39.5): jumbo_fling's three layers
+# (the world track's slot at 63.0, closest 2.0 s in) laid in at 37.5, out by 41.7; first render at -7/-9/-13 added only ~1 dB
+# over the storm round 39-41 s (measured), so they are as loud as in jumbo_fling's own slot (-1/-5/-10); the low
+# freight under the storm at 36.2 (-13 dB, the moon's stand-in before) is gone
+L "$FREIGHT" 0.8 2.7 -1 37.5 "$(rate 0.6),lowpass=f=2500,$(pan 0.3),afade=t=out:st=3.7:d=0.5"
+L "$WINDRUSH" 0 1.0 -5 37.83 "$(rate 0.6),$(up 1.67)"
+L "$METALSCRAPE" 0 2.0 -10 39.5 "$(rate 0.5),lowpass=f=800,afade=t=out:st=1.7:d=0.5"
 L "$ARC" 0 1.0 -15 37.4 "$(rate 0.8),$(pan -0.5)"
 L "$ARC" 0 1.0 -14 38.4 "$(rate 0.9),$(pan 0.5)"
 L "$ARC" 0 1.0 -13 39.2 "$(rate 1.0),$(pan -0.3)"
@@ -412,7 +449,7 @@ printf '%-18s %6s LUFS  %5s dBTP  %ss  (%s)\n' jumbo_film "$(loudness "$OUT/jumb
 
 # its moments for the world (the films' clocks at speed 1; the code plays each where the comment says)
 SRC="$TMP/film.wav"
-cut jumbo_brake 21.6 3.3 -16 "afade=t=in:d=0.3,afade=t=out:st=2.8:d=0.5"   # BRAKE 440 - 8 ticks
+cut jumbo_brake 18.6 3.3 -16 "afade=t=in:d=0.3,afade=t=out:st=2.8:d=0.5"   # BRAKE 380 - 8 ticks (round 5; was 21.6, 440 - 8)
 cut jumbo_lurch 27.2 1.75 -15 "afade=t=out:st=1.4:d=0.35"                  # LURCH 544
 cut jumbo_stop 28.92 3.0 -11.5 "afade=t=out:st=2.0:d=1.0"                  # IMPACT 580 (the hit ~0.1 s in)
 cut jumbo_wall 30.4 3.35 -15 "afade=t=in:d=0.3"                            # 81 ticks before the wall reaches the camera
@@ -525,7 +562,7 @@ cp "$TMP/film.wav" "$TMP/pass.wav"
 # ====================================================================================================================
 # THE WORLD TRACK (not shipped): one slot a sound, with gaps; each cut below takes its slot
 # ====================================================================================================================
-WLEN=84.0
+WLEN=101.0
 
 # drone (0-7.5): the giant coming, heard from the sky, played three times back to back (DRONE, +150, +300)
 L "$DEATHDRONE" 2 3.0 -6 0.0 "$(rate 0.4),lowpass=f=600,afade=t=in:d=0.4,afade=t=out:st=7.1:d=0.4"
@@ -563,16 +600,15 @@ L "$METALSCRAPE" 0 1.5 -10 29.1 "$(rate 0.5)"
 # rumble (33, 1.6 s): the quake's rumbles under the camera
 L "$RUMBLE" 2 1.6 -2 33.0 "afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.6"
 L "$DROP_SLOW" 1.0 1.6 -10 33.0 "lowpass=f=150,afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.6"
-# wind (36, 4.5 s): the wind's roar, played every 90 ticks while it blows (ends faded so they join)
-L "$GUSTS" 80 4.5 -3 36.0 "afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4"
-L "$STORM" 60 4.5 -5 36.0 "highpass=f=150,afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4"
-L "$WINDWHIP" 0 3.6 -10 36.0 "$(rate 0.8),afade=t=in:d=0.4,afade=t=out:st=4.1:d=0.4"
-# gust (42, 2.0 s): a howl in a gust
-L "$GUSTS" 100 2.0 -2 42.0 "afade=t=in:d=0.5,afade=t=out:st=1.2:d=0.8"
-L "$WINDRUSH" 0 1.0 -6 42.0 "$(rate 0.6),$(rise 1.0)"
-# twister (45, 2.5 s): a tornado's roar
-L "$STORM" 100 2.5 -3 45.0 "afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6"
-L "$WINDWHIP" 2 1.5 -6 45.0 "$(rate 0.6),lowpass=f=1500,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6"
+# 2026-12-18 (Fable, round 5, S2; Adam: "also both the sfx for the wind dotn fit in"): the wind is no longer cut from this
+# track (it is one seamless loop of GARDEN, made by loop() below, played by client/jumbo/JumboWindLoop); its old slot (36)
+# holds the first of the four gusts. Each gust is one real swell, nothing else on it (no designed whoosh, no city vents):
+# gust_1 (36, 3.2 s): the chimney's gale swelling to its peak at 15.5 s and falling away
+L "$CHIMNEY" 14.0 3.2 -3 36.0 "highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.4:d=0.8"
+# twister (45, 2.5 s): a tornado's roar (round 5: the chimney's gale an octave and a bit down and the garden storm's gust, real
+# recordings both, in place of the "Synthesized Nature" whip and the designed eye-of-the-storm)
+L "$CHIMNEY" 32.5 1.5 -3 45.0 "$(rate 0.6),lowpass=f=1500,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6"
+L "$GARDEN" 121.0 2.5 -5 45.0 "highpass=f=150,afade=t=in:d=0.3,afade=t=out:st=1.9:d=0.6"
 L "$RUMBLE" 4 2.5 -6 45.0 "afade=t=out:st=1.9:d=0.6"
 # drawback (49, 3.0 s): the sea sucked out
 L "$WAVES" 73.0 1.5 -2 49.0 "areverse,$(rate 0.5),lowpass=f=3000"
@@ -617,6 +653,19 @@ L "$RUMBLE" 0 2.0 -6 78.0 "$(rise 2.0)"
 L "$BOOM_B" 0.15 3.0 -2 79.95 "lowpass=f=400,afade=t=out:st=1.5:d=1.5"
 L "$DROP_SLOW" 0 3.0 -4 80.0 "lowpass=f=300,afade=t=out:st=2.0:d=1.0"
 L "$STORM" 140 3.0 -8 80.0 "highpass=f=150,afade=t=out:st=1.5:d=1.5"
+# round 5: gust_2 (84, 3.8 s): the chimney's second swell (rising from 22.5 s to its peak at 25.0 s)
+L "$CHIMNEY" 22.4 3.8 -3 84.0 "highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.9:d=0.9"
+# gust_3 (89, 4.2 s): the garden storm's big gust (up 5 dB at 121 s, held to 124, falling)
+L "$GARDEN" 120.4 4.2 -3 89.0 "highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=3.3:d=0.9"
+# gust_4 (94, 3.6 s): the garden storm's gust at 151-153 s
+L "$GARDEN" 150.2 3.6 -3 94.0 "highpass=f=60,afade=t=in:d=0.6:curve=qsin,afade=t=out:st=2.8:d=0.8"
+# treecrack (98.5, 1.6 s; round 5, played by world/JumboStrike as a tree is torn): a dry wooden clack a little down in pitch
+# (the trunk snapping), a heavy wooden hit under it (its body), ice snapping 0.7x for the splinters running on (hits at
+# 0.07, 0.26 and 0.79 s), a breath of debris (the crown going)
+L "$STICK" 0.62 0.3 0 98.5 "$(rate 0.55)"
+L "$WOOD" 12.2 0.9 -4 98.5
+L "$ICESNAP" 0.45 0.7 -6 98.52 "$(rate 0.7),lowpass=f=5000"
+L "$DEBRIS" 0.2 1.0 -14 98.6 "lowpass=f=3000"
 
 TRACK="world track"; mixdown "$TMP/mix.wav" "$WLEN"
 finish "$TMP/mix.wav" "$TMP/world.wav"
@@ -629,8 +678,7 @@ cut jumbo_split 21.97 4.0 -14 "afade=t=out:st=3.2:d=0.8"
 cut jumbo_crumble 26.98 0.8 -17 "afade=t=out:st=0.5:d=0.3"
 cut jumbo_quake 28.98 3.0 -15 "afade=t=out:st=2.3:d=0.7"
 cut jumbo_rumble 33.0 1.6 -18 "afade=t=in:d=0.1,afade=t=out:st=1.0:d=0.6"
-cut jumbo_wind 36.0 4.5 -18 "afade=t=in:d=0.3,afade=t=out:st=4.2:d=0.3"
-cut jumbo_gust 42.0 2.0 -17 "afade=t=out:st=1.4:d=0.6"
+cut jumbo_gust_1 36.0 3.2 -17 "afade=t=out:st=2.6:d=0.6"
 cut jumbo_twister 45.0 2.5 -17 "afade=t=in:d=0.2,afade=t=out:st=1.9:d=0.6"
 cut jumbo_drawback 49.0 3.0 -16 "afade=t=in:d=0.2,afade=t=out:st=2.4:d=0.6"
 cut jumbo_crest 53.0 1.6 -16 "afade=t=in:d=0.1,afade=t=out:st=1.1:d=0.5"
@@ -642,5 +690,32 @@ cut jumbo_overload 70.0 3.0 -17 "afade=t=in:d=0.3,afade=t=out:st=2.6:d=0.4"
 cut jumbo_windup 74.0 2.0 -16 "afade=t=in:d=0.2"
 cut jumbo_tick 77.0 0.5 -18 "afade=t=out:st=0.35:d=0.15"
 cut jumbo_wave_back 78.0 5.0 -14 "afade=t=out:st=4.2:d=0.8"
+cut jumbo_gust_2 84.0 3.8 -17 "afade=t=out:st=3.1:d=0.7"
+cut jumbo_gust_3 89.0 4.2 -17 "afade=t=out:st=3.5:d=0.7"
+cut jumbo_gust_4 94.0 3.6 -17 "afade=t=out:st=2.9:d=0.7"
+cut jumbo_treecrack 98.48 1.6 -15 "afade=t=out:st=1.1:d=0.5"
+
+# THE WIND (round 5): one seamless loop of one real recording, straight from the library (not from a mix: nothing else is on
+# it), stereo, streamed (sounds.json "stream": true), played with the camera by client/jumbo/JumboWindLoop, its volume
+# following the wind. loop <name> <source> <from s> <length s> <crossfade s> <LUFS> [filters]: <length> + <crossfade> seconds
+# are read; the last <crossfade> seconds are laid over the first ones (equal power: the two are unrelated noise), so the end
+# runs on into the start with nothing to hear at the seam
+loop() {
+  local path="$LIB/$2"
+  command -v cygpath >/dev/null && path=$(cygpath -w "$path")
+  ff -ss "$3" -t "$(awk -v l="$4" -v x="$5" 'BEGIN{print l + x}')" -i "$path" \
+    -filter_complex "[0:a]aformat=sample_fmts=fltp:channel_layouts=stereo,aresample=$SR${7:+,$7},asplit=3[a][b][c];[a]atrim=0:$5,asetpts=PTS-STARTPTS,afade=t=in:d=$5:curve=qsin[h];[b]atrim=$4,asetpts=PTS-STARTPTS,afade=t=out:st=0:d=$5:curve=qsin[t];[h][t]amix=inputs=2:normalize=0[x];[c]atrim=$5:$4,asetpts=PTS-STARTPTS[body];[x][body]concat=n=2:v=0:a=1[out]" \
+    -map "[out]" -c:a pcm_f32le "$TMP/$1.wav"
+  local g; g=$(awk -v t="$6" -v i="$(loudness "$TMP/$1.wav")" 'BEGIN{printf "%.2f", t - i}')
+  vorbis "$TMP/$1.wav" "$OUT/$1.ogg" "volume=${g}dB,alimiter=limit=0.89:attack=3:release=80:level=0"
+  printf '%-18s %6s LUFS  %5s dBTP  %ss (loop)\n' "$1" "$(loudness "$OUT/$1.ogg")" "$(truepeak "$OUT/$1.ogg")" "$4"
+  if [ -n "${SOURCES:-}" ]; then
+    printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$1 (loop)" "$2" "$3" "$4 + $5 crossfaded" "to $6 LUFS" "-" "${7//|/\\|}" >> "$SOURCES"
+  fi
+}
+# jumbo_wind (30 s, -20 LUFS: a bed under the gusts and the land's hits; the old 4.5 s cut was -18 heard from 14 blocks away):
+# the garden storm's steadiest stretch, 40-70 s, its end crossfaded over 3 s into its start; under 40 Hz (handling, mic
+# bumps) and the top over ~4.5 kHz (a gentle one-pole slope: whatever patter of rain is left up there) taken down
+loop jumbo_wind "$GARDEN" 40.0 30.0 3.0 -20 "highpass=f=40,lowpass=f=4500:p=1"
 # KEEP=<dir>: the three mixes as wav too, for measuring
 if [ -n "${KEEP:-}" ]; then mkdir -p "$KEEP"; cp "$TMP/cast.wav" "$TMP/pass.wav" "$TMP/world.wav" "$KEEP/"; fi
