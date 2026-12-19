@@ -74,6 +74,9 @@ final class JumboEcho {
     private int cleared;
     private int moved;
     private int skipped;
+    /** For the log line: loose ground or leaves found on top, and chunks at the loaded land's edge (nothing thrown there). */
+    private int loose;
+    private int edge;
     private boolean logged;
 
     JumboEcho(ServerLevel level, Vec3 spot, JumboConfig.Tuning config, JumboLoad load) {
@@ -87,8 +90,8 @@ final class JumboEcho {
     void tick(long since) {
         if (since > JumboPass.ECHO_TO + 20 && !this.logged) {
             this.logged = true;
-            HalleyAddon.LOG.info("SA-03B JuMBO: the wave came back round over {}, {}: {} blocks cleared, {} thrown, {} things pushed ({} chunks not loaded or left).",
-                Mth.floor(this.spot.x), Mth.floor(this.spot.z), this.cleared, this.flung, this.moved, this.skipped + this.waiting.size());
+            HalleyAddon.LOG.info("SA-03B JuMBO: the wave came back round over {}, {}: {} blocks cleared, {} thrown of {} loose tops, {} things pushed ({} chunks not loaded or left, {} at the edge).",
+                Mth.floor(this.spot.x), Mth.floor(this.spot.z), this.cleared, this.flung, this.loose, this.moved, this.skipped + this.waiting.size(), this.edge);
             this.waiting.clear();
         }
         if (!JumboPass.echoing(since)) {
@@ -138,6 +141,9 @@ final class JumboEcho {
 
     private void chunk(LevelChunk chunk, int cx, int cz) {
         boolean inner = this.inner(cx, cz);
+        if (!inner) {
+            this.edge++;
+        }
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -173,8 +179,12 @@ final class JumboEcho {
             if (!leaf && !loose) {
                 continue;
             }
+            this.loose++;
             double roll = this.level.random.nextDouble();
-            if (roll < 0.15 && inner && this.flung < MAX_FLUNG && this.load.canFling()) {
+            // 2026-12-19 (Fable, after the first run: "0 thrown"): not held to the strike's cap on falling blocks (JumboLoad.canFling). That
+            // cap can stay full for good after the arrival's blasts (blocks thrown into chunks that are loaded but no longer ticking never
+            // land, so they are never taken off its list), and the wave then threw nothing. Its own MAX_FLUNG (160 in all) is its limit.
+            if (roll < 0.15 && inner && this.flung < MAX_FLUNG) {
                 this.fling(at.immutable(), state);
             } else if (leaf && roll < 0.4) {
                 // the rest of the leaves torn off are just gone (as the blasts' are)
