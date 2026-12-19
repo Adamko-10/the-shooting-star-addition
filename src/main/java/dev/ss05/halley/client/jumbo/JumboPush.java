@@ -163,9 +163,9 @@ final class JumboPush {
             this.fx.kick(camera, 0.4F);
         }
         float fade = echoFade(s, front, camera);
-        if (fade > 0.0F && Math.abs(front - camera.x) < 200.0 && Math.abs(camera.z - spot.z) < JumboPass.ECHO_SPAN + 60.0) {
-            // the foot's dust over z +/-60 round the camera, kept inside the wall's length
-            double z = Mth.clamp(camera.z, spot.z - JumboPass.ECHO_SPAN + 60.0, spot.z + JumboPass.ECHO_SPAN - 60.0);
+        if (fade > 0.0F && Math.abs(front - camera.x) < 300.0 && Math.abs(camera.z - spot.z) < JumboPass.ECHO_SPAN + 110.0) {
+            // the foot's dust over z +/-110 round the camera, kept inside the wall's length (2026-12-19: seen from 300 off, was 200)
+            double z = Mth.clamp(camera.z, spot.z - JumboPass.ECHO_SPAN + 110.0, spot.z + JumboPass.ECHO_SPAN - 110.0);
             JumboFx.echoFoot(level, new Vec3(camera.x, camera.y, z), front, fade);
         }
     }

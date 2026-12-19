@@ -63,9 +63,11 @@ public final class JumboPass {
     /** Half its length north to south round the spot, blocks (the server's work; the wall is drawn a little longer). */
     public static final double ECHO_HALF = 96.0;
     /** Its wall: height, half its length along z and brightness (the arrival's: 240, 900, 1). */
-    public static final double ECHO_HEIGHT = 40.0;
-    public static final double ECHO_SPAN = 160.0;
-    public static final float ECHO_STRENGTH = 0.6F;
+    // (2026-12-19, Fable, after the first run of it: 40 high at 0.6 was a faint pale band on the horizon by day, hardly seen. A quarter of
+    // the arrival's height at full strength now; its dust, which shows against any sky, carries most of it: JumboFx.echoFoot)
+    public static final double ECHO_HEIGHT = 60.0;
+    public static final double ECHO_SPAN = 240.0;
+    public static final float ECHO_STRENGTH = 1.0F;
 
     /** Where its front is (x) this many world ticks since L was pressed, for a push made at {@code pushX}. */
     public static double echoX(double pushX, double since) {

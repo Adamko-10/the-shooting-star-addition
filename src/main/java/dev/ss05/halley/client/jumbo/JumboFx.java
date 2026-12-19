@@ -1461,22 +1461,24 @@ public final class JumboFx {
         RandomSource random = ECHO_RANDOM;
         int bx = Mth.floor(x);
         // its dust: thick at the foot, thinning upward, up to 14 high, racing east with it
-        int puffs = echoCount(20.0F * strength, particles);
+        // (2026-12-19, after the first run: 20 small puffs a tick did not read as a wall of dust from any distance: 60, bigger, higher, over a
+        // longer stretch)
+        int puffs = echoCount(60.0F * strength, particles);
         for (int i = 0; i < puffs; i++) {
-            double z = camera.z - 60.0 + random.nextDouble() * 120.0;
+            double z = camera.z - 110.0 + random.nextDouble() * 220.0;
             if (!level.getChunkSource().hasChunk(bx >> 4, Mth.floor(z) >> 4)) {
                 continue;
             }
             int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, Mth.floor(z));
             double up = random.nextDouble();
-            WindParticles.Dust puff = WindParticles.dust(level, x - random.nextDouble() * 4.0, gy + up * up * 14.0, z,
-                3.0F + random.nextFloat() * 4.0F, echoShade(random, 0xB8A184), 0.3F, 30 + random.nextInt(20));
+            WindParticles.Dust puff = WindParticles.dust(level, x - random.nextDouble() * 4.0, gy + up * up * 26.0, z,
+                5.0F + random.nextFloat() * 6.0F, echoShade(random, 0xB8A184), 0.42F, 36 + random.nextInt(24));
             if (puff != null) {
                 puff.fixedEast(JumboPlan.FRONT_SPEED * (0.75 + random.nextDouble() * 0.25), 0.03 + random.nextDouble() * 0.1);
             }
         }
         // its foot: the ground's own blocks thrown up (lower and slower than the arrival's)
-        int bits = echoCount(12.0F * strength, particles);
+        int bits = echoCount(22.0F * strength, particles);
         for (int i = 0; i < bits; i++) {
             double z = camera.z - 60.0 + random.nextDouble() * 120.0;
             int bz = Mth.floor(z);
