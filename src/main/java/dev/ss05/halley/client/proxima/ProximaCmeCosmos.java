@@ -97,7 +97,8 @@ public final class ProximaCmeCosmos {
      * fifth of the picture high. It leaves the lens slowly, gaining SA-04A's speed over about {@link #HEAVY} seconds, then makes up the way
      * it lost over the next two (so the long film's relay still catches it on its tick).
      */
-    private static final double MASS = 0.2;
+    // (2026-12-19, Adam on CME 8: "make it larger": 0.3, was 0.2)
+    private static final double MASS = 0.3;
     private static final double HEAVY = 1.0;
     /** Its radius as it tears out of the lens, white-hot, before it swells to {@link #MASS}. */
     private static final double MASS_BORN = 0.05;

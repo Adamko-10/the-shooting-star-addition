@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.proxima;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.ProximaCmeClock;
@@ -144,11 +145,14 @@ public final class ProximaCmeShapes {
      * edge 1.06 of it: 0.76 to 0.64 of the ring, inside the plates' inner edge at 0.956); unwinding out of the far face; landing. Never wider
      * than the gate it came out of (Adam: "make it make sense and fit in the gates").
      */
-    static final double HELIX_IN = 0.60;
+    // (2026-12-19, Adam on CME 8: "make it larger and thicker and maybe make it look more solid and the rings are just around it": a little
+    // wider coming in (its outermost light is 0.98 of this: 0.63 of the ring through the plane), and it opens wider than the ring on the way
+    // down, after it has squeezed through: he was told so before he said go)
+    static final double HELIX_IN = 0.64;
     static final double HELIX_WOUND = 0.72;
     static final double HELIX_TIGHT = 0.60;
-    static final double HELIX_LEAVES = 0.50;
-    static final double HELIX_LANDS = 0.90;
+    static final double HELIX_LEAVES = 0.62;
+    static final double HELIX_LANDS = 1.30;
     /** Ticks it takes to wind into the ring after the catch, and (over the land, from PILLAR) to unwind out of it. */
     static final double WIND_IN = 8.0;
     static final double UNWIND = 16.0;
@@ -258,8 +262,9 @@ public final class ProximaCmeShapes {
             // flying: 0.2 radii across near the head, thinning to nothing at the back; wound: an even 0.12, its ends faded
             // (2026-12-19, after the first run: the ribbons began 35% wide at the head, a blunt square end seen in the close shot: they grow from
             // nothing inside the head's glow now, and stay lit further back so that the turns behind the head are seen)
-            double free = 0.2 * Math.pow(1.0 - q, 1.1) * smooth01(q / 0.06);
-            half[s] = 0.5 * f.size() * (free * (1.0 - k) + 0.12 * ends(q) * k);
+            // (2026-12-19, Adam: "thicker": 0.36 flying and 0.2 wound; they were 0.2 and 0.12)
+            double free = 0.36 * Math.pow(1.0 - q, 1.1) * smooth01(q / 0.06);
+            half[s] = 0.5 * f.size() * (free * (1.0 - k) + 0.2 * ends(q) * k);
             lit[s] = (float) (Math.pow(1.0 - q, 1.05) * smooth01(q / 0.04) * (1.0 - k) + 0.9 * ends(q) * k);
         }
     }
@@ -302,6 +307,97 @@ public final class ProximaCmeShapes {
         }
     }
 
+    /** The solid body the ribbons are wound round: its widest against the helix's radius (the ribbons wind at 0.78 of it), and its rings and sides. */
+    private static final double BODY_R = 0.58;
+    /** How far back along the helix it reaches (of its length); the ribbons trail on behind it. */
+    private static final double BODY_ENDS = 0.62;
+    private static final int BODY_RINGS = 26;
+    private static final int BODY_SIDES = 16;
+    /** Wound into the gate's ring: a lens of light in the ring's middle, this wide (of the helix's radius) and this thick along the axis. */
+    private static final double BODY_WOUND_R = 0.5;
+    private static final double BODY_WOUND_LEN = 0.42;
+
+    /**
+     * 2026-12-19 (Fable; Adam on CME 8's helix: "make it larger and thicker and maybe make it look more solid and the rings are just around it"):
+     * a solid body of energy inside the winding, drawn opaque so that it hides the half of each ribbon that passes behind it (the rings are
+     * seen going round it). Flying: a long drop of light, blunt at the head and thinning to nothing at the back, on the ribbons' own envelope;
+     * wound into the gate: a lens in the middle of the ring. Its colour is worked out here for every corner (proxima_space's plain mode draws
+     * the corner's colour as it is: SA-04A's modes are not touched): white-hot where it faces the camera, the gate's pink at its edge, a
+     * little violet toward the back, bands of brighter light running along it toward the head. {@code bright} 0 draws it black (a gate card's
+     * light pass, where its light must not count twice); {@code alpha} shrinks it (an opaque thing cannot fade).
+     * It is drawn from inside the light pass: blending off and depth written for this one batch, then back to what the caller had set.
+     */
+    private static void body(ShaderInstance space, ProximaCosmos.Pass p, Frame f, double seconds, double bright, float alpha) {
+        double k = f.coil();
+        double grown = smooth01(alpha * 1.5);
+        if (grown <= 0.01) {
+            return;
+        }
+        double shine = Math.max(0.0, Math.min(1.0, bright));
+        double hot = Math.max(0.0, Math.min(1.0, (bright - 1.0) / 1.0));
+        Vec3[][] at = new Vec3[BODY_RINGS + 1][BODY_SIDES];
+        int[][] rgb = new int[BODY_RINGS + 1][BODY_SIDES];
+        // its outline first (how far out and how far along at each ring), so that each ring's true facing can be told from its neighbours
+        double[] out = new double[BODY_RINGS + 1];
+        double[] along = new double[BODY_RINGS + 1];
+        double[] back = new double[BODY_RINGS + 1];
+        for (int i = 0; i <= BODY_RINGS; i++) {
+            // (2026-12-19, after its first run: it ran the helix's whole length, a long bare cone behind the last turns; it ends at 0.62 of
+            // the length now and the ribbons' fading turns trail on behind it)
+            double part = (double) i / BODY_RINGS;
+            double q = BODY_ENDS * part;
+            double lens = Math.sqrt(Math.max(0.0, 1.0 - (2.0 * part - 1.0) * (2.0 * part - 1.0)));
+            double free = BODY_R * envelope(q) * smooth01((1.0 - part) / 0.45);
+            out[i] = (free * (1.0 - k) + BODY_WOUND_R * lens * k) * grown;
+            along[i] = (1.0 - q * f.length()) * (1.0 - k) + (0.5 - part) * BODY_WOUND_LEN * k;
+            back[i] = Math.min(1.0, part * 1.2) * (1.0 - k);
+        }
+        for (int i = 0; i <= BODY_RINGS; i++) {
+            Vec3 middle = f.centre().add(f.way().scale(along[i] * f.size()));
+            // (after its first run: its facing was taken as straight out from the axis, so the lens in the gate, seen face on, and the blunt
+            // head seen from the front were drawn as edges, dark pink: the surface's own slope now)
+            int lo = Math.max(0, i - 1);
+            int hi = Math.min(BODY_RINGS, i + 1);
+            double dOut = out[hi] - out[lo];
+            double dAlong = along[hi] - along[lo];
+            double slope = Math.sqrt(dOut * dOut + dAlong * dAlong);
+            double pulse = 0.8 + 0.2 * Math.sin(i * 1.9 + seconds * 11.0);
+            for (int j = 0; j < BODY_SIDES; j++) {
+                double a = Math.PI * 2.0 * j / BODY_SIDES;
+                Vec3 radial = f.u().scale(Math.cos(a)).add(f.v().scale(Math.sin(a)));
+                Vec3 point = middle.add(radial.scale(out[i] * f.size()));
+                at[i][j] = point;
+                Vec3 normal = slope < 1.0E-9 ? f.way() : radial.scale(-dAlong / slope).add(f.way().scale(dOut / slope));
+                Vec3 toEye = p.eye().subtract(point);
+                double facing = toEye.lengthSqr() < 1.0E-18 ? 1.0 : Math.abs(normal.dot(toEye.normalize()));
+                // white-hot where it faces the camera, the gate's pink at its edge (violet toward the back), whiter as a whole when hotter
+                double white = Math.pow(facing, 1.4) * (0.8 + 0.2 * hot);
+                double r = 255.0;
+                double g = (60.0 * (1.0 - back[i]) + 96.0 * back[i]) * (1.0 - white) + 246.0 * white;
+                double bl = (125.0 * (1.0 - back[i]) + 255.0 * back[i]) * (1.0 - white) + 250.0 * white;
+                double level = shine * pulse * (0.72 + 0.28 * facing);
+                rgb[i][j] = (int) (r * level * (1.0 - 0.25 * back[i] * (1.0 - white))) << 16 | (int) (g * level) << 8 | (int) (bl * level);
+            }
+        }
+        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        for (int i = 0; i < BODY_RINGS; i++) {
+            for (int j = 0; j < BODY_SIDES; j++) {
+                int n = (j + 1) % BODY_SIDES;
+                ProximaCosmos.vertex(b, at[i][j], 0.0F, 0.0F, rgb[i][j], 1.0F, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, at[i][n], 1.0F, 0.0F, rgb[i][n], 1.0F, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, at[i + 1][n], 1.0F, 1.0F, rgb[i + 1][n], 1.0F, ProximaCosmos.UP);
+                ProximaCosmos.vertex(b, at[i + 1][j], 0.0F, 1.0F, rgb[i + 1][j], 1.0F, ProximaCosmos.UP);
+            }
+        }
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        ProximaCosmos.set(space, p, ProximaCosmos.SOLID, 0.0F, 0.0F, 0.0F, 0.0F);
+        ProximaCosmos.draw(space, p, b);
+        RenderSystem.enableBlend();
+        RenderSystem.depthMask(false);
+    }
+
     /**
      * The helix, all light added on (the caller has set the blending): {@code size} in radius (its widest, the envelope: the ribbons wind out to
      * 0.78 of it flying, to all of it wound), at {@code centre}, flying along {@code way} (a unit vector), its head 0.95 of a radius ahead of the
@@ -318,6 +414,7 @@ public final class ProximaCmeShapes {
         Frame f = frame(centre, way, size, seconds, tail, coil);
         double k = f.coil();
         double perUnit = 1.0 / size;
+        body(space, p, f, seconds, bright, alpha);
         Vec3[] points = new Vec3[HELIX_STEPS + 1];
         double[] half = new double[HELIX_STEPS + 1];
         float[] lit = new float[HELIX_STEPS + 1];
