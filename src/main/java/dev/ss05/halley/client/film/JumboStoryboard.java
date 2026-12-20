@@ -391,8 +391,7 @@ public final class JumboStoryboard {
      * water: in a test run the shot showed the lake), one torn open next to a player comes first (close, and sure to be
      * cut), then the nearest. Null with none in reach.
      */
-    @Nullable
-    private static JumboWeather.Fissure crack(Vec3 origin, long seed, int from) {
+    private static JumboWeather.@Nullable Fissure crack(Vec3 origin, long seed, int from) {
         JumboFx fx = JumboFx.current();
         JumboWeather.Fissure pick = null;
         double best = Double.MAX_VALUE;

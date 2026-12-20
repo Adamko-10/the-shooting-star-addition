@@ -23,7 +23,7 @@ abstract class FogRendererMixin {
                                      CallbackInfoReturnable<Vector4f> cir) {
         Vector4f fog = cir.getReturnValue();
         HalleySky.fogColor(fog);
-        JumboFx.fogColor(camera, partialTicks, fog);
-        RocheRings.fogColor(partialTicks, fog);
+        JumboFx.fogColor(fog, camera, partialTicks);
+        RocheRings.fogColor(fog, partialTicks);
     }
 }

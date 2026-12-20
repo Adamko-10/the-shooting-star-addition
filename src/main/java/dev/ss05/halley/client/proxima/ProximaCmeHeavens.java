@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.ProximaCmeClock;
@@ -155,8 +156,7 @@ public final class ProximaCmeHeavens {
     private static final CmeHeavensRender shader = new CmeHeavensRender();
     /** Set when drawing threw: logged once, and nothing is drawn again (a broken scene must not take the game down with it). */
     private static boolean broken;
-    @Nullable
-    private static ProximaCosmos.Mesh shellMesh;
+    private static ProximaCosmos.@Nullable Mesh shellMesh;
     /** The shader's clock (the plan's seconds) and the last fog's end. */
     private static float seconds;
     private static float fogEnd = 192.0F;

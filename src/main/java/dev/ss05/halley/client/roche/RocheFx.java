@@ -549,7 +549,7 @@ public final class RocheFx {
     }
 
     private void particle(ClientLevel level, ParticleOptions options, Vec3 at, double vx, double vy, double vz) {
-        level.addParticle(options, true, at.x, at.y, at.z, vx, vy, vz);
+        level.addParticle(options, true, false, at.x, at.y, at.z, vx, vy, vz);
     }
 
     private static float window(float t, float in0, float in1, float out0, float out1) {

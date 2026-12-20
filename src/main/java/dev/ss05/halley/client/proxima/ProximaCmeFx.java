@@ -361,7 +361,7 @@ public final class ProximaCmeFx {
         boolean rolling = this.rolling(t);
         if (!scored && away > bowl && away <= scorch && p.waveRadius(from + WAVE_LEAD) < away && p.waveRadius(t + WAVE_LEAD) >= away) {
             this.cue(HalleyContent.PROXIMA_CME_WAVE, near, 1.0F, () -> this.toward(Minecraft.getInstance().gameRenderer.getMainCamera()
-                .getPosition(), this.plan.waveRadius(this.time(0.0F))));
+                .position(), this.plan.waveRadius(this.time(0.0F))));
         }
         if (rolling && this.lastWave < away && wave >= away) {
             this.host.shake(camera, 0.5F, 60.0);
@@ -414,7 +414,7 @@ public final class ProximaCmeFx {
         this.host.shake(mark, 0.9F, p.params.scorchRadius() * 4.0);
         // (2026-12-18, Fable, C3, round 4 review: SA-04A's one explosion at the mark (ProximaFx), no longer a ring of six more round the bowl: each
         // threw vanilla's grey puffs for about eight ticks, the smoke Adam turned down ("too much smoke"; his pick: no smoke at all))
-        level.addParticle(ParticleTypes.EXPLOSION_EMITTER, true, mark.x, mark.y + 1.0, mark.z, 0.0, 0.0, 0.0);
+        level.addParticle(ParticleTypes.EXPLOSION_EMITTER, true, false, mark.x, mark.y + 1.0, mark.z, 0.0, 0.0, 0.0);
         for (int i = 0; i < this.count(300); i++) {
             double a = this.random.nextDouble() * Math.PI * 2.0;
             Vec3 out = new Vec3(Math.cos(a), 0.0, Math.sin(a));
@@ -1161,8 +1161,8 @@ public final class ProximaCmeFx {
     /** A point straight ahead of the camera: where the impact frames centre in space, which has no place in the world. */
     private static Vec3 ahead() {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vector3f look = camera.getLookVector();
-        return camera.getPosition().add(look.x() * 64.0, look.y() * 64.0, look.z() * 64.0);
+        Vector3f look = new Vector3f(camera.forwardVector());
+        return camera.position().add(look.x() * 64.0, look.y() * 64.0, look.z() * 64.0);
     }
 
     // ---- Sounds. --------------------------------------------------------------------------------------------------------------
@@ -1290,7 +1290,7 @@ public final class ProximaCmeFx {
     }
 
     private void particle(ClientLevel level, ParticleOptions options, Vec3 at, double vx, double vy, double vz) {
-        level.addParticle(options, true, at.x, at.y, at.z, vx, vy, vz);
+        level.addParticle(options, true, false, at.x, at.y, at.z, vx, vy, vz);
     }
 
     /**

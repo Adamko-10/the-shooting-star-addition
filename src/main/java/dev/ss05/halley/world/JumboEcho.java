@@ -19,8 +19,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -216,7 +215,7 @@ final class JumboEcho {
     }
 
     private static boolean plant(BlockState state) {
-        return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.TALL_FLOWERS) || state.is(BlockTags.CROPS)
+        return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.CROPS)
             || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
             || state.is(Blocks.DEAD_BUSH) || state.is(Blocks.SNOW) || state.getBlock() instanceof DoublePlantBlock;
     }
@@ -237,7 +236,7 @@ final class JumboEcho {
         AABB band = new AABB(front - 8.0, this.spot.y - 64.0, this.spot.z - JumboPass.ECHO_HALF, front + 8.0, this.spot.y + 128.0,
             this.spot.z + JumboPass.ECHO_HALF);
         for (Entity e : this.level.getEntities((Entity) null, band,
-            e -> e instanceof Player || e instanceof Mob || e instanceof ItemEntity || e instanceof Boat || e instanceof AbstractMinecart)) {
+            e -> e instanceof Player || e instanceof Mob || e instanceof ItemEntity || e instanceof VehicleEntity)) {
             if (this.pushed.contains(e.getId())) {
                 continue;
             }

@@ -115,13 +115,10 @@ public final class ProximaCmeOrbit {
     private static final Vec3 ORBIT_EYE = PILLAR_MID.add(BESIDE.scale(2.6));
     private static final Vec3 ORBIT_LOOK = PILLAR_MID.scale(0.75);
 
-    @Nullable
-    private static ProximaCosmos.Mesh ball;
+    private static ProximaCosmos.@Nullable Mesh ball;
     /** This film's own Earth and clouds (SA-04A's meshes, turned by {@link #CME_EARTH_TURN}), uploaded once. */
-    @Nullable
-    private static ProximaCosmos.Mesh earthMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh cloudMesh;
+    private static ProximaCosmos.@Nullable Mesh earthMesh;
+    private static ProximaCosmos.@Nullable Mesh cloudMesh;
     /** Set when the scene threw: it is logged once and drawn no more this session. */
     private static boolean broken;
 

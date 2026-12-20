@@ -292,7 +292,7 @@ public final class JumboFx {
         // our own dust in sheets rolling over the land, thickest in the gusts (bands of harder wind rolling east), the land's
         // own bits tumbling along in it (lifted and dropped by the gusts), fine dust close by, and streaks (drawn, render)
         BlockPos at = BlockPos.containing(camera);
-        boolean cold = level.getBiome(at).value().coldEnoughToSnow(at);
+        boolean cold = level.getBiome(at).value().coldEnoughToSnow(at, level.getSeaLevel());
         int groundY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
         net.minecraft.world.level.block.state.BlockState under = level.getBlockState(new BlockPos(at.getX(), groundY, at.getZ()));
         boolean sandy = under.is(net.minecraft.tags.BlockTags.SAND);
@@ -1165,8 +1165,7 @@ public final class JumboFx {
     }
 
     /** Tornado {@code i} of the newest JuMBO now, or null. */
-    @Nullable
-    public static dev.ss05.halley.JumboWeather.Twister twister(int i) {
+    public static dev.ss05.halley.JumboWeather.@Nullable Twister twister(int i) {
         JumboFx fx = current();
         return fx == null || JumboState.skyPhase() == JumboState.PASSING ? null
             : dev.ss05.halley.JumboWeather.twister(fx.seed, fx.origin, i, fx.nowT);
@@ -1605,7 +1604,7 @@ public final class JumboFx {
         float split = (t - dev.ss05.halley.JumboWeather.SPLIT) / 20.0F;
         if (JumboState.skyPhase() == JumboState.NONE && split >= 0.0F && split < 0.8F
             && dev.ss05.halley.JumboConfig.tuning().splitBeat()) {
-            Vec3 ahead = Vec3.directionFromRotation(0.0F, Minecraft.getInstance().gameRenderer.getMainCamera().getYRot());
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, Minecraft.getInstance().gameRenderer.getMainCamera().yRot());
             impactSequence(screen, split, camera.add(ahead.scale(20.0)).add(0.0, -5.0, 0.0), 1.0F, 0.08F, 3, 1, 3, 0, 3);
             screen.flash(0xFFF6E8, split < 0.4F ? 0.0F : 0.4F * (1.0F - (split - 0.4F) / 0.4F));
         }

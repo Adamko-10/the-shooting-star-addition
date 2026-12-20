@@ -84,7 +84,7 @@ final class JumboFxAdapter extends SpellFx {
             @Nullable
             @Override
             public SoundEvent remoteSound(boolean press) {
-                return BuiltInRegistries.SOUND_EVENT.get(Identifier.fromNamespaceAndPath("shooting_star_demo", press ? "star_press" : "star_arm"));
+                return BuiltInRegistries.SOUND_EVENT.get(Identifier.fromNamespaceAndPath("shooting_star_demo", press ? "star_press" : "star_arm")).map(net.minecraft.core.Holder::value).orElse(null);
             }
         }, strike.casterId(), strike.target(), strike.seed());
     }

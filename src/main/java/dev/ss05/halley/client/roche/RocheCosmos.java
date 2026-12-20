@@ -46,8 +46,7 @@ public final class RocheCosmos {
     /** The film's pieces, and the dust between them (the previz: 2,600 pieces and 14,000 dust points; fewer here). */
     private static final int PIECES = 700;
     private static final int DUST = 1400;
-    @Nullable
-    private static ProximaCosmos.Mesh bodyMesh;
+    private static ProximaCosmos.@Nullable Mesh bodyMesh;
 
     private RocheCosmos() {
     }

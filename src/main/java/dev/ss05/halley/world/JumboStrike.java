@@ -566,8 +566,7 @@ public final class JumboStrike {
     /** Loose things out in the open (his pick "Loose things blown away"): dropped items, boats and minecarts slide east. */
     private void blowLoose(Vec3 centre, int t, AABB box, it.unimi.dsi.fastutil.ints.IntOpenHashSet seen) {
         for (net.minecraft.world.entity.Entity loose : this.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
-            e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.vehicle.Boat
-                || e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)) {
+            e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.vehicle.VehicleEntity)) {
             if (!seen.add(loose.getId())) {
                 continue;
             }
@@ -1263,7 +1262,7 @@ public final class JumboStrike {
     }
 
     private static boolean plant(BlockState state) {
-        return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.TALL_FLOWERS)
+        return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS)
             || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
             || state.is(Blocks.DEAD_BUSH);
     }

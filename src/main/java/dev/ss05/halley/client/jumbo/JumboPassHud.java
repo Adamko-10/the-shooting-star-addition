@@ -70,8 +70,7 @@ public final class JumboPassHud {
         return JumboFilmHud.inOut(s, 106.0F, JumboPass.PUSH, 5.0F);
     }
 
-    @Nullable
-    public static ProximaHud.Caption caption(float s, float weight) {
+    public static ProximaHud.@Nullable Caption caption(float s, float weight) {
         float fade = FilmView.shows(FilmView.JUMBO) ? JumboFilmHud.fade(weight) : 0.0F;
         if (fade <= 0.01F) {
             return null;

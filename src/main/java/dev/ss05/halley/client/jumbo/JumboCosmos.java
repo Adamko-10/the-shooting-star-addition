@@ -137,10 +137,8 @@ public final class JumboCosmos {
     private static final double MARKS_TICKS = 44.0;
     /** Two points for one straight band (ProximaCosmos.band reads them at once): no array a mark. */
     private static final Vec3[] PAIR = new Vec3[2];
-    @Nullable
-    private static ProximaCosmos.Mesh bodyMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh moonMesh;
+    private static ProximaCosmos.@Nullable Mesh bodyMesh;
+    private static ProximaCosmos.@Nullable Mesh moonMesh;
 
     private JumboCosmos() {
     }

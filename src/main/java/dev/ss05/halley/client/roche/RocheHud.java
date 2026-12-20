@@ -67,8 +67,7 @@ public final class RocheHud {
     }
 
     /** The film's caption and readout this frame (the previz's captions), with how strongly they show; null for none. */
-    @Nullable
-    public static ProximaHud.Caption caption(RocheFx fx, float partial) {
+    public static ProximaHud.@Nullable Caption caption(RocheFx fx, float partial) {
         float ct = fx.filmTime(partial);
         if (Float.isNaN(ct)) {
             return null;

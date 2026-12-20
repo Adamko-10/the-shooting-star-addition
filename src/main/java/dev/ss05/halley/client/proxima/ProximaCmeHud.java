@@ -146,8 +146,7 @@ public final class ProximaCmeHud {
      * SA-04A's ({@link ProximaHud#caption}): one to three instrument words, a terse readout under them, "· · ·" at the hush; the radio burst
      * garbles them from when the mass leaves the gate to just after the impact, at SA-04A's speed, and drops them out now and then.
      */
-    @Nullable
-    public static ProximaHud.Caption caption(ProximaCmeFx fx, float partial) {
+    public static ProximaHud.@Nullable Caption caption(ProximaCmeFx fx, float partial) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
         if (Float.isNaN(ct) || fade <= 0.01F || !FilmView.shows(FilmView.PROXIMA_CME)) {

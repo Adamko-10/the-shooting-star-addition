@@ -167,16 +167,11 @@ public final class ProximaCmeCosmos {
 
     /** How many ticks before the scene its still shapes start being built, one a frame (meshAhead). */
     private static final int AHEAD = 40;
-    @Nullable
-    private static ProximaCosmos.Mesh starMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh shockMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh infallMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh relayFrameMesh;
-    @Nullable
-    private static ProximaCosmos.Mesh archMesh;
+    private static ProximaCosmos.@Nullable Mesh starMesh;
+    private static ProximaCosmos.@Nullable Mesh shockMesh;
+    private static ProximaCosmos.@Nullable Mesh infallMesh;
+    private static ProximaCosmos.@Nullable Mesh relayFrameMesh;
+    private static ProximaCosmos.@Nullable Mesh archMesh;
     /** Set once it has failed: it said so in the log and draws nothing more this session. */
     private static boolean broken;
     /** This frame's: the camera's heading, how much the white flashes are toned down. */
