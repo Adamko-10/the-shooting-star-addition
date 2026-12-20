@@ -14,7 +14,7 @@
 
 ## 📦 What you need
 
-*   **Version 1.9.1** works with **[The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo) 1.6.1** and needs **[RimuLib](https://www.curseforge.com/minecraft/mc-mods/rimulib) 1.3.1** or newer (The Shooting Star needs it too). On The Shooting Star 1.6.0, keep version 1.9.0 of this addon; on 1.5.2, keep version 1.8.1 of this addon; on 1.5.0, version 1.6.0; on 1.4.x, version 1.5.1.
+*   **Version 2.0.0** works with **[The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo) 1.6.1** and needs **[RimuLib](https://www.curseforge.com/minecraft/mc-mods/rimulib) 1.3.1** or newer (The Shooting Star needs it too). On The Shooting Star 1.6.0, keep version 1.9.0 of this addon; on 1.5.2, keep version 1.8.1 of this addon; on 1.5.0, version 1.6.0; on 1.4.x, version 1.5.1.
 *   **Fabric API** on Fabric.
 *   On the **server and every client**.
 *   **Versions:** NeoForge 1.21.1 · Forge 1.21.1 · Forge 1.20.1 (also NeoForge 1.20.1) · Fabric 1.21.1 · Fabric 1.20.1 · Fabric 1.21.11 · Fabric 26.3

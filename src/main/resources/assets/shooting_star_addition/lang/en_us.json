@@ -6,7 +6,7 @@
   "key.shooting_star_demo.stellar_remote.jumbo_pass": "The Shooting Star: JuMBO, repel it",
   "key.shooting_star_demo.stellar_remote.jumbo_unpause": "The Shooting Star: JuMBO, unpause",
   "skill.shooting_star_demo.stellar_remote.jumbo.desc": "Call in JuMBO, a starless giant bigger than Jupiter: flip the cover and press the button, and a banded disc rises low in the west. It climbs and grows as it passes Earth and brakes its spin: the whole sky lurches and the sun stops dead, for everyone in the world. A wind from the west tears across the land, stripping leaves, flowers and snow round you in three jolts. Then the remote locks JuMBO alone in time, frozen in the sky, until someone picks UNPAUSE? or REPEL? on the remote (ten minutes, then it lets itself pass). Power widens the stripped land.",
-  "skill.shooting_star_demo.stellar_remote.jumbo_unpause.desc": "Only while JuMBO is held in time. Unpause it and it crashes into Earth (operators only, unless the server allows everyone). In this test build the crash is not made yet: pick REPEL? instead.",
+  "skill.shooting_star_demo.stellar_remote.jumbo_unpause.desc": "Only while JuMBO is held in time. Unpause it and it crashes into Earth (operators only, unless the server allows everyone). In this version the crash is not made yet: pick REPEL? instead.",
   "skill.shooting_star_demo.stellar_remote.jumbo_pass.desc": "Only while JuMBO is held in time. Repel it: it thaws and is shoved away from Earth, Earth spins up again and the sun moves on; the wind dies down. The stripped land stays as it is.",
   "gui.shooting_star_demo.tune.jumbo": "power %1$s, the wind strips %2$s blocks across",
   "gui.shooting_star_addition.card.jumbo": "SA-03B · JuMBO",
