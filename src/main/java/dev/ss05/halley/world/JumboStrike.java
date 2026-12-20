@@ -273,17 +273,17 @@ public final class JumboStrike {
         }
         // about one every two seconds in the full storm, one every five while it is held (the hard breeze)
         boolean held = this.phase == Phase.HELD;
-        this.nextBolt = now + (held ? 60 : 24) + this.level.random.nextInt(held ? 80 : 30);
+        this.nextBolt = now + (held ? 60 : 24) + this.level.getRandom().nextInt(held ? 80 : 30);
         double out = Math.min(this.reach, 440.0);
-        double r = 40.0 + this.level.random.nextDouble() * Math.max(1.0, out - 40.0);
-        double a = this.level.random.nextDouble() * Math.PI * 2.0;
+        double r = 40.0 + this.level.getRandom().nextDouble() * Math.max(1.0, out - 40.0);
+        double a = this.level.getRandom().nextDouble() * Math.PI * 2.0;
         double x = this.origin.x + Math.cos(a) * r;
         double z = this.origin.z + Math.sin(a) * r;
         if (this.windAt(t, x - this.origin.x) < (held ? 0.3 : 0.6) || !this.level.isLoaded(BlockPos.containing(x, this.origin.y, z))) {
             return;
         }
         int y = this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
-        net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(this.level, EntitySpawnReason.EVENT);
+        net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(this.level, EntitySpawnReason.EVENT);
         if (bolt != null) {
             bolt.snapTo(x, y, z, 0.0F, 0.0F);
             bolt.setVisualOnly(true);
@@ -744,7 +744,7 @@ public final class JumboStrike {
         // at the loaded land's edge nothing is flung or dropped (that updates the neighbouring blocks, which loads the next
         // chunk on the spot): the land is stripped quietly there
         boolean wasQuiet = this.quiet;
-        if (!this.inner(chunk.getPos().x, chunk.getPos().z)) {
+        if (!this.inner(chunk.getPos().x(), chunk.getPos().z())) {
             this.quiet = true;
         }
         try {
@@ -1021,8 +1021,10 @@ public final class JumboStrike {
     private static boolean rocky(BlockState s) {
         return !Protected.is(s) && (s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.SAND)
             || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(Blocks.GRAVEL) || s.is(Blocks.CALCITE)
-            || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES) || s.is(BlockTags.EMERALD_ORES)
-            || s.is(BlockTags.GOLD_ORES) || s.is(BlockTags.REDSTONE_ORES) || s.is(BlockTags.LAPIS_ORES) || s.is(BlockTags.DIAMOND_ORES));
+            || s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES)
+            || s.is(Blocks.EMERALD_ORE) || s.is(Blocks.DEEPSLATE_EMERALD_ORE) || s.is(BlockTags.GOLD_ORES)
+            || s.is(Blocks.REDSTONE_ORE) || s.is(Blocks.DEEPSLATE_REDSTONE_ORE) || s.is(Blocks.LAPIS_ORE) || s.is(Blocks.DEEPSLATE_LAPIS_ORE)
+            || s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_DIAMOND_ORE));
     }
 
     /** Most ground blocks a jolt tears up and flings. */

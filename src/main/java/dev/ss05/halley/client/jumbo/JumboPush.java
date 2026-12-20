@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * JuMBO's own (2026-12-18, Fable, sounds: art/make_jumbo_film.sh): the film's soundtrack (jumbo_pass_film) for whoever
  * watches the film from its start, the same moments cut as world sounds for everyone else.
  */
-final class JumboPush {
+public final class JumboPush {
     private static final int GOLD = 0xFFD48A;
     private static final int WARM = 0xFFE9C4;
 

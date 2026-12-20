@@ -288,7 +288,7 @@ final class ProximaCmeRuins {
             }
             for (Direction side : Direction.values()) {
                 BlockPos next = entry.getKey().relative(side);
-                if (next.getX() >> 4 != chunk.getPos().x || next.getZ() >> 4 != chunk.getPos().z || blocks.containsKey(next) || !this.houseAt(next.getX(), next.getZ())) {
+                if (next.getX() >> 4 != chunk.getPos().x() || next.getZ() >> 4 != chunk.getPos().z() || blocks.containsKey(next) || !this.houseAt(next.getX(), next.getZ())) {
                     continue;
                 }
                 BlockState was = chunk.getBlockState(next);
@@ -317,7 +317,7 @@ final class ProximaCmeRuins {
 
     /** Wood, wool, hay: what fire takes. */
     private static boolean burns(LevelChunk chunk, BlockState was, BlockPos at) {
-        return was.ignitedByLava() || FlammableBlockRegistry.getDefaultInstance().get(was.getBlock()).getBurnChance() > 0;
+        return was.ignitedByLava() || FlammableBlockRegistry.getDefaultInstance().get(was.getBlock()).getIgniteOdds() > 0;
     }
 
     /** What burns up without leaving anything. */

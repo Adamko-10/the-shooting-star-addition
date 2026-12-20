@@ -286,7 +286,7 @@ public final class WindParticles {
         private double fall;
 
         Dust(ClientLevel level, double x, double y, double z, float size, int rgb, float alpha, int life, int twister) {
-            super(level, x, y, z, sprites.get(level.random));
+            super(level, x, y, z, sprites.get(level.getRandom()));
             this.quadSize = size * 0.5F;
             this.setColor((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F);
             this.peak = alpha;

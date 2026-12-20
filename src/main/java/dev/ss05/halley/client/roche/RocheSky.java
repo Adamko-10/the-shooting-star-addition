@@ -204,6 +204,7 @@ public final class RocheSky {
                 @Override public VertexConsumer setUv(float u, float v) { this.u = u; this.v = v; return this; }
                 @Override public VertexConsumer setUv1(int u, int v) { return this; }
                 @Override public VertexConsumer setUv2(int u, int v) { return this; }
+                @Override public VertexConsumer setUv3(float u, float v) { return this; }
                 @Override public VertexConsumer setNormal(float nx, float ny, float nz) { return this; }
                 @Override public VertexConsumer setLineWidth(float w) { return this; }
             });
@@ -217,6 +218,7 @@ public final class RocheSky {
         @Override public VertexConsumer setUv(float u, float v) { return this; }
         @Override public VertexConsumer setUv1(int u, int v) { return this; }
         @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setUv3(float u, float v) { return this; }
         @Override public VertexConsumer setNormal(float nx, float ny, float nz) { return this; }
         @Override public VertexConsumer setLineWidth(float w) { return this; }
     };

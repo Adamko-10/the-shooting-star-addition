@@ -17,7 +17,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.block.SnowyDirtBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
@@ -448,8 +448,8 @@ final class RocheLand {
 
     /** Grass and podzol under snow show it (the game sets that on a neighbour update, which the carver skips). */
     private void snowy(Map<BlockPos, BlockState> blocks, BlockPos at, BlockState state) {
-        if (state.hasProperty(SnowyDirtBlock.SNOWY) && !state.getValue(SnowyDirtBlock.SNOWY)) {
-            blocks.put(at, state.setValue(SnowyDirtBlock.SNOWY, true));
+        if (state.hasProperty(BlockStateProperties.SNOWY) && !state.getValue(BlockStateProperties.SNOWY)) {
+            blocks.put(at, state.setValue(BlockStateProperties.SNOWY, true));
         }
     }
 }

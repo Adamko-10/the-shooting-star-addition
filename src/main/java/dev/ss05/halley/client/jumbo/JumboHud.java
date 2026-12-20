@@ -54,7 +54,7 @@ public final class JumboHud {
 
     public static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null) {
+        if (mc.gui.hud.isHidden() || mc.player == null) {
             return;
         }
         Font font = mc.font;

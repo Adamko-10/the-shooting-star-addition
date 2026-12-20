@@ -147,8 +147,8 @@ final class JumboEcho {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < COLUMNS; i++) {
-            int lx = this.level.random.nextInt(16);
-            int lz = this.level.random.nextInt(16);
+            int lx = this.level.getRandom().nextInt(16);
+            int lz = this.level.getRandom().nextInt(16);
             int x = (cx << 4) + lx;
             int z = (cz << 4) + lz;
             if (Math.abs(z - this.spot.z) > JumboPass.ECHO_HALF) {
@@ -179,7 +179,7 @@ final class JumboEcho {
                 continue;
             }
             this.loose++;
-            double roll = this.level.random.nextDouble();
+            double roll = this.level.getRandom().nextDouble();
             // 2026-12-19 (Fable, after the first run: "0 thrown"): not held to the strike's cap on falling blocks (JumboLoad.canFling). That
             // cap can stay full for good after the arrival's blasts (blocks thrown into chunks that are loaded but no longer ticking never
             // land, so they are never taken off its list), and the wave then threw nothing. Its own MAX_FLUNG (160 in all) is its limit.
@@ -201,8 +201,8 @@ final class JumboEcho {
         this.load.flung(block);
         block.disableDrop();
         // east with the wave, lower and slower than the arrival's blasts throw (1.5 to 3.2 east, 0.5 to 1.25 up)
-        block.setDeltaMovement(1.0 + 0.6 * this.level.random.nextDouble(), 0.45 + 0.35 * this.level.random.nextDouble(),
-            (this.level.random.nextDouble() - 0.5) * 0.3);
+        block.setDeltaMovement(1.0 + 0.6 * this.level.getRandom().nextDouble(), 0.45 + 0.35 * this.level.getRandom().nextDouble(),
+            (this.level.getRandom().nextDouble() - 0.5) * 0.3);
         block.syncVelocity = true;
         this.flung++;
     }

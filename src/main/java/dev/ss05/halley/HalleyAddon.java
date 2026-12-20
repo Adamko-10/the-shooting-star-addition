@@ -9,7 +9,7 @@ import dev.ss05.halley.net.AddonNetwork;
 import dev.ss05.halley.world.MoonStrike;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -100,7 +100,7 @@ public final class HalleyAddon implements ModInitializer {
             dev.ss05.halley.world.ProximaCmeSky.tell(handler.player);
         });
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             dev.ss05.halley.world.BaldSky.tell(player);
             // 2026-12-17 (Fable, C3): and what a CME left in its sky
             dev.ss05.halley.world.ProximaCmeSky.tell(player);

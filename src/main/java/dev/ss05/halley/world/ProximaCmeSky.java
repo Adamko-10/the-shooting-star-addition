@@ -2,6 +2,7 @@ package dev.ss05.halley.world;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.ProximaParams;

@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.VineBlock;
@@ -294,7 +294,7 @@ final class ProximaCmeLand {
 
     /** Leaves, plants, flowers, crops, vines and snow: burnt away (as the flare's). */
     static boolean burnsAway(BlockState state) {
-        return state.is(BlockTags.LEAVES) || state.getBlock() instanceof BushBlock || state.getBlock() instanceof VineBlock
+        return state.is(BlockTags.LEAVES) || state.getBlock() instanceof VegetationBlock || state.getBlock() instanceof VineBlock
             || state.is(BlockTags.REPLACEABLE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW);
     }
 

@@ -141,8 +141,8 @@ final class JumboStorm {
                 continue;
             }
             n++;
-            animal.getNavigation().moveTo(animal.getX() + 26.0, animal.getY(), animal.getZ() + (this.level.random.nextDouble() - 0.5) * 10.0, 2.1);
-            if (this.level.random.nextInt(10) == 0) {
+            animal.getNavigation().moveTo(animal.getX() + 26.0, animal.getY(), animal.getZ() + (this.level.getRandom().nextDouble() - 0.5) * 10.0, 2.1);
+            if (this.level.getRandom().nextInt(10) == 0) {
                 animal.playAmbientSound();
             }
         }
@@ -197,8 +197,8 @@ final class JumboStorm {
             // MAX_TWISTER_FLUNG and the shared falling cap hold the total)
             if ((t & 1) == 0) {
                 for (int n = 0; n < 8 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
-                    double a = this.level.random.nextDouble() * Math.PI * 2.0;
-                    double rr = Math.sqrt(this.level.random.nextDouble()) * tw.radius() * 0.9;
+                    double a = this.level.getRandom().nextDouble() * Math.PI * 2.0;
+                    double rr = Math.sqrt(this.level.getRandom().nextDouble()) * tw.radius() * 0.9;
                     this.tear(i, Mth.floor(tw.x() + Math.cos(a) * rr), Mth.floor(tw.z() + Math.sin(a) * rr), a, tw.strength(), blocks);
                 }
             }
@@ -238,7 +238,7 @@ final class JumboStorm {
         this.load.flung(block);
         block.disableDrop();
         double spin = 0.7 * strength;
-        block.setDeltaMovement(-Math.sin(around) * spin + 0.3, 0.9 + 0.7 * this.level.random.nextDouble(), Math.cos(around) * spin);
+        block.setDeltaMovement(-Math.sin(around) * spin + 0.3, 0.9 + 0.7 * this.level.getRandom().nextDouble(), Math.cos(around) * spin);
         block.syncVelocity = true;
         this.twisterFlung[i]++;
     }
@@ -717,7 +717,7 @@ final class JumboStorm {
             for (int j = 0; j < w; j++) {
                 int x = bx + i;
                 int z = bz + j;
-                LevelChunk c = (x >> 4) == chunk.getPos().x && (z >> 4) == chunk.getPos().z ? chunk
+                LevelChunk c = (x >> 4) == chunk.getPos().x() && (z >> 4) == chunk.getPos().z() ? chunk
                     : this.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
                 if (c == null) {
                     continue;
