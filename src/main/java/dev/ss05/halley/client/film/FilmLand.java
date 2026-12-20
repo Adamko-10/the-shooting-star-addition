@@ -117,9 +117,10 @@ public final class FilmLand {
 
     /** Whether a camera at {@code from} sees {@code to}: no block, water or lava between them (2026-12-16, L1). */
     public static boolean sees(Vec3 from, Vec3 to) {
-        ClientLevel level = Minecraft.getInstance().level;
-        return level == null || level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
-            CollisionContext.empty())).getType() == HitResult.Type.MISS;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        return level == null || mc.player == null || level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
+            mc.player)).getType() == HitResult.Type.MISS;
     }
 
     /** Whether the chunk under the camera and the ones next to it are loaded. */

@@ -1157,7 +1157,13 @@ public final class ProximaCmeHeavens {
         // 2026-12-18 (Fable, C3, round 4): the mass held in the ring is on the gate's card when there is one (gate() draws it there)
         packedMass(batch, sight, gate && look.open() && (!carded || gateCard == null), gate);
         packedBlast(batch, sight, level);
-        frame.drawInView(() -> HalleyRenderTypes.PACK_GLOW.end(out, RenderSystem.getVertexSorting()));
+        com.mojang.blaze3d.vertex.PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.mulPoseMatrix(frame.view());
+        RenderSystem.applyModelViewMatrix();
+        HalleyRenderTypes.PACK_GLOW.end(out, RenderSystem.getVertexSorting());
+        mv.popPose();
+        RenderSystem.applyModelViewMatrix();
     }
 
     private static void packedStar(GlowBatch batch, ProximaCmeAfter.Sight sight, Look look, View v) {

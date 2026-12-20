@@ -16,13 +16,15 @@ public record ProximaCmeSkyFx(String world, Vec3 target, long seed, int[] params
 
     private void write(FriendlyByteBuf buf) {
         buf.writeUtf(this.world);
-        StrikeFx.writeVec3(buf, this.target);
+        buf.writeDouble(this.target.x);
+        buf.writeDouble(this.target.y);
+        buf.writeDouble(this.target.z);
         buf.writeLong(this.seed);
         buf.writeVarIntArray(this.params);
         buf.writeInt(this.since);
     }
 
     private static ProximaCmeSkyFx read(FriendlyByteBuf buf) {
-        return new ProximaCmeSkyFx(buf.readUtf(), StrikeFx.readVec3(buf), buf.readLong(), buf.readVarIntArray(), buf.readInt());
+        return new ProximaCmeSkyFx(buf.readUtf(), new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()), buf.readLong(), buf.readVarIntArray(), buf.readInt());
     }
 }
