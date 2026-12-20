@@ -28,8 +28,11 @@ public final class AddonNetwork {
     }
 
     public static void register(IEventBus modBus) {
+        // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
+        // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2026-12-17): and SA-04's (the solar flare or the CME);
+        // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte
         CHANNEL = ChannelBuilder.named(HalleyAddon.id("addon"))
-            .networkProtocolVersion(4) // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed
+            .networkProtocolVersion(7)
             .optional()
             .simpleChannel();
 
@@ -49,6 +52,7 @@ public final class AddonNetwork {
                     NoCooldown.choose(player, payload.noCooldown());
                     Evac.choose(player, payload.evacLift());
                     EpicMode.choose(player, payload.epic());
+                    dev.ss05.halley.Families.choose(player, payload.sa03Jumbo(), payload.sa04Cme(), payload.extended());
                     StellarQuartet.tell(player, payload.quartet());
                 }
             })
@@ -68,11 +72,12 @@ public final class AddonNetwork {
         }
     }
 
-    /** Tells the server this player's own no-cooldown switch (client side only; see client/AdditionPanel). */
-    public static void sendChoice(boolean noCooldown, boolean evacLift, boolean epic, boolean quartet) {
+    /** Tells the server this player's own switches (client side only; see client/AdditionPanel). */
+    public static void sendChoice(boolean noCooldown, boolean evacLift, boolean epic, boolean quartet, boolean sa03Jumbo,
+                                  boolean sa04Cme, boolean extended) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection != null && CHANNEL.isRemotePresent(connection.getConnection())) {
-            CHANNEL.send(new ChoicePayload(noCooldown, evacLift, epic, quartet), PacketDistributor.SERVER.noArg());
+            CHANNEL.send(new ChoicePayload(noCooldown, evacLift, epic, quartet, sa03Jumbo, sa04Cme, extended), PacketDistributor.SERVER.noArg());
         }
     }
 }

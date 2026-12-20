@@ -16,6 +16,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -59,6 +60,7 @@ public final class HalleyAddon {
         boolean client = FMLEnvironment.dist.isClient();
 
         context.registerConfig(ModConfig.Type.COMMON, HalleyConfig.SPEC);
+        dev.ss05.halley.world.JumboStrike.registerRule();
         HalleyContent.register(modBus);
         AddonNetwork.register(modBus);
         // 1.9.0's bigger Halley for files that still hold 1.8's sizes untouched
@@ -94,12 +96,33 @@ public final class HalleyAddon {
             if (event.getEntity() instanceof ServerPlayer player) {
                 AddonNetwork.sendSettings(player);
                 NoCooldown.greet(player);
+                dev.ss05.halley.world.JumboStrike.joined(player);
+                dev.ss05.halley.world.BaldSky.tell(player);
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
+            }
+        });
+        // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.BaldSky.tell(player);
+                // 2026-12-17 (Fable, C3): and what a CME left in its sky
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
+            }
+        });
+        // (dying in one world and waking in another is not a change of world to the game)
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.BaldSky.tell(player);
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
             }
         });
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent.Post event) -> {
             StarBridge.tick(ServerLifecycleHooks.getCurrentServer());
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.ProximaCmeStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.RocheStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.JumboStrike.tickLingering(event.getServer());
             try {
                 dev.ss05.halley.world.SolarFlares.tick(event.getServer());
             } catch (RuntimeException | LinkageError failed) {
@@ -108,10 +131,15 @@ public final class HalleyAddon {
             }
         });
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> StarBridge.registerCommands(event.getDispatcher()));
+        // (round 5: before the worlds are saved, JuMBO's sea is put back as it was)
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> dev.ss05.halley.world.JumboStrike.serverStopping());
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             StarBridge.clear();
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
+            dev.ss05.halley.world.ProximaCmeStrike.clearLingering();
+            dev.ss05.halley.world.RocheStrike.clearLingering();
+            dev.ss05.halley.world.JumboStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
         });
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
@@ -119,6 +147,7 @@ public final class HalleyAddon {
                 NoCooldown.forget(player);
                 Evac.forget(player);
                 EpicMode.forget(player);
+                dev.ss05.halley.Families.forget(player);
                 StellarQuartet.forget(player);
             }
         });

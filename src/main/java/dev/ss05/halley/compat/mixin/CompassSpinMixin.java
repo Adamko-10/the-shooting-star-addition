@@ -18,6 +18,10 @@ abstract class CompassSpinMixin {
         at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void ss05halley$storm(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, CallbackInfoReturnable<Float> cir) {
         float spin = ProximaFx.compassSpin(seed);
+        if (spin < 0.0F) {
+            // 2026-12-17 (Fable, C3): the CME's storm, five minutes of it
+            spin = dev.ss05.halley.client.proxima.ProximaCmeAfter.compassSpin(seed);
+        }
         if (spin >= 0.0F) {
             cir.setReturnValue(spin);
         }

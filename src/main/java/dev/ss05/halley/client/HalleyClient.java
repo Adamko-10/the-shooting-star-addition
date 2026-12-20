@@ -33,7 +33,32 @@ public final class HalleyClient {
 
     /** During mod construction. */
     public static void init(IEventBus modBus) {
+        dev.ss05.halley.Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
+        dev.ss05.halley.Families.clientSa04Cme = HalleyClientConfig::sa04Cme;
+        // SA-03's row: its page the first time it is picked (only once a world is open: the skill keys are made at start,
+        // and RimuLib leaves a skill with a page without a key), and "[G]" after its name (G switches it on its card; the
+        // first try, "· G: JuMBO", was cut off in the menu's list: "SA-03A · Roche · G: J...", test 44)
+        // The text is there whenever a world is open, seen or not: RimuLib reads it again on every frame it draws the page,
+        // and confirming marks it seen, so a "seen -> null" here crashed the game on Confirm (Adam, 2026-11-29: NPE in
+        // TranslatableContents from WhiteSpaceRenderer.infoBody). Whether the page opens at all is decided only where the
+        // menu picks the skill (WhiteSpaceMixin.ss05halley$familyTipOnce), which skips it once seen.
+        // 2026-12-04 (Adam: "holding crouch key and pressing right click cycles through everything but skips SA-03"): The
+        // Shooting Star's own crouch + right-click cycle skips every skill with a page (as it skips Gravitia), so asked from
+        // its code the answer is "no page"; RimuLib's menu (which shows the page) still gets the text
+        dev.ss05.halley.Families.clientTip = id -> net.minecraft.client.Minecraft.getInstance().level != null && !askedByTheShootingStar()
+            ? net.minecraft.client.resources.language.I18n.get("gui.shooting_star_addition.family_tip." + id) : null;
+        dev.ss05.halley.Families.clientMark = id -> "  [G]";
+        // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
+        dev.ss05.halley.JumboState.clock = () -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc.level == null ? 0.0 : mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+        };
+        dev.ss05.halley.JumboState.here = () -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc.level == null ? "" : mc.level.dimension().location().toString();
+        };
         modBus.addListener(HalleyClient::registerShaders);
+        modBus.addListener(dev.ss05.halley.client.jumbo.WindParticles::register);
         MinecraftForge.EVENT_BUS.addListener(CometRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(MoonRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(MoonSphere::renderSolid);
@@ -44,7 +69,15 @@ public final class HalleyClient {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, TickEvent.RenderTickEvent.Post.class, event -> FilmPanels.endOfFrame());
         MinecraftForge.EVENT_BUS.addListener(HalleySky::render);
         MinecraftForge.EVENT_BUS.addListener(ProximaCosmos::renderSky);
+        // 2026-12-17 (Fable, C3): the CME's star, gate, pillar and wave; what it leaves; its storm
+        MinecraftForge.EVENT_BUS.addListener(dev.ss05.halley.client.proxima.ProximaCmeHeavens::render);
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent.Post event) -> dev.ss05.halley.client.proxima.ProximaCmeFx.tickAfter());
         MinecraftForge.EVENT_BUS.addListener(HalleySky::fog);
+        // 2.0.0: JuMBO's dust storm while its wind is full (its line on screen while frozen goes through GameRendererMixin)
+        MinecraftForge.EVENT_BUS.addListener(dev.ss05.halley.client.jumbo.JumboFx::fogColor);
+        // Roche's ring: the fog dims with the land in its shadow
+        MinecraftForge.EVENT_BUS.addListener(dev.ss05.halley.client.roche.RocheRings::fog);
+        MinecraftForge.EVENT_BUS.addListener(dev.ss05.halley.client.jumbo.JumboFx::fogDistance);
         // Proxima's Earth images (two 4096 maps, mipmapped) loaded as the world is joined, not mid-film (that stall made the
         // film's music and soundtrack stutter)
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ProximaCosmos.preload());
@@ -53,6 +86,10 @@ public final class HalleyClient {
             HalleyFx.clearAll();
             MoonFx.clearAll();
             dev.ss05.halley.client.proxima.ProximaFx.clearAll();
+            dev.ss05.halley.client.proxima.ProximaCmeFx.clearAll();
+            dev.ss05.halley.client.proxima.ProximaCmeAfter.clear();
+            dev.ss05.halley.client.roche.RocheFx.clearAll();
+            dev.ss05.halley.client.jumbo.JumboFx.clearAll();
             ConvergenceView.clearAll();
             ServerSettings.forget();
         });
@@ -70,13 +107,19 @@ public final class HalleyClient {
         FilmView.runFrameStart();
         HalleySky.update(event);
         if (ShaderPacks.active() && Minecraft.getInstance().level != null
-            && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty() || !ProximaFx.active().isEmpty()
-                || ProximaFx.auroras() || ConvergenceView.any())) {
+            && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty()
+                || !dev.ss05.halley.client.proxima.ProximaFx.active().isEmpty() || dev.ss05.halley.client.proxima.ProximaFx.auroras()
+                || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+                || dev.ss05.halley.client.proxima.ProximaCmeAfter.painted()
+                || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
+                || dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level)
+                || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(event.getTimer().getGameTimeDeltaPartialTick(true));
         }
         // Proxima's gate behind a pack's clouds (1.9.0): painted now, drawn in the sky pass (or nothing this frame)
         ProximaCosmos.paintSkyCard(event.getTimer().getGameTimeDeltaPartialTick(true));
+        dev.ss05.halley.client.proxima.ProximaCmeHeavens.paint(event.getTimer().getGameTimeDeltaPartialTick(true));
     }
 
     /** Once every mod is constructed (The Shooting Star has set up its client by then). */
@@ -107,5 +150,28 @@ public final class HalleyClient {
             HalleyAddon.LOG.error("SA-04 Proxima's space shader didn't load, so its film's space shots will be empty", failed);
             ProximaCosmos.setShader(null);
         }
+        // 2026-12-17 (Fable, C3): one for each of the CME's scenes, so that one that fails takes only its own with it
+        cmeShader(event, "cme_heavens", dev.ss05.halley.client.proxima.ProximaCmeHeavens::setShader);
+        cmeShader(event, "cme_deep", dev.ss05.halley.client.proxima.ProximaCmeCosmos::setShader);
+        cmeShader(event, "cme_orbit", dev.ss05.halley.client.proxima.ProximaCmeOrbit::setShader);
+    }
+
+    private static void cmeShader(RegisterShadersEvent event, String name, java.util.function.Consumer<ShaderInstance> set) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), HalleyAddon.id(name),
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), set);
+        } catch (IOException failed) {
+            HalleyAddon.LOG.error("SA-04B Proxima CME's {} shader didn't load, so what it draws won't be seen", name, failed);
+            set.accept(null);
+        }
+    }
+
+    /** The Shooting Star's package (put together at run time: only compat/tss may name it in the jar, TssPack checks). */
+    private static final String TSS_PACKAGE = String.join(".", "cyou", "rimuru", "shootingstardemo", "");
+
+    /** Whether The Shooting Star's own code (not RimuLib's menu) is asking, a few calls up. */
+    private static boolean askedByTheShootingStar() {
+        return StackWalker.getInstance().walk(frames -> frames.limit(8)
+            .anyMatch(frame -> frame.getClassName().startsWith(TSS_PACKAGE)));
     }
 }
