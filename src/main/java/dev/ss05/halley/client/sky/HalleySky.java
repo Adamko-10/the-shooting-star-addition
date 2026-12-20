@@ -85,7 +85,7 @@ public final class HalleySky {
         current = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || (HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
-            && !ProximaFx.auroras())
+            && !ProximaFx.auroras() && !dev.ss05.halley.client.proxima.ProximaCmeAfter.painted())
             || !HalleyClientConfig.sky()) {
             return;
         }
@@ -124,6 +124,23 @@ public final class HalleySky {
             if (aurora != null && aurora.visible()) {
                 best = aurora;
                 bestStrength = aurora.aurora() * 0.2F;
+            }
+        }
+        // 2026-12-17 (Fable, C3): the CME's sky, and the auroras after it
+        if (best == null && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME)) {
+            SkyLook aurora = dev.ss05.halley.client.proxima.ProximaCmeFx.aurora(partial, camera);
+            if (aurora != null && aurora.visible()) {
+                best = aurora;
+                bestStrength = aurora.aurora() * 0.2F;
+            }
+        }
+        for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+            SkyLook look = fx.finished(partial) || !dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME) ? null
+                : fx.sky(partial, camera);
+            float strength = look == null ? 0.0F : look.cover() + look.flash() + look.cometGlow() * 0.1F;
+            if (look != null && look.visible() && strength >= bestStrength) {
+                best = look;
+                bestStrength = strength;
             }
         }
         for (ProximaFx fx : ProximaFx.active()) {

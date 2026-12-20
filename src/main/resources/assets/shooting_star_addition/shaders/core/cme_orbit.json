@@ -1,0 +1,20 @@
+{
+  "vertex": "shooting_star_addition:cme_orbit",
+  "fragment": "shooting_star_addition:cme_orbit",
+  "attributes": [
+    "Position",
+    "UV0",
+    "Color",
+    "Normal"
+  ],
+  "samplers": [],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "Mode", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "CamPos", "type": "float", "count": 3, "values": [ 0.0, 0.0, 5.0 ] },
+    { "name": "Param", "type": "float", "count": 4, "values": [ 1.0, 1.0, 0.0, 0.0 ] },
+    { "name": "Centre", "type": "float", "count": 3, "values": [ -0.62035, 0.62035, 0.48027 ] }
+  ]
+}

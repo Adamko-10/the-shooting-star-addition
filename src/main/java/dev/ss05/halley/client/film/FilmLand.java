@@ -8,7 +8,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -84,6 +86,47 @@ public final class FilmLand {
             return Double.NaN;
         }
         return minecraft.level.effects().getCloudHeight();
+    }
+
+    /**
+     * The height of the land round {@code at} (the middle one of a ring of heights 10 blocks out), or its own where none of
+     * it is loaded. 2026-12-16 (Fable, L1): whoever pushes JuMBO away may stand at the bottom of a crack the quake tore open.
+     */
+    public static double level(Vec3 at) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return at.y;
+        }
+        double[] heights = new double[16];
+        int n = 0;
+        for (int i = 0; i < heights.length; i++) {
+            int x = Mth.floor(at.x + Math.cos(Math.PI * i / 8.0) * 10.0);
+            int z = Mth.floor(at.z + Math.sin(Math.PI * i / 8.0) * 10.0);
+            if (level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+                // (never the map without the leaves: the server does not send that one, and here it is empty)
+                heights[n++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            }
+        }
+        if (n == 0) {
+            return at.y;
+        }
+        java.util.Arrays.sort(heights, 0, n);
+        return heights[n / 2];
+    }
+
+    /** Whether a camera at {@code from} sees {@code to}: no block, water or lava between them (2026-12-16, L1). */
+    public static boolean sees(Vec3 from, Vec3 to) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null) {
+            return true;
+        }
+        net.minecraft.world.entity.Entity viewer = minecraft.getCameraEntity() != null ? minecraft.getCameraEntity() : minecraft.player;
+        if (viewer == null) {
+            return true;
+        }
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, viewer))
+            .getType() == HitResult.Type.MISS;
     }
 
     /** Whether the chunk under the camera and the ones next to it are loaded. */

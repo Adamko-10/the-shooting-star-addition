@@ -2,8 +2,10 @@
 
 An **unofficial**, fan-made addon for [The Shooting Star [Demo]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo)
 by rimuru_dev. It adds **SA-01 · Halley**, a comet called down onto your crosshair, **SA-02 · Luna**, which
-brings the moon itself down and leaves edible moon cheese in a huge crater, **SA-04 · Proxima**, a solar flare from
-a red dwarf inside a Dyson sphere, and **SA-00 · Stellar Convergence**, which fires every weapon you tick at once. On the
+brings the moon itself down and leaves edible moon cheese in a huge crater, **SA-03A · Roche**, a rogue ice world torn
+apart at Earth's Roche limit, **SA-03B · JuMBO**, a giant planet that brakes Earth's spin until the remote freezes it in
+time (with its arrival and REPEL films), **SA-04A · Proxima** and **SA-04B · Proxima CME**, a solar flare and a coronal
+mass ejection from a red dwarf inside a Dyson sphere, and **SA-00 · Stellar Convergence**, which fires every weapon you tick at once. On the
 remote they come after The Shooting Star's own skills. Their codenames are
 their own series, SA (Shooting star Addition), so they never clash with the SS numbers of The Shooting Star's own
 skills, whatever it adds.
@@ -333,7 +335,7 @@ Shooting Star it knows, and uses the one for the version you have:
 
 ## Plans
 
-This branch carries the 1.9.1 port. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
+This is version 2.0.0. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
 Shooting Star and keep improving it: more skills for the Stellar Remote, balancing and polish from your feedback,
 and versions for other loaders and Minecraft versions if there's demand. Bug reports, ideas and feedback are very
 welcome in the issues.
@@ -439,6 +441,20 @@ src/main/templates/      neoforge.mods.toml (filled in from gradle.properties)
 art/                     scripts that generate the textures, thumbnail and sounds
 docs/screenshots/        in-game screenshots
 ```
+
+## License
+
+- **The code is MIT** (see `LICENSE`): the addon's Java source, build files, tools and scripts, except the parts below.
+- **All Rights Reserved**:
+  - the parts that work directly with The Shooting Star's obfuscated code: `src/main/java/dev/ss05/halley/compat/tss/`
+    and the name-mapping tools in `tools/tss/`;
+  - the assets: textures, models, icons, sounds and music in `src/main/resources/assets/`, the screenshots in
+    `docs/screenshots/`, and the art the scripts in `art/` make.
+- **Not ours, under their own terms**: The Shooting Star and RimuLib (by rimuru_dev, All Rights Reserved; not included
+  here); the music, by DOM_MusicST and FarzanNB, used with their permission; Earth imagery from NASA (public domain)
+  and Solar System Scope (CC BY 4.0); sounds made from the Sonniss GDC game audio bundle.
+
+The MIT license was added on 2026-12-09; versions released before that were All Rights Reserved.
 
 ## Credits
 

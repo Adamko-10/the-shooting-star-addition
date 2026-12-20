@@ -33,6 +33,15 @@ public final class HalleyContent {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, HalleyAddon.MOD_ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, HalleyAddon.MOD_ID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HalleyAddon.MOD_ID);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+        DeferredRegister.create(Registries.PARTICLE_TYPE, HalleyAddon.MOD_ID);
+
+    /**
+     * JuMBO's wind dust (2026-12-03, Adam: "the particles feel vanilla"): soft dust and steam our own, only ever made on
+     * the client (never sent), carried by the wind ({@code client/jumbo/WindParticles}).
+     */
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> JUMBO_DUST =
+        PARTICLES.register("jumbo_dust", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     /**
      * The comet's nucleus, left standing in the crater: glowing blue ice. Tough, but a pickaxe mines it and it drops
@@ -111,6 +120,22 @@ public final class HalleyContent {
             .isValidSpawn((state, level, pos, type) -> false)));
     public static final RegistryObject<BlockItem> SOLAR_RESIDUE_ITEM =
         ITEMS.register("solar_residue", () -> new BlockItem(SOLAR_RESIDUE.get(), new Item.Properties()));
+
+    /**
+     * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
+     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     */
+    public static final RegistryObject<RingShardBlock> RING_SHARD = BLOCKS.register("ring_shard", () -> new RingShardBlock(
+        BlockBehaviour.Properties.of()
+            .strength(2.5F, 6.0F)
+            .mapColor(MapColor.ICE)
+            .sound(SoundType.GLASS)
+            .lightLevel(state -> 6)
+            .friction(0.98F)
+            .requiresCorrectToolForDrops()
+            .isValidSpawn((state, level, pos, type) -> false)));
+    public static final RegistryObject<BlockItem> RING_SHARD_ITEM =
+        ITEMS.register("ring_shard", () -> new BlockItem(RING_SHARD.get(), new Item.Properties()));
 
     /** The thin ash SA-04 Proxima leaves over the land it scorched: a layer like snow that never melts. Drops nothing. */
     public static final RegistryObject<SnowLayerBlock> PROXIMA_ASH = BLOCKS.register("proxima_ash", () -> new SnowLayerBlock(
@@ -194,6 +219,17 @@ public final class HalleyContent {
     public static final RegistryObject<SoundEvent> MOON_INHALE = sound("luna_inhale");
     /** Proxima's coronal front coming in: its Type II radio burst, a whine drifting down (art/make_proxima_sounds.sh). */
     /** Proxima's lens firing, its flash, ground zero and a shock front passing (art/make_proxima_sounds.sh). */
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    public static final RegistryObject<SoundEvent> ROCHE_HUM = sound("roche_hum");
+    public static final RegistryObject<SoundEvent> ROCHE_GROAN = sound("roche_groan");
+    public static final RegistryObject<SoundEvent> ROCHE_CRACK = sound("roche_crack");
+    public static final RegistryObject<SoundEvent> ROCHE_TEAR = sound("roche_tear");
+    public static final RegistryObject<SoundEvent> ROCHE_RING = sound("roche_ring");
+    public static final RegistryObject<SoundEvent> ROCHE_WHISTLE = sound("roche_whistle");
+    public static final RegistryObject<SoundEvent> ROCHE_HIT = sound("roche_hit");
+    public static final RegistryObject<SoundEvent> ROCHE_IMPACT = sound("roche_impact");
+    public static final RegistryObject<SoundEvent> ROCHE_STEAM = sound("roche_steam");
+    public static final RegistryObject<SoundEvent> ROCHE_FROST = sound("roche_frost");
     public static final RegistryObject<SoundEvent> PROXIMA_FLASH = sound("proxima_flash");
     public static final RegistryObject<SoundEvent> PROXIMA_IMPACT = sound("proxima_impact");
     public static final RegistryObject<SoundEvent> PROXIMA_WAVE = sound("proxima_wave");
@@ -204,6 +240,61 @@ public final class HalleyContent {
      */
     public static final RegistryObject<SoundEvent> PROXIMA_FRONT = sound("proxima_front");
     public static final RegistryObject<SoundEvent> PROXIMA_INHALE = sound("proxima_inhale");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-03B JuMBO's own sounds (art/make_jumbo_film.sh), cut from its films' soundtracks
+     * (jumbo_film, jumbo_pass_film: sounds.json only, streamed by StrikeMusic) and its world track; they replace every
+     * borrowed and vanilla sound JuMBO played. client/jumbo/JumboFx and JumboPush play them.
+     */
+    public static final RegistryObject<SoundEvent> JUMBO_DRONE = sound("jumbo_drone");
+    public static final RegistryObject<SoundEvent> JUMBO_BRAKE = sound("jumbo_brake");
+    public static final RegistryObject<SoundEvent> JUMBO_LURCH = sound("jumbo_lurch");
+    public static final RegistryObject<SoundEvent> JUMBO_STOP = sound("jumbo_stop");
+    public static final RegistryObject<SoundEvent> JUMBO_WALL = sound("jumbo_wall");
+    public static final RegistryObject<SoundEvent> JUMBO_INHALE = sound("jumbo_inhale");
+    public static final RegistryObject<SoundEvent> JUMBO_HIT = sound("jumbo_hit");
+    public static final RegistryObject<SoundEvent> JUMBO_JOLT = sound("jumbo_jolt");
+    public static final RegistryObject<SoundEvent> JUMBO_SPLIT = sound("jumbo_split");
+    public static final RegistryObject<SoundEvent> JUMBO_CRUMBLE = sound("jumbo_crumble");
+    public static final RegistryObject<SoundEvent> JUMBO_QUAKE = sound("jumbo_quake");
+    public static final RegistryObject<SoundEvent> JUMBO_RUMBLE = sound("jumbo_rumble");
+    public static final RegistryObject<SoundEvent> JUMBO_WIND = sound("jumbo_wind");
+    public static final RegistryObject<SoundEvent> JUMBO_GUST = sound("jumbo_gust");
+    public static final RegistryObject<SoundEvent> JUMBO_TWISTER = sound("jumbo_twister");
+    public static final RegistryObject<SoundEvent> JUMBO_DRAWBACK = sound("jumbo_drawback");
+    public static final RegistryObject<SoundEvent> JUMBO_CREST = sound("jumbo_crest");
+    public static final RegistryObject<SoundEvent> JUMBO_SEA = sound("jumbo_sea");
+    public static final RegistryObject<SoundEvent> JUMBO_SPLASH = sound("jumbo_splash");
+    public static final RegistryObject<SoundEvent> JUMBO_FLING = sound("jumbo_fling");
+    public static final RegistryObject<SoundEvent> JUMBO_CRACKLE = sound("jumbo_crackle");
+    public static final RegistryObject<SoundEvent> JUMBO_OVERLOAD = sound("jumbo_overload");
+    public static final RegistryObject<SoundEvent> JUMBO_WINDUP = sound("jumbo_windup");
+    public static final RegistryObject<SoundEvent> JUMBO_LOCK = sound("jumbo_lock");
+    public static final RegistryObject<SoundEvent> JUMBO_TICK = sound("jumbo_tick");
+    public static final RegistryObject<SoundEvent> JUMBO_THAW = sound("jumbo_thaw");
+    public static final RegistryObject<SoundEvent> JUMBO_PASS_WINDUP = sound("jumbo_pass_windup");
+    public static final RegistryObject<SoundEvent> JUMBO_PUSH = sound("jumbo_push");
+    public static final RegistryObject<SoundEvent> JUMBO_WAVE_BACK = sound("jumbo_wave_back");
+    // 2026-12-18 (Fable, round 5): a tree snapping as the wind tears it (a real wood crack; played by world/JumboStrike)
+    public static final RegistryObject<SoundEvent> JUMBO_TREECRACK = sound("jumbo_treecrack");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-04B Proxima CME's own sounds (art/make_proxima_cme_film.sh), cut from its films' soundtracks
+     * (proxima_cme_film, proxima_cme_film_ext: sounds.json only, streamed by StrikeMusic); they replace every borrowed and vanilla sound
+     * the CME played. client/proxima/ProximaCmeFx plays them for everyone the caster's soundtrack does not reach.
+     */
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_GATE = sound("proxima_cme_gate");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_SHOCK = sound("proxima_cme_shock");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_FLASH = sound("proxima_cme_flash");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_FALL = sound("proxima_cme_fall");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_FALL_EXT = sound("proxima_cme_fall_ext");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_INHALE = sound("proxima_cme_inhale");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_IMPACT = sound("proxima_cme_impact");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_WAVE = sound("proxima_cme_wave");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_AFTER = sound("proxima_cme_after");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_WINDUP_FAR = sound("proxima_cme_windup_far");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_WINDUP_FAR_EXT = sound("proxima_cme_windup_far_ext");
+    // 2026-12-18 (Fable, round 5): the implosion's bounce as the land hears it, far off (the film's and the extended film's cut)
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_BOUNCE_FAR = sound("proxima_cme_bounce_far");
+    public static final RegistryObject<SoundEvent> PROXIMA_CME_BOUNCE_FAR_EXT = sound("proxima_cme_bounce_far_ext");
 
     /** Damage from the shock wave outside the crater (inside it, things are erased the way the other skills erase). */
     public static final ResourceKey<DamageType> WAKE = ResourceKey.create(Registries.DAMAGE_TYPE, HalleyAddon.id("halley_wake"));
@@ -225,6 +316,7 @@ public final class HalleyContent {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         EFFECTS.register(modBus);
+        PARTICLES.register(modBus);
         modBus.addListener(HalleyContent::addToCreativeTabs);
     }
 

@@ -82,6 +82,57 @@ abstract class Spell {
     /** How far from the mark the strike hurts anything (its effect is sent at least this far, so nobody is hit unseen). */
     protected abstract double reach();
 
+    /** The row its effect is sent as (a family's variant: the family's row). */
+    protected Skill fxSkill() {
+        return this.skill;
+    }
+
+    /** Extra effect flags (a family's second variant: {@link StrikeFx#FLAG_VARIANT_B}). */
+    protected int fxFlags() {
+        return 0;
+    }
+
+    /**
+     * Once every server tick, after the plan's ticks due (whatever the speed slider: work kept to a budget a tick, or
+     * done every so many world ticks, goes here; Codex C17, C20). {@code t} is the plan's last tick run.
+     */
+    protected void onServerTick(int t) {
+    }
+
+    /**
+     * What a player who comes into range while the strike is on its way is sent in {@link #fxTargets}'s place, or null: nothing
+     * (2026-12-17, Fable, C3: the Proxima CME is 71 seconds on its way, so someone may well walk into a strike they were never shown).
+     */
+    protected int[] lateTargets() {
+        return null;
+    }
+
+    /** Who has been sent this strike's effect and is still in its world. */
+    private final java.util.Set<ServerPlayer> told = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    private void tellLate() {
+        int[] late = this.lateTargets();
+        if (late == null) {
+            return;
+        }
+        // (someone who left this world, died or came back lost what their game drew: they are told again)
+        this.told.retainAll(this.level.players());
+        this.send(late, (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags());
+    }
+
+    private void send(int[] targets, int flags) {
+        StrikeFx fx = new StrikeFx(SkillSet.indexOf(this.fxSkill()), this.fxCaster, this.origin, this.target, this.yaw, this.seed, targets,
+            flags, this.tuning.power(), this.tuning.speed());
+        // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
+        double range = Math.max(512.0, this.reach() + 64.0);
+        for (ServerPlayer player : this.level.players()) {
+            if (!this.told.contains(player) && player.distanceToSqr(this.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)) {
+                NetApi.send(player, fx);
+                this.told.add(player);
+            }
+        }
+    }
+
     /** The plan's tick at this clock tick (Luna's Epic mode slows part of its plan; see MoonPlan.warp). */
     protected double planClock(double clock) {
         return clock;
@@ -97,22 +148,19 @@ abstract class Spell {
             this.onTick(this.age);
             this.age++;
         }
+        if (!this.finished()) {
+            this.onServerTick(this.age - 1);
+            if (this.level.getServer().getTickCount() % 20 == 0) {
+                this.tellLate();
+            }
+        }
         this.clock += this.tuning.speed();
         return this.finished();
     }
 
     static void start(Spell spell) {
         ACTIVE.add(spell);
-        StrikeFx fx = new StrikeFx(SkillSet.indexOf(spell.skill), spell.fxCaster, spell.origin, spell.target, spell.yaw,
-            spell.seed, spell.fxTargets(), everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0,
-            spell.tuning.power(), spell.tuning.speed());
-        // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
-        double range = Math.max(512.0, spell.reach() + 64.0);
-        for (ServerPlayer player : spell.level.players()) {
-            if (player.distanceToSqr(spell.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)) {
-                NetApi.send(player, fx);
-            }
-        }
+        spell.send(spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags());
     }
 
     /** Whether the caster plays their films for everyone near (the remote's menu, "Play for everyone"). */
@@ -128,6 +176,16 @@ abstract class Spell {
     static boolean busy(Skill skill, UUID caster) {
         for (Spell spell : ACTIVE) {
             if (spell.skill == skill && spell.casterId.equals(caster) && !spell.worldDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a strike of this skill by this caster is still within its first {@code ticks} (on its way, not finishing its land). */
+    static boolean onItsWay(Skill skill, UUID caster, int ticks) {
+        for (Spell spell : ACTIVE) {
+            if (spell.skill == skill && spell.casterId.equals(caster) && spell.age <= ticks) {
                 return true;
             }
         }

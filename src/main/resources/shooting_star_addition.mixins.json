@@ -9,10 +9,13 @@
   ],
   "client": [
     "ClientLevelMixin",
+    "HoldToCastMixin",
     "ClientLevelTimeMixin",
     "CompassSpinMixin",
     "LevelRendererMoonMixin",
     "LevelRendererSkyMixin",
+    "LevelRendererCloudMixin",
+    "LightTextureMixin",
     "PlayerModelMixin",
     "SoundListenerMixin",
     "QuasarFxMixin",

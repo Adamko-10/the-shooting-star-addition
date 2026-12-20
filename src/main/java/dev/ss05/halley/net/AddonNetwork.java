@@ -19,8 +19,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * each player's own switch back. Optional both ways, so a game without the addon on the other side still connects.
  */
 public final class AddonNetwork {
+    // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
+    // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2026-12-17): and SA-04's (the solar flare or the CME);
+    // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HalleyAddon.id("main"),
-        () -> "4", NetworkRegistry.acceptMissingOr("4"), NetworkRegistry.acceptMissingOr("4"));
+        () -> "7", NetworkRegistry.acceptMissingOr("7"), NetworkRegistry.acceptMissingOr("7"));
 
     private AddonNetwork() {
     }
@@ -43,6 +46,7 @@ public final class AddonNetwork {
                     NoCooldown.choose(player, payload.noCooldown());
                     Evac.choose(player, payload.evacLift());
                     EpicMode.choose(player, payload.epic());
+                    dev.ss05.halley.Families.choose(player, payload.sa03Jumbo(), payload.sa04Cme(), payload.extended());
                     StellarQuartet.tell(player, payload.quartet());
                 }
                 context.get().setPacketHandled(true);

@@ -41,6 +41,15 @@ final class StrikeCommand {
     private StrikeCommand() {
     }
 
+    private static int jumbo(CommandContext<CommandSourceStack> c, boolean unpause) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        boolean done = unpause ? dev.ss05.halley.world.JumboCasting.unpause(player) : dev.ss05.halley.world.JumboCasting.pass(player);
+        if (!done) {
+            throw FAILED.create();
+        }
+        return 1;
+    }
+
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("ssa")
             .requires(source -> source.hasPermission(2))
@@ -49,13 +58,18 @@ final class StrikeCommand {
                 .executes(StrikeCommand::help)
                 .then(Commands.argument("skill", StringArgumentType.word())
                     .suggests((c, builder) -> SharedSuggestionProvider.suggest(SkillSet.all().stream().filter(set -> !set.hidden)
-                        .flatMap(set -> set.skills.stream()).filter(skill -> !(skill instanceof LockedSkill)).map(Skill::id), builder))
+                        .flatMap(set -> set.skills.stream()).flatMap(TssLink::opened).filter(skill -> !(skill instanceof LockedSkill))
+                        .map(Skill::id), builder))
                     .executes(c -> strike(c, false, 0))
                     .then(tuned(false))
                     .then(Commands.literal("at")
                         .then(Commands.argument("pos", Vec3Argument.vec3())
                             .executes(c -> strike(c, true, 0))
                             .then(tuned(true))))))
+            // SA-03B: let a JuMBO held in time pass, or (stage 4) unpause it
+            .then(Commands.literal("jumbo")
+                .then(Commands.literal("pass").executes(c -> jumbo(c, false)))
+                .then(Commands.literal("unpause").executes(c -> jumbo(c, true))))
             // a random solar flare now, near the player running it (announced first, like the random ones)
             .then(Commands.literal("flare")
                 .executes(StrikeCommand::help)
@@ -121,7 +135,7 @@ final class StrikeCommand {
     private static int strike(CommandContext<CommandSourceStack> c, boolean at, int given) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         String id = StringArgumentType.getString(c, "skill");
-        Skill skill = SkillSet.all().stream().filter(set -> !set.hidden).flatMap(set -> set.skills.stream())
+        Skill skill = SkillSet.all().stream().filter(set -> !set.hidden).flatMap(set -> set.skills.stream()).flatMap(TssLink::opened)
             .filter(s -> s.id().equalsIgnoreCase(id) && !(s instanceof LockedSkill)).findFirst()
             .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No remote skill called " + id)).create());
         Tuning base = Tuning.initial(skill);
@@ -140,7 +154,7 @@ final class StrikeCommand {
         StrikeAim.set(at ? Vec3Argument.getVec3(c, "pos") : null);
         NoCooldown.forced(true);
         try {
-            cast = SkillSet.of(skill).cast(player, skill, tuning);
+            cast = TssLink.castAny(SkillSet.of(TssLink.SKILL), player, skill, tuning);
         } finally {
             NoCooldown.forced(false);
             StrikeAim.set(null);
