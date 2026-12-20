@@ -252,7 +252,7 @@ public final class Convergence {
             StrikeAim.set(pending.at());
             NoCooldown.forced(true);
             try {
-                set.cast(player, pending.skill(), pending.tuning());
+                TssLink.castAny(set, player, pending.skill(), pending.tuning());
             } catch (RuntimeException | LinkageError failed) {
                 HalleyAddon.LOG.warn("Stellar Convergence couldn't fire {}", pending.skill().id(), failed);
             } finally {
@@ -351,6 +351,10 @@ public final class Convergence {
         if (skill == TssLink.MOON) {
             return MoonParams.of(MoonConfig.tuning(), 64, Vec3.ZERO, tuning.power()).craterRadius();
         }
+        if (skill == TssLink.ROCHE) {
+            // the main crater and its rim (its twelve smaller pieces land further out, round it)
+            return dev.ss05.halley.RocheParams.of(tuning.power()).mainRadius() * 1.45;
+        }
         if (skill == TssLink.PROXIMA) {
             // its flash burns out to a quarter past the scorch
             return ProximaParams.of(tuning.power()).scorchRadius() * 1.25;
@@ -370,6 +374,11 @@ public final class Convergence {
         } else if (skill == TssLink.MOON) {
             // the caster's Epic mode slows Luna's fall
             base = MoonPlan.contactClock(EpicMode.on(caster));
+        } else if (skill == TssLink.ROCHE) {
+            base = dev.ss05.halley.RochePlan.IMPACT;
+        } else if (skill == TssLink.JUMBO) {
+            // part one's hit: the moment the sun stops (Codex C9)
+            base = dev.ss05.halley.JumboPlan.IMPACT;
         } else if (skill == TssLink.PROXIMA) {
             base = ProximaPlan.IMPACT;
         } else if (SkillSet.of(skill) == SkillSet.of(TssLink.SKILL) && TSS_IMPACT.containsKey(skill.id())) {
@@ -394,7 +403,8 @@ public final class Convergence {
      * that isn't loaded don't count). Read from RimuLib's internals; if they move, the finale waits {@link #FINALE_MIN}.
      */
     private static boolean othersDone(ServerLevel level, UUID caster) {
-        if (Spell.busy(TssLink.SKILL, caster) || Spell.busy(TssLink.MOON, caster) || Spell.busy(TssLink.PROXIMA, caster)) {
+        if (Spell.busy(TssLink.SKILL, caster) || Spell.busy(TssLink.MOON, caster) || Spell.busy(TssLink.ROCHE, caster)
+            || Spell.busy(TssLink.PROXIMA, caster)) {
             return false;
         }
         try {
@@ -432,7 +442,7 @@ public final class Convergence {
         // mod's own RimuLib skill set, which the player may not even hold the item for (Fable's review, A5)
         SkillSet set = remote();
         if (set != null) {
-            for (Skill skill : set.skills) {
+            for (Skill skill : set.skills.stream().flatMap(TssLink::opened).toList()) {
                 if (skill.id().equals(id) && !(skill instanceof LockedSkill)) {
                     return skill;
                 }

@@ -116,6 +116,16 @@ decided. If it becomes its own ability: no "locked until SA-05 has stopped time"
 own film that doesn't need SA-05's to have played first, and the two can still share the Great Attractor and the
 space scene (`docs/SA-05-06-BUILD-PLAN.md` stage 5 changes with it).
 
+**Decided: Hypervoid is its own skill (Adam, 2026-11-27)**, his words: "hypervoid will also be a standalone skill, we
+will see how to go about it but maybe we can just make the great attractor self destruct itself with a custom new
+animation/cutscene for it that is only unlocked after you play SA-05 and SA-06 and it will be visible at all times
+explaining how u unlock it and also it will be a sub thing of the SA-06 which is the hypervoid i believe?" (yes:
+SA-06 = Hypervoid). So, not designed yet: SA-06 · Hypervoid stands alone; **a third piece under SA-06**: the Great
+Attractor destroys itself, with its own new film; locked until the player has played SA-05 and SA-06, listed on the
+remote all the time with how to unlock it (like the locked TON skills: `compat/tss/LockedSkill`). How the SA-05/06
+skills sit on the remote may follow his 2026-11-27 question about grouping sub-skills under one row (SA-03A/B,
+SA-04/04B, JuMBO's two choice rows): see the SA CLAUDE.md coordinating section.
+
 - **Rules (decided)**: locked until SA-05 has stopped time (config to drop that); **operators only** on servers; turns
   the world into a void by default, **config to keep the world** (then only the film and the deaths); "flip the cover":
   the first press shows EXTEND THE ULTIMATE FREEZE TO ALL OF SPACE?, the second fires; no sliders, like Gravitia.
@@ -167,6 +177,20 @@ What version 2 changed from the design above (the user's picks or accepted):
 - What "near perfect" is missing (later update).
 - Andromeda's body is M74's photo: fine to ship, credited?
 - SA-06's first shot ("the second press") may be cut in the game: the first press is before the film.
+
+## A "Defense" skill that changes every cutscene (very rough idea, probably for 2.2; the user, 2026-11-30)
+
+His words: "very rough idea and prolly for version 2.2 a shield skill that changes every cutscene in some way, for
+jumbo i think we could use it for a head on collision i feel like that would be cool, we might also name it defense
+since a shield isnt the only thing it does in a cutscene i wanna keep it broad cuz sometimes a shield wouldnt make
+sense (like for SA-05 it would do smth very different)".
+
+- One skill that, when used together with another strike, changes that strike's film in its own way: not always a
+  shield (for SA-05 it would do something very different).
+- Working name **Defense** (broad on purpose); "Shield" only fits some films.
+- For JuMBO it could make a **head-on collision** possible (Earth survives the crash because of it), which the plain
+  crash film can't do (JuMBO's crash redesign, CLAUDE.md 2026-11-30).
+- Version plan so far: 2.0 = Roche, JuMBO, CME; 2.1 = SA-05 + SA-06 (probably); 2.2 = this, maybe. Nothing decided.
 
 ## Settings ideas
 

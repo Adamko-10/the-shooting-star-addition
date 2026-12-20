@@ -384,7 +384,10 @@ final class ConvergenceFilm {
         }
         dev.ss05.halley.client.FilmView.only = skill == TssLink.SKILL ? dev.ss05.halley.client.FilmView.HALLEY
             : skill == TssLink.MOON ? dev.ss05.halley.client.FilmView.LUNA
-            : skill == TssLink.PROXIMA ? dev.ss05.halley.client.FilmView.PROXIMA : 0;
+            : skill == TssLink.PROXIMA ? dev.ss05.halley.client.FilmView.PROXIMA
+            : skill == TssLink.ROCHE ? dev.ss05.halley.client.FilmView.ROCHE
+            : skill == TssLink.JUMBO ? dev.ss05.halley.client.FilmView.JUMBO
+            : skill == TssLink.SA03 ? dev.ss05.halley.client.FilmView.ROCHE | dev.ss05.halley.client.FilmView.JUMBO : 0;
         dev.ss05.halley.client.FilmView.holdListener = split && visiting != FilmSplit.liveIndex() && FilmSplit.liveIndex() >= 0;
         StarClientBridge.onlySkill(skill, weaponSet());
     }

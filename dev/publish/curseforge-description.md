@@ -1,138 +1,121 @@
-# The Shooting Star Addition: SA Series
+# 🌠 The Shooting Star Addition: SA Series
 
-An **unofficial**, fan-made addon for **[The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo)** by rimuru\_dev. It adds four skills to the Stellar Remote: **SA-01 · Halley**, a comet called down onto your crosshair, **SA-02 · Luna**, which brings the moon itself down, **SA-04 · Proxima**, a solar flare fired from a star 4.2 light years away, and **SA-00 · Stellar Convergence**, which fires every weapon at once.
+**Call a comet, the Moon and a star's flare down on your crosshair.** An unofficial, fan-made addon for **[The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo)** by rimuru\_dev: four new skills for the Stellar Remote, each with its own film, music and aftermath.
 
-### My discord server is now open! join for leaks on upcoming updates and projects!
+🎬 **[See it in action](https://www.youtube.com/shorts/dQIcFB531t8)** (a short on YouTube)
 
-### [https://discord.gg/QHqVJWsbJN](https://discord.gg/QHqVJWsbJN)
+💬 **[Discord](https://discord.gg/QHqVJWsbJN)** · ▶️ **[YouTube](https://www.youtube.com/@The_Game_Explainer/?sub_confirmation=1)** · 📸 **[Instagram](https://www.instagram.com/adamko_10i/)** · 🎵 **[TikTok](https://www.tiktok.com/@adamko_10)** · 🛠️ **[Source](https://github.com/Adamko-10/the-shooting-star-addition)** · 🌐 **[Website](https://adamko-website.pages.dev)**
 
-### Thank you for your support
+🧩 **My other mods:** **[TON 618 Addition](https://www.curseforge.com/minecraft/mc-mods/ton-618-addition)** (skills for rimuru's TON 618) · **[Type 95 Sniper Rifle Addition](https://www.curseforge.com/minecraft/mc-mods/type-95-sniper-rifle-addition)**
 
-### Consider Supporting my youtube channel, any help is VERY appreciated 🙏 [https://www.youtube.com/@The\_Game\_Explainer](https://www.youtube.com/@The_Game_Explainer/?sub_confirmation=1)
+*Thank you for your support! Supporting me on any platform helps a lot 🙏 Leaks, the roadmap and bug reports are on the Discord.*
 
-### Check out my other mod that will be just as cool as this one: \[[https://www.curseforge.com/minecraft/mc-addons/type-95-sniper-rifle-addition](https://www.curseforge.com/minecraft/mc-addons/type-95-sniper-rifle-addition))
+---
 
-**Renamed in 1.8.1:** the mod is now called **The Shooting Star Addition: SA Series**, so it is not mixed up with other Shooting Star addons. Nothing breaks: your configs, worlds and other mods work as before.
+## 📦 What you need
 
-## ⚠️ Compatibility — please read
+*   **Version 1.9.1** works with **[The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo) 1.6.1** and needs **[RimuLib](https://www.curseforge.com/minecraft/mc-mods/rimulib) 1.3.1** or newer (The Shooting Star needs it too). On The Shooting Star 1.6.0, keep version 1.9.0 of this addon; on 1.5.2, keep version 1.8.1 of this addon; on 1.5.0, version 1.6.0; on 1.4.x, version 1.5.1.
+*   **Fabric API** on Fabric.
+*   On the **server and every client**.
+*   **Versions:** NeoForge 1.21.1 · Forge 1.21.1 · Forge 1.20.1 (also NeoForge 1.20.1) · Fabric 1.21.1 · Fabric 1.20.1 · Fabric 1.21.11 · Fabric 26.3
 
-Version **1.9.1** works with **The Shooting Star \[Demo\] 1.6.1** and needs **RimuLib 1.3.1** or newer (The Shooting Star needs it too). On The Shooting Star 1.6.0, keep version 1.9.0 of this addon; on 1.5.2, keep version 1.8.1 of this addon; on 1.5.0, version 1.6.0; on 1.4.x, version 1.5.1.
+⚠️ Halley, Luna and Proxima **change the land for good**, like the original's skills. Back up worlds you care about.
 
-### Available builds
+---
 
-Download the build that matches your Minecraft version and mod loader:
+## ☄️ SA-01 · Halley
 
-*   **NeoForge 1.21.1**
-*   **Forge 1.21.1**
-*   **Forge 1.20.1** (also runs on NeoForge 1.20.1)
-*   **Fabric 26.3**
-*   **Fabric 1.21.11**
-*   **Fabric 1.21.1**
-*   **Fabric 1.20.1**
+A comet rises over the horizon, hits the air as a fireball, ploughs a frozen trench across the land and detonates on your crosshair.
 
-The Fabric builds also need **Fabric API**. Install it on the **server and every client**.
+*   The sky goes dark as it comes in: stars, the galaxy and an aurora. A hush and an inhale just before the hit, then a **huge blast**, and a haze of ice with sun dogs and a light pillar.
+*   Ice thrown out on long arcs, glowing cracks, a wall of snow riding the shock wave.
+*   Its own film with the **SA-01 HALLEY** title card. Key **O** (**G** on Fabric 26.3).
 
-Like the original mod's skills, Halley, Luna and Proxima **permanently change the land**. Back up worlds you care about.
+**🧊 Blocks it leaves**
 
-## SA-01 · Halley
+*   **Comet Heart**: the comet's glowing heart, standing in the crater and shining a beam up to the clouds.
+*   **Frozen Comet Trail**: the frozen ground along its trench.
 
-Flip the cover and press the button. Your crosshair is marked in ice-blue and an approach corridor is projected across the land beyond it. A comet rises over the horizon with its tails stretched across the sky, hits the atmosphere as a fireball, touches down at the far end of the corridor, ploughs a frozen trench back toward you and detonates on the mark. It leaves an icy crater with the comet's glowing heart standing in it, and rays of frost thrown out over the land round it.
+## 🌕 SA-02 · Luna
 
-*   **The sky goes dark as it comes in**: stars, the band of the galaxy and an aurora come out, and the comet blazes across them. The fireball outshines the stars and the blast lights up the night. Then the air fills with ice: a pale haze with a halo, sun dogs and a light pillar.
-*   Pieces break off the comet and burst in the sky, ice is thrown out of the crater on long arcs, glowing cracks race across the land, a wall of snow rides the shock front, and the comet heart shines a beam into the sky.
-*   **Its own film** (skippable with the remote's cutscene key), with its title card, **SA-01 HALLEY**, streaking in like small comets.
-*   Its own key (**O** by default, **G** on Fabric 26.3), menu card, sliders, cooldown, sounds, and two new blocks: the **Comet Heart** and the **Frozen Comet Trail**.
-*   Everything in the trench and the crater is erased, you too if you stand there. Past the crater, the shock wave throws, hurts and freezes whatever it meets.
+**EARTH SYSTEM SHUT DOWN.** The Moon cracks along molten seams, tears loose and falls onto your crosshair until it fills the sky.
 
-## SA-02 · Luna
+*   A crater more than twice the Moon's width with the Moon driven into it, fissures, lava and debris raining far and wide.
+*   Its own film (a build-up, then the impact in slow motion) and **its own music**, the drop landing on the impact.
+*   **Epic mode**: a slower, more ominous fall (20 s instead of 16), synced with its own cut of the music. **Keep the Moon**: it stays where it landed, for filming.
+*   Built on worker threads where land is already loaded, so even huge strikes don't stall the server. Key **N**.
 
-Flip the cover and press the button: **EARTH SYSTEM SHUT DOWN**, and the sky falls to night. The moon, right where it hangs in your sky, shudders and cracks open along glowing molten seams, tears loose and falls onto your crosshair, faster and faster, burning through the air until it fills the sky.
+**🧀 Blocks it leaves**
 
-*   **The impact**: a white flash, a shock ring, and a crater more than twice the moon's width, with the moon driven deep into it: burnt black and still glowing, veins of molten rock, a band of lava and a ragged rim of upturned crust. Fissures tear out across the land and lumps of moon and crust rain down far and wide.
-*   **Its own film**, with its title card, **SA-02 LUNA**, cracking in and breaking away, and the impact in slow motion.
-*   **Its own music**, cut so the drop lands the moment it hits (under your Music volume; **M** in the remote's menu switches it off). Music by [DOM\_MusicST](https://www.youtube.com/@DOM_MusicST) and [FarzanNB](https://www.youtube.com/@FarzanNB).
-*   **Epic mode** (**G** in the remote's menu, **Z** on Fabric 26.3): the moon falls slower and more ominously, 24 seconds from the alarm to the impact instead of 16, for everyone watching, with a longer cut of its music.
-*   **Keep the moon** (**L**): the moon model stays where it landed instead of crumbling, cooling down, until you switch it off. Made for filming.
-*   **Light on the server**: nothing is loaded or generated for it. The crater and the moon are built where land is already loaded, on worker threads, so even huge strikes don't stall the server.
-*   Works by day or night, but not where there is no moon, like the Nether. Its own key (**N** by default), sliders, cooldown, sounds and alarm.
+*   **Moon Cheese** and **Holey Moon Cheese**: place it or eat it (as good as a golden carrot, and it clears your effects like milk).
+*   **Molten Moon Cheese**: one block at the Moon's centre. **500 hearts** and **Strength 255** for 10 minutes.
 
-### Moon cheese
+## 🔴 SA-04 · Proxima
 
-The fallen moon is made of it.
+Proxima Centauri, a red dwarf locked in a Dyson sphere 4.2 light years away, charges a giant lens and fires a solar flare. A gate above the land focuses it onto your crosshair.
 
-*   **Moon cheese** and **holey moon cheese**: right-click a block to place it, right-click the air to eat it. It's as good as a golden carrot, and being cheese, it clears your effects like milk.
-*   **Molten moon cheese**, one block at the moon's very centre: **500 hearts** and **Strength 255** for 10 minutes (Molten Might), and a full hunger bar.
+*   **Flash burn**, the coronal front sweeping the sky, a hush, then **ground zero**: a glassy bowl, charred land out to 220 blocks and a shock wave rolling to the horizon.
+*   Shelter works: three solid blocks over your head. Compasses spin, redstone sparks, auroras follow.
+*   Its own 36-second film and **its own music**. **Power sets the flare's class**, like real flares (1× is M5, 10× X25). Key **Z** (**]** on Fabric 26.3).
+*   **Random solar flares** for servers (off by default), announced in chat first.
 
-## SA-04 · Proxima
+**☀️ Blocks it leaves**
 
-Proxima Centauri, a red dwarf locked inside a Dyson sphere 4.2 light years away, charges a giant lens and fires a solar flare at Earth. A gate high above the land catches the shot and focuses it onto your crosshair.
+*   **Solar Residue**: a glowing, minable block left in the bowl.
+*   **Flare Ash**: a thin layer over the scorched land.
 
-*   **Flash burn**: the sky turns white-red, leaves and plants burn, shallow water steams, exposed players and mobs catch fire. Then the coronal front sweeps across the sky, a hush, and **ground zero**: a wide, shallow, glassy bowl, charred trees and ground round it, a scorched zone out to 220 blocks, and a slow shock wave rolling out to the horizon.
-*   **Shelter works**: three solid blocks over your head keep you safe from the burn. Underground you still feel it.
-*   **Space weather**: compasses spin, redstone sparks, a radio burst, and auroras for a while afterwards.
-*   **Aftermath**: **Solar Residue** (a glowing, minable block left in the bowl), **Flare Ash** over the scorched land, and a **radiation zone** in the crater that fades after about 10 minutes.
-*   **Its own 36-second film**: up through the clouds and out of the world, a warp to Proxima Centauri, the Dyson sphere opening, the lens charging, the shot crossing to Earth, the gate catching it, and back on the land for the flash and the shock wave. Everyone else sees the gate in the sky.
-*   **Power sets the flare's class**, like real ones: 0.1× is about C1, 1× M5, 3× X3, 10× X25.
-*   **Its own music** by [DOM\_MusicST](https://www.youtube.com/@DOM_MusicST) and [FarzanNB](https://www.youtube.com/@FarzanNB). Its own key (**Z** by default, **]** on Fabric 26.3), sliders and cooldown.
-*   **Random solar flares** (off by default): servers can turn on flares that arrive by themselves, announced in chat first: minor, major, or a full cataclysm if the server allows it. Operators can call one with `/ssa flare <minor|major|cataclysm> [seconds]`.
+## 🌌 SA-00 · Stellar Convergence
 
-## SA-00 · Stellar Convergence
+Fires every weapon you tick **at once**, timed so every impact lands on the same tick: Halley, Luna, Proxima, The Shooting Star's own weapons and other addons'.
 
-A remote skill that fires every weapon you tick, all at once, timed so every impact lands on the same tick: Halley, Luna, Proxima and The Shooting Star's Railgun, Gungnir and Seven Stars (Tesseract fires along with them). Gravitia, if ticked, comes last, once the others are done. Other addons' remote skills can be ticked too.
+*   Its own film: each weapon's moment frozen into comic panels that shatter as everything hits. Or try the **split screen** (experimental): every weapon in its own part of the screen.
+*   Its card lists the addons it can fire, **installed or missing**.
+*   Pick the weapons with **1-9** on its card (**0** turns the page past nine), **R** for a point or a ring, **X** the camera shake, **F** the film style.
+*   **Unlocked by [Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet)** by ikun520, which inspired it (on the versions Stellar Quartet exists for).
 
-*   **Its panel**: select SA-00 in the remote's menu (**H**): **1-9** tick the weapons, **R** switches where they land (on the crosshair, or spread in a ring with room for each weapon's size), **X** the camera shake, **V** folds the panel.
-*   **Its own film**: quick cuts to each weapon's moment, frozen into comic-style panels that shatter as everything hits.
-*   **Master sliders**: each weapon fires with its own sliders, times SA-00's power and speed.
-*   **Unlocked by Stellar Quartet** on NeoForge 1.21.1, Forge 1.21.1, Fabric 1.21.1 and Fabric 26.3: it fires only when you have [Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet) by ikun520 installed, the addon that inspired it. On the other versions, which Stellar Quartet isn't made for, everyone gets it.
-*   **No limits**: everything at once at high power can freeze a server. Aim far away.
+## 🤝 Works with
 
-## 🎚️ Sliders, like the original's
+*   **Shader packs**: Iris and Oculus, tested with Complementary Reimagined. The Moon, the comet and Proxima's gate sit behind the pack's clouds (not on Fabric 1.21.11 and 26.3 yet). With OptiFine, set `shader_packs = "ALWAYS"` in `config/shooting_star_addition-client.toml`.
+*   **[SS-21 Quasar](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-addition-ss-21-quasar)**, **SS-22 Hyperion**, **SS-02 Meridian** and **SX-01 Solar Flare**: Stellar Convergence fires them with everything else, timed to land together.
+*   **[Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet)**: unlocks Stellar Convergence.
+*   **[TON 618 Addition](https://www.curseforge.com/minecraft/mc-mods/ton-618-addition)**: my addon for rimuru's TON 618. Install both and Last Light joins the Stellar Remote too; without it, its skills show in the remote, locked, so you know what it adds. TON 618's dark no longer hides our films' overlays and title cards.
 
-Halley and Luna have The Shooting Star's three sliders, under them in the remote's menu (**H**): **Power** 0.1× to 10×, **Damage** 2 to ∞ (∞ erases), **Speed** 0.3× to 3×. Server owners can cap them for every skill on the remote with `max_power`, `max_damage` and `max_speed` in `config/shooting_star_addition-common.toml`.
+---
 
-## The remote's menu
+## 🎛️ Controls and settings
 
-A small plate in the corner of the remote's menu (**H**) holds your own switches: **M** Luna's and Proxima's music, **=** music stacking (off: casting again doesn't start a second copy), **G** Epic mode (**Z** on 26.3), **L** keep the moon, **F** impact frames (full, softer or off), **E** where a creative caster goes when standing where their own strike lands (straight up, or out to the crater's edge), **-** kilometres or miles, **C** no cooldown. Don't want the plates? Set `menu_plates = false` in the `[stellar_remote]` section of the client config to hide them; the settings still apply.
+*   **Sliders** like the original's, under each skill in the remote's menu (**H**): Power 0.1× to 10×, Damage 2 to ∞, Speed 0.3× to 3×.
+*   **A settings plate** in the remote's menu, plus a **card for the skill you have selected** with only its settings, each with a short explanation. The rarely used ones fold into a **Less used** bar (**0**); **Backspace** folds the plate away.
+*   Right-click a skill in the list to read what it does.
+*   Don't want the plate? `menu_plates = false` in `config/shooting_star_addition-client.toml`.
+*   **A key for Gravitia**, which The Shooting Star leaves without one: set it in Controls.
 
-## ⏱️ No cooldown (optional)
+## 🎵 Your own music
 
-Off by default. Set `no_cooldown = true` in the `[stellar_remote]` section of `config/shooting_star_addition-common.toml` and creative players (survival too with `no_cooldown_survival = true`) can cast every skill on the remote again straight away, The Shooting Star's own included. Each player switches it with **C** in the menu. Be careful with this!
+Put your own `luna.ogg`, `luna_epic.ogg` or `proxima.ogg` in `config/shooting_star_addition/music/` to replace ours. A README there says where each one's drop should land.
 
-## Operator command
+## 🛡️ For servers
 
-`/ssa strike <skill> [at <x y z>] [power] [damage|inf] [speed]` (operators) casts any remote skill as you, The Shooting Star's own too, aimed where you look or at a point, with no cooldown. **It ignores the server's slider limits**: values past the remote's own range warn you in chat, as they can freeze or crash a server.
+*   **Slider limits** for every skill on the remote: `max_power`, `max_damage`, `max_speed` in `config/shooting_star_addition-common.toml`.
+*   **No cooldown** (off by default): `no_cooldown = true` (and `no_cooldown_survival` for survival players).
+*   `/ssa strike <skill> [at <x y z>] [power] [damage|inf] [speed]`: casts any remote skill as you, with no limits (it warns you).
+*   `/ssa zones list|clear` (Proxima's radiation zones) and `/ssa flare <minor|major|cataclysm>`.
+*   **Protected blocks** (`shooting_star_addition:unbreakable`: bedrock, command blocks, end portals...) and **protected things** (`shooting_star_addition:never_removed`: graves, Create contraptions): add your own with a data pack.
 
-## More
+## 🧭 Coming next
 
-*   **Protected blocks**: the block tag `shooting_star_addition:unbreakable` (bedrock, barriers, command and structure blocks, end portals and gateways, reinforced deepslate) is never carved by Halley, Luna or Proxima; servers can add more with a data pack.
-*   **Protected things**: the entity type tag `shooting_star_addition:never_removed` is never deleted by a strike (grave mods' corpses and Create's trains and contraptions by default); servers can add more.
-*   **Radiation zones**: `/ssa zones [list|clear]` (operators) lists Proxima's radiation zones in your world or clears them.
-*   **A key for Gravitia**, The Shooting Star's skill that has none: in the remote's menu and in Controls, unbound until you set it.
-*   **Shader packs** (Iris): tested with Complementary Reimagined. Also tested with Sodium and ImmediatelyFast. **OptiFine** shaders aren't detected: set `shader_packs = "ALWAYS"` in `config/shooting_star_addition-client.toml`.
+*   **SA-03A · Roche** (a planet torn apart by Earth's pull) and **SA-04B · Proxima CME** (Proxima's second, stronger skill), together in one update in early December.
+*   **SA-03B**, the second planet-level strike, and a surprise for Christmas.
+*   The whole roadmap is on the **[Discord](https://discord.gg/QHqVJWsbJN)**.
 
-## Settings
+## ❓ FAQ
 
-*   `config/shooting_star_addition-common.toml` (the server's): each skill's sizes, blast reach and cooldown, whether they carve the land, `no_cooldown`, the slider limits, and Proxima's shelter depth, knockback, radiation and random flares.
-*   `config/shooting_star_addition-client.toml` (each player's own): the dark sky, the extra effects, the world-lighting flashes (turn them off if flashing light bothers you), the menu plate's switches, and `menu_plates` (`false` hides the addon's and Stellar Convergence's plates in the remote's menu; the settings still apply).
+*   **The Shooting Star updated and the addon stopped loading?** Wait for the next update of this addon: The Shooting Star has no addon API, so every update of it needs one of ours. Your game won't crash; it tells you at start-up.
+*   **Is this the original mod?** No. This is a separate addon; you need [The Shooting Star \[Demo\]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo) for it to do anything.
+*   **A Bedrock version?** No: the original mod's author doesn't want Bedrock ports.
 
-## Will it work with future versions of The Shooting Star?
+## 🙏 Credits
 
-Not without an update of this addon. The Shooting Star has no official way for other mods to add skills, so this addon attaches itself to its internals, and those change names with every release.
+The Shooting Star and the Stellar Remote are by **rimuru\_dev**. Music by **[DOM\_MusicST](https://www.youtube.com/@DOM_MusicST)** and **[FarzanNB](https://www.youtube.com/@FarzanNB)**. Earth uses NASA's Blue Marble and Black Marble imagery and [Solar System Scope](https://www.solarsystemscope.com/textures/) textures (CC BY 4.0). Stellar Convergence is inspired by **Stellar Quartet** by **ikun520**. This addon is **not affiliated with or endorsed by** them and contains none of the original mod's code or assets.
 
-*   **When The Shooting Star updates, wait for the next update of this addon.**
-*   **It won't crash your game.** With a version it doesn't know, the game says so when it starts.
-*   **Other mod loaders and Minecraft versions not listed above** are not supported yet.
-
-## Plans
-
-This is version **1.9.1**. SA-03 is planned. More skills for the Stellar Remote are planned, along with balancing and polish. Comments, bug reports and ideas are very welcome!
-
-## Credits
-
-The Shooting Star and the Stellar Remote are by **rimuru\_dev**. Luna's and Proxima's music is by **[DOM\_MusicST](https://www.youtube.com/@DOM_MusicST)** and **[FarzanNB](https://www.youtube.com/@FarzanNB)**. Earth in Proxima's film uses NASA's Blue Marble and Black Marble imagery and textures from [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0). This addon is **not affiliated with or endorsed by** them, and contains none of the original mod's code or assets — you need the original mod installed for it to do anything.
-
-Stellar Convergence is inspired by **Stellar Quartet** by **ikun520**, which unlocks it.
-
-Source code and bug reports: [github.com/Adamko-10/the-shooting-star-addition](https://github.com/Adamko-10/the-shooting-star-addition)
-
-You are free to use this mod in modpacks but, please do not distribute or reupload this mod on other websites without my consent, CurseForge and Modrinth are the only mod hosters/distributors this mod will be on.
+You are free to use this mod in modpacks, but please don't reupload it elsewhere without my consent. CurseForge and Modrinth are the only places this mod will be posted.

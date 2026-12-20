@@ -31,9 +31,16 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue NO_COOLDOWN;
     private static final ModConfigSpec.BooleanValue EVAC_LIFT;
     private static final ModConfigSpec.BooleanValue KEEP_MOON;
+    private static final ModConfigSpec.BooleanValue MEGALOPHOBIA;
+    private static final ModConfigSpec.BooleanValue JUMBO_HOLD_FAR_LAND;
+    private static final ModConfigSpec.BooleanValue SA03_JUMBO;
+    private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
+    private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
+    private static final ModConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
     private static final ModConfigSpec.BooleanValue CLOSE_ON_PICK;
+    private static final ModConfigSpec.BooleanValue HOLD_TO_CAST;
     private static final ModConfigSpec.BooleanValue STACK_MUSIC;
     private static final ModConfigSpec.EnumValue<ImpactFrames> IMPACT_FRAMES;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> CONVERGENCE;
@@ -123,6 +130,21 @@ public final class HalleyClientConfig {
         KEEP_MOON = b.comment("Luna's moon model stays where it landed instead of crumbling into the block moon, until you switch",
                 "this off or leave the world (for filming). L in the remote's menu.")
             .define("keep_moon", false);
+        MEGALOPHOBIA = b.comment("Megalophobia mode: SA-03A Roche's ice world and SA-03B JuMBO never look wider than about 10 degrees",
+                "in the land's sky (their films stay as they are). 9 on their cards in the remote's menu.")
+            .define("megalophobia", false);
+        JUMBO_HOLD_FAR_LAND = b.comment("While SA-03B JuMBO tears up the land (from the sky lurching until its wind dies), Distant",
+                "Horizons stops generating far-off land for its distant view, so the computer's time goes to the destruction; it is",
+                "put back as it was afterwards (your Distant Horizons settings aren't changed). Does nothing without Distant Horizons.")
+            .define("jumbo_hold_far_land", true);
+        SA03_JUMBO = b.comment("SA-03's row on the remote: false fires SA-03A Roche, true SA-03B JuMBO. G on its card switches it.")
+            .define("sa03_jumbo", false);
+        SA03_SLIDERS_ROCHE = b.comment("SA-03's sliders kept for Roche while the row is set to JuMBO (written by the game).")
+            .define("sa03_sliders_roche", "");
+        SA03_SLIDERS_JUMBO = b.comment("SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).")
+            .define("sa03_sliders_jumbo", "");
+        FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
+            .define("family_tips_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -135,6 +157,9 @@ public final class HalleyClientConfig {
         CLOSE_ON_PICK = b.comment("Clicking a skill in the remote's menu picks it and closes the menu (true), or the menu stays open",
                 "(false, as before). The [ key in the remote's menu.")
             .define("close_menu_on_pick", false);
+        HOLD_TO_CAST = b.comment("Holding right-click with the Stellar Remote casts again and again (true), or once per click (false,",
+                "so a held click doesn't fire a skill many times; clicking again still casts again). The ] key in the remote's menu.")
+            .define("hold_to_cast", false);
         IMPACT_FRAMES = b.comment("Halley's and Luna's impact frames (the screen flashing to negative at an impact): FULL, SOFT",
                 "(fainter) or OFF. F in the remote's menu.")
             .defineEnum("impact_frames", ImpactFrames.FULL);
@@ -160,7 +185,7 @@ public final class HalleyClientConfig {
         MENU_PLATES = b.comment("The addon's plates in the remote's menu (its settings, and Stellar Convergence's): false hides them and",
                 "their keys. The settings above still apply; change them in this file.")
             .define("menu_plates", true);
-        PLATES_FOLDED = b.comment("The plates folded away to a small tag in the remote's menu (Backspace there folds and unfolds them).")
+        PLATES_FOLDED = b.comment("The plates collapsed to a small tag in the remote's menu (Backspace there collapses and expands them).")
             .define("plates_folded", false);
         LESS_USED_OPEN = b.comment("The \"Less used\" group of the selected skill's settings open (0 in the remote's menu).")
             .define("less_used_open", false);
@@ -304,6 +329,15 @@ public final class HalleyClientConfig {
         set(CLOSE_ON_PICK, on);
     }
 
+    /** Whether holding right-click with the remote casts again and again (off: once per click). */
+    public static boolean holdToCast() {
+        return get(HOLD_TO_CAST);
+    }
+
+    public static void setHoldToCast(boolean on) {
+        set(HOLD_TO_CAST, on);
+    }
+
     /** Your keep-the-moon switch: Luna's moon model stays after it lands. */
     public static boolean keepMoon() {
         return get(KEEP_MOON);
@@ -311,6 +345,37 @@ public final class HalleyClientConfig {
 
     public static void setKeepMoon(boolean on) {
         set(KEEP_MOON, on);
+    }
+
+    /** Megalophobia mode (2.0.0): Roche and JuMBO stay small in the land's sky. */
+    public static boolean jumboHoldFarLand() {
+        return get(JUMBO_HOLD_FAR_LAND);
+    }
+
+    public static boolean megalophobia() {
+        return get(MEGALOPHOBIA);
+    }
+
+    public static void setMegalophobia(boolean on) {
+        set(MEGALOPHOBIA, on);
+    }
+
+    /** SA-03's row: JuMBO (true) or Roche (false). */
+    public static boolean sa03Jumbo() {
+        return get(SA03_JUMBO);
+    }
+
+    public static void setSa03Jumbo(boolean jumbo) {
+        set(SA03_JUMBO, jumbo);
+    }
+
+    /** The sliders kept for one of SA-03's two (comma-separated numbers; empty: its defaults). */
+    public static String sa03Sliders(boolean jumbo) {
+        return get(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE);
+    }
+
+    public static void setSa03Sliders(boolean jumbo, String values) {
+        set(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE, values);
     }
 
     public static ImpactFrames impactFrames() {
@@ -379,6 +444,18 @@ public final class HalleyClientConfig {
     }
 
     /** Sets and saves a switch (kept for this session if the config isn't loaded). */
+    /** Whether the page of this family row (e.g. "sa03") has been seen. */
+    public static boolean familyTipSeen(String id) {
+        return java.util.Arrays.asList(get(FAMILY_TIPS_SEEN).split(",")).contains(id);
+    }
+
+    public static void setFamilyTipSeen(String id) {
+        if (!familyTipSeen(id)) {
+            String was = get(FAMILY_TIPS_SEEN);
+            set(FAMILY_TIPS_SEEN, was.isEmpty() ? id : was + "," + id);
+        }
+    }
+
     private static <T> void set(ModConfigSpec.ConfigValue<T> value, T on) {
         if (!SPEC.isLoaded()) {
             return;

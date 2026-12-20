@@ -36,7 +36,9 @@ public final class CometRenderer {
 
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HalleyFx.active().isEmpty() && !ConvergenceView.any()
-            && ProximaFx.active().isEmpty()
+            && ProximaFx.active().isEmpty() && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+            && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
+            && (Minecraft.getInstance().level == null || !dev.ss05.halley.client.roche.RocheRings.meteorsNow(Minecraft.getInstance().level))
             || !HalleyRenderTypes.ready()) {
             return;
         }
@@ -96,6 +98,22 @@ public final class CometRenderer {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA)) {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
+        }
+        // Roche's burning pieces coming down
+        for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+            if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+                fx.render(worldBatch, glareBatch, partial);
+            }
+        }
+        // JuMBO's shockwave: the ring across the sky and the pressure wall (2.0.0)
+        for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {
+            if (!fx.finished(partial)) {
+                fx.render(worldBatch, glareBatch, partial, level);
+            }
+        }
+        // the meteors Roche's ring sheds at night
+        if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+            dev.ss05.halley.client.roche.RocheRings.renderMeteors(worldBatch, glareBatch, level, partial);
         }
         for (ConvergenceView view : ConvergenceView.active(level.getGameTime())) {
             if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.CONVERGENCE)) {

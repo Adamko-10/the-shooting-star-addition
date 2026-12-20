@@ -47,29 +47,29 @@ import org.lwjgl.opengl.GL30;
  * ({@code proxima_space}), a material per draw (its {@code Mode}). Earth is NASA's and Solar System Scope's imagery (art/make_earth.sh).
  */
 public final class ProximaCosmos {
-    private static final ResourceLocation EARTH_DAY = HalleyAddon.id("textures/proxima/earth_day.png");
+    public static final ResourceLocation EARTH_DAY = HalleyAddon.id("textures/proxima/earth_day.png");
     /** The land's relief, the city lights and the clouds, packed (art/make_earth.sh). */
-    private static final ResourceLocation EARTH_DETAIL = HalleyAddon.id("textures/proxima/earth_detail.png");
+    public static final ResourceLocation EARTH_DETAIL = HalleyAddon.id("textures/proxima/earth_detail.png");
 
     // the materials (proxima_space.fsh)
-    private static final int BACKDROP = 0;
-    private static final int STAR = 1;
-    private static final int PANEL = 2;
-    private static final int GLOW = 3;
-    private static final int BAND = 4;
-    private static final int EARTH = 5;
-    private static final int CLOUDS = 6;
-    private static final int AIR = 7;
-    private static final int GATE_DISC = 8;
-    private static final int SOLID = 10;
-    private static final int TILE = 11;
+    public static final int BACKDROP = 0;
+    public static final int STAR = 1;
+    public static final int PANEL = 2;
+    public static final int GLOW = 3;
+    public static final int BAND = 4;
+    public static final int EARTH = 5;
+    public static final int CLOUDS = 6;
+    public static final int AIR = 7;
+    public static final int GATE_DISC = 8;
+    public static final int SOLID = 10;
+    public static final int TILE = 11;
 
     /** The way the iris opens (out of the star toward the lens and the camera's side). */
     private static final Vec3 AXIS = new Vec3(0.55, 0.32, 4.6).normalize();
     private static final Vec3 LENS_CENTRE = AXIS.scale(2.35);
     private static final double SHELL = 1.55;
-    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
-    private static final Vec3 SUN = new Vec3(-1.0, 0.28, 0.55).normalize();
+    public static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
+    public static final Vec3 SUN = new Vec3(-1.0, 0.28, 0.55).normalize();
     /** Where the gate hangs before Earth, and where the beam comes in from. */
     private static final Vec3 GATE = new Vec3(0.62, 0.46, 2.15);
     /** Where the wave streaks in from: high on the right, so the refocused beam (down to the left) reads apart from it. */
@@ -130,6 +130,18 @@ public final class ProximaCosmos {
     private static final int[] mipmapped = {-1, -1};
 
     private ProximaCosmos() {
+    }
+
+    /** The space scenes' shader (null until loaded, or if it failed): SA-03A Roche's film draws with it too (client/roche/RocheCosmos). */
+    @Nullable
+    public static ShaderInstance shader() {
+        return shader;
+    }
+
+    /** The backdrop's warp (stars drawn out into streaks, 0-1) and the camera's heading, for another film's scene. */
+    public static void backdropFrame(Vec3 forward, double streaks) {
+        heading = forward;
+        warp = streaks;
     }
 
     public static void setShader(@Nullable ShaderInstance loaded) {
@@ -490,7 +502,7 @@ public final class ProximaCosmos {
     }
 
     /** The scene's camera for one frame, and what it needs to turn things to face it. */
-    private record Pass(Matrix4f view, Matrix4f proj, Vec3 eye, Vec3 right, Vec3 up, float time) {
+    public record Pass(Matrix4f view, Matrix4f proj, Vec3 eye, Vec3 right, Vec3 up, float time) {
     }
 
     /** From the film's overlay pass, before its captions: the space shots, over everything (only while the film shows). */
@@ -1028,7 +1040,7 @@ public final class ProximaCosmos {
     // ---- Shared parts. ----------------------------------------------------------------------------------------------
 
     /** The deep sky: a cube round the camera, every pixel lit by the way it looks. */
-    private static void backdrop(ShaderInstance program, Pass p, float nebula, float stars) {
+    public static void backdrop(ShaderInstance program, Pass p, float nebula, float stars) {
         RenderSystem.disableBlend();
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -1064,7 +1076,7 @@ public final class ProximaCosmos {
         return v.yRot((float) (t * 0.03));
     }
 
-    private static Vec3[] circle(Vec3 centre, Vec3 u, Vec3 v, double radius, int n) {
+    public static Vec3[] circle(Vec3 centre, Vec3 u, Vec3 v, double radius, int n) {
         Vec3[] points = new Vec3[n + 1];
         for (int i = 0; i <= n; i++) {
             double a = i / (double) n * Math.PI * 2.0;
@@ -1074,7 +1086,7 @@ public final class ProximaCosmos {
     }
 
     /** A band through the points, {@code width} across, turned to face the camera; uv.y runs along it ({@code perUnit} a block). */
-    private static void band(BufferBuilder b, Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
+    public static void band(BufferBuilder b, Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
         if (alpha <= 0.002F || points.length < 2) {
             return;
         }
@@ -1107,7 +1119,7 @@ public final class ProximaCosmos {
     }
 
     /** A soft round glow {@code width} across, facing the camera. */
-    private static void glow(BufferBuilder b, Pass p, Vec3 centre, double width, int rgb, float alpha) {
+    public static void glow(BufferBuilder b, Pass p, Vec3 centre, double width, int rgb, float alpha) {
         if (alpha <= 0.002F) {
             return;
         }
@@ -1141,21 +1153,21 @@ public final class ProximaCosmos {
         return starMesh;
     }
 
-    private static VertexBuffer earthMesh() {
+    public static VertexBuffer earthMesh() {
         if (earthMesh == null) {
             earthMesh = upload(sphere(1.0, 80, 160, EARTH_TURN));
         }
         return earthMesh;
     }
 
-    private static VertexBuffer cloudMesh() {
+    public static VertexBuffer cloudMesh() {
         if (cloudMesh == null) {
             cloudMesh = upload(sphere(1.008, 80, 160, EARTH_TURN));
         }
         return cloudMesh;
     }
 
-    private static VertexBuffer airMesh() {
+    public static VertexBuffer airMesh() {
         if (airMesh == null) {
             airMesh = upload(sphere(1.06, 48, 96, 0.0));
         }
@@ -1163,7 +1175,7 @@ public final class ProximaCosmos {
     }
 
     /** A sphere on the origin, mapped like an equirectangular image (north at the top), turned {@code turn} about the axis. */
-    private static MeshData sphere(double radius, int rows, int columns, double turn) {
+    public static MeshData sphere(double radius, int rows, int columns, double turn) {
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < columns; j++) {
@@ -1184,7 +1196,7 @@ public final class ProximaCosmos {
         return b.buildOrThrow();
     }
 
-    private static VertexBuffer upload(MeshData mesh) {
+    public static VertexBuffer upload(MeshData mesh) {
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         buffer.bind();
         buffer.upload(mesh);
@@ -1198,7 +1210,7 @@ public final class ProximaCosmos {
     }
 
     /** Earth's images, smoothed close up and mipmapped from afar (4096 wide: unfiltered, the whole disc shimmers). */
-    private static void textures() {
+    public static void textures() {
         ResourceLocation[] images = {EARTH_DAY, EARTH_DETAIL};
         for (int i = 0; i < images.length; i++) {
             AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(images[i]);
@@ -1220,18 +1232,18 @@ public final class ProximaCosmos {
 
     // ---- Drawing. ---------------------------------------------------------------------------------------------------
 
-    private static BufferBuilder begin(VertexFormat.Mode mode) {
+    public static BufferBuilder begin(VertexFormat.Mode mode) {
         return Tesselator.getInstance().begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
     }
 
-    private static void vertex(BufferBuilder b, Vec3 at, float u, float v, int rgb, float alpha, Vec3 n) {
+    public static void vertex(BufferBuilder b, Vec3 at, float u, float v, int rgb, float alpha, Vec3 n) {
         b.addVertex((float) at.x, (float) at.y, (float) at.z)
             .setUv(u, v)
             .setColor((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, Mth.clamp(alpha, 0.0F, 1.0F))
             .setNormal((float) n.x, (float) n.y, (float) n.z);
     }
 
-    private static void set(ShaderInstance program, Pass p, int mode, float a, float b, float c, float d) {
+    public static void set(ShaderInstance program, Pass p, int mode, float a, float b, float c, float d) {
         program.safeGetUniform("Mode").set((float) mode);
         program.safeGetUniform("Time").set(p.time());
         program.safeGetUniform("CamPos").set((float) p.eye().x, (float) p.eye().y, (float) p.eye().z);
@@ -1239,7 +1251,7 @@ public final class ProximaCosmos {
         program.safeGetUniform("Param").set(a, b, c, d);
     }
 
-    private static void draw(ShaderInstance program, Pass p, BufferBuilder b) {
+    public static void draw(ShaderInstance program, Pass p, BufferBuilder b) {
         MeshData mesh = b.build();
         if (mesh == null) {
             return;
@@ -1253,19 +1265,19 @@ public final class ProximaCosmos {
         VertexBuffer.unbind();
     }
 
-    private static void draw(ShaderInstance program, Pass p, VertexBuffer buffer) {
+    public static void draw(ShaderInstance program, Pass p, VertexBuffer buffer) {
         buffer.bind();
         buffer.drawWithShader(p.view(), p.proj(), program);
         VertexBuffer.unbind();
     }
 
-    private static void opaque() {
+    public static void opaque() {
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
     }
 
-    private static void additive() {
+    public static void additive() {
         RenderSystem.enableBlend();
         if (painting) {
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
@@ -1277,7 +1289,7 @@ public final class ProximaCosmos {
         RenderSystem.depthMask(false);
     }
 
-    private static void blended() {
+    public static void blended() {
         RenderSystem.enableBlend();
         if (painting) {
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,

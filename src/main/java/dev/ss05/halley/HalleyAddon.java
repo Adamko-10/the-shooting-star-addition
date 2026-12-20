@@ -56,6 +56,7 @@ public final class HalleyAddon {
 
     public HalleyAddon(IEventBus modBus, ModContainer container, Dist dist) {
         container.registerConfig(ModConfig.Type.COMMON, HalleyConfig.SPEC);
+        dev.ss05.halley.world.JumboStrike.registerRule();
         HalleyContent.register(modBus);
         AddonNetwork.register(modBus);
         // 1.9.0's bigger Halley for files that still hold 1.8's sizes untouched
@@ -91,12 +92,15 @@ public final class HalleyAddon {
             if (event.getEntity() instanceof ServerPlayer player) {
                 AddonNetwork.sendSettings(player);
                 NoCooldown.greet(player);
+                dev.ss05.halley.world.JumboStrike.joined(player);
             }
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
             StarBridge.tick(event.getServer());
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.RocheStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.JumboStrike.tickLingering(event.getServer());
             try {
                 dev.ss05.halley.world.SolarFlares.tick(event.getServer());
             } catch (RuntimeException | LinkageError failed) {
@@ -105,10 +109,15 @@ public final class HalleyAddon {
             }
         });
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> StarBridge.registerCommands(event.getDispatcher()));
+        // (round 5: before the worlds are saved, JuMBO's sea is put back as it was)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
+            event -> dev.ss05.halley.world.JumboStrike.serverStopping());
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             StarBridge.clear();
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
+            dev.ss05.halley.world.RocheStrike.clearLingering();
+            dev.ss05.halley.world.JumboStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
@@ -116,6 +125,7 @@ public final class HalleyAddon {
                 NoCooldown.forget(player);
                 Evac.forget(player);
                 EpicMode.forget(player);
+                dev.ss05.halley.Families.forget(player);
                 StellarQuartet.forget(player);
             }
         });

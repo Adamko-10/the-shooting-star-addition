@@ -35,6 +35,15 @@ public final class HalleyContent {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HalleyAddon.MOD_ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, HalleyAddon.MOD_ID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, HalleyAddon.MOD_ID);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+        DeferredRegister.create(Registries.PARTICLE_TYPE, HalleyAddon.MOD_ID);
+
+    /**
+     * JuMBO's wind dust (2026-12-03, Adam: "the particles feel vanilla"): soft dust and steam our own, only ever made on
+     * the client (never sent), carried by the wind ({@code client/jumbo/WindParticles}).
+     */
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> JUMBO_DUST =
+        PARTICLES.register("jumbo_dust", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     /**
      * The comet's nucleus, left standing in the crater: glowing blue ice. Tough (like Gungnir's own blocks, which
@@ -111,6 +120,21 @@ public final class HalleyContent {
             .requiresCorrectToolForDrops()
             .isValidSpawn((state, level, pos, type) -> false));
     public static final DeferredItem<BlockItem> SOLAR_RESIDUE_ITEM = ITEMS.registerSimpleBlockItem(SOLAR_RESIDUE, new Item.Properties());
+
+    /**
+     * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
+     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     */
+    public static final DeferredBlock<RingShardBlock> RING_SHARD = BLOCKS.registerBlock("ring_shard", RingShardBlock::new,
+        BlockBehaviour.Properties.of()
+            .strength(2.5F, 6.0F)
+            .mapColor(MapColor.ICE)
+            .sound(SoundType.GLASS)
+            .lightLevel(state -> 6)
+            .friction(0.98F)
+            .requiresCorrectToolForDrops()
+            .isValidSpawn((state, level, pos, type) -> false));
+    public static final DeferredItem<BlockItem> RING_SHARD_ITEM = ITEMS.registerSimpleBlockItem(RING_SHARD, new Item.Properties());
 
     /** The thin ash SA-04 Proxima leaves over the land it scorched: a layer like snow that never melts. Drops nothing. */
     public static final DeferredBlock<SnowLayerBlock> PROXIMA_ASH = BLOCKS.registerBlock("proxima_ash", SnowLayerBlock::new,
@@ -193,6 +217,17 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOON_INHALE = sound("luna_inhale");
     /** Proxima's coronal front coming in: its Type II radio burst, a whine drifting down (art/make_proxima_sounds.sh). */
     /** Proxima's lens firing, its flash, ground zero and a shock front passing (art/make_proxima_sounds.sh). */
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HUM = sound("roche_hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_GROAN = sound("roche_groan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_CRACK = sound("roche_crack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_TEAR = sound("roche_tear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_RING = sound("roche_ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_WHISTLE = sound("roche_whistle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HIT = sound("roche_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_IMPACT = sound("roche_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_STEAM = sound("roche_steam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_FROST = sound("roche_frost");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_FLASH = sound("proxima_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_IMPACT = sound("proxima_impact");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_WAVE = sound("proxima_wave");
@@ -227,6 +262,7 @@ public final class HalleyContent {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         EFFECTS.register(modBus);
+        PARTICLES.register(modBus);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, HalleyContent::addToCreativeTabs);
     }
 

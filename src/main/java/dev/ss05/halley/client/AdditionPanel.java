@@ -64,12 +64,24 @@ public final class AdditionPanel {
     public static final int KEY_EVAC = 69;
     public static final int KEY_KEEP_MOON = 76;
     public static final int KEY_FRAMES = 70;
+    /** 2.0.0: megalophobia mode, on Roche's and JuMBO's cards. */
+    public static final int KEY_MEGALO = 57;
+    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L lets it pass. */
+    public static final int KEY_UNPAUSE = 85;
+    /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
+    public static Runnable onVariant = () -> {
+    };
+    public static java.util.function.Consumer<Boolean> onJumboChoice = unpause -> {
+    };
+    private static long unpauseArmed;
     public static final int KEY_EPIC = 71;
     /** - and =: every free letter is taken in the menu (WASD move, Q drops, P is Stellar Quartet's, the rest skills). */
     public static final int KEY_UNITS = 45;
     public static final int KEY_STACK = 61;
     /** [ : close the menu when a skill is picked. */
     public static final int KEY_CLOSE = 91;
+    /** ] : hold right-click to cast (2.0.0). */
+    public static final int KEY_HOLD = 93;
     /** . : the films' title cards. */
     public static final int KEY_TITLES = 46;
     /** Backspace folds the plates (RimuLib uses it only while a key is being rebound, when ours stand aside). */
@@ -78,7 +90,7 @@ public final class AdditionPanel {
     public static final int KEY_0 = 48;
 
     /** Which of our skills is selected in the menu (the caller knows: compat/tss reads RimuLib's selection). */
-    public enum Card { NONE, HALLEY, LUNA, PROXIMA, CONVERGENCE, LOCKED }
+    public enum Card { NONE, HALLEY, LUNA, ROCHE, JUMBO, PROXIMA, CONVERGENCE, LOCKED }
 
     /** Draws Stellar Convergence's card (or a locked skill's: what to install) at {@code top} in the plate's space, {@code width} wide; returns its height. */
     public interface CardBody {
@@ -120,6 +132,9 @@ public final class AdditionPanel {
         if (key == KEY_CLOSE) {
             return flip("close_on_pick", () -> HalleyClientConfig.setCloseMenuOnPick(!HalleyClientConfig.closeMenuOnPick()), false);
         }
+        if (key == KEY_HOLD) {
+            return flip("hold_to_cast", () -> HalleyClientConfig.setHoldToCast(!HalleyClientConfig.holdToCast()), false);
+        }
         if (key == KEY_COOLDOWN) {
             if (!allowedHere()) {
                 hint("no_cooldown");
@@ -133,10 +148,30 @@ public final class AdditionPanel {
         if (key == KEY_EPIC && card == Card.LUNA) {
             return flip("epic", () -> HalleyClientConfig.setEpicMode(!HalleyClientConfig.epicMode()), true);
         }
+        if (key == KEY_EPIC && (card == Card.ROCHE || card == Card.JUMBO)) {
+            return flip("variant", onVariant, true);
+        }
+        if (card == Card.JUMBO && dev.ss05.halley.JumboState.choosable() && (key == KEY_KEEP_MOON || key == KEY_UNPAUSE)) {
+            if (key == KEY_KEEP_MOON) {
+                onJumboChoice.accept(false);
+                return true;
+            }
+            long now = Util.getMillis();
+            if (now - unpauseArmed < 3000L) {
+                unpauseArmed = 0L;
+                onJumboChoice.accept(true);
+            } else {
+                unpauseArmed = now;
+            }
+            return true;
+        }
+        if (key == KEY_MEGALO && (card == Card.ROCHE || card == Card.JUMBO)) {
+            return flip("megalophobia", () -> HalleyClientConfig.setMegalophobia(!HalleyClientConfig.megalophobia()), false);
+        }
         if (key == KEY_KEEP_MOON && card == Card.LUNA) {
             return flip("keep_moon", () -> HalleyClientConfig.setKeepMoon(!HalleyClientConfig.keepMoon()), false);
         }
-        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA)) {
+        if (key == KEY_FRAMES && (card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE)) {
             HalleyClientConfig.ImpactFrames was = HalleyClientConfig.impactFrames();
             HalleyClientConfig.setImpactFrames(was.next());
             // the switch only slides between on and off (FULL -> SOFT stays on)
@@ -202,7 +237,7 @@ public final class AdditionPanel {
     }
 
     private static boolean hasLessUsed(Card card) {
-        return card == Card.HALLEY || card == Card.LUNA || card == Card.PROXIMA;
+        return card == Card.HALLEY || card == Card.LUNA || card == Card.ROCHE || card == Card.JUMBO || card == Card.PROXIMA;
     }
 
     /** Tells the server this player's own switches (as they join, and whenever they flip one). */
@@ -210,7 +245,7 @@ public final class AdditionPanel {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection != null && connection.hasChannel(ChoicePayload.TYPE)) {
             PacketDistributor.sendToServer(new ChoicePayload(HalleyClientConfig.noCooldown(), HalleyClientConfig.evacLift(),
-                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere()));
+                HalleyClientConfig.epicMode(), dev.ss05.halley.StellarQuartet.installedHere(), HalleyClientConfig.sa03Jumbo()));
         }
     }
 
@@ -252,6 +287,8 @@ public final class AdditionPanel {
             switch (card) {
                 case HALLEY -> halley(g, font, top, w);
                 case LUNA -> luna(g, font, top, w);
+                case ROCHE -> roche(g, font, top, w);
+                case JUMBO -> jumbo(g, font, top, w);
                 case PROXIMA -> proxima(g, font, top, w);
                 case CONVERGENCE, LOCKED -> body.draw(g, font, top, w);
                 default -> {
@@ -301,7 +338,7 @@ public final class AdditionPanel {
                 ? "gui.shooting_star_addition.no_cooldown.everyone" : "gui.shooting_star_addition.no_cooldown.creative"));
             statusColor = INK;
         }
-        int h = 26 + 6 * LINE + 14 + 13;
+        int h = 26 + 7 * LINE + 14 + 13 + 12;
         plate(g, 2, 3, w + 2, h + 3, 0x26000000);
         plate(g, 0, 0, w, h, 0xF4000000 | PLATE);
         g.fill(0, 2, 3, h - 2, 0xFF000000 | GOLD);
@@ -324,6 +361,8 @@ public final class AdditionPanel {
         y += LINE;
         row(g, font, y, "close_on_pick", keyName(KEY_CLOSE), HalleyClientConfig.closeMenuOnPick(), true, w);
         y += LINE;
+        row(g, font, y, "hold_to_cast", keyName(KEY_HOLD), HalleyClientConfig.holdToCast(), true, w);
+        y += LINE;
         row(g, font, y, "no_cooldown", "C", cooldownOff, allowed, w);
         y += LINE;
         g.drawString(font, status, 11, y, 0xFF000000 | statusColor, false);
@@ -331,6 +370,8 @@ public final class AdditionPanel {
         // RimuLib's menu shows a skill's description on a right click, which its own hint bar only mentions in passing
         g.fill(11, y + 11, w - 10, y + 12, 0xFF000000 | RULE);
         g.drawString(font, Component.translatable("gui.shooting_star_addition.right_click"), 11, y + 15, 0xFF000000 | GOLD, false);
+        // 2.0.0 (Adam: "a text somewhere on the ui saying that all of the shooting star additions are shader compatible")
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.shaders_ok"), 11, y + 27, 0xFF000000 | GREY, false);
         return h;
     }
 
@@ -368,7 +409,7 @@ public final class AdditionPanel {
     }
 
     private static int lessUsedRows(Card card) {
-        return card == Card.PROXIMA ? 1 : 2;
+        return card == Card.PROXIMA || card == Card.ROCHE || card == Card.JUMBO ? 1 : 2;
     }
 
     private static void halley(GuiGraphics g, Font font, int top, int w) {
@@ -409,6 +450,44 @@ public final class AdditionPanel {
         footer(g, font, top + h - 14, w);
     }
 
+    /** 2.0.0: SA-03A Roche's card: what it shares with the plate above, its impact frames. */
+    private static void roche(GuiGraphics g, Font font, int top, int w) {
+        boolean less = HalleyClientConfig.lessUsedOpen();
+        int h = 36 + 2 * 11 + 6 + 12 + 3 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.roche", 0xA9D8F2);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general"), 11, y, 0xFF000000 | GREY, false);
+        g.drawString(font, Component.translatable("gui.shooting_star_addition.card.roche.general2"), 11, y + 11, 0xFF000000 | GREY, false);
+        y += 2 * 11 + 6;
+        row(g, font, y, "variant", "G", false, true, w, "variant.jumbo", "variant.roche");
+        y += LINE;
+        y = group(g, font, y, w, "gui.shooting_star_addition.group.impact", null, 0);
+        frames(g, font, y, w);
+        y += LINE;
+        row(g, font, y, "megalophobia", "9", HalleyClientConfig.megalophobia(), true, w);
+        y += LINE + 4;
+        y = lessUsed(g, font, y, w, Card.ROCHE);
+        footer(g, font, top + h - 14, w);
+    }
+
+    /** 2.0.0: SA-03B JuMBO's card (its rows too): the plate above, and what the two rows do while it is held. */
+    private static void jumbo(GuiGraphics g, Font font, int top, int w) {
+        boolean less = HalleyClientConfig.lessUsedOpen();
+        int h = 36 + 5 * 11 + 6 + 2 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
+        int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.jumbo", 0xE0A060);
+        String[] lines = {"general", "general2", "rows", "rows2", "rows3"};
+        for (int i = 0; i < lines.length; i++) {
+            int ink = i < 2 ? GREY : dev.ss05.halley.JumboState.choosable() ? 0xFF3B3B : GREY;
+            g.drawString(font, Component.translatable("gui.shooting_star_addition.card.jumbo." + (i == 4 && Util.getMillis() - unpauseArmed < 3000L ? "confirm" : lines[i])), 11, y + i * 11, 0xFF000000 | ink, false);
+        }
+        y += 5 * 11 + 6;
+        row(g, font, y, "variant", "G", true, true, w, "variant.jumbo", "variant.roche");
+        y += LINE;
+        row(g, font, y, "megalophobia", "9", HalleyClientConfig.megalophobia(), true, w);
+        y += LINE + 4;
+        y = lessUsed(g, font, y, w, Card.JUMBO);
+        footer(g, font, top + h - 14, w);
+    }
+
     private static void proxima(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 2 * 11 + 6 + BAR + (less ? LINE : 0) + 18;
@@ -428,7 +507,7 @@ public final class AdditionPanel {
         valueRow(g, font, y, "shader_packs", "6", "gui.shooting_star_addition.shader_packs."
             + HalleyClientConfig.shaderPacks().name().toLowerCase(java.util.Locale.ROOT), w);
         y += LINE;
-        if (card != Card.PROXIMA) {
+        if (card != Card.PROXIMA && card != Card.ROCHE && card != Card.JUMBO) {
             row(g, font, y, "evac", "E", HalleyClientConfig.evacLift(), true, w, "evac.up", "evac.edge");
             y += LINE;
         }

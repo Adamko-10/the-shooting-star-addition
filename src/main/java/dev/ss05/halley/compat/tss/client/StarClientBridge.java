@@ -60,8 +60,29 @@ public final class StarClientBridge {
                     startMoon(strike);
                 } else if (strike.skill() == SkillApi.index(TssLink.PROXIMA)) {
                     startProxima(strike);
+                } else if (strike.skill() == SkillApi.index(TssLink.SA03)) {
+                    if ((strike.flags() & StrikeFx.FLAG_VARIANT_B) != 0) {
+                        FxManager.add(new JumboFxAdapter(strike));
+                    } else {
+                        startRoche(strike);
+                    }
                 }
             }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboFissureFx.PACKET, (f, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.JumboFx.fissureNear(new dev.ss05.halley.JumboWeather.Fissure(f.x0(), f.z0(), f.x1(), f.z1(),
+                    f.width(), f.depth(), f.lava(), f.opens(), f.index()))));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboLumpFx.PACKET, (lump, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.WindParticles.lump(lump.x(), lump.y(), lump.z(), lump.radius(), lump.vx(), lump.vy(), lump.vz(),
+                    net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
+            // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
+            AdditionPanel.onVariant = StarClientBridge::switchSa03;
+            AdditionPanel.onJumboChoice = unpause -> {
+                if (NetClientApi.canSend(dev.ss05.halley.compat.tss.JumboChoiceFx.PACKET)) {
+                    NetClientApi.send(new dev.ss05.halley.compat.tss.JumboChoiceFx(unpause));
+                }
+            };
             NetClientApi.receive(ConvergenceFx.PACKET, (fx, context) -> Minecraft.getInstance().execute(() -> ConvergenceClient.start(fx)));
             // the addon's plates in the remote's menu (H) and their keys (the menu holds the mouse: things in it are picked
             // by looking at them), through RimuLib's public API; never a key the remote uses or one being rebound
@@ -95,6 +116,50 @@ public final class StarClientBridge {
         }
     }
 
+    /**
+     * G on SA-03's card: Roche to JuMBO and back. RimuLib keeps one set of sliders for the row, so the one being left
+     * is saved (client config) and the other's put back. RimuLib internals (SkillTuning's table): if they change, the two
+     * share the row's sliders and only a warning is logged.
+     */
+    private static void switchSa03() {
+        boolean toJumbo = !HalleyClientConfig.sa03Jumbo();
+        try {
+            Field field = cyou.rimuru.rimulib.mc1211.client.magic.SkillTuning.class.getDeclaredField("VALUES");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.Map<Skill, float[]> values = (java.util.Map<Skill, float[]>) field.get(null);
+            float[] now = values.get(TssLink.SA03);
+            if (now != null) {
+                StringBuilder saved = new StringBuilder();
+                for (float v : now) {
+                    saved.append(saved.length() == 0 ? "" : ",").append(v);
+                }
+                HalleyClientConfig.setSa03Sliders(!toJumbo, saved.toString());
+            }
+            String back = HalleyClientConfig.sa03Sliders(toJumbo);
+            if (back.isBlank()) {
+                values.remove(TssLink.SA03);
+            } else {
+                String[] parts = back.split(",");
+                float[] put = new float[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    put[i] = Float.parseFloat(parts[i]);
+                }
+                values.put(TssLink.SA03, put);
+            }
+            java.lang.reflect.Method namespace = cyou.rimuru.rimulib.mc1211.client.magic.SkillTuning.class.getDeclaredMethod("namespace", Skill.class);
+            namespace.setAccessible(true);
+            Field dirty = cyou.rimuru.rimulib.mc1211.client.magic.SkillTuning.class.getDeclaredField("DIRTY");
+            dirty.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            Set<String> marked = (Set<String>) dirty.get(null);
+            marked.add((String) namespace.invoke(null, TssLink.SA03));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failed) {
+            HalleyAddon.LOG.warn("SA-03's sliders couldn't be kept apart for Roche and JuMBO; they share the row's: {}", failed.toString());
+        }
+        HalleyClientConfig.setSa03Jumbo(toJumbo);
+    }
+
     /** Which of our skills is selected in the remote's menu: its card shows under the general plate. */
     /** The locked skill (TON 618 Addition's) selected in the menu, when {@link #card()} says LOCKED. */
     private static dev.ss05.halley.compat.tss.LockedSkill selectedLocked;
@@ -107,6 +172,9 @@ public final class StarClientBridge {
             }
             if (selected == TssLink.MOON) {
                 return AdditionPanel.Card.LUNA;
+            }
+            if (selected == TssLink.SA03) {
+                return HalleyClientConfig.sa03Jumbo() ? AdditionPanel.Card.JUMBO : AdditionPanel.Card.ROCHE;
             }
             if (selected == TssLink.PROXIMA) {
                 return AdditionPanel.Card.PROXIMA;
@@ -132,7 +200,7 @@ public final class StarClientBridge {
      */
     static ll1i111l11 payload(StrikeFx s) {
         return new ll1i111l11(s.skill(), s.casterId(), s.origin().x, s.origin().y, s.origin().z, s.target().x, s.target().y,
-            s.target().z, s.yaw(), s.seed(), s.targets(), s.flags(), s.power(), s.speed(), 1.0F, 0);
+            s.target().z, s.yaw(), s.seed(), s.targets(), s.flags() & ~StrikeFx.FLAG_VARIANT_B, s.power(), s.speed(), 1.0F, 0);
     }
 
     /** Whether this client plays the strike's film: the caster's own, or anyone's when they play it for everyone. */
@@ -145,6 +213,15 @@ public final class StarClientBridge {
         FxManager.add(fx);
         if (films(fx.halley().mine, strike)) {
             CutsceneDirector.play(HalleyCutscene.of(fx));
+        }
+    }
+
+    /** SA-03A's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
+    private static void startRoche(StrikeFx strike) {
+        RocheFxAdapter fx = new RocheFxAdapter(strike);
+        FxManager.add(fx);
+        if (films(fx.roche().mine, strike)) {
+            CutsceneDirector.play(RocheCutscene.of(fx));
         }
     }
 
@@ -207,6 +284,25 @@ public final class StarClientBridge {
                 FilmTitle.proxima(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
+        if (!dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
+            // the one whose film is playing (Codex C23: a second caster's Roche took the first one's space shots away)
+            dev.ss05.halley.client.roche.RocheFx filmed = dev.ss05.halley.client.roche.RocheFx.active().getLast();
+            for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+                if (!Float.isNaN(fx.filmTime(partial))) {
+                    filmed = fx;
+                }
+            }
+            dev.ss05.halley.client.roche.RocheFx roche = filmed;
+            // its film's space shots: a scene of their own over the world, under the captions
+            dev.ss05.halley.client.roche.RocheCosmos.render(graphics, roche, partial);
+            UiApi.overlay(graphics, () -> {
+                dev.ss05.halley.client.roche.RocheHud.film(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                FilmTitle.caption(graphics, dev.ss05.halley.client.roche.RocheHud.caption(roche, partial), UiApi.width(graphics),
+                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.ICE, dev.ss05.halley.client.roche.RocheHud.PALE);
+                FilmTitle.roche(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+            });
+        }
     }
 
     private static GuiGraphics lastFilmHud;
@@ -229,7 +325,8 @@ public final class StarClientBridge {
      * pack) is drawn here instead, on the same layer.
      */
     public static void hudRescue(GuiGraphics graphics, float partial) {
-        if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()) {
+        if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
+            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
             return;
         }
         try {
@@ -312,7 +409,8 @@ public final class StarClientBridge {
             }
             // our own strikes stay: FilmView keeps them out of the other parts, and they need their effect to draw at all
             // (taken out, Halley's comet and Proxima's gate vanished from their own parts too)
-            boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter;
+            boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter
+                || fx instanceof RocheFxAdapter || fx instanceof JumboFxAdapter;
             if (ours || skill == null || skill == keep || !weapons.contains(skill)) {
                 kept.add(fx);
             }

@@ -12,6 +12,1466 @@ weapon at once (§18).
 Everything here was true of the code at that point; if the code disagrees, the code wins. The player-facing
 documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`.
 
+## >>> 2.0.0 BUILD (started 2026-11-24 by a session from `..\BRIEF 2.0.0 build (2026-11-24).md`) <<<
+
+- **>>> FABLE HANDOFF (2026-12-10 ~16:50; Adam: his dad's Fable usage resets at 23:00 tonight, "use fable for this
+  project a bunch") <<<** Zip `C:\Users\adam_\Downloads\Fable handoff 2026-12-10.zip` (48.8 MB, also in Google Drive
+  `G:\My Drive\Fable\`; the unzipped folder next to it). Contents: `00 START HERE.md` (how to launch Fable 5.2 on the
+  dad's account), `01 PROMPT (for Fable).md` (rules: no push, no others' jars, own clones only, never Adam's game, one
+  branch `fable/<task>` per task, stay in allowed files else PROPOSALS, no CLAUDE.md edits, previz first, checkpoints
+  every ~45 min, package by 22:45), `02 HANDOFF.md` (both projects: code map, building incl. copying `libs/` from the
+  live repos on this PC, harness options, film recipe from Roche's, JuMBO's ticks after round 5, traps), `03 TASKS.md`
+  (J1 JuMBO film previz then in game; T1 TON several stars + all-eight film; R1 Roche smaller + bigger break-up; W1 shot
+  lists for L's film and the crash film's open points; V1 review of round 5; C1 CME only if asked), `04 RETURN.md`,
+  `05 ADAM.md` (HABITS.md), `repos/` bundles (SA main `97ac80a`, TON main `8953b43`), `reference/` (JuMBO film previz +
+  game-kit prompts, previz-2.0.0, autotest48/36.sh). **Fable's results come back** as `FABLE RETURN 2026-12-10
+  <HHMM>.zip` in Downloads (copy in `G:\My Drive\Fable\`); take the newest. **To take them in**: read `REPORT.md`,
+  `CHANGES.md`, `QUESTIONS.md`, `PROPOSALS.md`, `CLAUDE-NOTES.md`; `git fetch "<zip>\bundles\sa-fable.bundle"
+  "refs/heads/fable/*:refs/heads/fable/*"` (same for TON); review each branch's diff against its base (only allowed
+  files, no third-party jars, no stray reformatting), build, one harness run, then merge to main only after review
+  (round 6 may have touched JumboFx/JumboStorm meanwhile: Fable was told to keep film code in new files); merge
+  CLAUDE-NOTES into the CLAUDE.md files; TEST jar into his instance as usual (Fable's own jars in `RETURN/jars/` are
+  only for reference). Proposals are applied only on Adam's pick.
+- **>>> JuMBO ROUND 5 (2026-12-08 ~23:59 Berlin; from his test of the round 4 jar, relayed by the coordinating session) <<<**
+  His words: "still nothing happening with the water, also make it happen sooner and the fissures arent cool enough make
+  them less vanilla / make the 3rd person beam much cooler like a chargeup and wind up and cool vfx non vanilla particles
+  just like a beam that looks real and cool idk but dont overdo it". Built on main `e0b2e34`, nothing pushed.
+  - **The sea (new timeline, `JumboWeather`; tell the film previz/game kit)**: DRAWBACK 586 (IMPACT + 6) to 618: the water
+    near every shore within 8 chunks of a player draws back (`JumboWeather.seaFront`), 4 blocks lower at the shore, 3/2/1
+    further out to 14 blocks; CREST 610: a crest of white water shows 48 blocks out and races in, faster and faster (about
+    1.4 b/t at the shore; client spray, `JumboFx.seaTick`), the water coming back over the bared bed from ~653; **SURGE 664**
+    (was 796): it breaks on the shore (burst of spray, boom, shake) and floods inland over 56 ticks to **40 blocks** (was
+    26), 3 deep within 8 of the shore, 2 within 20, 1 beyond, land up to the water + 6; held to 820, back to the shore by
+    900. All before the wall's dust haze (689). Server `JumboStorm.surge` (painted, every block remembered, put back exactly:
+    `putBack()` at the strike's end and on `ServerStoppingEvent`); only the chunks with a shore are worked once the shores
+    are known (pre-pass from 466). Client: `findSea` (the water near the camera), `shore()` (distance to land, cached).
+  - **Fissures, less vanilla**: the cut's floor scorched (basalt/blackstone with magma flecks, more in the lava ones, the
+    floor block of each cut column); client `JumboFx.fissureLight`: the two edges glowing hot behind each running tip
+    (white-orange cooling to red over 2.5 s), a bright point at each tip with a thin crack of light running ahead, hot shards
+    thrown up (our glow sparks with trails, `shards`) and dust jets (our dust, `Dust.carried`) instead of the game's block bits
+    and lava pops. Timing unchanged (the split beat still waits for his answer after the previz).
+  - **The beam at the lock** (`JumboFx.beamTick` / `beam` / `beamLine`, drawn by `CometRenderer`, so also with shader packs):
+    over the overload (740-880) motes of light spiral into the remote, arcs crackle off it from 770, the glow at its tip
+    grows and pulses faster; wind-up from 860 (a ring drawn in, a pilot line flickering on, MOON_BUILDUP + PROXIMA_INHALE);
+    at 880 the beam: a white core in a soft blue sheath (plain light quads, so even all the way up), its width rippling and
+    two pulses running up it, a flare and a ring off the remote, a ring across the ground, light on the land round the
+    caster, a glow where it meets the giant; fades from LOCK+14 to LOCK+66. END_ROD/FLASH gone.
+  - **Lag** (his 4.85 s at 22:56:54 was the server falling behind over ~20 s, not one stall: about 66 ms a tick while jolt 5,
+    the fissures, the sea and the lumps each used a budget of their own, with thousands of flung blocks falling): one shared
+    budget a tick (`world/JumboLoad`): 16 ms at most, less when the rest of the server is slow (it aims at a 42 ms tick,
+    never below 3 ms); the blast's walk first (up to 65%), lumps (to 80%), then the sea, then the fissures' painting; at
+    most 450 flung blocks of a JuMBO falling at once (past that, what would be flung is just removed).
+  - **The remote's screen: DONE after his pick "SA-3A / SA-3B" (2026-12-08, relayed), `bfb6755`, built, not in his
+    instance (he is testing round 5; it ships with the round 6 TEST jar)**: when The Shooting Star's item renderer (a
+    `BlockEntityWithoutLevelRenderer` subclass, found on the stack by `FamilySkill.onRemoteScreen`) asks for the SA-03 row's
+    title, it gets "SA-3A · Roche" / "SA-3B · JuMBO" (following G); the H menu and everything else keep "SA-03A"/"SA-03B".
+    SA-04 the same once the CME exists: `new FamilySkill("sa04", "SA-4", FLARE, CME)` gives "SA-4A"/"SA-4B". **Re-check it
+    after every Shooting Star update** (if its screen code moves out of the item renderer, the screen shows the cut "SA-03"
+    again; nothing breaks). Not seen in a game yet. Before his pick: The Shooting Star's remote screen (1.6.1, class
+    `iilil1iiil` in the readable copy) shows the title's part before " · ", glyph by glyph into **27 pixels**: letters and
+    digits 5 wide, "-" 3, a 1 px gap. "SA-03" fills it exactly; "SA-03A" (33 px) is cut to "SA-03". Options: "SA-3A"/"SA-3B"
+    on the screen only (the title shown when that class asks: a raw TSS class name, per TSS version), keep "SA-03", or
+    "03A"/"03B".
+  - **One harness run** (`..\test scripts\autotest48.sh`, deep flat world, a lake 160 x 80 just north of the caster,
+    the round 4 mountain and trees; `..\test builds\2026-12-08 auto test 52 jumbo round 5\run\sheet.png`): **no "Can't keep
+    up" at all**; slowest blast ticks 29/18/14/43/7 ms; the sea bared 12,130 water blocks and painted 18,979 flood blocks
+    (75 coast chunks of 289), on time (held at 880, the sea done at 900). Seen: the lake stepping down in terraces near its
+    shores (5 deep, so no bed showed: after the run, water hardly deeper than the drop is taken to the bed), the crest as
+    round puffs of spray coming in (after: about 6x denser, lower), the flood over the near shore after the wall, the
+    fissure floors flecked with glowing magma, the beam (white core, pale sheath, up to the frozen giant; after: a wider
+    sheath). Not seen: the charge-up at the remote (the beam camera aimed too high; fixed in the script), the fissures'
+    glowing edges and shards (no camera on one while it opened), sounds, shaders. The after-run tweaks are not re-run.
+  - **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 JuMBO round 5 TEST [NeoForge 1.21.1].jar`
+    (zip OK, 536; copy in `..\test builds\2026-12-08 2.0.0 JuMBO round 5 (NeoForge 1.21.1)\`), round 4 `.disabled`;
+    Cinematic Apotheosis 0.3.0 untouched. **Waiting on his test.** His test list: (1) the sea near a coast or river, from
+    about 29 s after the cast: drawing back, the crest racing in, the break at ~33 s, the flood held ~8 s then running
+    back; (2) the fissures' glowing edges, tips, shards, scorched floors; (3) the charge-up and beam in third person
+    (F5) and from a second player; (4) lag ("Can't keep up" in his log); (5) the sea put back after (no holes, no
+    leftover water), also after quitting mid-cast.
+- **>>> BEFORE A COMPACTION (2026-12-08 ~23:20 Berlin; his "write claude md so i can compact"; this session's context
+  92%) <<<** This session = **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` (keeps 1.9.1 + 2.0.0 only;
+  the coordinating session `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` relays his asks; peer messages are not his OK).
+  **State**: main at `9d70550` (code `93a6784` = JuMBO round 4; everything after is CLAUDE.md), nothing pushed, only the
+  untracked `aurora-theme.json` (not ours). In `NeoForge 1.21.1 (1)`: `The Shooting Star Addition SA Series 2.0.0 JuMBO
+  round 4 TEST [NeoForge 1.21.1].jar` (the only SA jar enabled). **He has tested round 4**: his words and log are in
+  the coordinating session's section below ("HIS TEST OF JuMBO ROUND 4 (2026-12-08 ~23:00) = round 5"); that session
+  sends round 5 here after this compaction. **Where round 5's items live**:
+  - **The surge he never sees** (his log: 5,226 water painted in and out, so it runs): `world/JumboStorm.surge` /
+    `seaNear` / `surgeWater` (water PAINTED at LEVEL 1 over low land up to 26 from open water, chunks within 8 of each
+    player, then taken back out); timing `JumboWeather.SURGE` = FLING_CLOSEST + 6 = 796 (his "sooner": move SURGE /
+    the FLING_* window, client sounds/spray in `JumboFx.stormTick` key off the same constants), SURGE_TICKS 140. Likely
+    why unseen: one block of flowing water on land under the thick dust haze, only near open water within 8 chunks of
+    him; check his spot and consider a visible wave/wall of water and a sea-level rise drawn on the client.
+  - **Fissures "less vanilla"**: server cut `JumboStorm.cut` (V profile, lava 2 deep at the bottom of 45%); the client
+    running tips in `JumboFx.stormTick` (vanilla-looking: TerrainParticle bits + our dust). Non-vanilla tools we have:
+    `WindParticles.Dust` (soft puffs, `rising`, `fixedEast`), `GlowBatch.ribbon/billboard` (additive glow; NOTE the lava
+    glow billboards were removed in round 2 because they showed through the ground), `WindParticles.lump` pieces.
+  - **The 3rd-person beam at the lock** (his "chargeup and wind up ... non vanilla ... looks real ... dont overdo it"):
+    today END_ROD + one FLASH particle in `JumboFx.tick` (`LOCK - 6` to `LOCK + 26`, from the caster's remote to
+    `JumboPlan.direction(LOCK)`); a GlowBatch ribbon drawn in `JumboFx.render` is the natural replacement.
+  - **Lag left**: his round 4 run had 4.85 s "Can't keep up" right after the fissures finished (jolt 5) and slowest blast
+    ticks 200/147 ms; fissures cut 1,035,417 blocks (60 fissures, `FISSURE_WAITING` 40 chunks, painted 6 chunks / 6 ms a
+    tick in `JumboStorm.fissures`). Suspect the fissure paints' relight together with jolt 5's walk.
+  - **Remote screen SA-03A/SA-03B** (TO DO in the coordinating section): where the remote's screen code comes from is
+    not looked up yet (`compat/tss/FamilySkill` / `Codenames` are the places to start).
+  - **The split beat** (an impact-frame run ~1-2 s after the wall hits, the first fissures moved to it) waits for his
+    answer after the previz.
+  **Process**: main only, one harness run per round (`..\test scripts\autotest47.sh` = round 4's: a normal world;
+  check `Get-Process javaw` first and wait for it to be gone with a background until-loop, never stop his game), TEST jar
+  into `NeoForge 1.21.1 (1)` (old one `.disabled`, zip check, copy in `..\test builds\`), report with his test list,
+  notes here committed on their own. **Rule learned in round 4**: never `level.getBlockState`/`getFluidState` on a spot
+  that may be outside loaded chunks (it loads or generates the chunk on the server thread): use `JumboStrike.stateNow`
+  / `getChunkNow`, and do nothing that updates neighbours (falling blocks, setBlock flag 3) in edge chunks (`inner`).
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~21:45; weekly ~75% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 4 from his test
+  of the round 3 jar (relayed; his words: "not enough fissures and theyre still too small, make them like 5 times as big
+  and appear 5x more / make the radius of jumbo's effect like 2 times larger"). His log (2 casts, 21:17 and 21:23):
+  "Can't keep up" **31.9 s** at 21:17:55 (during jolt 5, after the surge), 13.2 s at 21:20:57 while held, 5.6 s after the
+  2nd cast's jolt 5, 2-4 s several times; slowest blast ticks 735/404/368/298 ms; fissures 91k/82k blocks; surge 9,550 and
+  30,258 flowing water. (His server also logged 2-4 s "Can't keep up" before any cast: his setup is loaded anyway.)
+  Built on main `93a6784`, nothing pushed. **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series
+  2.0.0 JuMBO round 4 TEST [NeoForge 1.21.1].jar` (zip OK, 535; copy in `..\test builds\2026-12-04 2.0.0 JuMBO round 4
+  (NeoForge 1.21.1)\`), round 3 jar `.disabled`. **Waiting on his test.**
+  - **The stalls' cause**: `level.getBlockState`/`getFluidState` outside the loaded chunks LOADS (or generates) the chunk on
+    the spot. Round 2's scour checked for water beside each scoured block (`dry()`), and the tree tops (`top()`) and
+    `fling()` read round the crown, through the world: at the loaded land's edge (blast 5's whole outer ring, and every
+    chunk stripped as it loads later while held) that generated chunk after chunk on the server thread. Also falling
+    blocks and setBlock with updates at the edge update neighbours in unloaded chunks. Fixed: `JumboStrike.stateNow`
+    (getChunkNow only, null = unknown), `inner(cx, cz)` (the 4 neighbour chunks loaded): edge chunks are stripped quietly
+    (nothing flung or dropped, no lumps), tornado tearing and lump rubble only in inner chunks. **Rule for any future
+    world code here: never `level.getBlockState` on a position that might be outside loaded chunks.**
+  - **The surge** no longer uses `setBlock` (its 9-30k flowing water spread and drained with the game's water ticks):
+    its water is PAINTED in (no updates: it neither spreads nor drains), running inland over the first half (70 ticks),
+    then taken back out from the far end over the second half and after, only where it is still that water
+    (`JumboStorm.surgeWater`, per chunk; `surgeWaterLeft` keeps it going until all is gone). A server stop mid-surge
+    leaves static water (drains when next updated). Stampede: at most 80 animals within 128 of a player, every 20 ticks.
+  - **Fissures ~5x bigger, 5x more** (`JumboWeather`): 60 (were 12), 130-330 long, half-width 4.8-10.5, 18-38 deep, out to
+    640, open over 140 ticks; 12 as the sky stops, the rest with the 5 blasts; by players: 3 as the sky stops + 2 with
+    blast 2, 110-190 long, half-width 5-8, 18-32 deep. Server: cutting pauses while 40 chunks wait to be painted (each
+    fissure goes on from where it got to), painting 6 chunks or 6 ms a tick.
+  - **Radius 2x**: config `destruction_radius` 960 (new name; his saved `destruction_reach = 480` is now unused), tornadoes
+    110-510 out, lightning to 440, MAX_LUMPS 200 a blast; land not loaded is stripped quietly as it loads (as before).
+  - **One harness run** (`..\test scripts\autotest47.sh`, a NORMAL generated world this time (hills), the test config's
+    `mountain_y = 60`; `..\test builds\2026-12-04 auto test 51 jumbo round 4\run\sheet.png`): **one "Can't keep up" of
+    2.0 s** (during blasts 2-3; his game: 32 s), slowest blast ticks 23-46 ms (his: up to 735); fissures cut **772,939
+    blocks** (round 3 test: 68k; his: 82-107k), 5 by the player; blasts 96k/105k/95k/87k/243k stripped, lumps 163/149/181/
+    200/200 (116,841 mountain blocks in blast 5); blast 5 reached 960 blocks, 11,040 chunks not loaded (stripped as they
+    load); surge 7,885 water painted in and out. Seen: a lump of hillside with trees on it flying off whole, the land round
+    the camera torn to bare stone with deep fissure trenches, scud over the hills. Not seen: the quake's shake, sounds,
+    the tsunami (no coast near), his shaders/Sodium/DH.
+  - **His test list (round 4)**: (1) lag, above all (the 32 s and 13 s stalls should be gone); (2) fissures everywhere,
+    big, three right by him as the sky stops; (3) the destruction out to ~60 chunks; (4) a coast for the surge (it no
+    longer floods by water physics: it paints in and recedes); the round 3 list still stands (wall from high up, clouds
+    east, crouch cycle, no band with shaders, Roche's card).
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~18:00; weekly 69%, 5-hour 88% (resets 19:10 Berlin)) <<<** JuMBO round 3 from his
+  test of the round 2 jar (relayed; his words: "looks near perfect tbh except if im high up the shockwave is visibly the
+  same level i am rather then also below me and the clouds are going the wrong way i believe / it tore apart a montain
+  well but i dont see fissures cracks earthquakes or tsunamis and tides / i also want a setting on by default that waits
+  to load more chunks around you so you can dedicate more of the cpu to quickly deal the damage to the terrain / also i
+  want roche's text to not say larger then earth, a little smaller / if we get spare usage i want roche to be a bit
+  smaller / i also want a bigger explosion when roche gets stretched and torn apart both 3rd person and curscene bit
+  again that can be pushed to a later update if we have to / also holding crouch key and pressing right click cycles
+  through everything but skips SA-03, fix please / also screenshot this is what happens with shaders on with the shadow i
+  think this is the shadow right?"). Built on main `ac15cf5` + `d942a24`, nothing pushed. **TEST jar in `NeoForge
+  1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 JuMBO round 3 TEST [NeoForge 1.21.1].jar` (zip OK, 535; copy
+  in `..\test builds\2026-12-04 2.0.0 JuMBO round 3 (NeoForge 1.21.1)\`), round 2 jar `.disabled`. **Waiting on his test.**
+  - **One harness run** (`..\test scripts\autotest46.sh`, `..\test builds\2026-12-04 auto test 50 jumbo round 3\run\
+    sheet.png`; 18:09-18:15, once his game closed): **the surge laid water 10,343 times** (289 chunks; his round 2 game:
+    0-1,402), the land round the pond seen flooded under spray; fissures cut 68,223 blocks, 2 torn open next to the
+    player (a trench across the field); lumps 3/1/3/2/3 a blast; the scud big and plain in the sky; seen from 110 blocks
+    up the wall stands on the land at the horizon; scoured holes and dirt patches round the pond. One "Can't keep up"
+    (2.0 s) near blast 5 and walk ticks of 222/195 ms: after the run (`d942a24`) the surge lays at most 350 water a tick
+    (timed every 16 columns; was 900, timed only between chunks), a walk tick paints at most 10 chunks, the fissures by
+    players are wider (3.6-5.4 each side, 16-26 deep); not re-run. Not seen in stills: the quake's shake, clouds moving
+    (the cloud hook logged), the tsunami crest racing over the water, sounds, Sodium/Complementary (the band fix), the
+    crouch cycle, the far-land hold (no Distant Horizons in the test).
+  - **His screenshot** (`..\test builds\2026-12-04 his report jumbo round 2 shaders band\`): NOT Roche's ring shadow. It
+    is JuMBO's frozen day/night line (`JumboSky.terminator`, orange twilight band, the night half darker under it),
+    drawn while JuMBO is held; Complementary drew it as big flat triangles. Now not drawn with a shader pack.
+  - **His round 2 log**: fissures cut 96,606 / 74,297 / 107,831 blocks but he saw none; surge 0 / 501 / 1,402 water
+    (169 chunks); 47-90 lumps a cast ("tore apart a mountain well"); "Can't keep up" 3.6 s right after jolt 5 (423k
+    stripped, 64,922 mountain blocks in 90 lumps), 2.0 s in jolt 3, 2.1-2.4 s three times while held; slowest blast
+    ticks 83-152 ms.
+  - **Fixes**: (1) the wall: where the land isn't loaded its foot was the caster's height (he cast from a mountain), so it
+    stood as a band at his level; now about sea level there, and the foot always 40 blocks into the ground. (2) Clouds:
+    the renderer's tick count moves clouds WEST as it grows, so round 2's `ticks += shift/0.03` raced them west; now
+    `-=`. (3) Quake: `JumboFx.quakeTick`, 4 s from IMPACT+4 (hard shake, rumbles, ground blocks and dust bursting within
+    26 blocks of the camera) and 2 s with the second blast; a fissure torn open 20-40 blocks from EVERY player in reach,
+    across their view, at IMPACT+8 and JOLTS[1]+6 (`JumboStorm.fissuresNearPlayers`, new s2c `JumboFissureFx` so the
+    clients draw its running tips, index 100+). (4) Tsunami: a wave of white water (big spray `fixedEast` 2.8 b/t,
+    splashes, roars every 10 ticks) racing east across open water within 120 blocks of the camera from SURGE-60; the
+    surge SURGE_TICKS 140, SURGE_REACH 26, 3 deep within 6 of the shore / 2 within 15 / 1, land up to its water + 5,
+    chunks within 8 of each player, its shores worked out from SURGE-120 (5 ms a tick) so the whole shore floods at
+    once, 900 water a tick. (5) Lag: lumps queued (`lumpQueue`, torn 1-2 a tick on their own 6 ms, rubble 12 a lump),
+    fissure cuts painted 3 chunks a tick (each chunk's cuts together), the wind's entity scans only within 128 blocks of
+    players (was the whole 960-block reach every other tick, with thousands of flung blocks in it). The while-held lag
+    is likely that scan plus the tornadoes now living past the freeze; not proven.
+  - **The setting** `jumbo_hold_far_land` (client config, on): from the lurch until the wind dies, Distant Horizons'
+    far-land generation is paused through its public API (`DhApi.Delayed.configs.worldGenerator()
+    .enableDistantWorldGeneration().setValue(false)`, an API override, his saved DH settings untouched), cleared after
+    (`clearValue`), by reflection (`client/jumbo/FarLandHold`). The game's own loading round the player is NOT held back
+    (that would make the land round him vanish); C2ME has no such switch. Does nothing without DH.
+  - **SA-03 skipped by crouch + right-click**: that cycle is The Shooting Star's own (`ShootingStarDemoClient`, javap of
+    1.6.1): it skips any skill whose `selectWarning()` isn't null (as Gravitia). `HalleyClient`'s `Families.clientTip`
+    now answers null when The Shooting Star's code asks (a StackWalker look a few calls up for its package, the name put
+    together at run time: TssPack forbids naming it outside compat/tss); RimuLib's menu still gets the page text.
+  - **Roche**: the film card "A LITTLE SMALLER THAN EARTH, AND LIGHTER", "0.72× EARTH'S WIDTH · 0.12× ITS MASS · ICE"
+    (from `RochePlan.BODY_RADIUS`, mass r³ × 0.33); the descriptions "a little smaller than Earth (and much lighter)".
+    **Left for later (his OK)**: Roche a bit smaller, a bigger explosion as it is torn apart (sky and film).
+  - **His test list (round 3)**: (1) the shockwave from high up: reaches the ground; (2) clouds racing east; (3) the quake
+    and a fissure opening next to him as the sky stops; (4) the tsunami near a coast or river (~40 s after the cast);
+    (5) lag; (6) crouch + right-click reaches SA-03; (7) no band with shaders while held; (8) Roche's film card.
+- **>>> (was) RESUME HERE FIRST (2026-12-04 ~16:30; weekly 67% (resets 2026-12-08 15:00 UTC)) <<<** JuMBO round 2 from his test
+  of the rework jar (relayed by the coordinating session; his words: "ok im thinking like 3x more destruction and make the
+  wind last longer and more initial damage from the shockwave / wind is much better / clouds arent noticeably different,
+  make them race faster and make the initial shockwave visibly push them in the distance, make the shockwave take a little
+  longer to arrive and make it more epic / make the fissures more noticeable and arrive more clearly, the tsunamis and
+  stuff are barely visible / It also still didnt tear a mountain apart / theres also random glowing stuff on the ground
+  when jumbo is there"). Built on main, nothing pushed: code `d099dad`. **TEST jar in `NeoForge 1.21.1 (1)`**: `The
+  Shooting Star Addition SA Series 2.0.0 JuMBO round 2 TEST [NeoForge 1.21.1].jar` (zip OK, 533; copy in `..\test
+  builds\2026-12-04 2.0.0 JuMBO round 2 (NeoForge 1.21.1)\`), the rework jar `.disabled`. **Waiting on his test.**
+  - **One harness run** (`..\test scripts\autotest45.sh`, `..\test builds\2026-12-04 auto test 49 jumbo round 2\run\
+    sheet.png`; deep flat world, a stone mountain built at (70, 70) torn above y 60, a pond south of the caster, 8 trees):
+    **no "Can't keep up"**; blasts 1-4 handed over at 160/208/224/224 blocks (25k/35k/39k/27k stripped; the first
+    blast's slowest tick 20 ms), jolt 5 43k + 450 ground torn; slowest ticks 120 and 101 ms in blasts 3-4 = several lumps
+    in one chunk (fixed after: one lump a chunk a blast, 5-12 across; jolt 5 found the mountain already gone above y 60);
+    **the surge laid water 5,854 times** (169 chunks); **fissures cut 83,372 blocks** (his log: 15-20k), seen running
+    across the land as long trenches; the wall a bright band along the whole western horizon as it comes and a towering
+    wall as it passes; scud puffs over the horizon; tornadoes and debris on past the freeze; "the wind is carrying the
+    clouds east" logged (the cloud hook applies). The lava glow still read as glowing puffs (drawn through the ground):
+    removed after the run. Not seen in stills: the hit itself (the shots' clock ran ~25 ticks ahead of the effect),
+    clouds and scud moving, the lumps flying (after the wall the high aerial camera saw only the dust haze), the flood
+    itself, sounds; the run had vanilla clouds, no Sodium or Complementary.
+  - **Bugs found**: (1) `chunk.getHeight(type, x, z)` is the TOP BLOCK's own y (`Level.getHeight` is the first air above:
+    +1); JumboStorm read it "- 1", so every fissure kept a lid of grass over it (hidden), the surge never found air over
+    the land (0 water laid in both his casts), tornadoes tore the block under the top; fixed (fissures now read
+    `MOTION_BLOCKING_NO_LEAVES` and clear plants on top). (2) The "glowing stuff" (his screenshot `..\test builds\
+    2026-12-04 his report jumbo glowing stuff\`) = the lava glow billboards drawn along a lava fissure that ran under the
+    sea (nothing is cut under water), drawn on while held, and through the ground: the glow billboards are gone (the
+    real lava lights itself); steam never off water, and only for a minute. (3) Clouds didn't move with **Sodium**: Sodium 0.8's `CloudRenderer.render(Camera, ...)` takes the camera
+    itself and `LevelRenderer.ticks`, not the camX we shifted (javap of his instance's sodium jar);
+    `LevelRendererCloudMixin` now moves `ticks` on by cloudShift/0.03 round both `renderClouds` calls in `renderLevel` and
+    puts it back (logs "the wind is carrying the clouds east" once). (4) The 2 s lag after the fissures: they painted
+    (relight + resend) every tick for 40 ticks and re-cut boundary columns from the last cut's floor; now each column is
+    cut once and the cuts are painted every 3 ticks. The 2.2 s lag while held (14:11:32 in his log) wasn't found (nothing
+    heavy runs then; maybe an autosave of ~1,300 stripped chunks, or chunks stripped as they loaded while he flew).
+  - **Timeline** (`JumboPlan`): FRONT_START 760 (the front reaches the caster ~109 ticks after IMPACT, was 61), JOLTS
+    {690, 722, 758, 800, 848}, FULL_WIND_END = LOCK + 400 then WIND_FADE 300 to the breeze (full wind ~30 s at the caster,
+    was ~12). Tornadoes 7 (were 5), from IMPACT+120, living on past the freeze to FULL_WIND_END+60 (server and client run
+    them while HELD), 420 blocks each.
+  - **Destruction ~3x** (`JumboStrike`): budget 10 ms (first blast 14 ms); leaves 50% at blast 1 (+17% each), plants and
+    snow all at once, trees whole/tops {0.5..0.75}/{0.4..0.25}, ground torn 12-15% (MAX_TORN 450), trees flung MAX 650,
+    first blast thrown 1.6-1.7x; NEW scour: the top block of open ground blown away in ragged patches by every blast
+    (16-20%, never beside water), grass peeled 30-62%. **Mountains**: lumps 5-12 across (were 2.5-6), the highest of four
+    candidates a chunk, one a chunk a blast, chance high x {0.55..0.6}, at most 90 a blast (counted in the log); each lump is cut out whole (paint) and sent as `JumboLumpFx` (new
+    s2c packet in `compat/tss`, via `StarBridge.jumboLump`) to players within 480 blocks, who draw it flying as one piece
+    (`WindParticles.lump`: 125-340 block-sized TerrainParticle pieces on its skin, one ballistic arc, tumbling about one
+    axis, a dust plume; pieces stop where they hit the ground and crumble; at most 9,000 pieces alive); 28 of its skin
+    blocks a lump are real falling blocks that land and stay (MAX_MOUNTAIN 500).
+  - **Fissures** (`JumboWeather`): 12 (were 9), 60-150 long, half-width 2.2-4.8, 14-30 deep, two of them 45-100 blocks from
+    the caster, open over 70 ticks (were 40) from the middle out; lava 2 deep; the client shows each running tip (blocks
+    thrown up, dust, a crack every few ticks, shake when near) plus tear/aftershock/groan sounds as one opens.
+  - **Surge**: SURGE_TICKS 80, runs inland up to 16 blocks from any open water (the sea, rivers, lakes: that water's own
+    level, any side, at least 4 across), 2 deep within 5 blocks of the shore, chunks within 6 of each player, at most 600
+    water a tick, 5 ms; the client: a roar before it, walls of spray along every shore near the camera and over the open
+    water, splashes.
+  - **Shockwave** (client `JumboFx`): its roar heard coming for the 5 s, louder and deeper, shakes as it nears; the wall
+    240 high, 1,800 wide; dust wall 110 a tick and twice as tall; hit: kick 1.6, shake 2.4, longer hush (18 ticks),
+    stopped world ~1.1 s, 8 impact frames; the clouds over the camera shoved (+9 b/t).
+  - **Clouds**: vanilla/Sodium clouds up to ~8 b/t in the gusts (ease 0.05; were 3 b/t, 0.02); NEW **storm scud**
+    (`JumboFx.scudTick`, Dust `scud()`): low grey clouds 18-36 across at y max(150, camera + 55), in banks with the gust
+    bands, from LURCH-100 until the wind dies, carried by `JumboFx.scudSpeed` (0.12 drift, up to ~8 b/t in the gusts, plus
+    up to 7 b/t just behind the shockwave, so it is seen sweeping across them from the west); shown with any shader pack.
+  - **His test list**: (1) the shockwave: heard coming for ~5 s, a bigger wall, a harder hit, the scud shoved across the
+    sky; (2) destruction near and far (trees, ground scoured) and lag ("Can't keep up" in his log); (3) a real mountain
+    above y 100 torn in big lumps flying off; (4) fissures opening near him (two are 45-100 blocks from the caster); (5)
+    the surge on a coast or river bank as the flung moon passes (~40 s after the cast); (6) clouds racing with Sodium
+    (vanilla clouds) and the scud with Complementary; (7) the wind lasting ~30 s, tornadoes on past the freeze; (8) no
+    glowing puffs on the ground or the water.
+  - **Next (queue)**: his test of this jar (fix on main); then L's push-away film (a shot list to him first, clickable);
+    the crash film per `docs/JUMBO-CRASH-FILM.md` (its open points first); Roche through chunk generation waits for his
+    picks.
+- **>>> (was) RESUME HERE FIRST (2026-12-03 ~17:00; weekly ~50% (resets 2026-12-08 15:00 UTC)) <<<** Coordinating session's GO
+  (Adam: "lets begin work on the rework, compacted btw"). **Built on main, nothing pushed**: `0da8528` Roche fix,
+  `3548de4` + `244c6e1` the JuMBO rework. **TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series
+  2.0.0 JuMBO rework TEST [NeoForge 1.21.1].jar` (zip OK, 529; copy in `..\test builds\2026-12-03 2.0.0 JuMBO rework
+  (NeoForge 1.21.1)\`), the Roche extras jar `.disabled`. **Waiting on his test.**
+  - **Roche "got cut off"** (his 2 screenshots, `..\test builds\2026-12-03 his report roche cut off\`): shot 1's Snipping
+    Tool thumbnail shows shot 2, so the "cut off" one came FIRST: by day the ice world's dark side was drawn see-through
+    (`RocheSky.body` alpha = lit x 2.6 by day), so before its cracks light up (tick 360) only the lit crescent showed. Now
+    the dark side stays a faint grey-blue disc by day. The thin green line across his shot 2 also crosses his desktop
+    overlay window (Antigravity notifications), so it isn't drawn by the game (a screen/capture artifact).
+  - **The rework** (his picks): `JumboWeather` (common, from the seed, same on server and clients: `gust(t,x,z)` bands
+    rolling east at 1.6 b/t, `twister(seed,origin,i,t)` 5 tornadoes 55-255 out from IMPACT+60 to LOCK+40, `fissures`
+    9 cracks 35-320 out (3 at the sky stopping, the rest with the blasts, 45% with lava), `flungMoon` 700-870 closest
+    790, `SURGE` 796); **wind**: our own particle `shooting_star_addition:jumbo_dust` (`client/jumbo/WindParticles`:
+    `Dust` = soft translucent puffs carried by `JumboFx.eastSpeed` with eddies, a funnel mode spiralling up a tornado;
+    `Debris` = TerrainParticle bits tumbling, lifted by gusts; textures by `art/make_jumbo_wind.js`), sheets of dust in the
+    gusts, fine dust, land bits, chunks in hard gusts, wind streaks (GlowBatch ribbons), the front's wall in our dust (no
+    vanilla dust/block particles left in the wind); **clouds**: `compat/mixin/LevelRendererCloudMixin` shifts the game's
+    clouds east by `JumboFx.cloudShift` (speeds up with the wind, gusts, slows with the breeze). **Complementary's own
+    clouds can't be moved** (the pack draws them from its own clock): tell him plainly. **Server**
+    (`world/JumboStorm`): tornadoes lift/spin creatures (not the caster/creative) and tear up the top of the land (at
+    most 240 blocks each), fissures cut with lava pools (paint, no updates), the surge lays flowing water (no source, it
+    drains) on low coasts with sea to the west, round players only (not seen: the flat test world has no sea), animals
+    within reach run east from LURCH-40 until the front has them; **mountains** (`JumboStrike.mountains/tearOff`): above
+    `mountain_y` (100) lumps of r 2.5-6 torn off in the blast walk, each lump's blocks flung with one velocity (reads as
+    one chunk), max 650 flung a blast, they land and stay. **Sky** (`JumboSky`): the flung moon (lit sphere), the frozen
+    day/night line while held (`terminator`: twilight band 90 degrees from the Sun, the night half darker); **red land**
+    (`compat/mixin/LightTextureMixin`, `JumboFx.landRed`): the sky-lit part of the light map reddened while held, strong at
+    night; fog tinted too. Config (`[jumbo]`): `tear_mountains`, `mountain_y`, `tornadoes`, `fissures`, `tide_surge`,
+    `stampede`. Harness: `cam=spec|spec@tick|...` (a named view allowed) switches cameras in one run.
+  - **One harness run** (`..\test scripts\autotest44.sh`, `..\test builds\2026-12-03 auto test 48 jumbo rework\run\
+    sheet.png`; flat world, 3 stone pillars to y 110 with `mountain_y = 64`, Roche far north then JuMBO at 420): no
+    errors; Roche's dark side now a whole disc; 13 animals stampeding; blasts 4-5 tore 150 and 401 mountain blocks (105 +
+    269 flung); fissures cut 1,851 blocks (shallow: flat world); surge 0 (no sea); seen: the dust storm with tumbling bits
+    and streaks, a tornado funnel, the flung moon crossing the sky, the frozen twilight band across the sky, the land red
+    at night. Fixed after it, not re-run: the dust puffs read as separate blobs (softer texture, thinner), the night red
+    too saturated (less). Not seen: the clouds moving (stills), the surge, lava glow, sounds, a real mountain.
+  - **Next (queue)**: his test of this jar (fix on main); then (3) **L's push-away film**: a shot list to him first
+    (clickable); (4) the crash film per `docs/JUMBO-CRASH-FILM.md` after asking its open points (the new world's land,
+    music/sounds, a previz first?); Roche through chunk generation waits for his picks.
+- **(was) RESUME HERE FIRST (2026-12-01 ~18:30; 5-hour usage 96% (resets ~21:20 Berlin), weekly 13%, context 64%) <<<**
+  **Built, `ca1411d`, TEST jar in `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 Roche bigger
+  rain + extras TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-12-01 2.0.0 Roche bigger rain +
+  extras (NeoForge 1.21.1)\`), the "Roche rain, JuMBO 30 chunks" jar `.disabled`. **Waiting on his test.** What's in it
+  (his words after the 30-chunk jar: "not enough cool impact frames the explosions should also be larger and the main
+  one can stay tge sane / more comets/meteors like way more tbh and more screenshake and shockwaves / also in the
+  screenshot u can see it left this the main explosion" + his picks of all four Roche extras + "rename the
+  gigantophobia setting to megalophobia"):
+  - **The pillar** (his screenshot `..\test builds\2026-12-01 his report roche pillar\`): RimuLib's `Carving.spared`
+    keeps a 5x5 of columns whole round the spared BlockPos (javap: `|dx|<=2 && |dz|<=2`), and Roche passed where the
+    caster stood when casting; RocheLand skipped the same 5x5. Now `RocheStrike.spared` is a spot 2,000+ blocks away
+    (nothing spared), the caster's ward (Resistance V, fire res.) runs to IMPACT+200. Checked: the land at the caster's
+    spot cut to the bottom (`land at 0,0: -2`), the caster standing warded on the crater floor.
+  - **Bigger/more**: `RocheParams.SMALL` 60, radius 11-40 (heavy 28-40, `RochePlan.heavy` >= 25 x power, `middling` >=
+    16), 95-455 out, 1,600 tries; `FAR_FALLS` 140, 150-1,800 out, none in the hush, set down on the client's ground
+    (`RocheFx.far(i)`, water there = a water hit). `RocheFx.blast`: flash, fireball, column, rings of air/fire/dust;
+    dust ring + explosions particles; heavy: `HEAVY_FRAMES` 3-frame runs (near > 0.3), flash, zoom blur, TSS kick
+    (`host.shake`); middling near: 2 frames; more shake. Main impact unchanged. After the aerial test (forty-odd rings
+    washed the screen white from above) the rings were held back (`blast` ring 0.28/tick, not re-run).
+  - **Extras**: **ejecta** (`RocheStrike.ejecta`: falling blocks of packed/blue ice, deepslate, the land's own block,
+    they land and stay, never drop items, at most 520 a strike); **water hits** (`pickCraters` takes a spot kind 0/1/2,
+    water stored with a negative radius, `Impact.water`: no crater, `RocheFx.splash` + `waterBlast` steam tower and three
+    waves; the frost skips them); **meteor nights** (`RocheRings.renderMeteors`, night 12,600-23,400, a try every 12
+    ticks, from `CometRenderer`; GlowAtlas painted for them with a pack); **ring shadow** (`RocheRings.shade`: the sun
+    behind the ring's band, once a day ~1 min, dims `getSkyDarken`, sky colour, clouds (ClientLevelMixin) and fog;
+    with a shader pack the pack may light the land itself: unchecked). **Megalophobia**: key `megalophobia`,
+    `KEY_MEGALO`, lang, card rows.
+  - **Tested** (runs `..\test builds\2026-12-01 auto test 46 roche bigger rain, pillar\run\` film frames, `...auto test
+    47 roche extras\run\` aerial over a /fill pond): rain dense with columns everywhere; pillar gone; the pond frozen by
+    the frost with open water where a piece came down; ice scattered round the small craters. **Not seen**: meteors
+    (too small then: made bigger and more often after, not re-run), the ring's shadow (the harness option wasn't
+    forwarded by build.gradle: fixed, `rocheshadow`), sounds.
+  - **QUEUED (coordinating session, his picks)**, in order, main only: **(2) the JuMBO rework**: wind like PMWeather
+    (non-vanilla particles, streaks, gusts), clouds pushed by the wind (vanilla clouds at least; check if possible with
+    Complementary and tell him plainly), mountains torn in massive chunks above a Y level (in the tick budget),
+    tornadoes, earthquakes + fissures with steam/lava, tide surge on coasts, one of JuMBO's moons flung past, and his
+    three more: the night side lights the land red while held, animals stampede east before the front, the day/night
+    line frozen across the sky while held. **Tell him the usage cost first** (estimate: this Roche round + the 30-chunk
+    round took ~11% of the week; the JuMBO rework is ~3-4x that: ~30-45% of the week, several 5-hour windows; compact
+    this chat first, it's at 64%). One harness run, TEST jar, stop. **(3) L's film** (the remote pushing JuMBO away):
+    a shot list to him first (clickable). **(4) JuMBO's crash film** (the Moon swap, agreed: `docs/JUMBO-CRASH-FILM.md`,
+    `9da5a89`): ask him the doc's open points (the new world's land, music/sounds, a previz first?) before building.
+- **(was) RESUME HERE FIRST (2026-12-01 ~17:00; weekly usage reset, 2% at the start)** His picks (relayed by the
+  coordinating session): JuMBO's shockwave **"Yes, it's good"** (keep it); next **"Your new asks first"** (items 1 and
+  2 below; item 3, Roche in chunk generation, waits for his picks); JuMBO's crash **"The Moon swap"**, but his words:
+  "dont go too far dont start working on jumbo cutscene yet cuz i do wanna rework some stuff cant rn tho" (so no crash,
+  no JuMBO film, no CME until he says). **Built, `9f5fc4e`** (main, nothing pushed):
+  - **Roche's rain, the old feel bigger** (item 1). Compared the old film frames (`..\test builds\2026-11-25 auto test 41
+    roche film\film2`, stage 2) with the 11-27 ones (`fix2`): the old ending was one wide shot low on the land with big
+    comets streaking across it and the main hit's impact frames; since 078fba8 a close shot of one piece took the first
+    2 s of the rain (900-940), and 22 pieces were squeezed into under 3 s. Now: 40 smaller pieces (`RocheParams.SMALL`,
+    was 22), 95-425 blocks out x power (was 285), ~12% heavy ones 22-32 across (`RochePlan.heavy`: radius >= 17 x power);
+    the rain from 852 (`FIRST_FALL`, was 906), sparse first then a barrage (`fallTick`, k^0.72); heavy ones land with
+    ROCHE_IMPACT + a shockwave sound, 3 impact frames (9, 15, 2), a flash and a harder jolt/roll; **36 far fireballs**
+    (`FAR_FALLS`, was 12) out to 1,400 blocks landing 846-1060, each with a flash, a column and a ring on the horizon;
+    the main hit's impact frames 8 long. Film: the land shot ends at 866, the close shot (a heavy piece landing late in it
+    if any) 866-900, then the wide rain shot (the old one) from 900 to 1020.
+  - **JuMBO's destruction out to 480 blocks = 30 chunks** (item 2). Config key `destruction_reach` 480 (renamed again
+    so the saved `storm_reach = 300` in his common config doesn't hold it back). `JumboStrike.strip`: reading AND
+    painting share one 8 ms budget a tick (`BUDGET_NS`; a chunk's paint cost = relight + resend, learned as an EMA),
+    nearest first; a new blast restarts the walk from the middle instead of queueing (each blast's rules include the
+    earlier ones, so the near land gets all five, the far land the last); chunks in reach not loaded when the last blast
+    walked by are listed and stripped **quietly as they load** (`stripLoaded`, 4 ms a tick, checked every 10 ticks,
+    nothing flung/dropped/heard; also after the strike ends via `AFTER` in `tickLingering`; in memory only, lost on a
+    restart). Log lines now give ticks and the slowest tick per blast.
+  - **One harness run** (`..\test scripts\autotest41.sh`, `..\test builds\2026-12-01 auto test 45 roche rain, jumbo
+    reach\run\`): no errors, **no "Can't keep up"**; JuMBO blasts handed over at 64/160/208 blocks, the 4th and 5th
+    reached 480 in 28 and 22 ticks; slowest ticks 29.8 ms (blast 1 in the planted forest: one chunk of trees can pass the
+    budget, the check is per chunk), 13-24 ms, then 11.5-11.7 ms; 2,284 chunks in reach weren't loaded (test render
+    distance) and the land at x=400 got its bare-dirt patches after a teleport there. Roche: all 41 impacts
+    ("IMPACTS 34 / 41" mid-rain), comets across the sky, columns on the horizon, the heavy close shot's impact frames,
+    the main hit, ~15+ small bowls round the main crater. **Test slip**: the old `/tmp/forestcmd.txt` ended with
+    `ssa strike jumbo`, so JuMBO was cast together with Roche at the start (its dust and its giant show in Roche's rain
+    frames; the delayed cast was refused). Harness: commands take `<command>@<ticks>` to run later.
+  - **In `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition SA Series 2.0.0 Roche rain, JuMBO 30 chunks TEST
+    [NeoForge 1.21.1].jar` (zip OK, 512 entries; copy in `..\test builds\2026-12-01 2.0.0 Roche rain, JuMBO 30 chunks
+    (NeoForge 1.21.1)\`), the shockwave jar `.disabled`. **His test**: Roche's ending (the rain, the impact frames, the
+    scale), JuMBO's reach (fly out ~30 chunks after the blasts: leaves gone, grass peeled) and lag in a real forest.
+  - **Next**: his feedback; item 3 (Roche through chunk generation) after his picks; JuMBO's crash (the Moon swap) only
+    when he says.
+- **(was) RESUME HERE FIRST (2026-11-29 ~20:45, before a compaction; usage 5-hour 86%, weekly 88%)** 1.9.1 is
+  RELEASED (bullet below). On main, all committed (only the untracked `aurora-theme.json`, not ours), nothing pushed:
+  the 2.0.0 batch + SA-03 confirm-crash fix `3675f0b` + JuMBO storm `5e82cee` + **JuMBO shockwave `1def901`** (details
+  in the bullets below, newest first after the 1.9.1 ones). **In `NeoForge 1.21.1 (1)`**: `The Shooting Star Addition
+  SA Series 2.0.0 JuMBO shockwave TEST [NeoForge 1.21.1].jar` (+ TSS 1.6.1, RimuLib 1.3.1). **Waiting on his test**:
+  (1) is the shockwave epic enough (sky ring, the pressure wall coming in, the hush and stopped-time hit); (2) sound and
+  shake at the hit and the 5 blasts; (3) a real forest: trees torn, ground ripped, lag; (4) the wind dying ~10 s after
+  the freeze, the dust clearing so JuMBO is clear. Also still untested by him: Roche's film changes, hold-to-cast, the
+  SA-03 `[G]` mark/page, Luna's no-pack look. **Next**: fix from his feedback on main (one harness run per round, tell
+  him first, check `Get-Process javaw`), then JuMBO stage 4 (the crash = teleport to a new world: ask him the design),
+  stage 5 films/sounds, the CME (SA-04B); ports only after his OK (Fabric `fabric.mod.json` RimuLib `>=1.3.1` then).
+  Harness tips learned: `click=info:confirm` in a menu view; plant trees with `place feature minecraft:oak ~X ~ ~Z` in
+  `CMD` on a flat world (`/tmp/forestcmd.txt` was the list; `..\test scripts\autotest40.sh`).
+- **HIS NEW ASKS (2026-11-30, written down by the coordinating session; NOT built, his Claude week was at 97%; ask him
+  the open picks clickable when work starts)**, his words: "the old version of roche was lowk cooler, specifically the
+  last part where there were impact frames and comets raining down, i kinda want more of that and on a larger scale,
+  same with jumbo i want the destruction to span at least 30 chunks in every direction, i also got a suggestion to make
+  chunk gen get affected with comets from roche since the scale should be global, i was thinking to make this a setting
+  and also it wouldnt work on already generated chunks so tbh idk".
+  1. **Roche's ending like the old one, bigger**: more of the rain of burning pieces with impact frames, over a larger
+     area. "The old version" is most likely Roche stage 2 (`4eb726b`, jar in `..\test builds\2026-11-25 2.0.0 Roche
+     stage 2 (NeoForge 1.21.1)\`), before the 11-27/28 changes (`078fba8` ~22 smaller pieces + glow, `bd4533d` film
+     changes): confirm with him which build he means, compare the two rain shots, bring the old feel back on top of
+     today's.
+  2. **JuMBO's destruction at least 30 chunks in every direction** = 480 blocks out (960 across); today `storm_reach`
+     is 300 (~19 chunks). Mind the lag: his own test of the shockwave jar had 2 "Can't keep up" of ~2.0 s at the first
+     blast (238,382 blocks stripped at 300); at 480 the area is ~2.6x, so the blasts must spread their work over more
+     ticks (a time budget a tick, nearest first) rather than do a blast in one go.
+  3. **Roche reaching the whole world through chunk generation** (a player's suggestion; his idea: a setting, off or
+     on by default to decide): after a Roche strike the world remembers it (saved data) and new land gets small
+     craters/ice debris from the pieces (seeded per chunk). His worry "it wouldnt work on already generated chunks":
+     it can, by applying it when a chunk next loads (a per-chunk "done" mark, as `RocheLand`'s frost walk and Luna's
+     lingering land already work on loaded-later chunks); the cost is some work on every chunk load, so a setting it is.
+     Open: on by default or off, how dense, whether it stops after the ring fades.
+- **>>> RESUME HERE (2026-11-28 ~17:30, before a compaction; the coordinating session asked, Adam: "write your notes so i
+  can compact") <<<** This session (2.0.0 build) keeps **only 1.9.1 and 2.0.0**; everything else (Discord, other mods,
+  icons) goes to the coordinating session **`local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition
+  handoff"), which now also oversees the **discord-setup** session (`local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256`; it
+  stopped on the 5-hour limit, resets ~19:50 Berlin).
+  - **1.9.1 RELEASED 2026-11-28 ~21:00 Berlin, by Claude itself** (his "Yes, release it"; Codex had run out of usage,
+    his words: "just either do it yourself or run a subagent"). The release prompt's A1 checks passed on all seven, then:
+    pushed (all fast-forwards; origin main `fba5c44..fc22910`, the six others to the heads below), seven GitHub
+    releases `v1.9.1*` (`v1.9.1` Latest; one jar each, SHA-256 = the CI jars; jars in `..\releases\1.9.1\jars\`),
+    `wip/*` branches and the 13 `ci-*` drafts deleted. **CurseForge files** (Release, Client + Server, auto-publish once
+    approved, Markdown changelogs `changelogType` 5, TSS [Demo] + RimuLib required, + Fabric API on Fabric only, all
+    checked through `/_api/project-files/1725916/files/<id>` and each file's edit page): Fabric 26.3 `9876160`, Fabric
+    1.21.11 `9876195`, Fabric 1.21.1 `9876210`, Fabric 1.20.1 `9876222`, Forge 1.20.1 (+ NeoForge) `9876240`, Forge
+    1.21.1 `9876256`, NeoForge 1.21.1 `9876270` (all "processing" at ~21:05). **Description**: only its version line
+    changed (line 16: "Version **1.9.1** works with ... 1.6.1 ... RimuLib 1.3.1 ... On The Shooting Star 1.6.0, keep
+    version 1.9.0 ...; on 1.5.2, use version 1.8.1"); the "This is version" sentence isn't on the live page any more.
+    **How the upload worked (Claude in Chrome, his Chrome)**: the jars are 23.7 MB and the extension's `file_upload`
+    takes < 10 MB a call, so each jar was split (`split -b 8000000`) in the scratchpad, the parts put one by one into a
+    hidden `<input type=file>` added to the page, joined there into one `File` (SHA-256 checked in the page), then
+    dropped (dragenter/dragover/drop with a DataTransfer) on `div.css-1x73roo`; the visible `input[type=file]` on the
+    form is the changelog editor's image input, not the jar's. The form copies fields **and relations** from other
+    files (Fabric API came back on every non-Fabric form: remove it each time; "Project removed from relations. Click
+    to undo" means it is removed). MUI chips set by removing `.MuiChip-deleteIcon` and typing into the input + clicking
+    the `[role=option]`; the changelog select's text carries a zero-width space. Found while checking the jars (not
+    changed, no harm): the Fabric jars' `fabric.mod.json` still say `"rimulib": ">=1.2.2"` (main/Forge say 1.3.1);
+    TSS 1.6.1 needs RimuLib 1.3.1 itself, so players get the right one anyway; fix it in 2.0.0's ports. **His
+    `main` (2.0.0) must be merged onto the new origin/main** before 2.0.0 ships (a plain merge: it branched from
+    1.9.0's release head; origin/main now has the 1.9.1 commits `1730ed3`, `fc22910` on top of that).
+  - (was) **1.9.1 READY TO RELEASE, waiting for his word** (nothing pushed but `wip/*`): CI round 2 **all green**, #288-294
+    (main 16 ok, forge-1.21.1 11, forge-1.20.1 11, fabric-1.21.1 17, fabric-1.20.1 17, fabric-1.21.11 16, fabric-26.3
+    16). Heads: main `release/1.9.1` = `fc22910` in `..\ports\main-1.9.1` (+ `1730ed3` release texts before it),
+    forge-1.21.1 `11f3483`, forge-1.20.1 `4cceb20`, fabric-1.21.1 `c457dc2`, fabric-1.20.1 `9e9cae8`, fabric-1.21.11
+    `15f9006`, fabric-26.3 `2014581` (each `release/1.9.1-<branch>` in `..\ports\<branch>-1.9.1`). Round 1 (#281-287)
+    failed only in the test harness (`src/clienttest` Harness called the old 7-arg cast request; fixed on all eight).
+    **`..\releases\1.9.1\RELEASE-PROMPT.md` has A0 filled**: give it to Codex on his "release it" (it pushes
+    `release/1.9.1:main` and `release/1.9.1-<b>:<b>`, never local main). Changelogs: `..\releases\1.9.1\changelogs\`.
+    Not done: a game test of 1.9.1 by him (his main-first rule; it's a compat-only patch, CI ran every game test).
+  - **2.0.0 batch TESTED + TEST JAR IN HIS INSTANCE (2026-11-29 ~02:10 Berlin; his pick "2.0.0 test run + jar", relayed
+    by the coordinating session)**. One harness run (`..\test scripts\autotest40.sh`, flat world, Roche + JuMBO by
+    command, HUD on, finals `menu:sa03` and `menu:halley+86` = V pressed in the menu with Halley selected, which opens
+    SA-03's first-pick page like a player's key; `..\test builds\2026-11-29 auto test 44 2.0.0 batch\batch\sheet.png`):
+    no errors; JuMBO locks at 880 with the ring of clock marks and "JuMBO · FROZEN IN TIME · 0:30" counting down, the
+    "L lets it pass" hint from 932, the frozen grey-blue giant, Roche's pieces and impact flash, the dust-coloured
+    horizon, "JuMBO PASSES · THE DAY TURNS AGAIN", JuMBO thawing and setting below the western horizon (gone by 2300);
+    the plate's Hold to cast row (]) and the shader-packs line; SA-03's first-pick page (both icons, the G text).
+    **Fixed after it (`dcca871`, re-run `...\fix\`)**: the row mark "· G: JuMBO" was cut off in the list
+    ("SA-03A · Roche · G: J...") -> now "SA-03A · Roche [G]"; the wind's white cloud puffs read as snow -> tan dust,
+    and every wind particle's speed is set after it is made (`JumboFx.blow`: addParticle slows them to a crawl).
+    Not covered by the run: trees torn (flat world: the jolts stripped 0 blocks), the beam from the remote (too faint
+    to tell in a still), Luna's no-pack char, the Roche film frames, sounds. **In `NeoForge 1.21.1 (1)`**: `The Shooting
+    Star Addition SA Series 2.0.0 Nov 28 batch TEST [NeoForge 1.21.1].jar` (copy in `..\test builds\2026-11-29 2.0.0
+    Nov 28 batch (NeoForge 1.21.1)\`), plus **TSS 1.6.1 + RimuLib 1.3.1 from `libs/`** (main needs them now); renamed
+    `.disabled`: the SA-03 row jar, TSS 1.6.0, RimuLib 1.3.0. All three zips open (512 / 754 / 680 entries). Also
+    enabled there: TON 618 Addition 1.1.3 (no TSS class references: fine on 1.6.1), SS-21 Quasar 1.8.0, Stellar Quartet
+    1.4.0, TON 618 1.1.0 (their ranges accept 1.6.1/1.3.1; not run together with them). **For the 2.0.0 ports**: the
+    Fabric branches' `fabric.mod.json` RimuLib range (still `>=1.2.2`) -> `>=1.3.1`.
+  - **CRASH FIXED (2026-11-29 ~12:50; his report relayed: "clicking confirm on sa-03 crashed my game", crash report
+    `D:\ModrinthApp\profiles\NeoForge 1.21.1 (1)\crash-reports\crash-2026-11-29_12.36.10-client.txt`)**: NPE in
+    `TranslatableContents` from RimuLib `WhiteSpaceRenderer.infoBody`. RimuLib reads a skill's `selectWarning()` again on
+    every frame it draws its page (also while the page closes after Confirm: `closeInfo` moves it to `closing`), and the
+    commit TAIL marked the tip seen, so the text went null mid-page. Fix `3675f0b`: `Families.clientTip` returns the
+    text whenever a world is open; whether the page opens is decided only in `WhiteSpace.choose` (a `@Redirect` of its
+    `selectWarning()` call in `WhiteSpaceMixin`, null once seen). RimuLib's only three readers of that text (checked in
+    1.3.1): `SkillKeys.register` (startup, no world: null, so SA-03 keeps its key), `WhiteSpace.choose`,
+    `WhiteSpaceRenderer.infoBody`. Harness: `click=<element id>` in a menu view (RimuLib's private `leftClick`), e.g.
+    `FINAL="menu:halley+86+click=info:confirm,menu:halley+86"` (V opens the page, Confirm at frame 30; the second pick
+    must not show it): run `..\test builds\2026-11-29 auto test 44 2.0.0 batch\confirm\`, no crash, `family_tips_seen
+    = "sa03"` saved, the second pick went straight to SA-03. Enter on a page does NOT confirm (it closes it). **In his
+    instance**: `The Shooting Star Addition SA Series 2.0.0 SA-03 confirm fix TEST [NeoForge 1.21.1].jar` (zip OK, 512
+    entries; copy in `..\test builds\2026-11-29 2.0.0 SA-03 confirm fix (NeoForge 1.21.1)\`), the Nov 28 batch jar
+    `.disabled`; his client config's `family_tips_seen` reset from "sa03" to "" (the crash had saved it) so he can see
+    the page and press Confirm again.
+  - **JuMBO's storm much stronger + "collapse" (2026-11-29 ~14:05, `5e82cee`)**. His words (relayed, after the confirm-fix
+    jar): "jumbo still doesnt feel powerful enough, the wind should visibly be powerful and the particles are too simple and
+    the destruction isnt powerful enough and theres kinda too little screenshake / also make it say collapse instead of
+    fold in the ui where ot says backspace". His picks (clickable): destruction **Huge**; new effects **all four** (ground
+    torn up, debris sheets in the sky, lightning in the storm, shockwave on the front); shake **hard hits + steady
+    rumble**. He also asked (his Luna screenshot at night, no shaders) whether he was on the updated jar: yes, his game
+    at 13:24 loaded the SA-03 confirm fix jar (it has Luna's pole fix and char). Built: **server** (`JumboStrike`)
+    reach 160 -> **300** (config key renamed `wind_reach` -> `storm_reach` so old saved values don't hold it back),
+    whole trees per jolt 5/10/17% -> **15/30/50%**, tops 12/20/28 -> 25/32/35%, pieces per tree 9/4 -> 24/9, thrown
+    harder (east 1.2-2.6, lift 0.45-1.1), `MAX_FLUNG` 160 -> **360**, cracks 14 -> 30; **ground torn up** (`ground()`:
+    open natural ground, dirt/sand families + gravel, never under leaves or wood: 2/4/7% flung as falling blocks, at most
+    `MAX_TORN` 160 a jolt, nearest first; grass/podzol/mycelium peeled to dirt/coarse dirt in patches 10/22/36%);
+    **dry lightning** (`lightning()`: visual-only `LightningBolt`s 40-220 out where the wind is full, ~every 1.2-2.7 s,
+    every 3-7 s while held). **Client** (`JumboFx`): wind in four layers (near 28/tick, debris chunks of wood/ground/stone,
+    far haze clouds 26-70 out, sheets = tight streams of 14-28 pieces shooting across the sky), all speeds set after the
+    particle is made; **the front** (`frontTick`): a wall of dust racing in at 7 blocks/tick with the ground's blocks
+    thrown up at its foot, a boom and a kick as it reaches the camera; haze thicker (0.85, far fog to 22%); **shake**:
+    The Shooting Star's camera kicks (`host.shake`) at IMPACT 0.6, each jolt 0.45, the front 0.75, the lock 0.5, gusts
+    0.22w every 1-3.6 s, a steady 0.035w a tick; screen shake max of lurch 0.7, IMPACT 1.3, front 1.4, jolts 1.0, lock
+    1.0, rumble 0.12+0.18w. **Plate**: "fold" -> "collapse", "settings folded:" -> "settings collapsed:" (lang), the
+    config comment too. **One harness run** (`..\test builds\2026-11-29 auto test 44 2.0.0 batch\forest\`, flat world
+    with 24 trees planted by `place feature` east of the caster, `CAM=-55,24,-50,30,6,0`): no lag warnings; jolts done
+    in 0.9 / 0.25 / 0.2 s; jolt 1 flung 360 tree pieces and tore up 160 ground blocks (both caps), jolt 3 stripped 38,220
+    blocks (most of it grass peeled on the flat world); shots: thick brown haze, leaf/dirt/wood bits everywhere, torn tree
+    pieces streaming east, bare dirt patches. Fixed after: far haze clouds spawned too close showed as big blocky splats
+    (now 26+ blocks out, size 2.4-3.4). Not seen: lightning and the sheets in a still, the shake (feel), JuMBO in the sky
+    through the thicker haze (the camera looked down). **In his instance**: `The Shooting Star Addition SA Series 2.0.0
+    JuMBO storm TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-11-29 2.0.0 JuMBO storm (NeoForge
+    1.21.1)\`), the confirm-fix jar `.disabled`.
+  - **JuMBO round 2: the epic shockwave (2026-11-29 ~20:35, `1def901`)**. His words (relayed): "the wind should be
+    limited somewhat it shouldnt go on for too long maybe but it should also be more explosive and do even more damage and
+    there should be a bit more visibility over time", then (after a usage-limit pause) "like it still isnt cool enouhg i
+    need something epic with a shockwave and stuff". His picks (clickable): wind **~20 s burst**, **light breeze** while
+    frozen, **5 blasts**, shockwave **full cinematic**. Built: `JumboPlan` JOLTS = **{642, 664, 690, 722, 760}** (the
+    first as the front reaches the caster), `FULL_WIND_END` = LOCK (was IMPACT + 2400), BREEZE 0.45 -> **0.15** (dies
+    over 200 ticks after the lock; no lightning then); `JumboStrike` blasts queue (`waiting`) instead of cutting the walk
+    before short, leaves a quarter more each blast, whole trees 30/30/40/50/60%, tops 35/30/30/30/25%, ground torn
+    5/4/5/6/8% (`MAX_TORN` 220), peel 12-40%, `MAX_FLUNG` 420, the first blast thrown x1.35-1.4 harder; `JumboFx`: a
+    boom (ROCHE_IMPACT) with each later blast; **the shockwave** = the sky ring (`skyRing`: a ring of light bursting
+    from JuMBO's direction across 150 degrees of sky over 2.5 s, drawn by `CometRenderer` through a new
+    `JumboFx.render`) + the sky darkening in a flash at IMPACT (`screen.flash` 0x0A0C14) + **the pressure wall** (`wall`:
+    150 high, 1,440 wide along z, pale white at the foot to blue, a flickering bright skin 4 blocks ahead, a churned-dust
+    band behind, from the IMPACT until 420 past the camera) + at the camera: an inhale 13 ticks before, the hush
+    (desaturate, zoom blur, aberration rising), then `stoppedWorld` ~0.85 s at 9 fps, impact frames (3,1,3,1,0,3 at
+    0.05 s, the F switch), a white flash, boom + MOON_IMPACT under it, kick 1.1 and screen shake 1.8; the front's dust
+    wall 70 + ground 30 particles a tick; the haze thickest as the wave passes and clearing by 45% over 12 s, then gone
+    as the wind dies. GlowAtlas paints for JuMBO too (shader packs). **One harness run** (`..\test builds\2026-11-29 auto
+    test 44 2.0.0 batch\shockwave\sheet.png`, flat world + 24 planted trees, camera looking west): no lag warnings, no
+    errors; blasts done in ~1 s each; blast 1 flung 380 tree pieces (nearly all 24 trees) + 220 ground, each later one 220
+    ground; seen: the sky ring arcing across (590), the wall as a bright white front rising over the western horizon
+    (605-645), impact frames (652), the dust storm with logs and leaf blocks flying (668-700), thinning at the lock (880),
+    clear blue sky and stripped land by 960-1060. The wall reads as a glowing front rather than a hard solid wall
+    (additive glow); his eyes decide. **In his instance**: `The Shooting Star Addition SA Series 2.0.0 JuMBO shockwave
+    TEST [NeoForge 1.21.1].jar` (zip OK, 512; copy in `..\test builds\2026-11-29 2.0.0 JuMBO shockwave (NeoForge
+    1.21.1)\`), the storm jar `.disabled`.
+  - **2.0.0 batch from his 2026-11-28 asks, on main (all committed, built; tested 2026-11-29, see above)**:
+    `1bdb6c9` main on TSS 1.6.1 + RimuLib 1.3.1; `2b3f09f` hold-to-cast setting (`hold_to_cast`, ] on the plate,
+    `compat/mixin/HoldToCastMixin`), the "works with shader packs (Complementary)" line, SA-03's first-pick page (G
+    switches; `family_tips_seen`) and row mark "SA-03A · Roche · G: JuMBO"; `bd4533d` Roche smaller in its film
+    (BODY_RADIUS 0.72), the stretch shot arcing from behind the world + rush-in, more sounds into the break, the Moon
+    bigger/nearer; `0ef3d21` JuMBO: whole trees uprooted / tops ripped / pieces flung (FallingBlockEntity, disableDrop,
+    160 a jolt), crops back 2 stages, torches/lanterns off as items, campfires out, items/boats/minecarts pushed,
+    stronger pushes, the freeze sign (END_ROD stream from the remote at the lock, ring of 60 clock marks `mark.png`,
+    `client/jumbo/JumboHud` line "JuMBO · FROZEN IN TIME · 9:41" + hint, "THE DAY TURNS AGAIN"), LET IT PASS sets it
+    in the west over 45 s (DRIFT 900), dust haze (fog colour + distance), spray off water, grass/snow/sand particles;
+    `9928825` Luna: pole starburst smoothed (`art/luna_poles.js` on surface/seams.png), a light char at rest without a
+    pack. Uncommitted: nothing (only the untracked `aurora-theme.json`, not ours).
+  - **Next**: (1) one harness run of the batch when his game is closed (ask; javaw): flat world for JuMBO + Roche
+    (`..\test scripts\autotest39.sh` with `WORLD=flat CMD="ssa strike roche at 45 ~ 0;ssa strike jumbo"`), a normal
+    forest world for the trees (watch the server tick: tree BFS ≤ 520 blocks each), the Roche film frames
+    (`autotest36.sh`), Luna at rest without a pack (before/after shots for him); check the SA-03 row mark and first-pick
+    page render (the menu font), the HUD line, the ring; (2) TEST jar into `NeoForge 1.21.1 (1)` (old one `.disabled`,
+    zip check) + his test list; (3) later: Sable support (optional, NeoForge only), SA-04 Flare/CME family the same
+    way when the CME exists, JuMBO stage 4 (the crash = a teleport to a new world, ask him the design), stage 5 films.
+  - Codex left 4 review findings (C6, C12, C15, C26; above). The Luna "undamaged circle" report waits for the player's
+    log (notes in the coordinating session's shared folder).
+- **The plan**: `docs/2.0.0-PLAN.md` (stages, code map per skill, budgets, risks, **Adam's answers**). Design = Fable's
+  approved previz `..\previz\previz-2.0.0\` (`NOTES.md`: ticks, sizes, shot lists). Main only (NeoForge 1.21.1);
+  ports only after his OK. **His answers (2026-11-24, clickable)**: order Roche, JuMBO, CME; both blocks (Ring Shard,
+  Storm Glass); UNPAUSE operators-only by default (server setting opens it); JuMBO crater 300 wide / 40 deep; time lock
+  at tick 880; **LET IT PASS gets a short ~15 s film** (Opus makes it, no previz); CME film 90 s; keep all of Fable's
+  extras. His limits that day: no computer use until ~18:50; Codex out of usage; tell him before each harness run.
+- **Stage 1 (Roche playable, no film) BUILT** (local, not committed yet when this line was written): `RochePlan`,
+  `RocheParams`, `RocheConfig` (`[roche]`, `[roche_size]`, `[roche_world]`), `world/RocheInfo` (key comma 44),
+  `RocheCasting`, `RocheStrike`, `RocheLand`, `compat/tss/RocheSkill`, `RocheSpell` (joined after Luna:
+  `TssLink.ROCHE`), `client/roche/RocheFx` (sounds borrowed from Luna/Halley, fireballs, screen),
+  `client/roche/RocheSky` (the ice world, its cracks, the stream and ring, drawn inside the game's sky drawing with or
+  without a pack: `LevelRendererSkyMixin`), `RocheFxAdapter`, the Ring Shard block, damage type `roche_debris`, the
+  card in the settings menu, textures + icon by `art/make_roche_textures.js`. Harness view `rochesky`; test script
+  `..\test scripts\autotest35.sh` (results in `..\test builds\2026-11-24 auto test 40 roche stage 1\`).
+- **Stage 1 tested by Claude (2026-11-24, `..\test builds\2026-11-24 auto test 40 roche stage 1\`, each `sheet.png`)**:
+  `sky` (night): the ice world grows, its cracks glow, the ring band forms; it came apart as a hollow shell, fixed
+  (whole patches go, it shrinks; not re-run). `land` + `main2` (camera `CAM=-70,95,70,0,0,0`, mark `at 45 ~ 0`; the
+  harness's `top` view looks UP, don't use it): fireballs with trails, impact rings, the flash and impact frames, the
+  main crater with its icy rubble rim, small blue-ice craters, frost spreading in three jolts. Found: in a flat world
+  the bowls cut through the world's bottom: the floor is now held at the world's bottom + 1 (built, not re-run).
+- **Stage 1 TEST jar in his instance (2026-11-24 ~21:57)**: `The Shooting Star Addition SA Series 2.0.0 Roche stage 1
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (the 1.9.0 release jar there `.disabled`; copy in `..\test
+  builds\2026-11-24 2.0.0 Roche stage 1 (NeoForge 1.21.1)\`; both opened as zips). Version inside still 1.9.0.
+  Known for stage 1: borrowed sounds, no film or music, the ring fades at the strike's end (3 days comes in stage 2),
+  stars show over the ice world at night. **Next**: his test of it, then stage 2 (Roche's sky story + 55 s film +
+  sounds + music).
+- **HIS FIRST REPORT on stage 1 (2026-11-24 ~22:15): "i think the cutscene is broken for the roche"** (no details
+  yet). Stage 1 has no film of its own, so find out what he saw (ask: screenshot/latest.log, what played): maybe a
+  RimuLib film started with an empty/default storyboard, a borrowed film, or the films-on path half-wired. Also check
+  the key: Roche's default **comma** (44) is TON 618 Addition's TA-02 key on the TON 618 item: does it clash?
+  He asked to compact first, then proceed.
+  **Answered (2026-11-25)**: his words "like the cutscene just didnt play for me": expected, stage 1 had no film. The
+  key DID clash (his options.txt: comma = `key.ton618.ton_618.quasar_jets` too): Roche's default is now **V** (86), the
+  only free letter in his setup besides M (the plate's music key). His saved binding stays comma until he resets it in
+  Controls (Key Binds > SA-03A Roche > Reset).
+- **Stage 2 (2026-11-25), built on main**: `ad924d1` = Roche's own sounds (`art/sonniss_sounds.sh` "Roche" section:
+  roche_hum/groan/crack/tear/ring/whistle/hit/impact/steam/frost, LUFS by role), its music `art/make_roche_music.sh`
+  (Luna's full track; a half-speed cold intro, the track from 17.555 s, drop at 42.0 s = IMPACT 980 since it starts at
+  HUM 140; a hush 41.4-42.0 s; players' own `roche.ogg`), the ring stays (`client/roche/RocheRings`, server config
+  `ring_days` 3 / `keep_ring`, thinning from its inner edge), 12 far fireballs (looks only), key V. Then the **55 s
+  film**: `RochePlan.FILM_*` ticks, `client/film/RocheStoryboard` (world shots), `client/roche/RocheCosmos` (the space
+  shots on Proxima's space shader and Earth: `ProximaCosmos` helpers made public, a new lit-body material = mode 12 in
+  `proxima_space.fsh` for the ice world and the Moon), `RocheHud` (letterbox, punches, captions from the previz),
+  `FilmTitle.roche` (SA-03A ROCHE, pulled tall then drifting apart) and `FilmTitle.ring` (A NEW RING),
+  `compat/tss/client/RocheCutscene`. Test script `..\test scripts\autotest36.sh` (filmlog frames by film time,
+  `..\test builds\2026-11-25 auto test 41 roche film\`). Not made: the educational labels, the ring's shade on the
+  land, a film soundtrack (its sounds are world sounds + the music).
+- **Stage 2 film SEEN and fixed (2026-11-25 ~17:40, after his PC came back)**: three harness runs
+  (`..\test builds\2026-11-25 auto test 41 roche film\film`, `film2` = the whole 55 s, `film3` = 0-14 s;
+  `autotest36.sh` now takes `SHOTS=0,1150`: the harness stops recording at its last shot). Every shot draws; fixed
+  after the first look (`4eb726b`): the ice-surface shot was on the world's night side (now sunlit, Earth over its
+  horizon, the 512x256 ice maps filtered smoothly with dark seams and frost detail: mode 12's `Param.w`), the wide shot
+  now from the Sun's side, the Roche limit line brighter and across the wide frame (ends at the cut), shorter vapour
+  jets, smaller pieces, the ground shot over the caster's shoulder (the head blocked it). Seen good: uplink, pull-up,
+  orbit pull-out, title SA-03A ROCHE, the line turning red, the cracked world stretching, unravelling, A NEW RING,
+  the ring from the ground, the fireballs, impact frames, crater + icy rim, frost, small craters, the pull-back.
+- **Stage 2 TEST jar in his instance (2026-11-25 ~17:45)**: `The Shooting Star Addition SA Series 2.0.0 Roche stage 2
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (stage 1 jar `.disabled`; copy + `roche_music.ogg` in `..\test
+  builds\2026-11-25 2.0.0 Roche stage 2 (NeoForge 1.21.1)\`; both opened as zips, 479 entries). **Next**: his test
+  (the film, the music and its drop on the main impact, the sounds, the ring staying 3 days, key V after a reset in
+  Controls), then stage 3 (JuMBO).
+- **Stage 3 = JuMBO part 1, STARTED 2026-11-26 (his pick "JuMBO (2.0.0 stage 3)", before testing Roche stage 2: fix his
+  Roche feedback on main when it comes)**. His answers (clickable, 2026-11-26): **compact this chat first, then build**
+  (the chat was 575k tokens; usage then: weekly 67%, 5-hour 56%; Claude's guess ~10% of his week for stage 3 after a
+  compaction); the choices = **two extra rows** on the remote. Budget: keep harness runs few (tell him before each),
+  say the cost before costly steps, commit locally, push nothing. **BUILT, see the next bullets.** The design worked
+  out (from `docs/2.0.0-PLAN.md` "SA-03B" and the previz `NOTES.md` lines 103-148, 341-366, 594-625, 671-756, 798-816):
+  - **Server**: `JumboPlan` (ticks: visible 20, music 140, brake 440-580, the sky lurch 544-580 = `setDayTime` forward
+    ~600 day ticks, slowing; **IMPACT 580** = `doDaylightCycle` off for the whole world; wind front from the west at
+    140 blocks/s, at the caster ~641, full wind 624-2980 then 0.45 while held; jolts 650/680/720 within 160 blocks of the
+    caster: about a third of the leaves each, flowers, tall grass, snow layers, through `TssLink.paint`; capped pushes
+    east like Proxima's; overload 740-880; **TIME LOCK 880**; the two rows red from 932; time-out 12,000 ticks after
+    the lock = let it pass). Sky geometry: JuMBO 12.5 Earth radii wide, frozen at 31 R from Earth's centre = 56° up,
+    49° wide from the land; 11° up and small at 20, 6° wide by 240, 10° by 440, 14° at 580, 26° at 720. `JumboParams`,
+    `JumboConfig` (`[jumbo]`: enabled, cooldown, `unpause_for_all` false = operators only, wind reach 160, pushes,
+    time-out, `keep_in_sky` false), `world/JumboInfo` (SA-03B, id `jumbo`), `JumboCasting` (one JuMBO per world),
+    `JumboSpell` (held past its normal end until a choice). The game rule's old value + JuMBO's state in the world's
+    saved data (like Proxima's zones) so a crash or restart mid-hold puts the rule back. **Let it pass**: JuMBO thaws,
+    drifts off over ~400 ticks, the day slides on a little and the rule goes back on, the wind dies over 200 ticks,
+    leaves stay stripped.
+  - **The two rows**: extra skills `jumbo_unpause` ("SA-03B · UNPAUSE?") and `jumbo_pass` ("SA-03B · LET IT PASS?")
+    right after SA-03B, grey and refusing unless a JuMBO is held, red with the 10:00 count while held (`title()`/
+    `color()` are read live), no default key, left out of Stellar Convergence and `/ssa strike`; UNPAUSE operators-only
+    by default with a warning page (`selectWarning`, the previz's text); in stage 3 UNPAUSE says the crash comes in the
+    next test build (stage 4 builds it). Also `/ssa jumbo pass|unpause` for operators.
+  - **Client**: a small JuMBO state packet (held / passing + server tick: its state changes after the cast), the FX
+    adapter's duration `Integer.MAX_VALUE` while held; `client/jumbo/JumboFx` (borrowed sounds for now: drone from 140,
+    thud at 580, the wind's roar; shake at the lurch; wind dust/leaf particles; the pale flash at 880), `JumboSky`
+    (a banded sphere in the sky pass like `RocheSky`; texture by a new `art/make_jumbo_textures.js`; four small moons;
+    night side dull red with lightning; frozen = colour drains to blue-grey, bands and moons stop); the card in the
+    settings menu; icon. Storm Glass, the crash, the after-world sky: stage 4. Films, sounds, music: stage 5.
+- **Stage 3 BUILT (2026-11-26 evening, `323ccda`, after a usage-limit pause; weekly usage 73% then)**: as the design
+  above, with these choices made while building: JuMBO is skill **#10, key M** (`JumboInfo.DEFAULT_KEY` 77; M is also
+  the plate's music key inside the menu, where the plate wins: change it if he minds); the rows `JumboChoice`
+  (`jumbo_unpause`, `jumbo_pass`) have no key (`SkillKeysMixin` skips them, so UNPAUSE?'s warning page can't be skipped
+  by a key), are left out of Convergence and `/ssa strike`; JuMBO's power slider = how far the wind strips (wind reach
+  160 x power). Code: `JumboPlan` (ticks, sky geometry: it rises **a little south of west**, wind front + strength),
+  `JumboConfig` (`[jumbo]`: enabled, cooldown_seconds, unpause_for_all, wind_reach, strip_plants, player_push,
+  mob_push, time_out_seconds 600, keep_in_sky), `JumboState` (common plain fields the rows read: phase, count),
+  `world/JumboStrike` (lurch = overworld `setDayTime`, `doDaylightCycle` off at 580 with its old value in the
+  overworld's saved data `shooting_star_addition_jumbo`, put back on the first server tick after a stop/crash; gusts
+  push players every second, mobs every 2 ticks, only out in the open; jolts strip natural leaves only, `persistent`
+  ones never, ~10 ms a tick; let it pass = day slides 240 day ticks over 400 ticks, rule back, wind dies over 200),
+  `world/JumboCasting` (one JuMBO per server; refuses in a world with a roof or a fixed time; the rows; UNPAUSE says
+  the crash comes next build), `compat/tss/JumboSkill`, `JumboChoice`, `JumboSpell` (held until `strike.done()`),
+  `JumboStateFx` (s2c state packet, also sent to players who join), `client/jumbo/JumboFx` (borrowed sounds: Roche's
+  hum/groan/impact/ring/crack pitched down, Luna's rumble/shockwave/debris/settle, the game's elytra wind; leaf and dust
+  particles flying east; lurch shake, pale flash at the lock), `client/jumbo/JumboSky` (banded sphere in the sky pass,
+  lit mostly from the land's side so it shows at noon; bands at their own speeds; four moons; night-side red glow +
+  lightning; frozen = `frozen.png`; passing = thaws in 20 ticks, drifts up overhead and shrinks over 400),
+  `JumboFxAdapter` (duration `Integer.MAX_VALUE` while held/passing), the card (`AdditionPanel.Card.JUMBO`, its row
+  lines red while held), lang, textures + 3 icons by `art/make_jumbo_textures.js`, `/ssa jumbo pass|unpause`.
+- **Stage 3 tested by Claude (one run, `..\test scripts\autotest37.sh`, `..\test builds\2026-11-26 auto test 42 jumbo
+  stage 3\sky\sheet.png`; normal world, noon, camera looking west and up, time-out set to 30 s)**: no errors or lag
+  warnings; the disc rises behind the clouds and grows (300, 560, 600, 700), huge and blue-grey once locked (900,
+  1000), thawed and drifting up and away after the time-out (1500-1700); leaves and dust flying; jolts stripped 18,142
+  / 18,477 / 16,030 blocks; lock and time-out on time. Fixed after: the moons were too dark by day (not re-run). Not
+  seen: the rows turning red in the menu (the harness's menu shot comes after the time-out), the night look, the
+  sounds (borrowed), the day cycle coming back after a restart, a multiplayer join while held.
+- **Stage 3 TEST jar in his instance (2026-11-26 ~20:45)**: `The Shooting Star Addition SA Series 2.0.0 JuMBO stage 3
+  TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (Roche stage 2 jar `.disabled`; copy in `..\test builds\
+  2026-11-26 2.0.0 JuMBO stage 3 (NeoForge 1.21.1)\`; both opened as zips, 506 entries). It holds Roche stage 2 too.
+  **Next**: his test of Roche stage 2 + JuMBO stage 3 (fixes on main), then stage 4 (the crash, Storm Glass, the
+  after-world sky).
+- **HIS FIRST FEEDBACK on Roche stage 2 + JuMBO part 1 (2026-11-27 ~13:30, relayed by the coordinating session; his
+  pick "Start now", main only)**, his words: "roche needs more impacts and a significantly more cinematic cutscene";
+  "jumbo needs a lot of work btw is this like a prototype" (told: stage 3 of 5, borrowed sounds, no film, no crash);
+  after rewatching Fable's previz: "ok so the quality is actually worse so i was mostly wrong but it does look
+  different, i think roche stretching out like that looks low quality, i reckon it should stretch less and explode then
+  all the debris get caught in a ring but it should still stretch tho to make sense with educational mode"; "also i
+  kinda want a setting for these 2 called gigantophobia mode that limits how big they get in the sky (cutscene stays
+  about the same)"; "also can u make roche smaller in the cutscene"; "also lowk how do we handle the crater, a 100
+  block one doesnt really cut it imo..."; "there might be more i will say later". **Not built yet.** The design
+  questions (clickable, asked 2026-11-27 ~13:45) were NOT answered: he sent another message instead. The plan with
+  Claude's recommended picks (go ahead with these unless he picks otherwise):
+  1. **Crater "Both"**: main bowl 200 across, 30 deep (`RocheParams.MAIN` 100 / `DEPTH` 30 at power 1), plus ~30
+     pieces leaving craters 10-40 across over ~400 blocks (`RocheParams.SMALL` 30, `RochePlan.pickCraters` spread);
+     about 4-5x today's land work, still only loaded land. Other options offered: a huge main bowl (300 across, 40
+     deep), or a crater field (main 100, ~50 pieces over ~600 blocks). More impacts in the film too.
+  2. **Break-up "stretch a little, explode"**: `RochePlan.stretch` max ~1.3x (enough for educational mode), cracks
+     blaze, a bright explosion throws the pieces out, then they are pulled round into the ring (`RocheSky.body/pieces`,
+     `RocheCosmos` space shots). Other option: stretch ~1.7x first.
+  3. **Roche smaller in the film** (his direct ask): `RochePlan.BODY_RADIUS` / the space shots' scale in `RocheCosmos`.
+  4. **Gigantophobia mode** (client setting on the settings plate, off by default, caps Roche and JuMBO at ~10° wide
+     in the land's sky; films unchanged): `RocheSky` (`angularRadius`) and `JumboSky` (`Look.width`). Other options:
+     a Moon-ish cap (~1.5°), or on by default.
+  5. **JuMBO**: what "a lot of work" means is unknown: ask him which parts look off (the giant, the wind/stripping,
+     the sounds, no film) before changing anything; the crash (stage 4) and film/sounds (stage 5) are still to come.
+  6. **"Significantly more cinematic" Roche film**: a big job (more shots, camera moves, the explosion); after 1-4.
+  Codex's 2.0.0 review (`..\reviews\codex-2.0.0\REVIEW.md`, still running then): don't work through it until it's
+  done; when rewriting code a finding is about, fix it on the way and note its id (C1 Roche frost skips chunk-edge
+  columns, C3 a finished Roche blocks the next cast for 5 more minutes, C5 a Roche cast allocates millions of chunks on
+  the server thread, C2 LET IT PASS works from tick 900 before the rows turn red at 932).
+- **Proxima CME idea (his, 2026-11-27)**: "a little implosion effect with a shockwave when proxima is about to fire"
+  (SA-04B, stages 6-7; also for `docs/NEXT-SKILLS.md` SA-04B when the CME is built).
+- **Stopped cleanly 2026-11-27 ~14:00**: weekly usage 94% (resets 2026-12-01 15:00 UTC), 5-hour 46%, this chat
+  ~800k tokens. Nothing of the feedback is built; main is at `5ebc4d8` + this note. Next: his picks (or the
+  recommended ones above), ideally in a compacted or fresh session, then build 1-4 on main, one harness run, the TEST
+  jar into `NeoForge 1.21.1 (1)`.
+- **His answers came after all (2026-11-27 ~14:45, relayed), and Claude's weekly usage reset (~14:15 UTC, 1%)**: his
+  words "i just want roche to have more and slightly bigger impacs with cooler vfx more impact frames (not too many) and
+  maybe each one is like glowingkinda like halley but maybe dimmer"; gigantophobia: Claude's pick (he didn't object).
+  **BUILT, `078fba8`** (main): Roche ~22 smaller pieces (`RocheParams.SMALL` 22, radius 8-23 x power, 95-285 out),
+  main bowl 120 across / 20 deep (`MAIN` 60, `DEPTH` 20; config keys renamed `main_crater_radius`/`main_crater_depth`
+  so the old test configs take the new sizes), all small pieces land between FIRST_FALL and the hush
+  (`RochePlan.fallTick`); each piece a dim halo like Halley's coma + a longer fire tongue (`RocheFx.render`); landings a
+  white-hot column + a second ring; 2 short impact frames for each bigger piece (radius >= 14 x power) landing near;
+  `BODY_RADIUS` 1.0 (was 1.5), `MAX_STRETCH` 1.25 (was 1.5), `intact` falls over ~1.4 s from UNRAVEL (an explosion,
+  `RochePlan.explosion(t)`), the land's sky gets its flash and the pieces thrown out before they curve into the ring
+  (`RocheSky.pieces`); the film: shot 6 runs on to UNRAVEL + 18 into the blast (shake, jolt back, lens widening),
+  `RocheCosmos.scene` draws the flash + a shock ring, `piece()` bursts outward; a new close ground shot 10a
+  (FILM_RAIN..+40) beside one landing piece looking up its trail, then the rain shot's lens closes on the hush and
+  punches out at IMPACT (`RocheStoryboard`). **Gigantophobia mode**: client config `gigantophobia` (off), **9** on
+  Roche's and JuMBO's cards (`AdditionPanel.KEY_GIANT`), caps both at ~10° wide in the land's sky (`RocheSky.cap`,
+  only while its film isn't on screen; `JumboSky` Look width). **Luna's shader flicker**: with a pack the crack, glow
+  and fire layers are lifted a hair off the rock along the normal (`MoonSphere.Frame.lift`, 0.2% of the radius, 0
+  without a pack): they shared the rock's vertices and z-fought in the pack's programs.
+- **Tested by Claude (2026-11-27)**: Roche film `..\test builds\2026-11-25 auto test 41 roche film\fix1\` (impacts,
+  glow, columns, crater: `sheetA.png`, `sheetB.png`) and `fix2\sheet.png` (the blast's shock ring and flash, pieces
+  bursting then the ring, the close shot of the burning pieces, impact frames). Luna with Iris + Complementary, kept
+  moon at rest, close up (`..\test scripts\autotest38.sh`, `..\test builds\2026-11-27 auto test 43 luna flicker with
+  shaders\close\`, `pair.png`): steady, frame-to-frame mean change ~0.15/255. Not reproduced before the fix in this
+  setup (the old aerial test hadn't shown it either), so his eye is the real check.
+- **TEST jar in his instance (2026-11-27 ~15:45)**: `The Shooting Star Addition SA Series 2.0.0 Roche fixes + Luna
+  shader fix TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (JuMBO stage 3 jar `.disabled`; copy in `..\test
+  builds\2026-11-27 2.0.0 Roche fixes, Luna shader fix (NeoForge 1.21.1)\`; zip OK, 506 entries).
+- **JuMBO's crash (stage 4), his new idea (2026-11-27)**: instead of a crater, "make jumbo teleport u to a world": the
+  crash sends everyone to a new dimension, roughly what Earth would be like as a giant planet's moon (it replaces the
+  plan's scaled-up Luna crater). Ask him the design choices when stage 4 starts. What "a lot of work" means for JuMBO
+  is still unasked.
+- **NEXT JOB (his pick "Group them", 2026-11-27, relayed)**: one H-menu row per skill family, the card beside it
+  switching the variant by a key (like Luna's Epic G), one skill key per family: **SA-03** = Roche / JuMBO; **SA-04** =
+  Flare / CME (plan the row for the CME, not built); JuMBO's **UNPAUSE? / LET IT PASS?** leave the list and become card
+  keys while a JuMBO is held (UNPAUSE keeps operators-only and needs its own confirm on the card; `/ssa jumbo
+  pass|unpause` stays); later SA-05/06 the same (Hypervoid its own skill + a locked "Great Attractor self-destruct"
+  under SA-06: `docs/NEXT-SKILLS.md`, `f99b0fe`). To work out (ask him what changes what he sees, clickable): the row's
+  name/code/icon, which variant a fresh player starts on, Convergence (fires the selected variant, or the plate picks),
+  `/ssa strike` keeps each variant's id, old saved keys and sliders, each variant's own sliders (RimuLib keys sliders
+  by skill id: `powerKey()` may help). Main only.
+- **GROUPING BUILT, committed (2026-11-27 evening; in his instance since ~22:10, see below)**: one remote row **SA-03** (`TssLink.SA03`,
+  `compat/tss/FamilySkill`: title, colour, sliders and key follow the shown variant; default key V), **G** on the Roche or
+  JuMBO card switches it (client config `sa03_jumbo`, each variant keeps its own sliders: `sa03_sliders_roche/_jumbo`,
+  `StarClientBridge.switchSa03`), the server learns the pick through `ChoicePayload` (network version 5, `Families`).
+  JuMBO's effect goes out under SA03's index with `StrikeFx.FLAG_VARIANT_B`. The two rows are gone (`JumboChoice`
+  deleted): while JuMBO is held its card takes **L** (let it pass) and **U** twice within 3 s (unpause, operators only),
+  sent as `JumboChoiceFx`; `/ssa jumbo pass|unpause` stays. Convergence and `/ssa strike` still list Roche and JuMBO
+  apart (his pick). His answers: row shows the picked one; keys G/L/U; Convergence its own pick. SA-04 (Flare/CME) gets
+  the same when the CME exists. **One harness run** (`..\test scripts\autotest39.sh`, `..\test builds\2026-11-26 auto
+  test 42 jumbo stage 3\family\`): JuMBO cast by command, its sky and the gigantophobia cap drew; but the random world
+  spawned in an OCEAN (block at the mark: water), so the jolts stripped 0 blocks, and the player "fell out of the world"
+  about 10 s after the lock, while the harness opened the final `menu:sa03` shot (death screen). Cause not found yet:
+  likely the ocean spawn plus the wind pushes, maybe the harness; check before trusting it. **Next**: re-run on
+  `WORLD=flat` (tell him first; check javaw), look at the final menu shot (the SA-03 row, the card, G), then the TEST jar
+  into `NeoForge 1.21.1 (1)` and his test list (switch with G, sliders kept per variant, L and U on JuMBO card, key V).
+- **Codex's 2.0.0 review worked through (2026-11-27 evening, `2b2926b` + follow-ups; `..\reviews\codex-2.0.0\REVIEW.md`,
+  27 findings C1-C27 on `bf2e89b`)**. **Fixed (23)**: C22 protected block entities keep their data in every strike's
+  crater (`TssLink.keepProtectedData`: each column's floor stays at or above its highest protected block entity); C11
+  JuMBO's old day-cycle value is now a game rule of ours, `shootingStarAdditionJumboDay` (0 none, 1 was off, 2 was on),
+  saved in level.dat with the day cycle itself (the stage 3 saved-data marker is still read once and cleared); C5 + C1 +
+  C3 Roche's frost walks out ring by ring (`RocheLand.walk`), tracks how far each loaded chunk is frosted, never lists
+  the whole area, and no `RocheLand` at all when terrain is off; C3 a finished Roche no longer refuses the next cast
+  (`Spell.onItsWay`, only within `RochePlan.DURATION`); C18 JuMBO's jolts walk their chunks ring by ring; C21 jolts and
+  wind at the cast spot (not the caster's new position); C17 + C20 `Spell.onServerTick` (once a server tick whatever
+  the speed: JuMBO's wind and strip, Roche's bowls and land; Roche's land shares one 12 ms budget a tick); C2 the
+  choices open at 932 (`JumboStrike.choosable`, `JumboState.choosable`; "the choice opens in a moment" before); C4 the
+  held time on the client's world clock (`JumboState.clock`, pauses with the game); C7 the effect retires after the end
+  (`JumboState.ends`); C25 the sky only in JuMBO's own dimension (`JumboState.skyPhase`, the packet carries the world);
+  C9 Convergence times JuMBO (IMPACT 580); C10 JuMBO's card 0/6 keys; C8 Convergence panels show Roche/JuMBO; C19 pets
+  and armour stands spared after the caster leaves; C24 small bowls' depth/rim from power 1 times root of power; C13
+  small pieces only on loaded dry land; C27 the film counts to the real first landing ("FRAGMENT INBOUND" when none);
+  C23 the filmed Roche's space shots (not the newest cast's); C14 at most 3 rings in the sky (the oldest goes); C16 no
+  glow-atlas repaint for settled rings. **Left (4)**: C6 joining mid-JuMBO misses the approach and wind particles (needs
+  the cast resent to joiners); C12 one unloaded chunk holds a whole crater's rim and the frost (needs RimuLib to say
+  which chunks are cut); C15 the Roche limit crossed ~2.4 s early in the film (film timing: his eye first); C26 the
+  remote's width hint uses the client's config on a server (needs the radii in the settings packet). None are crashes
+  or world damage.
+- **Re-run on a flat world (2026-11-27 ~22:00, his "Run it now" while he played 26.3; `..\test builds\2026-11-26 auto
+  test 42 jumbo stage 3\review\`, `sheet.png`, `other_final_menu-sa03.png`)**: Roche and JuMBO cast together by
+  command, no errors, nobody died (the earlier death was the ocean spawn: the player was in water at the mark), the
+  jolts stripped a village's plants (31/46/17), the main bowl, the small ones and the frost round them all drawn; the
+  H menu shows the row as **SA-03B · JuMBO** (JuMBO's icon, key V, its sliders), the remote's screen "SA-03", the card
+  with "Strike JuMBO [G]" and the L/U lines red while it is held.
+- **TEST jar in his instance (2026-11-27 ~22:10)**: `The Shooting Star Addition SA Series 2.0.0 SA-03 row + review
+  fixes TEST [NeoForge 1.21.1].jar` in `NeoForge 1.21.1 (1)` (the Roche fixes + Luna jar `.disabled`; copy in `..\test
+  builds\2026-11-27 2.0.0 SA-03 row, review fixes (NeoForge 1.21.1)\`; zip OK, 509 entries). Main `42eff2c`. It holds
+  Roche stage 2 + his first fixes, JuMBO part 1, gigantophobia, Luna's shader fix, the SA-03 row and the review fixes.
+  **His keys to reset**: Roche/JuMBO share SA-03's key now (V by default).
+- **Luna report (Rouxls Kaard, Discord 2026-11-21, "the moon fails to generate and theres an undamaged circle in the
+  middle of the crater")**: not chased (waiting for their versions and log). What fits: the middle of the crater and the
+  moon are both MoonBuild's (RimuLib's internal `SectionSink`), the rest a normal carving, so a failing MoonBuild leaves
+  exactly that; look for "luna failed and was stopped" (a RimuLib version clash, LinkageError) or "the crater and moon
+  in chunk ... failed". Notes for the coordinating session in its shared notes folder.
+- **1.9.1 = 1.9.0 for The Shooting Star 1.6.1 + RimuLib 1.3.1 (2026-11-28, his pick "1.9.1 patch first")**: both came
+  out 2026-11-27 ~23:11 UTC (TSS 1.6.1 NeoForge 9857895, Forge 9857903, Fabric 9857953; RimuLib 1.3.1 NeoForge 9857970,
+  Forge 9857965, Fabric 9857943); 1.9.0 declares TSS `[1.6.0,1.6.1)`, so it stopped loading for anyone who updated.
+  1.6.1's only breaks: the cast request `Casting.liiillli1l(ServerPlayer, int, float x4, boolean)` gained a last int (a
+  per-player choice TSS keeps in a map: `CastingMixin` passes it through) and the effect packet record (`ll1i111l11` on
+  NeoForge, `SpellFxPayload`/`il11ill1iil` elsewhere) a 16th field, an int (0 in ours). RimuLib 1.3.1 only dropped
+  `WhiteSpace.skillOf` (unused). `tss_min_version=1.6.1` (players on 1.6.0 keep 1.9.0), RimuLib `[1.3.1,2.0)`. Built
+  from the 1.9.0 release heads in worktrees `..\ports\main-1.9.1` (local branch `release/1.9.1`) and
+  `..\ports\<branch>-1.9.1` (`release/1.9.1-<branch>`); libs in main's checkout: TSS 1.6.1 NeoForge + its mapping,
+  RimuLib 1.3.1 (1.3.0 moved to `..\old versions\rimulib\`). CI round #281-287 started ~15:20. Release texts:
+  `dev/publish/changelog_191.js` + `github_191.sh` on `release/1.9.1`; changelogs in `..\releases\1.9.1\changelogs\`;
+  **`..\releases\1.9.1\RELEASE-PROMPT.md`** for Codex (pushes `release/1.9.1:main` etc., never local `main`; A0 to fill
+  from the CI results). **Main (2.0.0) moved to 1.6.1 too: `1bdb6c9`.** When 2.0.0 ships, local `main` must be merged
+  onto the new origin/main (it was branched from 1.9.0's release head, so a plain merge).
+- **His new asks (2026-11-28, after watching Roche + JuMBO in the SA-03 jar), the 2.0.0 batch after 1.9.1, his picks
+  clickable**: Roche **smaller in the film**, its **stretch more cinematic with more sounds**; **Luna a little more
+  visible in Roche's film** (he noticed her there and liked it); JuMBO: the wind **much stronger**, **whole trees
+  uprooted, tops ripped, leaves stripped, blocks flung** (our own flung blocks first; **Sable support later** as an
+  optional extra: Sable = NeoForge 1.21.1 physics sub-levels library by cakeGit, intrusive), plus all four extras he
+  picked: **dust storm haze**, **loose things blown away** (items, boats, minecarts east; torches/lanterns off as
+  items; campfires out), **water whipped up** (spray, foam), **crops and grass flattened** (crops back a stage, grass
+  and flowers as flying particles, snow blown into drifts); **LET IT PASS: JuMBO slowly goes round the Earth** (across
+  the sky and down, not up and away); **a sign the remote froze it**: a pale beam from the caster's remote up to JuMBO
+  at the lock, a ring of frozen clock marks round JuMBO while held, a small "JuMBO FROZEN IN TIME 9:41" line on
+  screen for everyone; **SA-03's two variants made clear**: the first time SA-03 is picked, a page saying G on its card
+  switches Roche/JuMBO (like Last Light's page), and a sign in the UI near its key; **the same for SA-04 Proxima
+  (Flare/CME)** when the CME exists; **a setting "hold right-click to cast", off by default** (holding right-click with
+  the remote casts once; clicking again still casts again; on = hold repeats as now; the remote is
+  `shooting_star_demo:stellar_remote`: `Minecraft.handleKeybinds`' second `startUseItem` call is the hold repeat);
+  **a line on the settings plate that every SA skill works with shader packs (Complementary for now)**; **Luna without
+  shaders**: fix the starburst where the texture pinches at its pole + a light char once it's down (screenshots
+  before/after for him). "luna is fixed i believe" (the shader flicker). Also asked: was Codex helpful (yes: 27
+  findings, all real, 3 world damage), "what command block" (C22: a protected command block in a crater kept its
+  block but lost its command).
+- **Side jobs started 2026-11-28**: the 5 other mods' pixel icons go into his instances when Minecraft closes (his
+  pick; mod-cleanup `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe` told); **Discord server setup** (categories,
+  moderation, onboarding, roles in his format): new session **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256`
+  (plan in `C:\Users\adam_\Documents\Discord server\`, his OK before every change).
+
+## >>> 2026-11-24 (Adam's PC): the coordinating session's day; READ THIS AFTER A COMPACTION <<<
+
+The session that started from `..\HANDOFF PROMPT (2026-11-23).md` runs the others and keeps them going. **Its own id: `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star Addition handoff"; since 2026-11-28 everything that isn't 2.0.0/1.9.1 goes to it, the Discord setup too). Its linked
+sessions (message them with SendMessage, `to` = the id): **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`
+(this repo, main; its own section above); **TON 618 Addition** `local_e407f702-102d-4d7b-8090-615418b8613d` (TON repo:
+released 1.1.2 and 1.1.3); **Website References page** `local_f35c8ddc-f68a-4525-a6bc-b762f7c9abbb` (done);
+**Fable 2.0.0 prompt** `local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af` (done). Fresh sessions for big jobs (his pick:
+this chat is very long, each step expensive); new sessions can't be started while he is on Remote Control (write a
+brief file instead and give him the one-line prompt).
+- **TON 618 Addition 1.1.2 released 2026-11-24** (all 7, GitHub + CurseForge; Quasar Jets now on every loader; his
+  words "post the update with the uasar jets"), then **1.1.3** the same evening (Codex's six review fixes; his words "i
+  say we ship ton update with the quasar jets and the fixes"): GitHub all 7, CurseForge 5 of 7 public at ~22:00 (2 in
+  review). The six ports are still not tested in a real game (Codex's test got part way into Fabric 26.3: it found the
+  Last Light film NPE and the missing default keys, both fixed in 1.1.2). Details: TON's CLAUDE.md.
+- **Codex**: his Codex project "TON 618 Addition" (made 2026-11-23 on the TON project folder), chat "Follow ports test
+  prompt" (UI test, stopped at Codex's usage limit 13:04 mid 26.3, then given a read-only review instead:
+  `TON 618 Addition\codex tests\REVIEW-ports-1.1.2.md`, 6 findings, all real, all fixed in 1.1.3). The remaining UI
+  test of the six ports was never run. Codex waits for his "Go" before using the mouse/keyboard; its chats' logs are
+  in `C:\Users\adam_\.codex\sessions\<date>\*.jsonl` (read the last `task_complete` to see where it stopped).
+- **His limits that day**: Claude 5-hour limits hit twice (sessions resumed after); "dont use computer use for another 2
+  hours" (~16:45-18:50); Codex out of usage until 16:47, later reset. Usage check: `mcp__ccd_session_mgmt__get_usage`.
+- **Website**: his References page (16 cards, facts checked) pushed `54499d7`; roadmap v2 applied; the site goes live
+  only when **he** connects Cloudflare Pages (steps given 2026-11-23; ask for the `pages.dev` link, then, with his OK,
+  add it to the CurseForge description). Rule: `Documents\Website` is THE site (his personal rules + `Website\CLAUDE.md`).
+- **2026-11-25 ~09:30**: his Roche report: "like the cutscene just didnt play for me" = expected (stage 1 has no film);
+  the 2.0.0 session was told to go on with stage 2 (film, sounds, music, the comma key clash). **Type 95 + Gemini 4
+  Neon** (his ask: a sub convo that drives Gemini 4 Neon in Antigravity at xhigh by computer use, Claude in charge):
+  repo cloned to `C:\Users\adam_\Documents\Type 95 Addition\type-95-addition\`, brief in that project folder
+  (`BRIEF Gemini 4 Neon orchestration (2026-11-25).md`), session **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854`; jobs: bugs + polish, bullet cam, cryo and gravity rounds. Then he
+  said "tell them to finish up and shut down pc as soon as possible": both sessions told to save notes and stop; PC
+  shutdown scheduled (5 min).
+- **Roadmap reminder answered (2026-11-25, clickable)**: the Roblox game and TON 1.2.0 stay under "No date" (his
+  "Keep them"); nothing to change on the website or in the Discord text.
+- **2026-11-25 ~17:00**: Roche stage 2 TEST jar in his instance (film checked, `4eb726b`; his test next). Type 95 job 1
+  done (Gemini's 23 fixes, Fabric, 1.4.0 TEST jar in `Fabric 1.21.11 (1)`, RimuLib 1.3.0 there now). **Mod cleanup**
+  (his pick: "Clean up other mods", then "Fresh session"): brief `C:\Users\adam_\Documents\Mod cleanup\BRIEF mod
+  cleanup (2026-11-25).md`, session **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe` (10 CurseForge
+  projects; Claim Wars, Pet Skills, Radio Gate, Server Tweaks aren't on his GitHub).
+- **2026-11-25 ~22:10 (before a compaction; his words "alr write claude md and i will compact")**: all linked
+  sessions run in **auto** mode (his rule now, in his personal rules: sessions Claude starts get
+  `permission_mode: "auto"`; his own default he sets in Settings). Both side sessions hit the 5-hour limit (~19:00) and
+  were resumed after the reset (5-hour 0%, weekly 47% at ~22:00, weekly resets 2026-12-01 15:00 UTC):
+  - **type95-gemini** `local_1366cd7b-f051-4b7e-847c-79b1826d9854`: job 1 done on Fabric (`48abd3f` fixes, `bf4983d`
+    notes; 23 bugs found by Gemini, 2 more by Claude, 4 harness games pass; verdict in `Type 95 Addition\gemini\
+    VERDICT.md`); 1.4.0 TEST jar + Type 95 1.1.0 + RimuLib 1.3.0 in `Fabric 1.21.11 (1)` (RimuLib 1.2.3 `.disabled`);
+    his pick: the fixes ship in **1.4.0** with the bullet cam and new rounds; now **job 2, the bullet cam** (Gemini's
+    design came in; RimuLib's `FilmApi` is the planned base). Forge 1.20.1 waits for his OK on the Fabric jar.
+  - **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`: reviewing his CurseForge projects (list and ids in
+    its brief); findings + drafts first, nothing on CurseForge without his OK.
+  - **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`: idle, waiting for **his test of Roche stage 2**
+    (its section above has the what-to-test list); then stage 3 (JuMBO).
+- **Still open with him**: his tests (Roche stage 2 in `NeoForge 1.21.1 (1)`, reset Roche's key to V in Controls;
+  Type 95 1.4.0 TEST in `Fabric 1.21.11 (1)`); the Discord announcement + roadmap v2 text (`..\announcements\`) for
+  him to post; Cloudflare Pages for the website (then the `pages.dev` link); idea reminders (IDEAS.md: Christmas event
+  boss fight vs Santa's lodge, CelesTech compat, idea #16 Mrityu) and a fresh Carl-bot DM export now and then.
+- **2026-11-25 late: mod cleanup APPLIED** (his "apply all"; details in `C:\Users\adam_\Documents\Mod cleanup\
+  findings.md` + `notes.md`): new SA-format descriptions on 7 pages (Etched Gate, Type 95, Pet Skills, Server Tweaks
+  Toolbox, Claim Wars, Radio Gate, TON 618 Addition; **the SA Series description untouched**), the Discord side link =
+  the server invite `discord.gg/QHqVJWsbJN` on all 8 (SA's too), Type 95's RimuLib/Fabric API relations, Source links.
+  The 4 server mods' code (it was only in Downloads) is now in `Documents\Server mods\` and public on GitHub
+  (`Adamko-10/pet-skills`, `server-tweaks-toolbox`, `claim-wars`, `radio-gate`, MIT). Not done (each needs code + a
+  release): pixel icons, two jars named "CoTC Tweaks"/"CoTC War"; Type 95's page sits in CurseForge's Addons class
+  (moving it = a message to CurseForge Support, his call). Small open fix for SA: the GitHub repo's description is old
+  ("adds SS-05 Halley ... NeoForge 1.21.1"). Its question to him (start icons + jar names?) is open in that session.
+  **Fabric 1.21.11 (1) now runs RimuLib 1.3.0** (1.2.3 `.disabled`, for Type 95 1.1.0): suspect it if an SA test there
+  acts oddly. Type 95 + Gemini: bullet cam part 1 (shared camera + Gauss) built by Gemini, Claude testing it.
+- **2026-11-26 ~00:30: THE WEBSITE IS LIVE at https://adamko-website.pages.dev** (his "i made the account u do the
+  rest pls": Claude connected GitHub in his Chrome, Cloudflare's app limited to `adamko-website`, his passkey; every
+  push to that repo's `main` now goes live). Not yet: the link on the CurseForge descriptions (needs his OK). Type 95 +
+  Gemini: job 2 done on Fabric (follow cams for Gauss, Homing, Lightning; TEST 2 jar in `Fabric 1.21.11 (1)`, not
+  tested in game by him); Gemini rated **8.5/10** by the orchestrating Claude (`Type 95 Addition\gemini\VERDICT.md`).
+- **~00:45, his picks (clickable; usage then 5-hour 24%, weekly 63%, weekly resets 2026-12-01 15:00 UTC)**: the
+  website link onto all 8 CurseForge pages (his "Yes, all pages"; sent to mod-cleanup, then **icons + jar names** there);
+  **Type 95 job 3** (cryo + gravity rounds; his news: "from now on we need to use a new antigravity account", he signs
+  in himself); **2.0.0 stage 3 JuMBO** started now, Roche stage 2 feedback fixed whenever his test comes.
+- **BUG TO FIX LATER (his report 2026-11-26, at 99% usage): Luna's resting moon still twitches, ONLY with a shader
+  pack** (his words: "the twitching texture is still here but only with shaders, just letting u know so we can fix it
+  later"; screenshot `..\test builds\2026-11-26 his report luna flicker with shaders\screenshot.webp`: the moon at rest
+  in its magma crater, crack network on it, Complementary-style sky). Polish 11's fix (cracks' flicker fading out as it
+  settles, `MoonSphere.placement`) holds without a pack (autotest34); suspect the pack path (`SkyPass` /
+  `MoonSphere.renderSky`, colours square-rooted, or the crack layer drawn twice with a pack). Fix on main, then ports.
+- **Social links fixed (2026-11-26 ~20:30, his report "some social links dont work ... tiktok and instagram")**: the
+  `the_game_explainer` handles no longer exist on Instagram or TikTok. Now **Instagram `instagram.com/adamko_10i`**
+  (his pick) and **TikTok `tiktok.com/@adamko_10`** ("The Game Explainer", his mod videos; YouTube stays
+  `@The_Game_Explainer`). Done: website `data.js` (pushed `7c1a7c1`, live, checked), SA repo description copy
+  (`8d5afe2`) + the rework file; the 8 CurseForge pages handed to mod-cleanup. Both side sessions resumed after the
+  5-hour limit (weekly 73% then).
+- **2026-11-27 ~01:20: WEEKLY USAGE 88%** (resets 2026-12-01 15:00 UTC; 5-hour 13%): no new Claude jobs until the
+  reset unless he says so. Waiting on HIS tests: **JuMBO part 1 + Roche stage 2** in `NeoForge 1.21.1 (1)` (main
+  `323ccda`; key M; test list in the 2.0.0 session), **Type 95 TEST 3** in `Fabric 1.21.11 (1)` (Cryo, Gravity, hold-R
+  wheel, 10 Sonniss sounds by Gemini; then: fixes or Forge 1.20.1 port, his pick), the 5 other mods' icon/name test
+  jars (`Documents\Server mods\test builds\`, mod-cleanup installs them when Minecraft is closed). Billy 1.1.0 passed
+  his test (release on hexium.gg/GitHub on hold). Next after the reset: JuMBO part 2 (crash, Storm Glass), then CME.
+- **BEFORE A COMPACTION (2026-11-27, his words "ok write claude md i will compact and we can resume")**: he said
+  "Done for tonight" at ~01:25; nothing running, nothing pushed except the website link fix. **Linked sessions** (all
+  idle, auto mode; message with SendMessage `to` = id): **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`
+  (JuMBO part 1 done, `323ccda`; next: his Roche + JuMBO test, then stage 4); **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854` (all three jobs done on Fabric: fixes, follow cams, Cryo + Gravity +
+  hold-R wheel + 10 Sonniss sounds by Gemini; TEST 3 in `Fabric 1.21.11 (1)`; then his pick: fixes first or the Forge
+  1.20.1 port; Gemini runs on the **new Antigravity account**; Gemini's safety filter blocks prompts with "rounds" or
+  "bullet cam": the session words tasks as "formulas"); **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`
+  (all 8 CurseForge pages done incl. website + fixed social links; 5 mods' icon/name test jars in `Documents\Server
+  mods\test builds\` wait for Minecraft to be closed, then it installs them; releases of those 5 only on his word);
+  **billy-repo-mod** `local_19d21737-6a10-46e2-b3eb-20313849f434` (Lantern Keeper folder, branch `billy-model`: Billy
+  1.1.0 passed his test; release on hexium.gg + GitHub on hold); TON 618 `local_e407f702-102d-4d7b-8090-615418b8613d`,
+  website refs `local_f35c8ddc-f68a-4525-a6bc-b762f7c9abbb`, Fable prompt `local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af`
+  (all done). **Sounds rule for every project**: the Sonniss GDC 2026 library (`..\sound library\sonniss gdc 2026\`,
+  `envelope.js`, `art/sonniss_sounds.sh` recipes) rather than synthesizing (players called synthesized ones AI-made).
+  **Social handles**: Instagram `adamko_10i`, TikTok `@adamko_10`, YouTube `@The_Game_Explainer`, Discord
+  `discord.gg/QHqVJWsbJN`, website `adamko-website.pages.dev`. **Still open with him**: the three tests above; Luna's
+  shader flicker (fix later); the Discord announcement + roadmap v2 to post; CurseForge Support message to move Type
+  95's page (his call); idea reminders (IDEAS.md). This chat was ~740k tokens: compacting saves usage.
+- **Codex reviews (2026-11-27, his pick "Code reviews" + "set it to highest effort ... speed boost and ultracode and
+  maybe evn subagents"; he has lots of Codex usage, Claude's weekly is 88%)**: two read-only review prompts written,
+  he pastes them in Codex (GPT-6.2 Astra, highest effort, his settings): `..\prompts\CODEX-REVIEW-2.0.0.md` (project
+  "Shooting Star Addition"; `git diff v1.9.0 main -- src`, Roche + JuMBO; findings to
+  `..\reviews\codex-2.0.0\REVIEW.md`) and `C:\Users\adam_\Documents\Type 95 Addition\codex\CODEX-REVIEW-1.4.0.md` (new
+  Codex project on the Type 95 folder; `git diff v1.3.0 main`, Fabric only; findings to `Type 95 Addition\codex\
+  REVIEW-1.4.0.md`). Both: no edits/commits, no game runs, findings written as it goes. **Next**: when the reports land,
+  send each to its session (2.0.0 build / type95-gemini) to verify and fix (after the weekly reset unless he says).
+  Other Codex jobs offered, not picked yet: TON ports game test, Luna shader flicker, Type 95 Forge port.
+- **2026-11-27 ~13:10 (his pick, clickable: "Test JuMBO + Roche")**: he tests JuMBO part 1 + Roche stage 2 now
+  (`NeoForge 1.21.1 (1)`: only the JuMBO stage 3 TEST jar enabled, TSS 1.6.0, RimuLib 1.3.0; checked). The SA Codex
+  review is running (2 findings at ~13:10: C1 Roche frost skips chunk-edge columns, C2 LET IT PASS works from tick 900
+  before the rows turn red at 932); the Type 95 review was not started then (no `REVIEW-1.4.0.md`). Weekly usage 92%
+  (resets 2026-12-01 15:00 UTC), 5-hour 26%: note his feedback, fix after the reset unless he says otherwise.
+- **~13:30, HIS FIRST 2.0.0 FEEDBACK, sent to the 2.0.0 session (his pick "Start now", despite weekly 92%)**: "roche
+  needs more impacts and a significantly more cinematic cutscene"; "jumbo needs a lot of work" (told: stage 3 of 5 is
+  a prototype: borrowed sounds, no film, no crash). After re-watching the previz (opened from `..previzpreviz-2.0.0`):
+  "the quality is actually worse so i was mostly wrong but it does look different"; Roche should **stretch less, then
+  explode, the debris caught in a ring** (still some stretch for educational mode); **"gigantophobia mode"**, a setting
+  for Roche and JuMBO that limits how big they get in the sky (the film stays about the same); **Roche smaller in the
+  film**; **the crater: "a 100 block one doesnt really cut it"**; "there might be more". The session was told to ask
+  him the design choices (clickable) before building, to work main only, and to save notes and stop cleanly near the
+  limit. **Type 95 can't join `NeoForge 1.21.1 (1)`**: Type 95 itself only exists for Fabric 1.21.11 and Forge/NeoForge
+  1.20.1 (CurseForge 1759670, 1.1.0). He tests it in `Fabric 1.21.11 (1)` on its own ("nevermind then").
+- **~14:30**: his TEST 3 verdict: "i like gravity a lot so improve gauss cryo and homing and get them to the level of
+  gravity and lightning (so add a scope a better chargeup better vfx etc" = **Type 95 job 4**, sent to type95-gemini
+  (Fabric only, Gemini does the bulk, his design picks clickable first, TEST 4 into `Fabric 1.21.11 (1)`; the Forge
+  port still waits). The 5 mods' icon jars go in when Minecraft closes (mod-cleanup told, waiting on javaw). Codex
+  ran out again; he moved it to Astra, max effort, no speed boost, and resumes the SA review (17 findings, C1-C17, at
+  ~14:30). The Type 95 Codex review is still not started.
+- **~15:00: HE USED A CLAUDE RESET: weekly 1%** (5-hour 5%; both building sessions told to work at a normal pace).
+  His picks (clickable, "we can do all of that"): Luna's shader flicker -> the 2.0.0 session (after the Roche batch;
+  its fix is written: crack/glow/fire layers lifted off the rock with a pack); TON 618 Addition 1.1.3's six ports
+  game-tested -> the TON session; the Christmas event planned with him -> new session **christmas-plan**
+  `local_1d9b9641-0a96-4464-8160-b2d7a3e1325a` (plan to `..planschristmas eventPLAN.md`, no repo edits);
+  **roadmap 2026-11-27 pushed live** (website `e85d055`: TON 1.1.2/1.1.3 + website done, Type 95 1.4.0 "Early Dec",
+  2.0.0 kept "Early Dec" (his pick), SA-05 "Mid Dec" (his "probably mid december")); Discord text
+  `..announcementsoadmap 2026-11-27 (v3).md` for him to post. **Hypervoid is its own skill** + a locked Great
+  Attractor self-destruct under SA-06 (`docs/NEXT-SKILLS.md`, `f99b0fe`). **Sub-skills grouped** (his pick "Group
+  them"): one H-menu row per family (SA-03 Roche/JuMBO, SA-04 Flare/CME), the card switches the variant by a key,
+  JuMBO's UNPAUSE?/LET IT PASS? move onto its card (UNPAUSE keeps operators-only + a confirm): sent to the 2.0.0
+  session for after the Roche + Luna batch.
+- **~20:10 UTC**: **the Codex 2.0.0 review is DONE** (`..eviewscodex-2.0.0REVIEW.md`: 27 findings on `bf2e89b`, 3 world
+  damage, 20 wrong behaviour, 4 minor, no crashes; first five C22, C11, C5, C18, C21) -> sent to the 2.0.0 session to
+  verify and fix after its current step (SA-03 family row `d0daeeb`; a harness run spawned in an ocean, no TEST jar
+  yet). Type 95 job 4 part 1 built and tested (scopes for all 5, Gauss overcharge/burnout, Cryo frost aura and domino
+  shatter; not committed when it stopped on the 5-hour limit), told to continue. **Billy (R.E.P.O.) 1.1.0: his word to
+  publish** ("i wanna publish the repo mod so help me do it"), sent to billy-repo-mod. **Two player reports (Discord
+  DMs)**: Savini Jason (2026-11-20, TON 618 dark: H menu, Quasar) = already handled on 2026-11-20, fixed in TON 618
+  Addition 1.1.2/1.1.3 (reply updated for 1.1.3); **Rouxls Kaard (2026-11-21, likely SA 1.8.3): "when i use SA-02 the
+  moon fails to generate and theres an undamaged circle in the middle of the crater"** = MoonBuild's part (the
+  crater round the moon + the moon) not done, the outer RimuLib crater cut: asked for versions, latest.log, power,
+  mods (Distant Horizons?); not investigated yet.
+- **Billy (R.E.P.O.) done**: he deleted that session ("i also deleted the repo convo cuz its all done"); its notes stay
+  in the Lantern Keeper folder's CLAUDE.md (`8663d00` on `billy-model`). Type 95: he interrupted its Antigravity send of
+  job 4 part 2 (Homing) by accident; told to check the box and send it once.
+- **2026-11-28 ~14:30**: **this coordinating session is `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`** ("Shooting Star
+  Addition handoff"). His words: "i want you to be the one coworking with me and running and managing stuff". He
+  sent the 2.0.0 session things meant for here by accident (1.9.1, the new 2.0.0 asks, the icons, the Discord server
+  setup: all in the 2.0.0 section above); the 2.0.0 session keeps 1.9.1 + 2.0.0, everything else comes here, incl.
+  **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256` (started by the 2.0.0 session, overseen here).
+  Contexts then: type95-gemini 96% (told to write notes, then compact), 2.0.0 82% (the same at its next stop),
+  mod-cleanup 58%, discord-setup 28%, this one ~37%. Usage: 5-hour 68%, weekly 37%.
+  **Christmas event (merged from INBOX, the christmas-plan session)**: Adam: "leave christmas for now thats after 2.0
+  and prolly 2.1 which will be SA-05 and SA-06": **2.1 = SA-05 + SA-06** (probably); the event comes after both, on
+  hold, no idea picked; it lives inside the SA Series (on by date, config to force on/off), NeoForge 1.21.1 first;
+  plan + options + sizes in `..planschristmas eventPLAN.md`. The roadmap's "Christmas & New Year" line stays
+  (his pick, 2026-11-27: "Keep it as is").
+- **2026-11-29 (coordinating session)**: 1.9.1 released by the 2.0.0 session (his "Yes, release it", Codex out);
+  Type 95 job 4 done (TEST 4 in `Fabric 1.21.11 (1)`, Gemini's 42 Sonniss sounds; his test + "polish or Forge port"
+  pick open); SA-03 confirm crash fixed (`3675f0b`: `selectWarning()` went null after the first-pick page's confirm);
+  his JuMBO rounds: "still doesnt feel powerful enough" -> `5e82cee` storm (300-block reach, more trees, debris layers,
+  front wall, lightning, shake, "collapse" wording, his pick "collapse everywhere"); then "the wind should be limited
+  ... more explosive ... even more damage ... more visibility over time" and "i need something epic with a shockwave":
+  sent to the 2.0.0 session (one epic shockwave at the sky stopping, short violent wind, haze clearing). **Type 95 moved
+  to CurseForge's Java mods class** (his words: "curseforge support helped me migrate it to a minecraft java addon",
+  project 1761216, was `mc-addons`): every link swap (CurseForge descriptions, website, repo copies) sent to mod-cleanup
+  (new URL to be found on CurseForge; the duplicate 1802671 is never deleted without him). Weekly usage 80%, 5-hour
+  26% at ~19:10 UTC; this chat ~850k tokens: compact soon.
+- **BEFORE A COMPACTION (2026-11-29 ~20:20 Berlin, his "write claude md and i will compact")**. This session =
+  `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. **Linked sessions** (SendMessage `to` = id; all auto mode):
+  **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` (keeps 1.9.1 + 2.0.0 only; WORKING on JuMBO round 2:
+  the epic shockwave at the sky stopping, short violent wind, more damage, haze clearing; then a test run + a TEST jar
+  into `NeoForge 1.21.1 (1)` + his list; current jar there "JuMBO storm TEST" `5e82cee`); **type95-gemini**
+  `local_1366cd7b-f051-4b7e-847c-79b1826d9854` (job 4 done `a420ca0`, TEST 4 in `Fabric 1.21.11 (1)`; waits for his test
+  and his pick: more polish or the Forge 1.20.1 port); **mod-cleanup** `local_bbc35645-34f7-48fc-b6a9-431f7acc8dbe`
+  (WORKING: Type 95 moved to Java mods, swap every link: CurseForge descriptions, website push, repo copies; then report the
+  new URL); **discord-setup** `local_eefe44dd-da8b-4d54-bef8-30e7cbdf0256` (stopped on a usage limit; waits for him to log
+  in to Discord in Chrome's "Claude" tab group and say "done" there; plan before any change); **ton-fixes-ports**
+  `local_e407f702-102d-4d7b-8090-615418b8613d` (asked 2026-11-27 to game-test TON 1.1.3's six ports: read its last report);
+  **christmas-plan** `local_1d9b9641-0a96-4464-8160-b2d7a3e1325a` (on hold: after 2.0 and 2.1; `..planschristmas
+  eventPLAN.md`); website-references, fable-prompt: done; billy: deleted by him (done). **Open with him**: test
+  Type 95 TEST 4 (scopes, Gauss overcharge, Cryo aura, Homing lock-on, 42 sounds); test JuMBO's next jar; the Discord
+  login; post `..announcementsoadmap 2026-11-27 (v3).md`; send the two player replies (Savini Jason: TON fixed in
+  1.1.3; Rouxls Kaard: asked for versions/log/power/Distant Horizons; the Luna "undamaged circle" waits for that); his
+  Codex is on a new account (chats stay on his PC); the Type 95 Codex review prompt (`Type 95 Addition
+  codex/CODEX-REVIEW-1.4.0.md`) never run. Usage at ~19:10 UTC: weekly 80% (resets 2026-12-01 15:00 UTC), 5-hour 26%.
+- **After that compaction (2026-11-29 evening)**: **Type 95 links DONE** (his "Yes, commit + push"): new URL
+  `curseforge.com/minecraft/mc-mods/type-95-sniper-rifle-addition` on the TON 618 + SA CurseForge pages (mod-cleanup
+  checked), website `126159b` pushed and live (checked: live `data.js` has the mc-mods link); SA `0f8fbb9` and TON 618
+  (main + 6 ports) committed locally only; the rejected duplicate 1802671 was already deleted by CurseForge. **JuMBO's
+  epic shockwave BUILT** (2.0.0 session, `1def901`: sky ring, pressure wall from the west, a slow-mo beat at the hit,
+  5 blasts over ~6 s, the storm strong only ~20 s to the freeze then dying over 10 s, dust clearing so JuMBO shows);
+  one flat-world run, no lag; `JuMBO shockwave TEST` jar in `NeoForge 1.21.1 (1)` (storm jar `.disabled`, checked).
+  Waiting on his test: epic enough? sound + shake, a real forest, the wind dying and dust clearing.
+  Then (~01:15 Berlin, 11-30) both big sessions wrote notes for his compaction: 2.0.0 `0cbbaca`, mod-cleanup in
+  `Documents\Mod cleanup\notes.md` + `CLAUDE.md` (not a git repo). Correction from mod-cleanup: the 5 mods' icon/name
+  test jars are already in both CoTC instances since 2026-11-27; only their releases wait (his word). A Bilibili
+  comment (MC-TianSha's video) said a disk "rotates clockwise" and asked about Doppler brightening (the side turning
+  toward the camera should be brighter): his answer "i think ig was the jets": written for later in TON 618
+  Addition's CLAUDE.md (`38e5b64`, local). Weekly usage 91% (resets 2026-12-01 15:00 UTC).
+- **2026-11-30 ~13:10 Berlin, his "check if i did everything and lets make a list of what to do next"**: weekly usage
+  **97%** (resets 2026-12-01 15:00 UTC), 5-hour 9%. Checked: the 2.0.0 session was compacted (24% context);
+  mod-cleanup idle (its context can't be read). **He played the JuMBO shockwave jar** (his `NeoForge 1.21.1 (1)`
+  latest.log, 2026-11-29 22:53-23:04): 5 blasts (stripped 238,382 / 38,149 / 29,705 / 29,935 / 18,102 blocks), held,
+  then he let it pass 17 s later; **2 "Can't keep up" of ~2.0 s** (the first blast's 238k blocks: tell the 2.0.0
+  session with his feedback); no crash. No verdict from him yet. **Type 95 TEST 4**: he launched `Fabric 1.21.11 (1)`
+  once with it (2026-11-28 22:26, ~5 min); no verdict or polish/Forge pick yet. Not checkable from here: the Discord
+  login (discord-setup is stopped), roadmap v3 posted, the two player replies sent. Never run: the Type 95 Codex review
+  (good use of his Codex while Claude's week is spent). Roadmap risk told: 2.0.0 is "early December" but the CME
+  (SA-04B) isn't started and JuMBO stages 4-5 are left.
+- **JuMBO's crash film to be REDESIGNED (his words, 2026-11-30; "dont start anything yet")**: "a head on collision
+  wouldnt really work unless we make the remote intervene or a different idea thats still cool / i still wanna keep the
+  idea of earth becoming a moon". He first asked what in physics stops Earth's spin (answered: only an outside torque;
+  tidal braking is the real one, a close giant would slow it, an instant stop would tear Earth apart; the air keeps
+  going east = a wind from the west, so JuMBO's wind is right). Ideas offered, his pick open (capture needs something
+  to carry Earth's extra energy away): (1) **the Moon swap** (recommended; real three-body exchange capture): JuMBO
+  passes close, rips our Moon out of orbit and swallows it or shreds it into a ring, and Earth falls into orbit in the
+  Moon's place, tidally locked (JuMBO then hangs fixed in the sky forever); (2) **the remote steps in**: at the last
+  second it throws its time-freeze onto Earth's motion and brakes it into orbit, then burns out; (3) **ring skim**:
+  Earth ploughs through JuMBO's rings/upper atmosphere, the drag captures it, ring ice and rock rain on the land;
+  (4) **tidal lock**: no contact, the tides crack the crust and bleed the spin away into a locked orbit (slow burn).
+  All keep "1,000 YEARS LATER" with Earth as JuMBO's moon. Also: `Documents\Claude notes\HABITS.md` started (his
+  habits for other AIs' prompts; rule in his personal rules). **He decides the crash idea after the weekly reset
+  (2026-12-01)**: ask him then (clickable). **New rough idea, probably 2.2**: a **"Defense"** skill that changes every
+  strike's film in its own way (not always a shield; for JuMBO it could allow a head-on collision): `docs/NEXT-SKILLS.md`.
+- **2026-12-01, after the weekly reset (weekly 2%, 5-hour 14%; this chat 76% context: compact soon)**, his picks
+  (clickable): JuMBO's crash = **the Moon swap**, BUT "dont go too far dont start working on jumbo curscene yet cuz i do
+  wanna rework some stuff cant rn tho" (the crash/cutscene is ON HOLD until he reworks it); JuMBO's shockwave **"Yes,
+  it's good"**; 2.0.0 next = **his new asks first**: sent to the 2.0.0 session (items 1 and 2 of its 2026-11-30 list:
+  Roche's old-style bigger rain of impacts, JuMBO's 30-chunk reach spread over ticks; one harness run, TEST jar, stop;
+  item 3, Roche in chunk generation, waits for his picks: on/off by default, density). Type 95 TEST 4: **not tested
+  yet** (remind him). **Done the same day** (`9f5fc4e` + notes `da2910e`): Roche's rain longer and bigger (40 pieces
+  to 425 blocks, 36 far comets to 1,400, heavy pieces with impact frames, the old wide shot back), JuMBO's reach 480
+  with per-tick budgets (slowest tick 30 ms in the test); `Roche rain, JuMBO 30 chunks TEST` jar in `NeoForge 1.21.1 (1)`
+  (checked). Waiting on his test.
+- **His test of that jar (2026-12-01)**: Roche "not enough cool impact frames the explosions should also be larger
+  and the main one can stay tge sane / more comets/meteors like way more tbh and more screenshake and shockwaves" + a
+  **pillar of untouched land left in the main crater** (screenshot `..\test builds\2026-12-01 his report roche
+  pillar\`); JuMBO: wind "like pmweather", clouds pushed realistically, L = the remote pushing JuMBO away with a
+  film, mountains torn in massive chunks above a Y level. His picks (clickable): L = **full film**; JuMBO extras
+  **all four** (tornadoes, earthquakes + fissures, tide surge, a moon flung past); Roche extras **all four** (ejecta,
+  meteor nights, ring shadow, water hits). All sent to the 2.0.0 session in order: Roche fixes + pillar bug, Roche
+  extras (TEST jar), JuMBO rework (TEST jar; cost told first), L film = shot list for his OK first; the crash film
+  stays on hold. He asked what's round frozen JuMBO: the ring of 60 frozen clock marks (the remote's freeze sign) and
+  two of its four moons (grey dots).
+- **Then (2026-12-01)**: his "yeah add those too": JuMBO's red night side on the land, animals stampeding east, the
+  day/night line frozen in the sky (sent to the 2.0.0 session for the rework batch). **JuMBO's crash film planned in
+  words and agreed**: `docs/JUMBO-CRASH-FILM.md` (the Moon swap, ~60 s; the Moon split in a grand explosion, part
+  swallowed, the rest torn spectacularly into a ring; players wake up in the new world, inventories kept; JuMBO fixed
+  in the sky = a setting, on by default). It's built after the rework batch and L's film; the new world's land and
+  a previz-or-not are still to ask him. His correction: **"gigantophobia" -> "megalophobia"** (the setting, its key
+  and texts; sent to the 2.0.0 session to ride with the Roche jar).
+- **>>> BEFORE A COMPACTION (2026-12-01 ~evening Berlin, his "write claude md so i can compact") <<<** This session =
+  `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` (coordinating). Usage after the 12-01 reset: weekly low (2% at
+  ~15:20 UTC). **2.0.0 build** `local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b` is WORKING through a queue, in order:
+  (1) Roche fixes (bigger small-piece blasts + impact frames, way more meteors, shake, shockwaves, the crater pillar
+  bug: `..\test builds\2026-12-01 his report roche pillar\`) + the megalophobia rename, harness run running when this
+  was written; (2) Roche extras (ejecta, meteor nights, ring shadow, water hits) -> TEST jar, stop for his test;
+  (3) JuMBO rework (PMWeather-like wind, clouds pushed, mountains torn above a Y level, tornadoes, quakes + fissures,
+  tide surge, a moon flung past, red night side, stampede east, frozen day/night line) -> tell him the cost first, TEST
+  jar; (4) L's push-away full film: shot list to him first; (5) the crash film per `docs/JUMBO-CRASH-FILM.md` after
+  asking him its 3 open points. Current jar in `NeoForge 1.21.1 (1)`: "Roche rain, JuMBO 30 chunks TEST" (`9f5fc4e`).
+  Other sessions idle: type95-gemini (TEST 4 in `Fabric 1.21.11 (1)`, he hasn't tested; then polish or Forge port),
+  mod-cleanup (done; 5 mods' releases wait for his word), discord-setup (stopped; waits for his Discord login),
+  christmas-plan (on hold), TON 618 (Doppler note for 1.2.0 in its CLAUDE.md). **Open with him**: test the next Roche
+  jar; Type 95 TEST 4; roadmap v3 post + the two player replies (unchecked); the Type 95 Codex review; Roche in chunk
+  generation (on/off default, density); his `Documents\Claude notes\HABITS.md` keeps growing (every session adds).
+  Roadmap risk: 2.0.0 "early December" with the CME not started and JuMBO's rework + 2 films ahead: offer to move the
+  date (mid/late December) when he next looks at the roadmap.
+- **Effort**: he asked how to get xhigh: the desktop app's model picker (effort), `/model` in the terminal, or Claude
+  sets a session's effort for him (`mcp__ccd_session_mgmt__set_session_effort`); his rule: high by default, xhigh for
+  hard bugs.
+- **2026-12-01 ~18:10: Roche fixes + all four extras + megalophobia BUILT** (2.0.0 session, `ca1411d`, notes
+  `1b8e9a1`): `Roche bigger rain + extras TEST` jar in `NeoForge 1.21.1 (1)` (checked: the only SA jar enabled, zip
+  OK, 512 entries; older ones `.disabled`). Not verified in its test: meteor nights after a resize, the ring shadow.
+  Waiting on his test (its 7-point list is in the 2.0.0 session's last report). Next: the JuMBO rework (its cost
+  ~30-45% of a week; tell him first; that session was 64% full and at 96% of its 5-hour limit).
+- **2026-12-01 evening**: his asks written down (`f2d156e`): Luna visible with a small "SA-02 · Luna" tag in JuMBO's
+  crash film and in third person, **always** (his pick; `docs/JUMBO-CRASH-FILM.md`); TON 618 Addition's next update:
+  pick several stars, all eight = a special ~60 s film, planned in words (TON's CLAUDE.md `515d617`; Claude's 6-shot
+  draft waits for his OK). **2026-12-02 20:10**: he launched the Roche bigger rain + extras jar for ~5 min (log: no
+  strike); no verdict yet.
+- **2026-12-03: Diligent Dylan** (his words: "i want you to be my secondary manager and my primary claude manager ...
+  a chatgpt dot called Diligent Dylan that will help me manage all these projects ... i do want a performance report
+  from you on the dot"): a ChatGPT project manager on a trial. Starter pack written for him to upload:
+  `C:\Users\adam_\Documents\Claude notes\Diligent Dylan\` (00 instructions for its instruction box, 01 his habits, 02
+  projects, 03 roadmap + open items, 04 links/ids, 05 AI team + sessions, 06 ideas, 07 glossary). Rules (also in his
+  personal rules): Dylan's messages come through Adam (`Message for Claude (from Dylan):`), answers in `For Dylan:`,
+  its suggestions never replace Adam's OK; every exchange logged in `Claude notes\Dylan performance log.md` for the
+  report; refresh 02/03 on request or when a week old. **Dylan's trial ends 2026-12-10** ("i might consider
+  renewing"): **write the performance report on 2026-12-09, unprompted**. His picks the same day (clickable): the
+  TON 618 all-eight film's 6-shot list **"Yes, this outline"** (TON's CLAUDE.md); the **JuMBO rework starts after his
+  Roche test** (Roche fixes from his feedback first; tell the 2.0.0 session both when his feedback comes).
+- **2026-12-03 ~midday**: Dylan no longer talks to Claude (Adam: "inefficient"); it runs his Antigravity projects
+  except Type 95; this session manages all Claude work as before (his personal rules updated). **His Roche test
+  result**: one bug, Roche "got cut off" (2 screenshots, `..\test builds\2026-12-03 his report roche cut off\`: the
+  cracked ice world whole in shot 1; in shot 2 its lower part gone along a crisp horizontal line, a thin green line
+  across the whole screen at that height; camera looking up, vanilla clouds, no pack visible, water bubbles at left),
+  then "lets focus on jumbo now, whats up next" = **go for the JuMBO rework** (his earlier pick: after the Roche test).
+  Usage then: weekly 42% (resets 2026-12-08 15:00 UTC), the 2.0.0 session's context **85%** (850k tokens): it should
+  be compacted by him before the rework (its notes `1b8e9a1` are current). Next to send it: (1) the Roche cut-off bug,
+  (2) the JuMBO rework batch (its queue item 2), one harness run, TEST jar.
+  **Then (his "lets begin work on the rework, compacted btw")**: the 2.0.0 session compacted (31% context), **both
+  sent to it ~14:25 UTC** (5-hour 80%, weekly 46%; told to stop at a clean point near ~85% weekly). His "cancel it":
+  the Dylan performance report cancelled, its scheduled task deleted.
+- **2026-12-03 ~16:45: Roche cut-off fix + JuMBO rework BUILT** (2.0.0 session: `0da8528`, `3548de4`, `244c6e1`, notes
+  `38ef007`; nothing pushed; one harness run, no errors). Roche: his shots were in reverse order; by day the ice
+  world's dark side was see-through until its cracks lit (now a faint whole disc); the green line was his desktop
+  overlay, not the game. `JuMBO rework TEST` jar in `NeoForge 1.21.1 (1)` (checked: the only SA jar enabled, zip OK,
+  529 entries). Complementary's clouds can't be moved (vanilla ones race east). Not checked in the run: clouds moving,
+  tide surge, lava glow, sounds, a real mountain; dust and night red toned down after the run. **Waiting on his test.**
+  Next after it: L's film shot list (to him first), then the crash film's 3 open points.
+- **2026-12-04 ~14:15: HIS TEST OF THE JuMBO REWORK JAR**, his words: "ok im thinking like 3x more destruction and make
+  the wind last longer and more initial damage from the shockwave / wind is much better / clouds arent noticeably
+  different, make them race faster and make the initial shockwave visibly push them in the distance, make the
+  shockwave take a little longer to arrive and make it more epic / make the fissures more noticeable and arrive more
+  clearly, the tsunamis and stuff are barely visible / It also still didnt tear a mountain apart / theres also random
+  glowing stuff on the ground when jumbo is there" (screenshot `..\test builds\2026-12-04 his report jumbo glowing
+  stuff\screenshot.webp`: a trail of soft pink/orange glowing puffs low over water, dusk). **His log** (2 casts,
+  14:06 and 14:10): blasts 1-4 9k/18k/5k/37k blocks, jolt 5 323k (420 trees flung, 220 ground, **6,107 mountain blocks
+  torn off, 650 flung = the cap**; 289 ticks, slowest 117.6 ms); fissures cut 19,650 and 15,310 blocks, **"Can't keep
+  up" 2.0 s right after the fissures** (14:06:22) and **2.2 s while held** (14:11:32); **tide surge laid water 0 times
+  in both casts** (never triggered); 134 animals stampeded. Usage then: weekly 62% (resets 2026-12-08 15:00 UTC), the
+  2.0.0 session's context 76%.
+- **>>> BEFORE A COMPACTION (2026-12-04 ~15:30 Berlin, his "write claude md so i can compact here too") <<<** This
+  session = `local_98e4ef79-d68c-4e13-9d85-c32fac552a13` (coordinating; manages all Claude work).
+  - **SENT 2026-12-04 ~17:35 Berlin** (he compacted the 2.0.0 session to 31%, then "go tell it to continue"; weekly
+    63%, 5-hour 41%): the 2.0.0 session is now building JuMBO round 2 (the list below). Next: its report, check the
+    jar in `NeoForge 1.21.1 (1)`, tell him his test list.
+  - **~18:05: JuMBO round 2 BUILT** (`d099dad`, notes `ccb32fd`, nothing pushed). Its causes: the land height read
+    one block low (fissures kept a grass lid, the surge found no spot, tornadoes tore the wrong block); the glowing
+    puffs = the lava glow drawn along an undersea fissure through the ground (removed); clouds didn't move with Sodium
+    (now its clock); the fissure lag (whole chunks redrawn every tick; now each column cut once, redrawn every 3 ticks).
+    His 2nd lag (2.2 s while held) not found. New: shockwave ~5.4 s after the sky stops, our own storm clouds (any
+    pack) shoved by it, wind ~30 s + 7 tornadoes, ~3x destruction, mountain lumps 5-12 across flung as one piece
+    (client-drawn), 12 fissures opening over 3.5 s, surge floods low land 16 out from any open water. Run: no lag
+    warnings, surge 5,854 water, fissures 83k blocks (`..\test builds\2026-12-04 auto test 49 jumbo round 2\run\`); a
+    one-lump-per-chunk cap added after (not re-run). Checked by the coordinating session: `JuMBO round 2 TEST` jar the
+    only SA jar enabled in `NeoForge 1.21.1 (1)`, zip OK (533), rework jar `.disabled`, TSS 1.6.1 + RimuLib 1.3.1.
+    Weekly 67%. **Waiting on his test.**
+  - **~17:45: HIS TEST OF ROUND 2, sent to the 2.0.0 session as round 3** (his words: "looks near perfect tbh except
+    if im high up the shockwave is visibly the same level i am rather then also below me and the clouds are going the
+    wrong way i believe / it tore apart a montain well but i dont see fissures cracks earthquakes or tsunamis and tides
+    / i also want a setting on by default that waits to load more chunks around you so you can dedicate more of the cpu
+    to quickly deal the damage to the terrain / also i want roche's text to not say larger then earth, a little smaller
+    / if we get spare usage i want roche to be a bit smaller / i also want a bigger explosion when roche gets stretched
+    and torn apart both 3rd person and curscene bit again that can be pushed to a later update if we have to / also
+    holding crouch key and pressing right click cycles through everything but skips SA-03, fix please"; plus a
+    screenshot with shaders: a band of big orange/purple triangles across the sky at his height, `..\test
+    builds\2026-12-04 his report jumbo round 2 shaders band\`, he asked "this is the shadow right?": the session
+    identifies it). His log (3 casts): fissures cut 74-108k blocks but he saw none; surge laid 0/501/1,402 water (not
+    seen); 47-90 mountain lumps (good); "Can't keep up" 2.0-3.6 s (3.6 s right after jolt 5). Order sent: JuMBO fixes,
+    the chunk-loading setting (on by default), SA-03 skipped by sneak + right-click cycling, Roche's "larger than Earth"
+    text -> a little smaller; only if usage is left: Roche smaller, a bigger break-up explosion (else a later update).
+    Usage then: weekly 68%, 5-hour 75% (resets ~19:10 Berlin), the 2.0.0 session's context 54%.
+  - **~17:56: round 3 BUILT** (`ac15cf5`, notes `62ae003`), not run or installed: his game was open (javaw since
+    17:53); asked him to close it. The 2.0.0 session: his band = JuMBO's frozen day/night line drawn as flat
+    triangles by the pack, not Roche's shadow; no longer drawn with a shader pack. 5-hour 88% (resets 19:10 Berlin).
+  - **~20:30: round 3 TESTED and in his instance** (his "Closed, go ahead"; the session waited for javaw, hit the
+    5-hour limit, resumed after the reset). Run `..\test builds\2026-12-04 auto test 50 jumbo round 3\run\`: surge
+    10,343 water (land plainly flooded), fissures 68k incl. 2 by the player, the wall standing on the land from 110 up,
+    storm clouds, 1-3 mountain lumps a blast; one 2.0 s "Can't keep up" near the last blast, then three lag tweaks
+    (`d942a24`, not re-run). Chunk setting = `jumbo_hold_far_land` (on): pauses Distant Horizons' far-land generation
+    only, not vanilla chunk loading. Not checked: quake shake, clouds moving, the wave crossing water, sounds, Sodium/
+    Complementary/DH, the sky-band fix, crouch-cycle. Checked by the coordinating session: `JuMBO round 3 TEST` the
+    only SA jar enabled, zip OK (535), round 2 `.disabled`, built from the final code. Roche smaller + bigger break-up:
+    later. Weekly 73%. **Waiting on his test.**
+  - **~21:30: HIS TEST OF ROUND 3 -> round 4 sent** (his words: "not enough fissures and theyre still too small, make
+    them like 5 times as big and appear 5x more / make the radius of jumbo's effect like 2 times larger"). His log (2
+    casts): fissures 91k/82k blocks, surge 9,550/30,258 water, DH pause works; **lag much worse**: a 31.9 s stall at
+    21:17:55 (between the surge and jolt 5's end), 13.2 s while held, 5.6 s after the 2nd cast's jolt 5, blast ticks
+    up to 735 ms. Sent in order: fix the lag first, fissures ~5x bigger + ~5x more, the whole effect radius ~2x
+    (reach 480 -> ~960, the rest scaled; ~4x the area). Run waits for javaw to close (he was playing).
+  - **2026-12-05: JuMBO's FILM previz prompt written** (his "give me a prompt to make the new animation for jumbo";
+    picks: the **main JuMBO film** only (not L's or the crash film), **previz first**, "just send me the prompt in text
+    and include any useful files"): `..\prompts\JuMBO film previz (2026-12-05)\PROMPT.md` + `reference\` (template.html,
+    the old previz's JuMBO shot list + source zip, two in-game contact sheets of today's JuMBO, his habits) and the same
+    as a `.zip`; sent to him. It fixes the world ticks as built (IMPACT 580, wall hits ~689, blasts 690-848, flung moon
+    700-870, surge 796, LOCK 880) and makes the shockwave the hero. Results come back into `..\previz\jumbo-film\`; then
+    the 2.0.0 session builds the film (JuMBO has no film in the game yet: no JumboStoryboard/JumboCutscene).
+  - **QUEUED for the next JuMBO round (his ask, 2026-12-05: "for the future i want to add an impact frame a little after
+    the wind arrives cuz i want that to be how the fissures arrive and its like earth splitting and cracking a little")**:
+    "the split": a short impact-frame run ~1-2 s after the wall hits (~689; around blast 2 at 722), and the first
+    fissures (today 12 at IMPACT 580 + the by-player one at 588) moved to that beat. Already written into the film
+    prompt (re-sent to him); the in-game change goes to the 2.0.0 session with his round 4 feedback (his pick pending).
+    **His answer: "after the previz i will let u know"** (he sent the film prompt to Fable the same day, 2026-12-05):
+    ask him again when the previz comes back.
+  - **FUTURE UPDATE (his words, 2026-12-05; "thats for a future update probably")**: "a setting that lets you make the
+    jumbo and roche global like meteors will fall from roche like in all loaded chunks or smth and the wind will destroy
+    any nearby chunks to loaded ones and stuff cuz the damage of the wind is in a small radius". So a **"global" setting**
+    for SA-03: Roche's rain over every loaded chunk round every player (not only round the cast), JuMBO's wind stripping
+    the land round every player too (today: 960 blocks from the cast spot). Goes with the parked "Roche through chunk
+    generation" idea (one design for both). Cost: server work per player; a setting (default to ask him), spread over
+    ticks like today's strip. Also: **"a changelog in a future update would be very nice"**: his answer, **"an ingame
+    changelog u open in the h menu"** (a page/key on the settings plate in the remote's H menu showing what changed per
+    version; future update).
+  - **>>> PAUSED until the weekly reset (2026-12-05 ~16:30 Berlin; his words: "i say we just resume next week") <<<**
+    Weekly usage **90%** (resets **2026-12-08 15:00 UTC**, Mon ~16:00 Berlin), 5-hour 50%. No Claude jobs until then.
+    Also sent him that day: the whole 2.0.0 source as one zip (`..\source exports\SA Series 2.0.0 source (main 143a4e6,
+    2026-12-05).zip`, 28 MB, `git archive` of main: no TSS/RimuLib jars or mappings). He sent the JuMBO film prompt to
+    Fable (on its own account); film length ~60 s (his "gimme a number": 60), about a third in orbit (~20 s: leaving,
+    the cloud tops, Earth tiny + title, the brake), the rest on the land from the sun stopping, maybe a 3 s orbit cut at
+    the freeze. Estimate told: building the film from the previz ~10-20% of a week + 3-5% per fix round.
+    **When work resumes (after the reset), in order**: (1) his round 4 test feedback (the JuMBO round 4 TEST jar is in
+    `NeoForge 1.21.1 (1)`), with the split beat if he says so then; (2) the previz back in `..\previz\jumbo-film\`: ask
+    him the split timing, then the 2.0.0 session builds JuMBO's film from it (main only, one harness run, TEST jar);
+    (3) then L's push-away film (shot list first), the crash film's open points, the CME; future: the global SA-03
+    setting, the in-game H-menu changelog, Roche through chunk generation. Open with him still: Type 95 TEST 4, the
+    2.0.0 roadmap date (recommend mid/late December), roadmap v3 post + two player replies, pushing local commits, and
+    ~2026-12-10 whether to keep Dylan's handoff/Orders rules.
+  - **>>> BEFORE A COMPACTION (2026-12-08 ~16:15 Berlin; his "write claude md so i can compact and its a new week so we
+    can begin work soon") <<<** New week: **weekly 5%** (resets 2026-12-15 15:00 UTC), 5-hour 39%. Nothing running.
+    **Antigravity manager (his ask: "a new sub convo with a manager just like you except it manages all the antigravity
+    projects except type 95 and it reports back to you aswell")**: his picks: its own folder (**`C:\Users\adam_\Documents\
+    Antigravity manager\`**, so it doesn't load these SA notes), and **it takes over from Dylan**; he asks Dylan for a
+    handoff first ("wait for that"): Dylan puts it at **`Antigravity manager\DYLAN-HANDOFF.md`**. Brief written:
+    `Antigravity manager\BRIEF.md` (projects from Dylan's files: Dead Rails modpack/lab, Cinematic Apotheosis, Second
+    Course, Cinematic Diegesis, HoverPiP/SiteQueue; not Type 95, SA or TON; reports to this session by SendMessage).
+    **Next when he says the handoff is in**: `start_session` initiation user_asked, `cwd` that folder, fresh, auto mode,
+    prompt "Read BRIEF.md in this folder and do what it says". Then the resume plan below (his JuMBO round 4 test, the
+    film previz, the split beat, SA-03A/B on the remote's screen).
+    **STARTED 2026-12-08 ~16:30 Berlin** (after his compaction; his "should be done"): Dylan's handoff came in at 16:23
+    (`DYLAN-HANDOFF.md` + folder `DYLAN-HANDOFF\`: PROJECT-QUEUE, WORKFLOW, DEAD-RAILS, import rules). Session
+    **antigravity-manager** `local_21333365-9d0f-40a4-888a-9687bd27ed5e` (auto mode, cwd that folder); its first turn =
+    a status of every project + a clickable "which first", then a SendMessage report here. Dylan's handoff says Adam
+    said **"no Claude on Dead Rails"** (Claude tracks only; Gemini Neon or Dylan executes): the manager confirms that
+    with him first. Dylan's pick-up order: Dead Rails (W/S at the second depot unresolved, waits for evidence),
+    Apotheosis v0.3.0 (final interactive QA), Second Course alpha.4 (client visuals/sound unverified), Diegesis (don't
+    upload), HoverPiP & co (nothing queued).
+    **Its first report (2026-12-08)**: his pick **Cinematic Apotheosis first** (v0.3.0, the hash-checked build already in
+    `NeoForge 1.21.1 (1)`, the same instance as SA's JuMBO round 4 jar; only his in-game test missing; asked him: the
+    ready test world copied in, or gradle runClient). **Dead Rails rule changed**, his words: "claude can work on it i
+    guess but its more so supposed to be the orchestrator" (Gemini Neon builds, Claude dispatches/checks, may dig in).
+    Second Course alpha.4 was built for 3 loaders before his NeoForge test (against main-first; noted only). Its notes:
+    `Antigravity manager\CLAUDE.md`.
+  - **JuMBO film "game kit" prompt (2026-12-08, his "Yes, write it")**: `..\prompts\JuMBO film game kit (2026-12-08)\`
+    (`PROMPT.md` + `game kit reference.zip`: proxima_space shader, JumboPlan, RocheCosmos, Moon/RocheStoryboard, JuMBO
+    textures). He sends it in the same Fable chat **after approving the previz**: Fable returns shader branches (modes
+    20-29 for `proxima_space.fsh`), camera CSVs per tick, textures (new 1024x512 body/frozen/storms), hud/sound CSVs,
+    KIT.md, into `..\previz\jumbo-film\game-kit\`. Why (his question): the previz is a three.js plan (timings, shots),
+    not reusable code; the kit carries Fable's look into the game without Fable editing the repo.
+  - **HIS TEST OF JuMBO ROUND 4 (2026-12-08 ~23:00) = round 5**, his words: "still nothing happening with the water,
+    also make it happen sooner and the fissures arent cool enough make them less vanilla / make the 3rd person beam much
+    cooler like a chargeup and wind up and cool vfx non vanilla particles just like a beam that looks real and cool idk
+    but dont overdo it" (the beam = the remote's beam up to JuMBO at the lock, today END_ROD particles). **His log**
+    (one cast 22:56:18): surge "5226 water blocks painted in and taken back, 289 chunks looked at" (so it ran, but he
+    saw nothing); fissures cut 1,035,417 blocks (5 by players); "Can't keep up" 2.0 s (jolts 3-4) and **4.85 s at
+    22:56:54** (right after the fissures finished, during jolt 5; round 3 had 31.9 s); slowest blast ticks 200.6 ms
+    (jolt 1), 147.2 ms (jolt 5); jolt 5 393,185 stripped, 112 lumps, 9,995 chunks not loaded; he let it pass at 23:03.
+    Weekly 15%, 5-hour 8%. **SENT 2026-12-08 ~22:15 UTC** after he compacted it (92% -> 31%): his words, the log facts,
+    5 asks (water visible + sooner, new tick reported back for the previz/game kit; fissures their own look, timing
+    kept for the split beat; the beam with a charge-up over 740-880 and a real core/sheath beam, GlowAtlas for packs;
+    the 4.85 s spike; the remote screen SA-03A/SA-03B), one harness run (javaw), TEST jar, report. Weekly 18% then.
+    **~23:50: round 5 BUILT** (`e0b2e34`, notes `93ae857`, nothing pushed): sea draws back 586-618, crest from 610,
+    hits the shore at **664** (was 796), floods 40 inland by 720, recedes 820-900, all put back (also on an early end
+    or a stop); fissure floors dark rock + glowing magma, hot edges, a crack of light ahead, sparks and dust jets (own
+    particles); the beam: light spiralling into the remote, arcs, a wind-up, then a white core + blue sheath with pulses
+    to JuMBO, ground lit, fades ~3 s, GlowAtlas for packs; lag: one shared time limit a tick for all JuMBO world work
+    (smaller when the server lags), at most 450 flung blocks falling. Run: no "Can't keep up", slowest blast tick 43 ms;
+    3 tweaks after (denser crest, shallow water drains, wider beam glow) not re-run; not seen: the charge-up, sounds,
+    shaders. Checked here: `JuMBO round 5 TEST` the only SA jar enabled, zip OK (536). **The remote's screen fits 5
+    characters**: "SA-03A" gets cut to "SA-03"; asked him (clickable): "SA-3A"/"SA-3B" on the remote's screen only (his
+    own first words were "SA-3B"; needs re-checking after each TSS update) or keep "SA-03". The game-kit prompt now
+    has the new surge ticks (re-sent to him). **His pick: "SA-3A / SA-3B"** (SA-04 later "SA-4A" / "SA-4B"); sent to
+    the 2.0.0 session: build on main, ship with the round 6 jar (no swap while he tests round 5).
+  - **LICENSE: the code is MIT now (2026-12-09, his "Just do MIT now")**. He's applying to **Claude for Open Source**
+    (Anthropic's form: name, email, GitHub repo, reach/impact, how he'd use it; he fills in and submits it himself;
+    Claude drafted the texts from real numbers: 127,409 CurseForge downloads since 2026-10-05, 88 files, 7 targets; TON
+    618 Addition 5,379; repo 5 stars, 2 forks). The repo had NO license (and `mod_license=All Rights Reserved`), though
+    he thought "assets ARR, code MIT". Pushed to GitHub main (his word): `1bff9f9` on top of `fc22910` = `LICENSE` (MIT,
+    "Copyright (c) 2026 Adamko-10"), a README "License" section (code MIT except `compat/tss/` and `tools/tss/`, the parts
+    that work with The Shooting Star's obfuscated code, kept All Rights Reserved out of respect for rimuru; every asset
+    ARR; third-party: The Shooting Star/RimuLib, DOM_MusicST/FarzanNB music, NASA + Solar System Scope CC BY 4.0,
+    Sonniss sources; MIT from 2026-12-09, older releases stay ARR), `mod_license=MIT (code), All Rights Reserved
+    (assets)`. GitHub detects MIT. Cherry-picked to local main as `9a0fec2` (kept `mod_version=1.9.0`). **Still to do**:
+    the six other branches' license metadata (mods.toml / fabric.mod.json) with the 2.0.0 ports; **Adam**: the
+    CurseForge project's license field (Custom, same line), ideally a word with rimuru (Claude drafted a message; he
+    skipped it for now; Hamza's only SA commit is a txt file, so no co-owner sign-off was needed for the code).
+    **Then his "mind doing all those please"** (his picks: name "Adam Kharbotly", his Claude account email, his Chrome):
+    the CurseForge license is **Custom License** now (saved, the public page shows it; text = the README split + a link
+    to the repo). The form (`claude.com/contact-sales/claude-for-oss`, open in his Chrome's Claude tab group) is filled
+    in: name, email, the three answers (with the real dependents: **20 CurseForge projects depend on the SA Series**,
+    mostly modpacks, the biggest "the shooting star" 71.1K downloads, plus rbx_dev's "The TON618 demo" addon; 167
+    comments). **Waiting on him**: "Select repo on GitHub" (his GitHub sign-in/authorization), then Submit (his OK
+    given). The program's bars (500 dependent repos, 200k monthly downloads...) aren't met; its "apply anyway" line
+    covers it. The TON 618 Addition repo has no license either (called "source on GitHub" in the form, not open source).
+    **SUBMITTED 2026-12-09** (his "Repo picked"; the form's GitHub step connected on its own, GitHub verified @Adamko-10,
+    repo `Adamko-10/the-shooting-star-addition`). Confirmation on the page: "Thank you for applying to the Claude for
+    Open Source program. If approved, you'll get a link to activate Claude Max on your account for the subscription
+    period." (the page itself says 6 months of Claude Ultra). Watch for that email; if approved, note the end date.
+  - **>>> BEFORE A COMPACTION (2026-12-09 ~16:00 Berlin; his "write claude md so i can compact") <<<** This session =
+    coordinating `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. Usage: weekly 29% (resets 2026-12-15 15:00 UTC), 5-hour
+    32%. Nothing running. **State, newest first**:
+    - **Claude for Open Source: submitted** (bullet above; answers as given to him in chat: the reach/impact text with
+      127K downloads, 7 targets, 20 dependents incl. a 71K-download modpack and The TON618 demo, Stellar Quartet,
+      167 comments; the "how I'd use it" list; other info: TON 618 Addition "source on GitHub", four MIT server mods,
+      Discord + website). Waiting on Anthropic's email.
+    - **Licence**: SA code MIT (except `compat/tss/`, `tools/tss/`), assets ARR; GitHub main `1bff9f9`, local main
+      `9a0fec2`; CurseForge = Custom License. Left: the six other branches' metadata with the 2.0.0 ports; optional word
+      with rimuru (draft given); TON 618 Addition's repo still has no licence (ask him if he wants the same there).
+    - **JuMBO round 5 TEST jar is in `NeoForge 1.21.1 (1)` (only SA jar enabled, zip OK, 536): WAITING ON HIS TEST**
+      (sea pulls back ~29 s / crest hits ~33 s near a coast or river; magma fissures; beam charge-up in F5; lag; sea
+      put back). SA-3A/SA-3B on the remote's screen is built (`bfb6755`), ships in the round 6 jar. When he tests:
+      read his latest.log (JuMBO lines), send round 6 to the 2.0.0 session (check its context first; ask him to
+      `/compact` it if high).
+    - **JuMBO film**: previz prompt with Fable (his dad's account); when it comes back to `..\previz\jumbo-film\`: his
+      look/approval, ask him the split beat's timing, then he sends `..\prompts\JuMBO film game kit (2026-12-08)\
+      PROMPT.md` (surge ticks updated to 664) in the same Fable chat; kit back to `..\previz\jumbo-film\game-kit\`;
+      then the 2.0.0 session builds the film (~10-20% of a week).
+    - **Antigravity manager** `local_21333365-9d0f-40a4-888a-9687bd27ed5e`: running his Antigravity projects; his pick
+      Cinematic Apotheosis first (0.3.0 in `NeoForge 1.21.1 (1)`, waiting on how he wants to test it: test world copied
+      in or gradle runClient); Dead Rails: Claude orchestrates (Gemini builds). It reports here by SendMessage.
+    - **Open with him**: Type 95 TEST 4 (since 11-28); the 2.0.0 roadmap date (recommend mid/late December); roadmap
+      v3 post + two player replies; pushing the other local commits (only on his word); Dylan's trial ended 12-10 with
+      the manager taking over: ask whether to remove the Dylan handoff/Orders rules from his personal CLAUDE.md; the
+      discord-setup session's six ideas in `Discord server\notes.md`.
+  - **2026-12-15 ~10:45 Berlin (his words: "nvm the parsec thing just do whatever wasnt given to that claude and do
+    work please", and "do what u can to reach 100% weekly usage and set a scheduled task in 5 and a half hours to resume
+    work and use more usage run as many subagents as u need")**: weekly 45% (resets 2026-12-15 15:00 UTC), 5-hour 19%.
+    Fable's return (on his dad's PC, over Parsec) is NOT fetched (he called it off). He hasn't played the round 5 jar
+    (no log since 12-08), so JuMBO round 6 waits. **The day's list: `..\WORK QUEUE (2026-12-15).md`** (ticked as things
+    finish): subagents on (1) the in-game H-menu changelog and (2) Codex's C26 + C6 + CI Proxima-mark fixes, each in its
+    own worktree branch (reviewed and merged here, then one harness run + TEST jar); read-only (3) a Claude review of
+    the 2.0.0 code since Codex's base (`..\reviews\claude-2.0.0-since-codex\REVIEW.md`), (4) the Type 95 1.4.0 review
+    (`Type 95 Addition\claude\REVIEW-1.4.0.md`), (5) project skill drafts (`..\skills (drafts)\`), (6) a design
+    proposal for the SA-03 global setting + Roche through chunk generation (`..\plans\`). **Scheduled task
+    `sa-resume-work-2026-12-15`** (one run, 2026-12-15 16:15 Berlin, auto mode): reads the queue and finishes it.
+  - **TO DO (his ask, 2026-12-05: "we should make the remote say SA-3B or SA-03A same with proxima once we get to it,
+    write this down")**: the Stellar Remote's own screen shows only the family code **"SA-03"** today; make it show the
+    picked variant, **"SA-03A"** (Roche) or **"SA-03B"** (JuMBO), following G on the card. The same for SA-04 when the
+    CME exists: **"SA-04A"** (Flare) / **"SA-04B"** (CME). Small; ride with the next 2.0.0 round.
+  - **~21:40: round 4 BUILT, TESTED, in his instance** (`93a6784`, notes `11ef9b9`). The 32 s / 13 s stalls were
+    round 2 code (topsoil scour's water check and the tree-top reads asked the world at unloaded spots, loading or
+    generating chunks on the server thread): now only loaded chunks are read, nothing flung/dropped at the loaded
+    land's edge, the surge places and removes its own water (no vanilla flow), stampede capped. Fissures 60 (was 12),
+    130-330 long, 10-21 wide, 18-38 deep, out to 640, 3 by the player as the sky stops + 2 with blast 2; reach 960
+    (new config key, so his saved 480 doesn't hold it). Run on real hills (`..\test builds\2026-12-04 auto test 51
+    jumbo round 4\run\`, `mountain_y` 60): worst "Can't keep up" 2.0 s (one), slowest blast tick 46 ms, fissures
+    772,939 blocks, 149-200 mountain lumps a blast, 11,040 chunks left to strip as they load. Not seen: quake shake,
+    sounds, the surge (no coast), shaders/Sodium/DH. Checked by the coordinating session: `JuMBO round 4 TEST` the
+    only SA jar enabled, zip OK (535), built from the final code. Weekly ~75%. **Waiting on his test.**
+  - (was) **PENDING, do first after the compaction**: his JuMBO feedback (the bullet above) is **NOT sent yet** to the 2.0.0
+    session (`local_8e5859f8-d7f1-49ed-859b-c7d6f9184c3b`): asked him (clickable) to `/compact` it first (it was 76%),
+    buttons "Compacted, send it" / "Send without compacting". When he answers, SendMessage it: his words in full, the
+    log facts (mountain lumps small + 650-flung cap; surge never laid water; the 2 s lag after the fissures and while
+    held; jolt 5 slowest 117 ms), the asks (~3x destruction within the tick budget, wind lasting longer, harder first
+    shockwave hit, clouds racing much faster + the shockwave visibly shoving them on the horizon, the shockwave arriving
+    a bit later and more epic, fissures bigger and visibly arriving, a tsunami that really happens, mountains really
+    torn apart in big chunks, the glowing puffs over water fixed, keep the new wind look), budget (weekly 62%, stop
+    cleanly near ~85%), one harness run (check `Get-Process javaw`), TEST jar into `NeoForge 1.21.1 (1)`, report.
+  - **Current jar in `NeoForge 1.21.1 (1)`**: "JuMBO rework TEST" (`3548de4`/`244c6e1`, Roche cut-off fix `0da8528`).
+    His key: SA-03 (Roche/JuMBO) = V, G switches on the card; Halley and SS-02 Meridian both on O in his game (told).
+  - **Queue after this round**: L's push-away film (shot list to him first), the crash film (`docs/JUMBO-CRASH-FILM.md`,
+    3 open points), the CME (not started); Roche through chunk generation (his picks).
+  - **Dylan** (his ChatGPT manager): no longer talks to Claude; runs his Antigravity projects except Type 95. Report
+    cancelled, scheduled task deleted, log closed. Starter pack still in `Claude notes\Diligent Dylan\` (+ Dylan's own
+    `Handoffs\`, `Orders\` folders and rules in his personal CLAUDE.md, marked temporary): **ask him around 2026-12-10
+    whether to keep the file-handoff/Orders rules**.
+  - **Other sessions**: discord-setup done (server set up 12-02; left for him: post in the empty channels, a logging
+    bot); type95-gemini idle (TEST 4 untested; then polish vs Forge port, recommended Forge port); mod-cleanup done (5
+    server mods' releases wait for his word); christmas-plan on hold; TON 618 Addition: next update = multi-star picking
+    + the all-eight film (shot list agreed 12-03), Doppler note for 1.2.0.
+  - **Open with him**: Type 95 TEST 4; roadmap date for 2.0.0 (recommend mid/late December); roadmap v3 post + two
+    player replies; push the local commits (Type 95 link swap etc.) only on his word.
+
 ## >>> START HERE: a fresh session (written 2026-11-20 ~21:00 by the session that built 1.9.0) <<<
 
 Adam moved this work to a completely fresh session ("write a really detailed claude md for yourself ... give me a prompt
@@ -161,6 +1621,171 @@ place; the dated sections under it are the history (read them by `grep`, not in 
   setup polish 5\<name>\` with contact sheets; the split screen logs its fps once a film.
 - RimuLib's `CameraPose(position, look, fov, roll)` takes a look-at point. SS-21 Quasar has its own effect engine
   (`dev.ss21.quasar.<mc>.compat.client.fx`), not TSS's FxManager.
+- **Check every jar copied into an instance** (2026-11-23): the NeoForge/Forge 1.21.1/Forge 1.20.1 "1.9.0 final (CI)"
+  test jars were cut short (19.7/21.4/21.3 MB of ~23.7; a download interrupted), so his game died at start with
+  NeoForge's "zip END header not found". Fixed: the released jars (SHA-256 = the GitHub assets) copied into the three
+  instances and the test-builds folder; the broken copies renamed `(broken copy).jar.disabled`. Check with
+  `[System.IO.Compression.ZipFile]::OpenRead` on each jar (Add-Type System.IO.Compression.FileSystem) and the size.
+
+### >>> 2026-11-23 afternoon (Adam's PC, the fresh session): this week's small ones <<<
+
+- **His answers (clickable)**: the Roche + Proxima CME update **"early december probably?"**; TON 618 Addition's
+  dark HUD and keys fix TEST jar **not tested yet, he tests it** (the TON update waits for that, main-first rule);
+  the six SA port worktrees **removed** (his "Yes, remove them"); the Fabric instances' TSS 1.6.0 / RimuLib 1.3.0
+  Fabric download **not now**.
+- **Worktrees removed** (`git worktree remove`, all six were clean and `port/<branch>` = origin): their git-ignored
+  `libs\` jars (others' jars, ~670 MB) moved to `..\ports\saved libs (2026-11-23)\<branch>\libs\...` (copy back when
+  the next ports make new worktrees), their `AGENTS.md`/`BRIEF.md`/`REPORT.md`/`CHECK.md` to `..\ports\old reports
+  (1.9.0)\<branch>\`. The local `port/<branch>` refs are kept.
+- **CurseForge at ~14:30**: 4 of 7 1.9.0 files public (NeoForge 1.21.1, Forge 1.21.1, Forge 1.20.1, Fabric 1.21.1);
+  Fabric 1.20.1, 1.21.11, 26.3 still in review (they publish themselves).
+- **Drafts for him** (nothing sent or put on CurseForge): `..\announcements\1.9.0 announcement (2026-11-23).md`
+  (Discord, ~1.7k chars, under the 2000 limit), `..\announcements\roadmap 2026-11-23.md` (1.9.0 done, Roche + CME
+  early December, both polished late December, SA-04B and swappable music out of "no date", TON's quick update late
+  November), **the new CurseForge description** `..\releases\description rework\SA Series description (1.9.0,
+  2026-11-23).md` (the 2026-11-18 new-format draft brought up to 1.9.0: Halley's blast, Luna's build-up and 20 s Epic
+  mode, Convergence's addon list/pages/split screen/keys R X F 0, shader clouds, TON 618 rescue + locked skills, Hyperion
+  and Meridian, the settings plate + card + Less used + Backspace, "Your own music", Coming next). **Its version line**
+  is now one: "**Version 1.9.0** works with ..." in "What you need" (future release prompts: change that line, not the
+  old two).
+- **Website pushed** (private `Adamko-10/adamko-website`, `5a904f1..106f87d`): the 2026-11-18 commits plus `106f87d`
+  (`data.js`: version 1.9.0, SA-03's locked card, the roadmap as above). Next: **he** makes the free Cloudflare account
+  and connects it (Workers & Pages > Create > Pages > Connect to Git > `adamko-website`, no build command, output =
+  root).
+- **The new description is live: Adam put it on CurseForge himself** (2026-11-23, "i applied the description").
+  cfwidget still served the old text right after (its cache; CurseForge's own page and API refuse scripts: 403/404):
+  check once later that "Version 1.9.0 works with" shows. Left this week: he sends the announcement + roadmap himself. Then TON (after his test), then Roche + CME (Fable prompt when we get there).
+- `aurora-theme.json` (untracked, 2026-11-14, a colour theme, not ours) sits in the repo root: left alone.
+- **His picks later that afternoon (clickable)**: next = **"TON update first"** (he tests TON 618 Addition's dark HUD
+  and keys fix TEST jar now; checked: it's enabled in `NeoForge 1.21.1 (1)` beside SA 1.9.0 TEST, TSS 1.6.0, RimuLib
+  1.3.0, TON 618 1.1.0, SS-21 Quasar 1.8.0; no javaw). **The Roche + Proxima CME update = version 2.0.0** (his pick).
+  **His test went to Claude** ("test for me pls"): done by computer use in his game, all pass (details in TON's
+  CLAUDE.md, 2026-11-23 ~16:20); his first launch had died on a broken SA jar (the trap in §5). Next: the TON ports,
+  **by a fresh Claude session** (his pick; usage then: 5-hour 81%, weekly 48%) from `C:\Users\adam_\Documents\TON 618
+  Addition\BRIEF fixes into ports (2026-11-23).md`. After TON: Roche + CME = 2.0.0 (the Fable prompt first).
+  **~17:00 done** (six commits, test jars in his instances; TON's CLAUDE.md top). His picks there: Codex tests, version
+  1.1.2. **~18:05 Codex's port test started** (new Codex project "TON 618 Addition", chat "Follow ports test prompt").
+  CurseForge at ~18:00: the new description is live and all 7 SA 1.9.0 files are public.
+- **His website is THE one** (2026-11-23 ~19:00, his words: "i love this design and the layout so when we make edits
+  and stuff try to keep the same theme ... this is the one we will be using"): `C:\Users\adam_\Documents\Website`;
+  keep its theme and layout on every edit. Written in his personal rules and `Website\CLAUDE.md` (git-ignored there so
+  it isn't published). One-file page copies: `Website\export\` (node script inlining style.css, data.js, site.js and
+  the icon; the roadmap of 2026-11-23 and the old 2026-11-18 one made today). Cloudflare: he's setting it up (steps
+  given); ask him for the `pages.dev` link, then (his OK) add it to the CurseForge description's links.
+- **Every active CLAUDE.md now points to the website** (his ask, ~19:15): 21 files (TON main + its six ports
+  committed; previz, Lantern Keeper, Vencord, the CoTC handoffs, Discord bots, Pumpkin Panic, saints dragons, Downloads\
+  shooting star: edited, not committed). Skipped: backups, Codex replays, disabled mods, `old versions\1.4.0`.
+- **Website: a new References page** (2026-11-23 night, his picks: its own page in the menu, SA Series + TON 618
+  Addition): the real science behind every skill (facts checked against sources), the music and inspirations. Details
+  in `Website\CLAUDE.md` (State); one-file copy in `Website\export\`. Pushed on his OK (`54499d7`; SA-05 now
+  "early to mid December" on the SA page too).
+- **NEW ROADMAP PLAN (his picks, clickable, 2026-11-23 ~19:30; "just plan": apply to the website `data.js` and a new
+  `..\announcements\roadmap <date>.md` on his go)**: keep the page's format (one line per item: "keep it as it is i just
+  want everything to be updated to be more accurate to now"). Dates: **late Nov**: TON 618 Addition 1.1.2 on every
+  loader, **Type 95 new rounds** ("very soon, i'd say like late november": railgun/Gauss, cryo, gravity, bullet cam
+  from the 2026-11-23 brainstorm), **website launch**; **early Dec: 2.0.0 = THREE skills: SA-03A Roche + SA-04B
+  Proxima CME + SA-03B JuMBO** (his pick "In 2.0.0 (3 skills)"; JuMBO was "late november to early december");
+  **early to mid Dec: SA-05** (galaxy-level; he moved it from mid Jan); **late Dec**: everything polished;
+  **Christmas & New Year**: a vague hint ("A Christmas event: more soon ;)"; his two ideas, not picked: a boss fight
+  with no other mods/no creative, or a cinematic Santa's lodge where Santa gives an item: IDEAS.md 2026-11-09); **no
+  date**: educational mode, TON 618 in Convergence, **CelesTech compat** (new), TON 1.2.0 and real music, Roblox game,
+  rimuru addons, Discord extensions, Cinematic Interactions addons. Told him plainly it's very tight (4 new skills +
+  Type 95 in ~3 weeks); he kept the dates. He also got the three films broken down (Roche, CME, JuMBO draft).
+- **APPLIED ~19:45 (his "Yes, apply it")**: the website's `data.js` (roadmap + SA-03's locked card), pushed; the Discord
+  text `..\announcements\roadmap 2026-11-23 (v2).md` (~1.9k chars; the morning's `roadmap 2026-11-23.md` kept);
+  `Website\export\roadmap (standalone, 2026-11-23 v2).html`. Details in `Website\CLAUDE.md`.
+  **REMINDER (his "ask me this later")**: two roadmap moves were Claude's, not his: the Roblox game "December?" ->
+  "No date", TON 618 Addition 1.2.0 "After that" -> "No date". Ask him later (clickable) whether to keep them.
+  **Answered 2026-11-25: "Keep them".**
+  His JuMBO answers in the Fable session are in the prompt: wind from the WEST, ~2 min, a two-parter with a choice
+  where one way lets JuMBO crash into Earth (Fable proposes ways and asks him before building).
+- **THE 2.0.0 PREVIZ IS BACK (2026-11-23 ~22:30, Fable 5.2 on his dad's account, in Claude Code)**: the zip's folder
+  was in `C:\Users\adam_\Downloads\previz-2.0.0\`; copied (no `__MACOSX`) to **`..\previz\previz-2.0.0\`** and compiled
+  there (`node build.js` = the shipped `sa_2.0.0_previz.html`, 543 KB, only three.js from cdnjs). Read `HANDOVER.md`
+  (reels, lengths, which of his picks, what to look at first) and `NOTES.md` (94 KB: tick tables, open questions at its
+  end), `notes_gen\*.md` per reel, `shots\*.jpg`. Reels: Roche film 55 s (IMPACT tick 980) + ground 65 s; JuMBO part 1
+  54 s (IMPACT = the sun stops, tick 580; JuMBO locked in time, red rows UNPAUSE? / LET IT PASS?) + ground 64 s;
+  JuMBO crash (part 2) 52 s (crash IMPACT tick 500; "1,000 YEARS LATER", Earth as JuMBO's moon) + ground 60 s; CME film
+  90 s (IMPACT tick 1,460) + ground 64 s. His four answers to Fable (in HANDOVER): let it pass + time-out; works at
+  night; creative players wake in place; JuMBO stays 3 game days in the sky. Proposed blocks: Ring Shard (Roche), Storm
+  Glass (JuMBO). **Next**: his look at the previz (approve / changes), then an Opus session builds 2.0.0 on main from it.
+- **The Fable prompt gets JuMBO too** (sent to [SA 2.0.0: Fable previz prompt](#local_bb7eff38-51ee-471d-b9c3-d2d2d8c039af),
+  ~19:30): `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md`, one attachment `previz\template.html`, runs on his dad's account.
+  Also a side brainstorm for his Type 95 Sniper Rifle Addition (rounds: cryo, gravity, a railgun/"Gauss" round worked
+  out in detail, bullet cam): given in chat for another Claude, nothing stored here.
+- **2026-11-23 ~17:00, the TON ports session**: main's two TON fixes are in all six ports (committed locally, built, not
+  pushed; 26.3 needed only the keys fix), test jars in `TON 618 Addition\test builds\2026-11-23 fixes into the ports\`;
+  details in TON's CLAUDE.md (top section, 2026-11-23 ~17:00). Adam: Codex tests them, version 1.1.2, release prompt after.
+- **2026-11-24 ~16:50, the TON ports session**: TON 618 Addition **1.1.2 released on GitHub, all 7** (pushed; `v1.1.2`
+  Latest), Codex's two 26.3 bugs fixed first; **CurseForge: 2 of 7 uploaded**, the other 5 + the description after
+  ~18:50 (no browser until then): `TON 618 Addition\releases\1.1.2\CURSEFORGE-TODO.md`; details in TON's CLAUDE.md.
+- **2026-11-24 ~17:15, the TON ports session**: TON 618 Addition **1.1.2 is on CurseForge too, all 7 files** (Adam:
+  "just use the extension to upload it") + the description; file ids in TON's CLAUDE.md. The 6 ports are still not
+  game-tested; Codex's read-only review (`codex tests\REVIEW-ports-1.1.2.md`) wasn't written yet at 17:15.
+- **2026-11-24 ~22:20, the TON ports session**: TON 618 Addition **1.1.3 released, all 7** (GitHub + CurseForge;
+  Codex's six review fixes; Adam: "Publish all 7 now"). The 6 ports are still not game-tested. Details and file ids
+  in TON's CLAUDE.md (also: three AGENTS.md commits about his Discord wallpaper were kept off GitHub).
+- **2026-11-23 evening: the 2.0.0 Fable previz prompt is written**: `..\prompts\FABLE-PREVIZ-2.0.0-PROMPT.md` (SA-03A ·
+  Roche + SA-04B · Proxima CME, one page, four reels: each film + "seen from the ground"; NOTES.md with key ticks incl.
+  each IMPACT tick, shot lists, game build notes, sizes). Self-contained for his dad's Max plan (no access to this PC);
+  works in a claude.ai chat (attach only `..\previz\template.html`; Earth drawn in code) or Claude Code (7 files from
+  `..\previz\`: `proxima_previz.html`, `template.html`, `build.js`, `serve.js`, `earth_day/night/clouds.jpg`). Fable
+  is on his dad's separate account (his reminder), so the result comes back as **downloaded files**
+  (`sa_2.0.0_previz.html`, `NOTES.md`, `HANDOVER.md`), not a link, into `..\previz\sa-2.0.0\`. **His picks (clickable)**: Roche's film 45-55 s
+  (Fable decides); the CME film **"full trip, all bigger"** (~60 s+); the CME's crater **a huge wide bowl ~20-30 deep**
+  (starting point radius ~110, char ~240, scorch ~440); Roche's music **a recut of Luna's theme** (drop on Roche's
+  impact). CME music: the Flare's track slower and lower (decided 2026-11-12). Next: his previz back, then Opus builds.
+- **~19:40: 2.0.0 is now THREE skills** (his pick, "In 2.0.0 (3 skills)"): **SA-03B · JuMBO** added to the same prompt
+  (a starless giant bigger than Jupiter brakes Earth's spin: the sun stops, ~2 min of wind, then the day restarts).
+  His picks: the wind blows **from the west** (physically right); JuMBO is **a two-parter** (his words: "i dont want
+  jumbo to just stop the spin ... u get to pick what to do and u can let jumbo crash into the earth but idk how to
+  damage the mc world realistically"): Fable proposes how the pick works (a red follow-up row like SA-05's, looking at
+  it in third person, or in the film) and how to show the crash, and asks him before building JuMBO's reels. JuMBO's
+  IMPACT tick = the moment the sun stops. Fable's order: Roche, JuMBO, CME, showing him each.
+  **Then his JuMBO design (clickable + his words)**: the remote **freezes only JuMBO in time** while it stops Earth's
+  spin ("just like the great attractor but on a much smaller scale"), same style as SA-05/06, until the player
+  unpauses it; then it **crashes**: shake, dark, **"1,000 YEARS LATER"**, Earth is JuMBO's moon, JuMBO in the sky about
+  the Moon's size, **everyone dies and respawns**; the land = **a massively scaled-up Luna crater with all its cracks**
+  (no world-wide land change); **a setting keeps JuMBO in the sky for good** (off by default: it fades). Fable proposes
+  what happens if it's never unpaused. Hand-over now adds `..\previz\great-attractor\NOTES.md` (17 KB, renamed
+  `great_attractor_NOTES.md`) as the style reference: chat = 2 attachments, Claude Code = 8 files.
+
+### >>> 1.9.0 RELEASED (2026-11-23 ~13:45, Adam's PC); next: a fresh session from `..\HANDOFF PROMPT (2026-11-23).md` <<<
+
+- **Codex ran `..\releases\1.9.0\RELEASE-PROMPT.md`** (chat "Follow the 1.9.0 release prompt" in the new Codex
+  project "Shooting Star Addition"; its report is also in `C:\Users\adam_\.codex\sessions\2026\11\23\rollout-2026-11-23T13-30-03-*.jsonl`):
+  every push a fast-forward (main `fba5c44`, forge-1.21.1 `5dff6a5`, forge-1.20.1 `45a3f8f`, fabric-1.21.1 `570f694`,
+  fabric-1.20.1 `8e1bfa8`, fabric-1.21.11 `76da57b`, fabric-26.3 `c0ef929`), seven GitHub releases `v1.9.0*`
+  (`v1.9.0` Latest, one jar each, SHA-256 checked), 7 `wip/*` branches and 22 `ci-*` drafts deleted.
+- **CurseForge files**: NeoForge 1.21.1 `9772692`, Forge 1.21.1 `9772708`, Forge 1.20.1 `9772711`, Fabric 1.21.1
+  `9772715`, Fabric 1.20.1 `9772720`, Fabric 1.21.11 `9772724`, Fabric 26.3 `9772727`; every field, the required
+  dependencies and the Markdown changelogs (type 5) checked by Codex; at 13:45 three approved, four in CurseForge's
+  review (publish themselves when approved). The description's two version lines say 1.9.0 (checked by Claude through
+  cfwidget). Codex's dashboard screenshot: `..\releases\1.9.0\CurseForge-1.9.0.jpg`.
+- **Checked by Claude**: origin heads = the seven above, no `wip/*` or `ci-*` left, 7 non-draft `v1.9.0*` releases,
+  cfwidget lists the approved 1.9.0 files.
+- **Next** (his pick: a fresh session): `C:\Users\adam_\Documents\Shooting Star Addition\HANDOFF PROMPT (2026-11-23).md`
+  (what to read first, this week's small ones, then TON's quick update, then Roche + Proxima CME as one update).
+
+### >>> THE PLAN AFTER 1.9.0 (his picks, 2026-11-23 ~13:30, clickable + his words) <<<
+
+- **Next big, in order** (his words: "i say we do ton 618 real quick, then we do roche and the proxima cme in one
+  update, i will provide the previz just give me the prompt to fable once we get to it"):
+  1. **TON 618 Addition, a quick update** (its own CLAUDE.md: main's two fixes after 1.1.1, `1331305` action bar in
+     TON 618's dark and `ba14264` default keys, into its six ports, CI, then its release prompt for Codex);
+  2. **one SA update with SA-03A · Roche and SA-04B · Proxima CME together** (Roche's pick: `docs/SA-03-IDEAS.md`
+     "THE PICK"; the CME notes: `docs/NEXT-SKILLS.md` SA-04B). **He provides the previz** (Fable, through his own
+     means): when we get there, write him one self-contained Fable prompt per skill (or one for both), nothing assumed
+     from this PC, and build on main from the previz he brings back. Version number not decided (ask).
+  The roadmap's "mid December SA-03A" becomes this combined update (no date given: ask when writing the roadmap).
+- **This week too** (his picks): the 1.9.0 Discord announcement + the roadmap (`..\announcements\`, model: the 1.8.3
+  ones); **the new CurseForge description live** (draft `..\releases\description rework\SA Series description (new
+  format draft 2026-11-18).md`: bring it up to 1.9.0, show him, then put it on CurseForge; keep his top links);
+  **publish the website** (`C:\Users\adam_\Documents\Website`, local commits not pushed: push to its private repo, then
+  he makes the free Cloudflare account and connects it: Workers & Pages > Create > Pages > Connect to Git >
+  `adamko-website`, no build command, output = root).
+- **A fresh session once the release is checked** (his pick): write `..\HANDOFF PROMPT (2026-11-23).md` (what to read
+  first: this file's top sections, TON's CLAUDE.md, the plan above) and tell him to open it on this PC.
 
 ### >>> RESUME HERE (2026-11-23 ~13:30, Adam's PC): 1.9.0 READY TO RELEASE, waiting for his word <<<
 

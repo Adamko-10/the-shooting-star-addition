@@ -52,6 +52,25 @@ public interface StarLink {
 
     void startMoon(ServerPlayer caster, Vec3 target, long seed, MoonParams params, CastTuning tuning);
 
+    /** Starts SA-03A Roche (2.0.0) for {@code caster} at {@code target}. */
+    void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning);
+
+    /** Starts SA-03B JuMBO (2.0.0) for {@code caster}. */
+    void startJumbo(ServerPlayer caster, long seed, CastTuning tuning);
+
+    /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
+    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut);
+
+    /** Tells every player in the world about a fissure torn open next to a player (they draw it running). */
+    void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure);
+
+    /** Tells the players near it about a lump of mountain JuMBO tore off (they draw it flying). */
+    void jumboLump(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float radius, float vx, float vy, float vz,
+                   net.minecraft.world.level.block.state.BlockState block, int seed);
+
+    /** Whether {@code player}'s Roche is still running. */
+    boolean rocheRunning(ServerPlayer player);
+
     void startProxima(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaParams params, CastTuning tuning);
 
     boolean proximaRunning(ServerPlayer player);

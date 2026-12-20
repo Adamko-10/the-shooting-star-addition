@@ -150,6 +150,31 @@ public final class StarBridge {
         link().startMoon(caster, target, seed, params, tuning);
     }
 
+    public static void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning) {
+        link().startRoche(caster, target, seed, params, tuning);
+    }
+
+    public static void startJumbo(ServerPlayer caster, long seed, CastTuning tuning) {
+        link().startJumbo(caster, seed, tuning);
+    }
+
+    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
+        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
+    }
+
+    public static void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure) {
+        link().jumboFissure(level, fissure);
+    }
+
+    public static void jumboLump(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float radius, float vx, float vy,
+                                 float vz, net.minecraft.world.level.block.state.BlockState block, int seed) {
+        link().jumboLump(level, x, y, z, radius, vx, vy, vz, block, seed);
+    }
+
+    public static boolean rocheRunning(ServerPlayer player) {
+        return link().rocheRunning(player);
+    }
+
     public static void startProxima(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaParams params, CastTuning tuning) {
         link().startProxima(caster, target, seed, params, tuning);
     }
