@@ -40,6 +40,10 @@ public final class ConfigFile {
         return this.add(new BoolValue(key, value, comment));
     }
 
+    public StringValue define(String key, String value, String... comment) {
+        return this.add(new StringValue(key, value, comment));
+    }
+
     public IntValue defineInRange(String key, int value, int min, int max, String... comment) {
         return this.add(new IntValue(key, value, min, max, comment));
     }
@@ -232,6 +236,24 @@ public final class ConfigFile {
 
         String hint() {
             return null;
+        }
+    }
+
+    public static final class StringValue extends Value<String> {
+        StringValue(String key, String fallback, String[] comment) {
+            super(key, fallback, comment);
+        }
+
+        @Override
+        boolean read(String text) {
+            this.value = text;
+            return true;
+        }
+
+        @Override
+        String write(String value) {
+            String safe = value == null ? "" : value.replace("\"", "").replace("\n", "").replace("\r", "");
+            return "\"" + safe + "\"";
         }
     }
 

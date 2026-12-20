@@ -28,5 +28,6 @@ abstract class HudRescueMixin {
         StarClientBridge.beforeHud();
         original.call(hud, graphics, delta);
         StarClientBridge.hudRescue(graphics, delta.getGameTimeDeltaPartialTick(false));
+        dev.ss05.halley.client.jumbo.JumboHud.draw(graphics);
     }
 }

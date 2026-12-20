@@ -66,29 +66,77 @@ public final class HalleyPipelines {
 
     private static final BindGroupLayout PROXIMA_UNIFORMS = BindGroupLayout.builder()
         .withUniform("ProximaScene", UniformType.UNIFORM_BUFFER).build();
+    private static final BindGroupLayout CME_HEAVENS_UNIFORMS = BindGroupLayout.builder()
+        .withUniform("CmeHeavensScene", UniformType.UNIFORM_BUFFER).build();
     private static final ColorTargetState PROXIMA_ADD = new ColorTargetState(
         Optional.of(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE)), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
-    private static final RenderPipeline[][] PROXIMA = new RenderPipeline[4][2];
+    private static final ColorTargetState PROXIMA_SCREEN = new ColorTargetState(
+        Optional.of(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_COLOR)), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
+    private static final ColorTargetState PROXIMA_DARKEN = new ColorTargetState(
+        Optional.of(new BlendFunction(BlendFactor.ZERO, BlendFactor.SRC_COLOR)), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
 
-    /** Proxima's opaque, premultiplied additive, translucent and backdrop passes, for quads or triangles. */
+    /** Proxima / CME space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit][blend: 0..7][topology: 0=QUADS, 1=TRIANGLES]. */
+    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[3][8][2];
+    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit"};
+    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit"};
+
     public static RenderPipeline proxima(int blend, PrimitiveTopology topology) {
+        return proxima(0, blend, topology);
+    }
+
+    public static RenderPipeline proxima(int kind, int blend, PrimitiveTopology topology) {
         int shape = topology == PrimitiveTopology.TRIANGLES ? 1 : 0;
-        if (PROXIMA[blend][shape] == null) {
-            PROXIMA[blend][shape] = RenderPipeline.builder()
-                .withLocation(HalleyAddon.id("pipeline/proxima_" + blend + "_" + shape))
-                .withVertexShader(HalleyAddon.id("core/proxima_space"))
-                .withFragmentShader(HalleyAddon.id("core/proxima_space"))
+        if (PROXIMA[kind][blend][shape] == null) {
+            boolean noDepth = blend == 3 || blend == 5 || blend == 6 || blend == 7;
+            ColorTargetState color = (blend == 1 || blend == 7) ? PROXIMA_ADD
+                : blend == 2 ? BLEND
+                : (blend == 4 || blend == 6) ? PROXIMA_SCREEN
+                : blend == 5 ? PROXIMA_DARKEN
+                : OPAQUE;
+            RenderPipeline.Builder b = RenderPipeline.builder()
+                .withLocation(HalleyAddon.id("pipeline/" + PROXIMA_NAME[kind] + "_" + blend + "_" + shape))
+                .withVertexShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
+                .withFragmentShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                .withBindGroupLayout(PROXIMA_UNIFORMS)
-                .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+                .withBindGroupLayout(PROXIMA_UNIFORMS);
+            if (kind == 0) {
+                b.withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1);
+            }
+            PROXIMA[kind][blend][shape] = b
                 .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL)
                 .withPrimitiveTopology(topology)
-                .withColorTargetState(blend == 1 ? PROXIMA_ADD : blend == 2 ? BLEND : OPAQUE)
-                .withDepthStencilState(blend == 3 ? Optional.empty() : Optional.of(blend == 0 ? TEST_AND_WRITE : TEST_ONLY))
+                .withColorTargetState(color)
+                .withDepthStencilState(noDepth ? Optional.empty() : Optional.of(blend == 0 ? TEST_AND_WRITE : TEST_ONLY))
                 .withCull(false)
                 .build();
         }
-        return PROXIMA[blend][shape];
+        return PROXIMA[kind][blend][shape];
+    }
+
+    /** Proxima CME heavens pipelines: [blend: 0=opaque, 1=add, 2=translucent, 3=add no depth, 4=translucent no depth][topology]. */
+    private static final RenderPipeline[][] CME_HEAVENS = new RenderPipeline[5][2];
+
+    public static RenderPipeline cmeHeavens(int blend, PrimitiveTopology topology) {
+        int shape = topology == PrimitiveTopology.TRIANGLES ? 1 : 0;
+        if (CME_HEAVENS[blend][shape] == null) {
+            boolean noDepth = blend == 3 || blend == 4;
+            ColorTargetState color = (blend == 1 || blend == 3) ? PROXIMA_ADD
+                : (blend == 2 || blend == 4) ? BLEND
+                : OPAQUE;
+            CME_HEAVENS[blend][shape] = RenderPipeline.builder()
+                .withLocation(HalleyAddon.id("pipeline/cme_heavens_" + blend + "_" + shape))
+                .withVertexShader(HalleyAddon.id("core/cme_heavens"))
+                .withFragmentShader(HalleyAddon.id("core/cme_heavens"))
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(CME_HEAVENS_UNIFORMS)
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL)
+                .withPrimitiveTopology(topology)
+                .withColorTargetState(color)
+                .withDepthStencilState(noDepth ? Optional.empty() : Optional.of(blend == 0 ? TEST_AND_WRITE : TEST_ONLY))
+                .withCull(false)
+                .build();
+        }
+        return CME_HEAVENS[blend][shape];
     }
 
     private HalleyPipelines() {

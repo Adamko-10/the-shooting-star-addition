@@ -33,9 +33,21 @@ public final class HalleyClientConfig {
     private static final ConfigFile.BoolValue NO_COOLDOWN;
     private static final ConfigFile.BoolValue EVAC_LIFT;
     private static final ConfigFile.BoolValue KEEP_MOON;
+    private static final ConfigFile.BoolValue MEGALOPHOBIA;
+    private static final ConfigFile.BoolValue JUMBO_HOLD_FAR_LAND;
+    private static final ConfigFile.BoolValue SA03_JUMBO;
+    private static final ConfigFile.StringValue SA03_SLIDERS_ROCHE;
+    private static final ConfigFile.StringValue SA03_SLIDERS_JUMBO;
+    private static final ConfigFile.BoolValue SA04_CME;
+    private static final ConfigFile.StringValue SA04_SLIDERS_FLARE;
+    private static final ConfigFile.StringValue SA04_SLIDERS_CME;
+    private static final ConfigFile.BoolValue EXTENDED_FILMS;
+    private static final ConfigFile.BoolValue EDUCATIONAL;
+    private static final ConfigFile.StringValue FAMILY_TIPS_SEEN;
     private static final ConfigFile.BoolValue EPIC_MODE;
     private static final ConfigFile.BoolValue IMPERIAL;
     private static final ConfigFile.BoolValue CLOSE_ON_PICK;
+    private static final ConfigFile.BoolValue HOLD_TO_CAST;
     private static final ConfigFile.BoolValue STACK_MUSIC;
     private static final ConfigFile.EnumValue<ImpactFrames> IMPACT_FRAMES;
     private static final ConfigFile.StringListValue CONVERGENCE;
@@ -104,43 +116,95 @@ public final class HalleyClientConfig {
             "AUTO: do that whenever a shader pack is on. ALWAYS: do it all the time. NEVER: don't (with a",
             "shader pack on, the comet and the sky then won't show).",
             "AUTO only sees Iris (and ports that keep Iris's API). With OptiFine's shaders, set ALWAYS.");
-        TITLE_CARDS = b.define("title_cards", true, "The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
-            "DYSON SPHERE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.");
+        TITLE_CARDS = b.define("title_cards", true,
+            "The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
+            "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.");
 
         b.section("stellar_remote", "Your switches in the Stellar Remote's menu (H). They are saved here when you flip them there.");
-        LUNA_MUSIC = b.define("luna_music", true, "Play Luna's and Proxima's music as their strikes come in (M in the remote's menu).");
-        NO_COOLDOWN = b.define("no_cooldown", true, "Cast without cooldowns where the server allows it (its no_cooldown setting; C in the remote's",
+        LUNA_MUSIC = b.define("luna_music", true,
+            "Play the skills' music: Luna's as the moon comes down, Proxima's as the flare comes in (M in the remote's menu).");
+        NO_COOLDOWN = b.define("no_cooldown", true,
+            "Cast without cooldowns where the server allows it (its no_cooldown setting; C in the remote's",
             "menu). Has no effect on a server that doesn't allow it.");
-        EVAC_LIFT = b.define("evac_lift", true, "In creative, standing where your own strike lands: true lifts you straight up above it, false",
+        EVAC_LIFT = b.define("evac_lift", true,
+            "In creative, standing where your own strike lands: true lifts you straight up above it, false",
             "takes you out to the crater's edge (onto land that is loaded, else up). E in the remote's menu.");
-        KEEP_MOON = b.define("keep_moon", false, "Luna's moon model stays where it landed instead of crumbling into the block moon, until you switch",
+        KEEP_MOON = b.define("keep_moon", false,
+            "Luna's moon model stays where it landed instead of crumbling into the block moon, until you switch",
             "this off or leave the world (for filming). L in the remote's menu.");
-        EPIC_MODE = b.define("epic_mode", false, "Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
+        MEGALOPHOBIA = b.define("megalophobia", false,
+            "Megalophobia mode: SA-03A Roche's ice world and SA-03B JuMBO never look wider than about 10 degrees",
+            "in the land's sky (their films stay as they are). 9 on their cards in the remote's menu.");
+        JUMBO_HOLD_FAR_LAND = b.define("jumbo_hold_far_land", true,
+            "While SA-03B JuMBO tears up the land (from the sky lurching until its wind dies), Distant",
+            "Horizons stops generating far-off land for its distant view, so the computer's time goes to the destruction; it is",
+            "put back as it was afterwards (your Distant Horizons settings aren't changed). Does nothing without Distant Horizons.");
+        SA03_JUMBO = b.define("sa03_jumbo", false,
+            "SA-03's row on the remote: false fires SA-03A Roche, true SA-03B JuMBO. Z on its card switches it.");
+        SA03_SLIDERS_ROCHE = b.define("sa03_sliders_roche", "",
+            "SA-03's sliders kept for Roche while the row is set to JuMBO (written by the game).");
+        SA03_SLIDERS_JUMBO = b.define("sa03_sliders_jumbo", "",
+            "SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).");
+        SA04_CME = b.define("sa04_cme", false,
+            "SA-04's row on the remote: false fires SA-04A, Proxima's solar flare, true SA-04B, the CME. Z on its card",
+            "switches it.");
+        SA04_SLIDERS_FLARE = b.define("sa04_sliders_flare", "",
+            "SA-04's sliders kept for the solar flare while the row is set to the CME (written by the game).");
+        SA04_SLIDERS_CME = b.define("sa04_sliders_cme", "",
+            "SA-04's sliders kept for the CME while the row is set to the solar flare (written by the game).");
+        EXTENDED_FILMS = b.define("extended_films", false,
+            "Extended cutscenes: the films that have a longer cut play it (SA-04B's CME: 102 s instead of 59 s, with",
+            "more shots). Cooler, but less good for short-form videos. It is yours as the caster: everyone watching your",
+            "strike sees its length. The ; key in the remote's menu.");
+        EDUCATIONAL = b.define("educational_mode", false,
+            "Educational mode: short labels in the films that point out the real science (only on your own screen).",
+            "The ' key in the remote's menu.");
+        FAMILY_TIPS_SEEN = b.define("family_tips_seen", "",
+            "The skill rows whose 'two skills in one' page you have seen (written by the game).");
+        EPIC_MODE = b.define("epic_mode", false,
+            "Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
             "impact instead of 16; everyone watching sees it), with the long cut of her music. Z in the remote's menu.");
-        IMPERIAL = b.define("imperial_units", false, "Distances in film readouts: false for kilometres/metres, true for miles/feet. The - key in the remote menu.");
-        CLOSE_ON_PICK = b.define("close_menu_on_pick", false, "Clicking a skill in the remote's menu picks it and closes the menu (true), or the menu stays open",
+        IMPERIAL = b.define("imperial_units", false,
+            "Distances in the films' readouts (altitude, the flare's front, the shock wave): false for kilometres",
+            "and metres, true for miles and feet. The - key in the remote's menu.");
+        STACK_MUSIC = b.define("stack_music", false,
+            "Strikes cast one after another each keep their own music playing (true), or the newest one's music",
+            "takes over (false). The = key in the remote's menu.");
+        CLOSE_ON_PICK = b.define("close_menu_on_pick", false,
+            "Clicking a skill in the remote's menu picks it and closes the menu (true), or the menu stays open",
             "(false, as before). The [ key in the remote's menu.");
-        STACK_MUSIC = b.define("stack_music", false, "Let strikes keep their music playing together; false lets the newest take over. The = key in the remote menu.");
-        IMPACT_FRAMES = b.defineEnum("impact_frames", ImpactFrames.FULL, "Halley's and Luna's impact frames (the screen flashing to negative at an impact): FULL, SOFT",
+        HOLD_TO_CAST = b.define("hold_to_cast", false,
+            "Holding right-click with the Stellar Remote casts again and again (true), or once per click (false,",
+            "so a held click doesn't fire a skill many times; clicking again still casts again). The \\ key in the remote's menu.");
+        IMPACT_FRAMES = b.defineEnum("impact_frames", ImpactFrames.FULL,
+            "Halley's and Luna's impact frames (the screen flashing to negative at an impact): FULL, SOFT",
             "(fainter) or OFF. F in the remote's menu.");
-        CONVERGENCE = b.defineList("convergence", CONVERGENCE_DEFAULT, "SA-00 Stellar Convergence: the remote's skills it fires, by id (ticked with 1-9 on its plate in the",
+        CONVERGENCE = b.defineList("convergence", CONVERGENCE_DEFAULT,
+            "SA-00 Stellar Convergence: the remote's skills it fires, by id (ticked with 1-9 on its plate in the",
             "remote's menu). Each fires with its own sliders.");
-        CONVERGENCE_RING = b.define("convergence_ring", false, "Stellar Convergence: true spreads its weapons in a ring round the crosshair, false puts them all on",
+        CONVERGENCE_RING = b.define("convergence_ring", false,
+            "Stellar Convergence: true spreads its weapons in a ring round the crosshair, false puts them all on",
             "it. R in the remote's menu.");
-        CONVERGENCE_PLATE = b.define("convergence_plate", true, "Stellar Convergence's plate in the remote's menu, shown while it is the selected skill (false: just its",
+        CONVERGENCE_PLATE = b.define("convergence_plate", true,
+            "Stellar Convergence's plate in the remote's menu, shown while it is the selected skill (false: just its",
             "name). V in the remote's menu.");
-        CONVERGENCE_PLATE_OLD = b.define("convergence_plate_old", false, "Stellar Convergence's plate in its old look: always shown in the remote's menu, at the addon plate's",
+        CONVERGENCE_PLATE_OLD = b.define("convergence_plate_old", false,
+            "Stellar Convergence's plate in its old look: always shown in the remote's menu, at the addon plate's",
             "size (false: the smaller one, shown while it is the selected skill). T in the remote's menu.");
-        CONVERGENCE_SHAKE = b.defineEnum("convergence_shake", ConvergenceShake.CAPPED, "The screen shake while a Stellar Convergence is on its way and for 20 s after it hits: CAPPED (no",
+        CONVERGENCE_SHAKE = b.defineEnum("convergence_shake", ConvergenceShake.CAPPED,
+            "The screen shake while a Stellar Convergence is on its way and for 20 s after it hits: CAPPED (no",
             "stronger than one big weapon's, though every weapon shakes), FULL (every weapon's added up) or OFF. X in the remote's menu.");
-        CONVERGENCE_FILM = b.defineEnum("convergence_film", ConvergenceFilm.PANELS, "Stellar Convergence's film: PANELS (each weapon's shot frozen into a comic panel, the grid shattering",
+        CONVERGENCE_FILM = b.defineEnum("convergence_film", ConvergenceFilm.PANELS,
+            "Stellar Convergence's film: PANELS (each weapon's shot frozen into a comic panel, the grid shattering",
             "as they hit) or SPLIT (experimental, heavy on big setups: the screen split into a live part for each weapon). F in the",
             "remote's menu, on Stellar Convergence's card.");
         MENU_PLATES = b.define("menu_plates", true,
             "The addon's plates in the remote's menu (its settings, and Stellar Convergence's): false hides them and",
             "their keys. The settings above still apply; change them in this file.");
-        PLATES_FOLDED = b.define("plates_folded", false, "The plates folded away to a small tag in the remote's menu (Backspace there folds and unfolds them).");
-        LESS_USED_OPEN = b.define("less_used_open", false, "The \"Less used\" group of the selected skill's settings open (0 in the remote's menu).");
+        PLATES_FOLDED = b.define("plates_folded", false,
+            "The plates collapsed to a small tag in the remote's menu (Backspace there collapses and expands them).");
+        LESS_USED_OPEN = b.define("less_used_open", false,
+            "The \"Less used\" group of the selected skill's settings open (0 in the remote's menu).");
     }
 
     private HalleyClientConfig() {
@@ -196,7 +260,8 @@ public final class HalleyClientConfig {
     }
 
     public static void setShaderPacks(PackMode mode) {
-        set(SHADER_PACKS, mode);
+        SHADER_PACKS.set(mode);
+        SPEC.save();
     }
 
     /** The plates folded to a small tag in the remote's menu (Backspace; 1.9.0). */
@@ -279,6 +344,14 @@ public final class HalleyClientConfig {
         set(STACK_MUSIC, on);
     }
 
+    /** Whether holding right-click with the remote casts again and again (off: once per click). */
+    public static boolean holdToCast() {
+        return get(HOLD_TO_CAST);
+    }
+
+    public static void setHoldToCast(boolean on) {
+        set(HOLD_TO_CAST, on);
+    }
     /** Your keep-the-moon switch: Luna's moon model stays after it lands. */
     public static boolean keepMoon() {
         return KEEP_MOON.get();
@@ -288,12 +361,80 @@ public final class HalleyClientConfig {
         set(KEEP_MOON, on);
     }
 
+    /** Megalophobia mode (2.0.0): Roche and JuMBO stay small in the land's sky. */
+    public static boolean jumboHoldFarLand() {
+        return get(JUMBO_HOLD_FAR_LAND);
+    }
+
+    public static boolean megalophobia() {
+        return get(MEGALOPHOBIA);
+    }
+
+    public static void setMegalophobia(boolean on) {
+        set(MEGALOPHOBIA, on);
+    }
+
+    /** SA-03's row: JuMBO (true) or Roche (false). */
+    public static boolean sa03Jumbo() {
+        return get(SA03_JUMBO);
+    }
+
+    public static void setSa03Jumbo(boolean jumbo) {
+        set(SA03_JUMBO, jumbo);
+    }
+
+    /** The sliders kept for one of SA-03's two (comma-separated numbers; empty: its defaults). */
+    public static String sa03Sliders(boolean jumbo) {
+        return get(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE);
+    }
+
+    public static void setSa03Sliders(boolean jumbo, String values) {
+        set(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE, values);
+    }
+
+    /** SA-04's row (2026-12-17 (Fable, C3)): the CME (true) or the solar flare (false). */
+    public static boolean sa04Cme() {
+        return get(SA04_CME);
+    }
+
+    public static void setSa04Cme(boolean cme) {
+        set(SA04_CME, cme);
+    }
+
+    /** The sliders kept for one of SA-04's two, as {@link #sa03Sliders}. */
+    public static String sa04Sliders(boolean cme) {
+        return get(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE);
+    }
+
+    public static void setSa04Sliders(boolean cme, String values) {
+        set(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE, values);
+    }
+
+    /** Extended cutscenes (2026-12-17 (Fable, C3)): the longer cut of the films that have one; the caster's, sent to the server. */
+    public static boolean extendedFilms() {
+        return get(EXTENDED_FILMS);
+    }
+
+    public static void setExtendedFilms(boolean on) {
+        set(EXTENDED_FILMS, on);
+    }
+
+    /** Educational mode (2026-12-17 (Fable, C3)): science labels in the films, on this screen only. */
+    public static boolean educational() {
+        return get(EDUCATIONAL);
+    }
+
+    public static void setEducational(boolean on) {
+        set(EDUCATIONAL, on);
+    }
+
     public static ImpactFrames impactFrames() {
         return IMPACT_FRAMES.get();
     }
 
     public static void setImpactFrames(ImpactFrames frames) {
-        set(IMPACT_FRAMES, frames);
+        IMPACT_FRAMES.set(frames);
+        SPEC.save();
     }
 
     /** Stellar Convergence's ticked weapons, by skill id. */
@@ -302,7 +443,8 @@ public final class HalleyClientConfig {
     }
 
     public static void setConvergence(List<String> ids) {
-        set(CONVERGENCE, List.copyOf(ids));
+        CONVERGENCE.set(ids);
+        SPEC.save();
     }
 
     /** Stellar Convergence: in a ring round the crosshair (true) or all on it. */
@@ -342,7 +484,8 @@ public final class HalleyClientConfig {
     }
 
     public static void setConvergenceShake(ConvergenceShake shake) {
-        set(CONVERGENCE_SHAKE, shake);
+        CONVERGENCE_SHAKE.set(shake);
+        SPEC.save();
     }
 
     public static ConvergenceFilm convergenceFilm() {
@@ -350,7 +493,24 @@ public final class HalleyClientConfig {
     }
 
     public static void setConvergenceFilm(ConvergenceFilm film) {
-        set(CONVERGENCE_FILM, film);
+        CONVERGENCE_FILM.set(film);
+        SPEC.save();
+    }
+
+    /** Whether the page of this family row (e.g. "sa03") has been seen. */
+    public static boolean familyTipSeen(String id) {
+        return java.util.Arrays.asList(get(FAMILY_TIPS_SEEN).split(",")).contains(id);
+    }
+
+    public static void setFamilyTipSeen(String id) {
+        if (!familyTipSeen(id)) {
+            String was = get(FAMILY_TIPS_SEEN);
+            set(FAMILY_TIPS_SEEN, was.isEmpty() ? id : was + "," + id);
+        }
+    }
+
+    private static <T> T get(ConfigFile.Value<T> value) {
+        return value.get();
     }
 
     /** Sets and saves a switch (kept for this session if the config isn't loaded). */
@@ -359,6 +519,11 @@ public final class HalleyClientConfig {
         if (SPEC.isLoaded()) {
             SPEC.save();
         }
+    }
+
+    private static void set(ConfigFile.StringValue value, String text) {
+        value.set(text);
+        SPEC.save();
     }
 
     public static PackMode shaderPacks() {

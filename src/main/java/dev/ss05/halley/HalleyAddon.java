@@ -9,6 +9,8 @@ import dev.ss05.halley.net.AddonNetwork;
 import dev.ss05.halley.world.MoonStrike;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -67,6 +69,9 @@ public final class HalleyAddon implements ModInitializer {
             StarBridge.tick(server);
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(server);
+            dev.ss05.halley.world.ProximaCmeStrike.tickLingering(server);
+            dev.ss05.halley.world.RocheStrike.tickLingering(server);
+            dev.ss05.halley.world.JumboStrike.tickLingering(server);
             try {
                 dev.ss05.halley.world.SolarFlares.tick(server);
             } catch (RuntimeException | LinkageError failed) {
@@ -75,21 +80,41 @@ public final class HalleyAddon implements ModInitializer {
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> StarBridge.registerCommands(dispatcher));
+        // (round 5: before the worlds are saved, JuMBO's sea is put back as it was)
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.ss05.halley.world.JumboStrike.serverStopping());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             StarBridge.clear();
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
+            dev.ss05.halley.world.ProximaCmeStrike.clearLingering();
+            dev.ss05.halley.world.RocheStrike.clearLingering();
+            dev.ss05.halley.world.JumboStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             warnIfDetached(handler.player);
             AddonNetwork.sendSettings(handler.player);
             NoCooldown.greet(handler.player);
+            dev.ss05.halley.world.JumboStrike.joined(handler.player);
+            dev.ss05.halley.world.BaldSky.tell(handler.player);
+            dev.ss05.halley.world.ProximaCmeSky.tell(handler.player);
+        });
+        // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            dev.ss05.halley.world.BaldSky.tell(player);
+            // 2026-12-17 (Fable, C3): and what a CME left in its sky
+            dev.ss05.halley.world.ProximaCmeSky.tell(player);
+        });
+        // (dying in one world and waking in another is not a change of world to the game)
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            dev.ss05.halley.world.BaldSky.tell(newPlayer);
+            dev.ss05.halley.world.ProximaCmeSky.tell(newPlayer);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             NoCooldown.forget(handler.player);
             Evac.forget(handler.player);
             EpicMode.forget(handler.player);
+            dev.ss05.halley.Families.forget(handler.player);
             StellarQuartet.forget(handler.player);
         });
     }

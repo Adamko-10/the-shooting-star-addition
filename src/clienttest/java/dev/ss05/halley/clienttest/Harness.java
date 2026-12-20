@@ -301,7 +301,7 @@ final class Harness {
      * How far the strike has got, in ticks: its own clock on this client (the newest running HalleyFx/MoonFx), or -1
      * before it has started; once it is over, carried on from where its effects left off.
      */
-    private static long strikeAge() {
+    static long strikeAge() {
         int age = -1;
         if (HarnessParams.MOON) {
             for (MoonFx fx : MoonFx.active()) {

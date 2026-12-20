@@ -46,7 +46,7 @@ public final class CometRenderer {
 
     /** Fabric's {@code LevelRenderEvents.END_MAIN}: the main pass is over and no render pass is open. */
     public static void render(LevelRenderContext context) {
-        if (HalleyFx.active().isEmpty() && !ConvergenceView.any() && ProximaFx.active().isEmpty() || ShaderPacks.active()) {
+        if (ShaderPacks.active() || !anyActive()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -81,6 +81,28 @@ public final class CometRenderer {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA)) {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
+        }
+        // 2026-12-17 (Fable, C3): the CME's light on the land
+        for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+            if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME)) {
+                fx.render(worldBatch, glareBatch, partial, level);
+            }
+        }
+        // Roche's burning pieces coming down
+        for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+            if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+                fx.render(worldBatch, glareBatch, partial);
+            }
+        }
+        // JuMBO's shockwave: the ring across the sky and the pressure wall (2.0.0)
+        for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {
+            if (!fx.finished(partial)) {
+                fx.render(worldBatch, glareBatch, partial, level);
+            }
+        }
+        // the meteors Roche's ring sheds at night
+        if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+            dev.ss05.halley.client.roche.RocheRings.renderMeteors(worldBatch, glareBatch, level, partial);
         }
         // Stellar Convergence's own effect uses the same glow shapes
         for (ConvergenceView view : ConvergenceView.active(level.getGameTime())) {
@@ -120,7 +142,7 @@ public final class CometRenderer {
      * right in front of the camera instead, where nothing stands in front of them.
      */
     public static void submitForShaderPack(LevelRenderContext context) {
-        if (HalleyFx.active().isEmpty() && !ConvergenceView.any() && ProximaFx.active().isEmpty() || !ShaderPacks.active() || !GlowAtlas.ready()) {
+        if (!ShaderPacks.active() || !GlowAtlas.ready() || !anyActive()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -152,6 +174,24 @@ public final class CometRenderer {
                 if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA)) {
                     fx.render(world, glare, partial, level);
                 }
+            }
+            for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+                if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME)) {
+                    fx.render(world, glare, partial, level);
+                }
+            }
+            for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
+                if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+                    fx.render(world, glare, partial);
+                }
+            }
+            for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {
+                if (!fx.finished(partial)) {
+                    fx.render(world, glare, partial, level);
+                }
+            }
+            if (dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
+                dev.ss05.halley.client.roche.RocheRings.renderMeteors(world, glare, level, partial);
             }
             // Stellar Convergence's own effect uses the same glow shapes
             for (ConvergenceView view : ConvergenceView.active(level.getGameTime())) {
@@ -221,6 +261,15 @@ public final class CometRenderer {
                 return y <= level.getMinY() ? Double.NaN : y;
             }
         };
+    }
+
+    private static boolean anyActive() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return !HalleyFx.active().isEmpty() || ConvergenceView.any() || !ProximaFx.active().isEmpty()
+            || !dev.ss05.halley.client.proxima.ProximaCmeFx.active().isEmpty()
+            || !dev.ss05.halley.client.roche.RocheFx.active().isEmpty()
+            || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()
+            || level != null && dev.ss05.halley.client.roche.RocheRings.meteorsNow(level);
     }
 
     /**

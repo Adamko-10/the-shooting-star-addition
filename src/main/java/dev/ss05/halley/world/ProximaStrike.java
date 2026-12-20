@@ -159,6 +159,11 @@ public final class ProximaStrike {
         LINGERING.clear();
     }
 
+    /** A radiation zone from now until {@code until} (2026-12-17 (Fable, C3): the CME's bowl is one of these too, saved and cleared with them). */
+    static void addZone(ServerLevel level, Vec3 centre, double radius, long until) {
+        Zones.of(level).add(centre, radius, level.getGameTime(), until);
+    }
+
     /** For `/ssa zones list`: one line per radiation zone in this world (where, how wide, how long it has left). */
     public static List<String> zoneLines(ServerLevel level) {
         List<String> lines = new ArrayList<>();

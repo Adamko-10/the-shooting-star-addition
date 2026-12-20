@@ -2,6 +2,7 @@ package dev.ss05.halley.net;
 
 import dev.ss05.halley.EpicMode;
 import dev.ss05.halley.Evac;
+import dev.ss05.halley.Families;
 import dev.ss05.halley.HalleyConfig;
 import dev.ss05.halley.NoCooldown;
 import dev.ss05.halley.StellarQuartet;
@@ -12,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The addon's own two small packets (Fabric's networking): the server's no-cooldown settings to each player, and
- * each player's own switch back. Optional both ways, so a game without the addon on the other side still connects.
+ * each player's own switches back. Optional both ways, so a game without the addon on the other side still connects.
  * The client's own receiver (for {@link SettingsPayload}) is registered from {@code client/HalleyClient} instead, so
  * nothing client-only loads on a dedicated server.
  */
@@ -29,6 +30,7 @@ public final class AddonNetwork {
             NoCooldown.choose(context.player(), payload.noCooldown());
             Evac.choose(context.player(), payload.evacLift());
             EpicMode.choose(context.player(), payload.epic());
+            Families.choose(context.player(), payload.sa03Jumbo(), payload.sa04Cme(), payload.extended());
             StellarQuartet.tell(context.player(), payload.quartet());
         });
     }

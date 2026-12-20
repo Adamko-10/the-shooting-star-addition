@@ -23,6 +23,7 @@ abstract class AttributeTrackSamplerMixin {
 
     @ModifyExpressionValue(method = "applyTimeBased", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/clock/ClockInstance;totalTicks()J"))
     private long ss05halley$windTheClock(long ticks) {
-        return this.clockManager instanceof ClientClockManager ? ticks + HalleySky.clockShift() : ticks;
+        return this.clockManager instanceof ClientClockManager
+            ? ticks + HalleySky.clockShift() + dev.ss05.halley.client.jumbo.JumboPush.clockShift() : ticks;
     }
 }

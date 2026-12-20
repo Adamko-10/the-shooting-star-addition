@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -37,6 +39,12 @@ import net.minecraft.world.level.material.PushReaction;
 
 /** The addon's own blocks, sounds and damage type. Nothing here depends on The Shooting Star. */
 public final class HalleyContent {
+    /**
+     * JuMBO's wind dust (2026-12-03, Adam: "the particles feel vanilla"): soft dust and steam our own, only ever made on
+     * the client (never sent), carried by the wind ({@code client/jumbo/WindParticles}).
+     */
+    public static final SimpleParticleType JUMBO_DUST = Registry.register(BuiltInRegistries.PARTICLE_TYPE, HalleyAddon.id("jumbo_dust"),
+        FabricParticleTypes.simple(true));
     /**
      * The comet's nucleus, left standing in the crater: glowing blue ice. Tough, but a pickaxe mines it and it drops
      * itself (like Gungnir's own blocks).
@@ -123,6 +131,21 @@ public final class HalleyContent {
     public static final Item HOLEY_MOON_CHEESE_ITEM = item("holey_moon_cheese", key -> new BlockItem(HOLEY_MOON_CHEESE, new Item.Properties().setId(key).food(Foods.GOLDEN_CARROT, CHEESE)));
 
     /**
+     * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
+     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     */
+    private static final ResourceKey<Block> RING_SHARD_KEY = ResourceKey.create(Registries.BLOCK, HalleyAddon.id("ring_shard"));
+    public static final RingShardBlock RING_SHARD = Registry.register(BuiltInRegistries.BLOCK, RING_SHARD_KEY,
+        new RingShardBlock(BlockBehaviour.Properties.of().setId(RING_SHARD_KEY)
+            .strength(2.5F, 6.0F)
+            .mapColor(MapColor.ICE)
+            .sound(SoundType.GLASS)
+            .lightLevel(state -> 6)
+            .friction(0.98F)
+            .requiresCorrectToolForDrops()
+            .isValidSpawn((state, level, pos, type) -> false)));
+    public static final Item RING_SHARD_ITEM = item("ring_shard", key -> new BlockItem(RING_SHARD, new Item.Properties().setId(key)));
+    /**
      * Always edible, like a golden apple, and fills the hunger bar and its saturation to the top (nutrition
      * 20 at saturation modifier 0.5: 20 hunger, 20 saturation); gives Molten Might and Strength for {@code molten_minutes} and heals to
      * the new full health (the healing and the raised max health are read live from {@link MoonConfig} every time
@@ -186,6 +209,72 @@ public final class HalleyContent {
     public static final SoundEvent MOON_BUILDUP = sound("luna_buildup");
     /** The air drawn in, after the hush and just before the impact. */
     public static final SoundEvent MOON_INHALE = sound("luna_inhale");
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    public static final SoundEvent ROCHE_HUM = sound("roche_hum");
+    public static final SoundEvent ROCHE_GROAN = sound("roche_groan");
+    public static final SoundEvent ROCHE_CRACK = sound("roche_crack");
+    public static final SoundEvent ROCHE_TEAR = sound("roche_tear");
+    public static final SoundEvent ROCHE_RING = sound("roche_ring");
+    public static final SoundEvent ROCHE_WHISTLE = sound("roche_whistle");
+    public static final SoundEvent ROCHE_HIT = sound("roche_hit");
+    public static final SoundEvent ROCHE_IMPACT = sound("roche_impact");
+    public static final SoundEvent ROCHE_STEAM = sound("roche_steam");
+    public static final SoundEvent ROCHE_FROST = sound("roche_frost");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-03B JuMBO's own sounds (art/make_jumbo_film.sh), cut from its films' soundtracks
+     * (jumbo_film, jumbo_pass_film: sounds.json only, streamed by StrikeMusic) and its world track; they replace every
+     * borrowed and vanilla sound JuMBO played. client/jumbo/JumboFx and JumboPush play them.
+     */
+    public static final SoundEvent JUMBO_DRONE = sound("jumbo_drone");
+    public static final SoundEvent JUMBO_BRAKE = sound("jumbo_brake");
+    public static final SoundEvent JUMBO_LURCH = sound("jumbo_lurch");
+    public static final SoundEvent JUMBO_STOP = sound("jumbo_stop");
+    public static final SoundEvent JUMBO_WALL = sound("jumbo_wall");
+    public static final SoundEvent JUMBO_INHALE = sound("jumbo_inhale");
+    public static final SoundEvent JUMBO_HIT = sound("jumbo_hit");
+    public static final SoundEvent JUMBO_JOLT = sound("jumbo_jolt");
+    public static final SoundEvent JUMBO_SPLIT = sound("jumbo_split");
+    public static final SoundEvent JUMBO_CRUMBLE = sound("jumbo_crumble");
+    public static final SoundEvent JUMBO_QUAKE = sound("jumbo_quake");
+    public static final SoundEvent JUMBO_RUMBLE = sound("jumbo_rumble");
+    public static final SoundEvent JUMBO_WIND = sound("jumbo_wind");
+    public static final SoundEvent JUMBO_GUST = sound("jumbo_gust");
+    public static final SoundEvent JUMBO_TWISTER = sound("jumbo_twister");
+    public static final SoundEvent JUMBO_DRAWBACK = sound("jumbo_drawback");
+    public static final SoundEvent JUMBO_CREST = sound("jumbo_crest");
+    public static final SoundEvent JUMBO_SEA = sound("jumbo_sea");
+    public static final SoundEvent JUMBO_SPLASH = sound("jumbo_splash");
+    public static final SoundEvent JUMBO_FLING = sound("jumbo_fling");
+    public static final SoundEvent JUMBO_CRACKLE = sound("jumbo_crackle");
+    public static final SoundEvent JUMBO_OVERLOAD = sound("jumbo_overload");
+    public static final SoundEvent JUMBO_WINDUP = sound("jumbo_windup");
+    public static final SoundEvent JUMBO_LOCK = sound("jumbo_lock");
+    public static final SoundEvent JUMBO_TICK = sound("jumbo_tick");
+    public static final SoundEvent JUMBO_THAW = sound("jumbo_thaw");
+    public static final SoundEvent JUMBO_PASS_WINDUP = sound("jumbo_pass_windup");
+    public static final SoundEvent JUMBO_PUSH = sound("jumbo_push");
+    public static final SoundEvent JUMBO_WAVE_BACK = sound("jumbo_wave_back");
+    // 2026-12-18 (Fable, round 5): a tree snapping as the wind tears it (a real wood crack; played by world/JumboStrike)
+    public static final SoundEvent JUMBO_TREECRACK = sound("jumbo_treecrack");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-04B Proxima CME's own sounds (art/make_proxima_cme_film.sh), cut from its films' soundtracks
+     * (proxima_cme_film, proxima_cme_film_ext: sounds.json only, streamed by StrikeMusic); they replace every borrowed and vanilla sound
+     * the CME played. client/proxima/ProximaCmeFx plays them for everyone the caster's soundtrack does not reach.
+     */
+    public static final SoundEvent PROXIMA_CME_GATE = sound("proxima_cme_gate");
+    public static final SoundEvent PROXIMA_CME_SHOCK = sound("proxima_cme_shock");
+    public static final SoundEvent PROXIMA_CME_FLASH = sound("proxima_cme_flash");
+    public static final SoundEvent PROXIMA_CME_FALL = sound("proxima_cme_fall");
+    public static final SoundEvent PROXIMA_CME_FALL_EXT = sound("proxima_cme_fall_ext");
+    public static final SoundEvent PROXIMA_CME_INHALE = sound("proxima_cme_inhale");
+    public static final SoundEvent PROXIMA_CME_IMPACT = sound("proxima_cme_impact");
+    public static final SoundEvent PROXIMA_CME_WAVE = sound("proxima_cme_wave");
+    public static final SoundEvent PROXIMA_CME_AFTER = sound("proxima_cme_after");
+    public static final SoundEvent PROXIMA_CME_WINDUP_FAR = sound("proxima_cme_windup_far");
+    public static final SoundEvent PROXIMA_CME_WINDUP_FAR_EXT = sound("proxima_cme_windup_far_ext");
+    // 2026-12-18 (Fable, round 5): the implosion's bounce as the land hears it, far off (the film's and the extended film's cut)
+    public static final SoundEvent PROXIMA_CME_BOUNCE_FAR = sound("proxima_cme_bounce_far");
+    public static final SoundEvent PROXIMA_CME_BOUNCE_FAR_EXT = sound("proxima_cme_bounce_far_ext");
 
     /**
      * Keeps the chunks under a strike loaded and ticking until it is over (the trench and the crater are cut a chunk
@@ -243,6 +332,7 @@ public final class HalleyContent {
             output.accept(COMET_HEART_ITEM);
             output.accept(COMET_TRAIL_ITEM);
             output.accept(SOLAR_RESIDUE_ITEM);
+            output.accept(RING_SHARD_ITEM);
             output.accept(PROXIMA_ASH_ITEM);
             output.accept(MOON_CHEESE_ITEM);
             output.accept(HOLEY_MOON_CHEESE_ITEM);

@@ -77,7 +77,7 @@ public final class ProximaHud {
         String detail;
         if (ct < ProximaPlan.ASCENT) {
             caption = "UPLINK";
-            detail = "STELLAR REMOTE · SA-04";
+            detail = "STELLAR REMOTE · SA-04A";
         } else if (ct < ProximaPlan.WARP) {
             caption = "ASCENDING";
             if (ct < ProximaPlan.ORBIT) {
