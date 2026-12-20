@@ -32,6 +32,10 @@ abstract class LevelRendererSkyMixin {
         target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F", shift = At.Shift.AFTER))
     private void ss05halley$skyPass(PoseStack poses, Matrix4f projection, float partial, Camera camera,
                                     boolean foggy, Runnable fogSetup, CallbackInfo ci) {
+        // 2.0.0: Roche's ice world, its pieces and the ring, with or without a pack (behind the clouds and the land)
+        dev.ss05.halley.client.roche.RocheSky.draw(this.ss05halley$cameraPose, partial, camera);
+        // SA-03B: the giant, frozen or not
+        dev.ss05.halley.client.jumbo.JumboSky.draw(this.ss05halley$cameraPose, partial, camera);
         SkyPass.draw(this.ss05halley$cameraPose, partial, camera);
     }
 }

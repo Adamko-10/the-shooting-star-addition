@@ -52,6 +52,10 @@ public final class ConfigFile {
         return this.add(new EnumValue<>(key, value, comment));
     }
 
+    public StringValue define(String key, String value, String... comment) {
+        return this.add(new StringValue(key, value, comment));
+    }
+
     public StringListValue defineList(String key, List<String> value, String... comment) {
         return this.add(new StringListValue(key, value, comment));
     }
@@ -238,6 +242,28 @@ public final class ConfigFile {
 
         String hint() {
             return null;
+        }
+    }
+
+    /** A plain single-line string value, stored quoted in TOML. */
+    public static final class StringValue extends Value<String> {
+        StringValue(String key, String fallback, String[] comment) {
+            super(key, fallback == null ? "" : fallback, comment);
+        }
+
+        @Override
+        boolean read(String text) {
+            if (text == null) {
+                return false;
+            }
+            this.value = text;
+            return true;
+        }
+
+        @Override
+        String write(String value) {
+            String safe = value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
+            return "\"" + safe + "\"";
         }
     }
 

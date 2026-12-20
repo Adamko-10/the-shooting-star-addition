@@ -1,6 +1,8 @@
 package dev.ss05.halley.compat.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.ss05.halley.client.jumbo.JumboFx;
+import dev.ss05.halley.client.roche.RocheRings;
 import dev.ss05.halley.client.sky.HalleySky;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -27,12 +29,36 @@ abstract class FogRendererMixin {
     @Inject(method = "setupColor", at = @At("TAIL"))
     private static void ss05halley$fogColor(Camera camera, float partialTicks, ClientLevel level, int renderDistanceChunks,
                                             float bossColorModifier, CallbackInfo ci) {
+        boolean changed = false;
         float[] rgb = HalleySky.fogColor(camera, fogRed, fogGreen, fogBlue);
         if (rgb != null) {
             fogRed = rgb[0];
             fogGreen = rgb[1];
             fogBlue = rgb[2];
+            changed = true;
+        }
+        rgb = JumboFx.fogColor(camera, partialTicks, fogRed, fogGreen, fogBlue);
+        if (rgb != null) {
+            fogRed = rgb[0];
+            fogGreen = rgb[1];
+            fogBlue = rgb[2];
+            changed = true;
+        }
+        rgb = RocheRings.fogColor(partialTicks, fogRed, fogGreen, fogBlue);
+        if (rgb != null) {
+            fogRed = rgb[0];
+            fogGreen = rgb[1];
+            fogBlue = rgb[2];
+            changed = true;
+        }
+        if (changed) {
             RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0.0F);
         }
+    }
+
+    @Inject(method = "setupFog", at = @At("TAIL"))
+    private static void ss05halley$fogDistance(Camera camera, FogRenderer.FogMode fogMode, float farPlaneDistance,
+                                               boolean thickFog, float partialTick, CallbackInfo ci) {
+        JumboFx.fogDistance(camera);
     }
 }

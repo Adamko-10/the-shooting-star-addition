@@ -326,6 +326,17 @@ public final class MoonSphere {
         final Vec3 view;
         final double cos;
         final double sin;
+        /**
+         * 2.0.0 (Adam: the resting moon still "twitching" with a shader pack): how far the crack, glow and fire layers
+         * stand off the rock. They share its vertices, and a pack draws them in other programs, so they z-fought with
+         * it; lifted a hair along the normal they always win. 0 without a pack (unchanged there).
+         */
+        final float lift;
+        /**
+         * 2.0.0 (Adam: Luna without shaders "looks kinda ugly ... maybe make it look more charred"): 0 to 1, how charred
+         * it is once it has come down; without a shader pack only (a pack's own lighting is left as it was).
+         */
+        final float charred;
 
         Frame(Placement placement, Vec3 camera, Vec3 view) {
             this.placement = placement;
@@ -333,6 +344,8 @@ public final class MoonSphere {
             this.view = view;
             this.cos = Math.cos(placement.spin());
             this.sin = Math.sin(placement.spin());
+            this.lift = dev.ss05.halley.client.render.ShaderPacks.active() ? (float) Math.max(0.02, placement.radius() * 0.002) : 0.0F;
+            this.charred = dev.ss05.halley.client.render.ShaderPacks.active() ? 0.0F : 1.0F - placement.relief();
         }
 
         /** The unit direction from the centre of a sphere point, spun with it. */
@@ -426,6 +439,17 @@ public final class MoonSphere {
         float red = Math.min(1.0F, Mth.lerp(glowing, light, 1.0F));
         float green = Math.min(1.0F, Mth.lerp(glowing, light * 0.98F, 0.5F + 0.25F * glowing));
         float blue = Mth.lerp(glowing, light * 0.95F, 0.18F + 0.1F * glowing);
+        // once down (no shader pack): charred, sooty toward the ground it lies in, in blotches, browner than grey
+        if (frame.charred > 0.0F) {
+            float low = (float) Mth.clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
+            double tau = Math.PI * 2.0;
+            float blotch = (float) (0.5 + 0.5 * Math.sin(v.u() * tau * 7.0 + 2.0 * Math.sin(v.v() * Math.PI * 5.0))
+                * Math.cos(v.v() * Math.PI * 9.0 + Math.sin(v.u() * tau * 3.0)));
+            float k = frame.charred * (0.18F + 0.3F * low + 0.22F * blotch) * (1.0F - glowing);
+            red = Math.max(0.0F, red * (1.0F - k));
+            green = Math.max(0.0F, green * (1.0F - 1.12F * k));
+            blue = Math.max(0.0F, blue * (1.0F - 1.3F * k));
+        }
         out.base().vertex(v.x(), v.y(), v.z())
             .color(red, green, blue, left)
             .uv(v.u(), v.v())
@@ -443,7 +467,10 @@ public final class MoonSphere {
         // pick, 2026-11-04); otherwise it crumbles away long before
         float embers = MoonFx.kept() ? 1.0F - CometVisuals.smooth((time - (MoonPlan.DURATION - 300.0)) / 300.0) : 1.0F;
         float soot = 0.25F + 0.75F * embers;
-        out.seam().vertex(v.x(), v.y(), v.z())
+        float lx = (float) n.x * frame.lift;
+        float ly = (float) n.y * frame.lift;
+        float lz = (float) n.z * frame.lift;
+        out.seam().vertex(v.x() + lx, v.y() + ly, v.z() + lz)
             .color(soot, soot, soot, crack * left)
             .uv(su, sv)
             .overlayCoords(OverlayTexture.NO_OVERLAY)
@@ -452,7 +479,7 @@ public final class MoonSphere {
         float throb = 0.85F + 0.15F * (float) Math.sin(time * 0.9 + v.lon() * 3.0);
         float seamGlow = Mth.clamp(crack * (0.3F + 0.25F * approach + 0.7F * burn * (0.5F + 0.5F * lead) * throb) + cooling * 0.6F,
             0.0F, 1.0F) * left * embers;
-        out.seamGlow().vertex(v.x(), v.y(), v.z())
+        out.seamGlow().vertex(v.x() + lx * 1.5F, v.y() + ly * 1.5F, v.z() + lz * 1.5F)
             .color(seamGlow, seamGlow * 0.72F, seamGlow * 0.38F, 1.0F)
             .uv(su, sv)
             .overlayCoords(OverlayTexture.NO_OVERLAY)
@@ -468,7 +495,7 @@ public final class MoonSphere {
         float shell = Mth.clamp(fire + air + cooling * 0.35F * (0.4F + edge), 0.0F, 1.0F) * left;
         float white = Math.max(0.0F, burn - 0.6F) * 1.8F * lead;
         float cool = 1.0F - burn;
-        out.heat().vertex(v.x(), v.y(), v.z())
+        out.heat().vertex(v.x() + lx * 2.0F, v.y() + ly * 2.0F, v.z() + lz * 2.0F)
             .color(shell, shell * Math.min(1.0F, 0.5F + 0.35F * white + 0.4F * cool),
                 shell * Math.min(1.0F, 0.18F + 0.5F * white * white + 0.5F * cool), 1.0F)
             .uv(0.5F, 0.5F)

@@ -280,6 +280,12 @@ public final class Harness {
             if (!command.isBlank()) {
                 player.getServer().getPlayerList().op(player.getGameProfile());
                 for (String one : command.split(";")) {
+                    // "<command>@<ticks>": run that many ticks after the cast (e.g. a second strike after the first one's film)
+                    int at = one.lastIndexOf('@');
+                    if (at > 0 && one.substring(at + 1).trim().matches("[0-9]+")) {
+                        LATER.add(new Object[] {one.substring(0, at).trim(), Long.parseLong(one.substring(at + 1).trim())});
+                        continue;
+                    }
                     server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), one.trim());
                 }
                 log("ran \"" + command + "\"");
@@ -314,7 +320,7 @@ public final class Harness {
      * before it has started. Not the level's game time: a slow client (a software renderer) falls behind the server
      * and its game time then jumps ahead to catch up, while the strike's effects run tick by tick.
      */
-    private static long strikeAge() {
+    static long strikeAge() {
         int age = -1;
         if (HarnessParams.MOON) {
             for (MoonFx fx : MoonFx.active()) {
@@ -371,6 +377,7 @@ public final class Harness {
             return;
         }
         pressKey(age);
+        runLater(mc, age);
         long[] shots = HarnessParams.SHOTS;
         while (nextShotIndex < shots.length && age >= shots[nextShotIndex]) {
             takeScreenshot(mc, String.format("%05d", shots[nextShotIndex]));
@@ -400,8 +407,28 @@ public final class Harness {
                 keys = view.substring(view.indexOf('+') + 1).split("\\+");
                 view = view.substring(0, view.indexOf('+'));
             }
+            if ((view.equals("menu") || view.startsWith("menu:")) && finalFrames == 30) {
+                // click=<element id>: that element of RimuLib's menu clicked (its private leftClick), after the keys, e.g.
+                // click=info:confirm = the Confirm button of a skill's page (2.0.0: SA-03's first-pick page crashed there)
+                for (String code : keys) {
+                    if (code.trim().startsWith("click=")) {
+                        String element = code.trim().substring(6);
+                        try {
+                            java.lang.reflect.Method click = WhiteSpace.class.getDeclaredMethod("leftClick", String.class);
+                            click.setAccessible(true);
+                            click.invoke(null, element);
+                            log("clicked " + element + " in the menu");
+                        } catch (ReflectiveOperationException e) {
+                            log("could not click " + element + ": " + e);
+                        }
+                    }
+                }
+            }
             if ((view.equals("menu") || view.startsWith("menu:")) && finalFrames == 20) {
                 for (String code : keys) {
+                    if (code.trim().startsWith("click=")) {
+                        continue;
+                    }
                     int key = Integer.parseInt(code.trim());
                     mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
                     mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0);
@@ -556,6 +583,47 @@ public final class Harness {
     }
 
     private static boolean pressed;
+    /** Commands to run later: {command, ticks after the cast}. */
+    private static final java.util.List<Object[]> LATER = new java.util.ArrayList<>();
+    private static boolean shadowSet;
+    private static long lastShadeLog = -1;
+
+    private static void runLater(Minecraft mc, long age) {
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        // -Dss05.clienttest.rocheshadow=<ticks>: then, the day set to when the newest Roche ring's shadow is deepest
+        String shadow = System.getProperty("ss05.clienttest.rocheshadow", "");
+        if (!shadowSet && !shadow.isBlank() && age >= Long.parseLong(shadow.trim()) && mc.level != null) {
+            shadowSet = true;
+            int time = dev.ss05.halley.client.roche.RocheRings.shadowTime(mc.level);
+            log("Roche ring shadow deepest at day time " + time);
+            if (time >= 0) {
+                server.execute(() -> server.overworld().setDayTime(time));
+            }
+        }
+        if (mc.level != null && age % 20 == 0 && age != lastShadeLog) {
+            lastShadeLog = age;
+            float shade = dev.ss05.halley.client.roche.RocheRings.shade(mc.level, 0.0F);
+            if (shade > 0.0F || dev.ss05.halley.client.roche.RocheRings.meteorsNow(mc.level)) {
+                log("age " + age + ": ring shade " + String.format(java.util.Locale.ROOT, "%.2f", shade) + ", meteors " + dev.ss05.halley.client.roche.RocheRings.meteorsNow(mc.level));
+            }
+        }
+        for (java.util.Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
+            Object[] one = it.next();
+            if (age >= (Long) one[1]) {
+                it.remove();
+                String command = (String) one[0];
+                server.execute(() -> {
+                    if (!server.getPlayerList().getPlayers().isEmpty()) {
+                        server.getCommands().performPrefixedCommand(server.getPlayerList().getPlayers().get(0).createCommandSourceStack(), command);
+                    }
+                });
+                log("ran \"" + command + "\" at " + age);
+            }
+        }
+    }
 
     /**
      * -Dss05.clienttest.press=<key mapping name>@<tick>: presses that key once, that many ticks after the cast (e.g.

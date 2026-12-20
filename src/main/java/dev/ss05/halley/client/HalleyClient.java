@@ -3,10 +3,20 @@ package dev.ss05.halley.client;
 import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.ss05.halley.Families;
 import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.jumbo.JumboFx;
+import dev.ss05.halley.client.jumbo.JumboHud;
+import dev.ss05.halley.client.jumbo.WindParticles;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.luna.render.MoonRenderer;
 import dev.ss05.halley.client.luna.render.MoonSphere;
+import dev.ss05.halley.client.proxima.ProximaCmeAfter;
+import dev.ss05.halley.client.proxima.ProximaCmeCosmos;
+import dev.ss05.halley.client.proxima.ProximaCmeFx;
+import dev.ss05.halley.client.proxima.ProximaCmeHeavens;
+import dev.ss05.halley.client.proxima.ProximaCmeOrbit;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
 import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.render.CometRenderer;
@@ -14,10 +24,13 @@ import dev.ss05.halley.client.render.GlowAtlas;
 import dev.ss05.halley.client.render.HalleyRenderTypes;
 import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.WorldFrame;
+import dev.ss05.halley.client.roche.RocheFx;
+import dev.ss05.halley.client.roche.RocheRings;
 import dev.ss05.halley.client.sky.HalleySky;
 import dev.ss05.halley.compat.StarBridge;
 import dev.ss05.halley.net.ServerSettings;
 import dev.ss05.halley.net.SettingsPayload;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -25,24 +38,59 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.resources.language.I18n;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
 /**
- * The client side of SA-01 and SA-02: their shaders, their renderers (the comet, the moon, the sky), their config, and
- * the hook into the remote's effects. The hooks into Minecraft's own drawing are in {@code compat/mixin}.
+ * The client side of the SA Series addon: its shaders, its renderers (the comet, the moon, Roche, JuMBO, Proxima and
+ * Proxima CME, the sky), its config, and the hook into the remote's effects. The hooks into the world rendering live
+ * here and in {@code compat/mixin} (Fabric's own world render events have neither the after-sky nor the after-particles
+ * stage).
  */
 public final class HalleyClient implements ClientModInitializer {
-    /** Whether the glow has been drawn after the particles this frame (see {@link #afterParticles}). */
+    /** Whether the after-particles mixin drew the glow this frame (if not, LAST draws it instead). */
     private static boolean glowDrawn;
+
+    /** The Shooting Star's package (put together at run time: only compat/tss may name it in the jar, TssPack checks). */
+    private static final String TSS_PACKAGE = String.join(".", "cyou", "rimuru", "shootingstardemo", "");
 
     @Override
     public void onInitializeClient() {
         HalleyClientConfig.SPEC.load();
+        Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
+        Families.clientSa04Cme = HalleyClientConfig::sa04Cme;
+        // SA-03's row: its page the first time it is picked (only once a world is open: the skill keys are made at start,
+        // and RimuLib leaves a skill with a page without a key), and "[G]" after its name (G switches it on its card; the
+        // first try, "· G: JuMBO", was cut off in the menu's list: "SA-03A · Roche · G: J...", test 44)
+        // The text is there whenever a world is open, seen or not: RimuLib reads it again on every frame it draws the page,
+        // and confirming marks it seen, so a "seen -> null" here crashed the game on Confirm (Adam, 2026-11-29: NPE in
+        // TranslatableContents from WhiteSpaceRenderer.infoBody). Whether the page opens at all is decided only where the
+        // menu picks the skill (WhiteSpaceMixin.ss05halley$familyTipOnce), which skips it once seen.
+        // 2026-12-04 (Adam: "holding crouch key and pressing right click cycles through everything but skips SA-03"): The
+        // Shooting Star's own crouch + right-click cycle skips every skill with a page (as it skips Gravitia), so asked from
+        // its code the answer is "no page"; RimuLib's menu (which shows the page) still gets the text
+        Families.clientTip = id -> Minecraft.getInstance().level != null && !askedByTheShootingStar()
+            ? I18n.get("gui.shooting_star_addition.family_tip." + id) : null;
+        Families.clientMark = id -> "  [G]";
+        // JuMBO's held time and departure on this game's world clock (it stops while the game is paused), and in which world
+        JumboState.clock = () -> {
+            Minecraft mc = Minecraft.getInstance();
+            return mc.level == null ? 0.0 : mc.level.getGameTime() + mc.getFrameTime();
+        };
+        JumboState.here = () -> {
+            Minecraft mc = Minecraft.getInstance();
+            return mc.level == null ? "" : mc.level.dimension().location().toString();
+        };
+
+        WindParticles.register();
+
         CoreShaderRegistrationCallback.EVENT.register(context -> {
             try {
                 context.register(HalleyAddon.id("halley_glow"), DefaultVertexFormat.POSITION_TEX_COLOR, shader -> {
@@ -52,8 +100,7 @@ public final class HalleyClient implements ClientModInitializer {
                     HalleyRenderTypes.setShader(shader);
                 });
             } catch (Exception failed) {
-                // the skill still works, it just isn't drawn
-                HalleyAddon.LOG.error("Halley's glow shader didn't load, so the comet won't be drawn", failed);
+                HalleyAddon.LOG.error("Halley's glow shader didn't load, so the comet won't be visible", failed);
                 HalleyRenderTypes.setShader(null);
             }
             try {
@@ -73,6 +120,10 @@ public final class HalleyClient implements ClientModInitializer {
                 HalleyAddon.LOG.error("SA-04 Proxima's space shader didn't load, so its film's space shots will be empty", failed);
                 ProximaCosmos.setShader(null);
             }
+            // 2026-12-17 (Fable, C3): one for each of the CME's scenes, so that one that fails takes only its own with it
+            cmeShader(context, "cme_heavens", ProximaCmeHeavens::setShader);
+            cmeShader(context, "cme_deep", ProximaCmeCosmos::setShader);
+            cmeShader(context, "cme_orbit", ProximaCmeOrbit::setShader);
         });
         // the moon sphere among the entities, solid and depth-tested, so the glow drawn later tests against its depth
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
@@ -90,9 +141,13 @@ public final class HalleyClient implements ClientModInitializer {
             }
             glowDrawn = false;
         });
+        HudRenderCallback.EVENT.register((graphics, tickDelta) -> JumboHud.draw(graphics));
         // once every mod's client has started, The Shooting Star's effect handling is in place to be hooked
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> StarBridge.installClient());
-        ClientTickEvents.END_CLIENT_TICK.register(client -> ProximaFx.tickZones());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ProximaFx.tickZones();
+            ProximaCmeFx.tickAfter();
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             HalleyClientConfig.SPEC.load();
             ProximaCosmos.preload();
@@ -102,6 +157,10 @@ public final class HalleyClient implements ClientModInitializer {
             HalleyFx.clearAll();
             MoonFx.clearAll();
             ProximaFx.clearAll();
+            ProximaCmeFx.clearAll();
+            ProximaCmeAfter.clear();
+            RocheFx.clearAll();
+            JumboFx.clearAll();
             ConvergenceView.clearAll();
             ServerSettings.forget();
         });
@@ -112,6 +171,16 @@ public final class HalleyClient implements ClientModInitializer {
             SettingsPayload payload = SettingsPayload.read(buf);
             client.execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival()));
         });
+    }
+
+    private static void cmeShader(CoreShaderRegistrationCallback.RegistrationContext context, String name,
+                                  Consumer<ShaderInstance> set) {
+        try {
+            context.register(HalleyAddon.id(name), DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, set);
+        } catch (Exception failed) {
+            HalleyAddon.LOG.error("SA-04B Proxima CME's {} shader didn't load, so what it draws won't be seen", name, failed);
+            set.accept(null);
+        }
     }
 
     @Nullable
@@ -132,12 +201,15 @@ public final class HalleyClient implements ClientModInitializer {
         HalleySky.update(partial);
         if (ShaderPacks.active() && Minecraft.getInstance().level != null
             && (!HalleyFx.active().isEmpty() || !MoonFx.active().isEmpty() || !ProximaFx.active().isEmpty()
-                || ProximaFx.auroras() || ConvergenceView.any())) {
+                || ProximaFx.auroras() || !RocheFx.active().isEmpty() || ProximaCmeAfter.painted()
+                || !JumboFx.active().isEmpty() || RocheRings.meteorsNow(Minecraft.getInstance().level)
+                || ConvergenceView.any())) {
             GlowAtlas.paint(HalleyRenderTypes.shader());
             HalleySky.paint(partial);
         }
         // Proxima's gate behind a pack's clouds (1.9.0): painted now, drawn in the sky pass (or nothing this frame)
         ProximaCosmos.paintSkyCard(partial);
+        ProximaCmeHeavens.paint(partial);
     }
 
     /** From compat/mixin, right after the vanilla sky: the strike's sky dome. */
@@ -155,5 +227,12 @@ public final class HalleyClient implements ClientModInitializer {
         CometRenderer.render(frame);
         MoonRenderer.render(frame);
         ProximaCosmos.renderSky(frame);
+        ProximaCmeHeavens.render(frame);
+    }
+
+    /** Whether The Shooting Star's own code (not RimuLib's menu) is asking, a few calls up. */
+    private static boolean askedByTheShootingStar() {
+        return StackWalker.getInstance().walk(frames -> frames.limit(8)
+            .anyMatch(frame -> frame.getClassName().startsWith(TSS_PACKAGE)));
     }
 }

@@ -65,7 +65,7 @@ public final class SkyPass {
     public static void draw(Matrix4f pose, float partial, Camera camera) {
         Vec3 eye = camera.getPosition();
         if (failed || Double.isNaN(clouds(eye)) || MoonFx.active().isEmpty() && HalleyFx.active().isEmpty()
-            && !dev.ss05.halley.client.proxima.ProximaCosmos.inSky()) {
+            && !dev.ss05.halley.client.proxima.ProximaCosmos.inSky() && !dev.ss05.halley.client.proxima.ProximaCmeHeavens.inSky()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -80,6 +80,7 @@ public final class SkyPass {
         try {
             // Proxima's gate (painted onto a card at the frame's start, ProximaCosmos.paintSkyCard), farthest off
             dev.ss05.halley.client.proxima.ProximaCosmos.renderSkyPass(pose, eye, far);
+            dev.ss05.halley.client.proxima.ProximaCmeHeavens.renderSkyPass(pose, eye, far);
             // the bodies first (the moon hides the stars behind it), then the light round them
             boolean luna = dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.LUNA);
             for (MoonFx fx : MoonFx.active()) {
@@ -152,13 +153,20 @@ public final class SkyPass {
         private final VertexConsumer out;
         private final Matrix4f pose;
         private final Vector3f at = new Vector3f();
+        /** Whether colours are given as their square roots (a pack's sky program squares them; without a pack, not). */
+        private final boolean root;
 
         private float u, v;
         private int red, green, blue, alpha;
 
         public Sky(VertexConsumer out, Matrix4f pose) {
+            this(out, pose, true);
+        }
+
+        public Sky(VertexConsumer out, Matrix4f pose, boolean root) {
             this.out = out;
             this.pose = pose;
+            this.root = root;
         }
 
         @Override
@@ -169,9 +177,15 @@ public final class SkyPass {
 
         @Override
         public VertexConsumer color(int r, int g, int b, int a) {
-            this.red = root(r);
-            this.green = root(g);
-            this.blue = root(b);
+            if (this.root) {
+                this.red = root(r);
+                this.green = root(g);
+                this.blue = root(b);
+            } else {
+                this.red = r;
+                this.green = g;
+                this.blue = b;
+            }
             this.alpha = a;
             return this;
         }

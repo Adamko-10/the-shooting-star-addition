@@ -2,6 +2,7 @@ package dev.ss05.halley.net;
 
 import dev.ss05.halley.EpicMode;
 import dev.ss05.halley.Evac;
+import dev.ss05.halley.Families;
 import dev.ss05.halley.HalleyConfig;
 import dev.ss05.halley.NoCooldown;
 import dev.ss05.halley.StellarQuartet;
@@ -31,6 +32,7 @@ public final class AddonNetwork {
                 NoCooldown.choose(player, payload.noCooldown());
                 Evac.choose(player, payload.evacLift());
                 EpicMode.choose(player, payload.epic());
+                Families.choose(player, payload.sa03Jumbo(), payload.sa04Cme(), payload.extended());
                 StellarQuartet.tell(player, payload.quartet());
             });
         });
