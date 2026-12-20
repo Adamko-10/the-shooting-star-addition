@@ -161,7 +161,7 @@ public final class JumboStrike {
     /** Called once as the mod is made: our game rule. */
     public static void registerRule() {
         if (DAY_WAS == null) {
-            DAY_WAS = GameRules.register("shootingStarAdditionJumboDay", GameRules.Category.MISC, GameRules.IntegerValue.create(0));
+            DAY_WAS = net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry.register("shootingStarAdditionJumboDay", GameRules.Category.MISC, net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory.createIntRule(0));
         }
     }
 
