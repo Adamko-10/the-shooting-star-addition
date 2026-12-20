@@ -36,6 +36,12 @@ final class ProximaSpell extends Spell {
         return extra > 0 && (this.strike.worldDone() || extra > MAX_EXTRA);
     }
 
+    /** 2026-12-17 (Fable, C3): the flare is SA-04's first variant, so its effect goes out as that row's. */
+    @Override
+    protected cyou.rimuru.rimulib.skill.Skill fxSkill() {
+        return TssLink.SA04;
+    }
+
     /** The flare's sizes ride along in the effect packet's int array, so clients draw the same strike. */
     @Override
     protected int[] fxTargets() {

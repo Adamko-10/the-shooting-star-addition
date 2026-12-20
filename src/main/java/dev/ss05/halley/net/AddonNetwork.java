@@ -28,6 +28,7 @@ public final class AddonNetwork {
             NoCooldown.choose(context.player(), payload.noCooldown());
             Evac.choose(context.player(), payload.evacLift());
             EpicMode.choose(context.player(), payload.epic());
+            dev.ss05.halley.Families.choose(context.player(), payload.sa03Jumbo(), payload.sa04Cme(), payload.extended());
             StellarQuartet.tell(context.player(), payload.quartet());
         });
     }

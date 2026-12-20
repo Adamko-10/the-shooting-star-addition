@@ -40,6 +40,10 @@ public final class ConfigFile {
         return this.add(new BoolValue(key, value, comment));
     }
 
+    public StringValue define(String key, String value, String... comment) {
+        return this.add(new StringValue(key, value == null ? "" : value, comment));
+    }
+
     public IntValue defineInRange(String key, int value, int min, int max, String... comment) {
         return this.add(new IntValue(key, value, min, max, comment));
     }
@@ -398,6 +402,30 @@ public final class ConfigFile {
                 out.append(i == 0 ? "" : ", ").append("\"").append(value.get(i)).append("\"");
             }
             return out.append("]").toString();
+        }
+    }
+
+    /** A plain string, written quoted as {@code "..."} (an empty string as {@code ""}). */
+    public static final class StringValue extends Value<String> {
+        StringValue(String key, String fallback, String[] comment) {
+            super(key, fallback, comment);
+        }
+
+        /** Sets the value in memory (call the owning {@link ConfigFile#save()} to write it back out). */
+        public void set(String value) {
+            this.value = value == null ? "" : value;
+        }
+
+        @Override
+        boolean read(String text) {
+            this.value = text;
+            return true;
+        }
+
+        @Override
+        String write(String value) {
+            String safe = value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
+            return "\"" + safe + "\"";
         }
     }
 }

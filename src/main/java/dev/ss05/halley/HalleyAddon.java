@@ -1,8 +1,6 @@
 package dev.ss05.halley;
 
 import com.mojang.logging.LogUtils;
-import dev.ss05.halley.client.HalleyClient;
-import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.compat.StarBridge;
 import dev.ss05.halley.content.HalleyContent;
 import dev.ss05.halley.net.AddonNetwork;
@@ -11,6 +9,8 @@ import dev.ss05.halley.world.ProximaStrike;
 import dev.ss05.halley.world.SolarFlares;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -50,6 +50,7 @@ public final class HalleyAddon implements ModInitializer {
     @Override
     public void onInitialize() {
         HalleyConfig.load();
+        dev.ss05.halley.world.JumboStrike.registerRule();
         HalleyContent.register();
         AddonNetwork.register();
 
@@ -65,6 +66,9 @@ public final class HalleyAddon implements ModInitializer {
             StarBridge.tick(server);
             MoonStrike.tickLingering();
             ProximaStrike.tickLingering(server);
+            dev.ss05.halley.world.ProximaCmeStrike.tickLingering(server);
+            dev.ss05.halley.world.RocheStrike.tickLingering(server);
+            dev.ss05.halley.world.JumboStrike.tickLingering(server);
             try {
                 SolarFlares.tick(server);
             } catch (RuntimeException | LinkageError failed) {
@@ -73,21 +77,41 @@ public final class HalleyAddon implements ModInitializer {
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> StarBridge.registerCommands(dispatcher));
+        // (round 5: before the worlds are saved, JuMBO's sea is put back as it was)
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.ss05.halley.world.JumboStrike.serverStopping());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             StarBridge.clear();
             MoonStrike.clearLingering();
             ProximaStrike.clearLingering();
+            dev.ss05.halley.world.ProximaCmeStrike.clearLingering();
+            dev.ss05.halley.world.RocheStrike.clearLingering();
+            dev.ss05.halley.world.JumboStrike.clearLingering();
             SolarFlares.clear();
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             warnIfDetached(handler.player);
             AddonNetwork.sendSettings(handler.player);
             NoCooldown.greet(handler.player);
+            dev.ss05.halley.world.JumboStrike.joined(handler.player);
+            dev.ss05.halley.world.BaldSky.tell(handler.player);
+            dev.ss05.halley.world.ProximaCmeSky.tell(handler.player);
+        });
+        // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            dev.ss05.halley.world.BaldSky.tell(player);
+            // 2026-12-17 (Fable, C3): and what a CME left in its sky
+            dev.ss05.halley.world.ProximaCmeSky.tell(player);
+        });
+        // (dying in one world and waking in another is not a change of world to the game)
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            dev.ss05.halley.world.BaldSky.tell(newPlayer);
+            dev.ss05.halley.world.ProximaCmeSky.tell(newPlayer);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             NoCooldown.forget(handler.player);
             Evac.forget(handler.player);
             EpicMode.forget(handler.player);
+            Families.forget(handler.player);
             StellarQuartet.forget(handler.player);
         });
     }

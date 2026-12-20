@@ -1,10 +1,11 @@
 # The Shooting Star Addition: SA Series
 
 An **unofficial**, fan-made addon for [The Shooting Star [Demo]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo)
-by rimuru_dev. It adds three new strikes to the Stellar Remote: **SA-01 · Halley**, a comet called down onto your
-crosshair, and **SA-02 · Luna**, which brings the moon itself down, leaving a moon of edible moon cheese with a
-molten heart in a huge crater, and **SA-04 · Proxima**, a solar flare fired from a red dwarf in a Dyson sphere.
-**SA-00 · Stellar Convergence** fires every weapon you tick at once. On the
+by rimuru_dev. It adds **SA-01 · Halley**, a comet called down onto your crosshair, **SA-02 · Luna**, which
+brings the moon itself down and leaves edible moon cheese in a huge crater, **SA-03A · Roche**, a rogue ice world torn
+apart at Earth's Roche limit, **SA-03B · JuMBO**, a giant planet that brakes Earth's spin until the remote freezes it in
+time (with its arrival and REPEL films), **SA-04A · Proxima** and **SA-04B · Proxima CME**, a solar flare and a coronal
+mass ejection from a red dwarf inside a Dyson sphere, and **SA-00 · Stellar Convergence**, which fires every weapon you tick at once. On the
 remote they come after The Shooting Star's own skills. Their codenames are
 their own series, SA (Shooting star Addition), so they never clash with the SS numbers of The Shooting Star's own
 skills, whatever it adds.
@@ -343,7 +344,7 @@ Shooting Star it knows, and uses the one for the version you have:
 
 ## Plans
 
-This is version 1.9.1. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
+This is version 2.0.0. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
 Shooting Star and keep improving it: more skills for the Stellar Remote, balancing and polish from your feedback,
 and versions for other loaders and Minecraft versions if there's demand. Bug reports, ideas and feedback are very
 welcome in the issues.

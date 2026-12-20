@@ -9,6 +9,7 @@
   "client": [
     "RimulibClientMixin",
     "ClientLevelMixin",
+    "HoldToCastMixin",
     "ClientLevelTimeMixin",
     "CompassSpinMixin",
     "FogRendererMixin",
@@ -16,6 +17,8 @@
     "LevelRendererMoonMixin",
     "LevelRendererStagesMixin",
     "LevelRendererSkyMixin",
+    "LevelRendererCloudMixin",
+    "LightTextureMixin",
     "PlayerModelMixin",
     "SoundListenerMixin",
     "QuasarFxMixin",

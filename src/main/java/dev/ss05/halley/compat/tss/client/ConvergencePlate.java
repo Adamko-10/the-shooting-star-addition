@@ -68,9 +68,12 @@ public final class ConvergencePlate {
         if (set == null) {
             return weapons;
         }
-        for (Skill skill : set.skills) {
-            if (skill != TssLink.CONVERGENCE && !Convergence.SKIPPED.contains(skill.id()) && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill)) {
-                weapons.add(skill);
+        // (his pick, 2026-11-27: Roche and JuMBO each its own weapon here, though one row on the remote)
+        for (Skill row : set.skills) {
+            for (Skill skill : row instanceof dev.ss05.halley.compat.tss.FamilySkill family ? List.of(family.a(), family.b()) : List.of(row)) {
+                if (skill != TssLink.CONVERGENCE && !Convergence.SKIPPED.contains(skill.id()) && !(skill instanceof dev.ss05.halley.compat.tss.LockedSkill)) {
+                    weapons.add(skill);
+                }
             }
         }
         return weapons;
@@ -150,7 +153,7 @@ public final class ConvergencePlate {
         List<String> ticked = HalleyClientConfig.convergence();
         for (Skill skill : weapons()) {
             if (ticked.contains(skill.id())) {
-                Tuning tuning = SkillTuning.of(skill);
+                Tuning tuning = SkillTuning.of(TssLink.tuned(skill));
                 picks.add(new Convergence.Pick(skill.id(), tuning.power(), tuning.damage(), tuning.speed(), tuning.width()));
             }
         }
@@ -237,7 +240,7 @@ public final class ConvergencePlate {
             g.drawString(font, skill.title(), 43, y + 1, 0xFF000000 | (on ? AdditionPanel.INK : AdditionPanel.GREY), false);
             if (on) {
                 // what will fire: its own sliders with SA-00's applied
-                Tuning own = SkillTuning.of(skill);
+                Tuning own = SkillTuning.of(TssLink.tuned(skill));
                 Tuning tuning = Convergence.scaled(new Convergence.Pick(skill.id(), own.power(), own.damage(), own.speed(), own.width()),
                     SkillTuning.of(TssLink.CONVERGENCE)).clampFor(skill);
                 String sliders = (Convergence.finale(skill) ? "last · " : "") + String.format(Locale.ROOT, "%.1f× · %s · %.1f×", tuning.power(),

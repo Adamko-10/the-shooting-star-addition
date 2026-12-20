@@ -70,7 +70,7 @@ public final class StrikeMusic extends AbstractTickableSoundInstance implements 
      * (from the track's start: Luna's alarm, Proxima's gate opening; at the remote's speed 1).
      */
     private static final Map<String, String> OWN = Map.of("luna_music", "luna.ogg", "luna_music_epic", "luna_epic.ogg",
-        "proxima_music", "proxima.ogg");
+        "proxima_music", "proxima.ogg", "roche_music", "roche.ogg");
     private static final Set<String> TOLD = new HashSet<>();
 
     private StrikeMusic(String name, MoonFx.Host host, int from, DoubleSupplier clock, BooleanSupplier over, boolean music) {
@@ -160,6 +160,7 @@ public final class StrikeMusic extends AbstractTickableSoundInstance implements 
 
           luna.ogg        SA-02 Luna. Starts at the alarm; the moon hits 16.0 seconds into it.
           luna_epic.ogg   SA-02 Luna in Epic mode (G on Luna's card). Starts at the alarm; the hit is at 20.0 seconds.
+          roche.ogg       SA-03A Roche. Starts as the ice world grows in the sky; the main piece hits 42.0 seconds in.
           proxima.ogg     SA-04 Proxima. Starts as the gate opens; the flare hits 22.5 seconds into it.
 
         So put your track's drop at that second (trim the start, or add silence before it). The addon keeps it in step with
