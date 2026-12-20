@@ -169,7 +169,7 @@
   "gui.shooting_star_addition.close_on_pick.hint": "Clicking a skill picks it and closes this menu.",
   "gui.shooting_star_addition.family_tip.sa03": "SA-03 is two skills in one row. SA-03A Roche: a rogue ice world torn apart by Earth's pull, its pieces raining down round your mark. SA-03B JuMBO: a giant planet that stops Earth's spin and is frozen in time by the remote. Press G on its card (left of this list) to switch between them; each keeps its own sliders and the same key.",
   "gui.shooting_star_addition.jumbo_hud.frozen": "JuMBO · FROZEN IN TIME · %s",
-  "gui.shooting_star_addition.jumbo_hud.hint": "Remote (H), JuMBO's card: L repels it",
+  "gui.shooting_star_addition.jumbo_hud.hint": "Press H, then L to repel it",
   "gui.shooting_star_addition.jumbo_hud.passing": "JuMBO REPELLED · THE DAY TURNS AGAIN",
   "gui.shooting_star_addition.jumbo_hud.wave_back_edu": "THE SHOCK WAVE HAS GONE ALL THE WAY ROUND THE EARTH AND COME BACK. REAL ONES DO: KRAKATOA'S IN 1883 WENT ROUND MORE THAN THREE TIMES, HUNGA TONGA'S IN 2022 FOUR TIMES. A REAL LAP TAKES ABOUT A DAY AND A HALF.",
   "gui.shooting_star_addition.hold_to_cast": "Hold to cast",
