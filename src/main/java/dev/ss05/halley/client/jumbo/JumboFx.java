@@ -300,7 +300,7 @@ public final class JumboFx {
         net.minecraft.world.level.block.state.BlockState soil = under.isAir() || !under.getFluidState().isEmpty()
             ? Blocks.DIRT.defaultBlockState() : under;
         net.minecraft.world.level.block.state.BlockState[] bits = {Blocks.OAK_LEAVES.defaultBlockState(), Blocks.BIRCH_LEAVES.defaultBlockState(),
-            Blocks.SHORT_GRASS.defaultBlockState(), soil, soil, Blocks.DIRT.defaultBlockState(), Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.GRASS.defaultBlockState(), soil, soil, Blocks.DIRT.defaultBlockState(), Blocks.OAK_LOG.defaultBlockState(),
             Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState(),
             cold ? Blocks.SNOW_BLOCK.defaultBlockState() : sandy ? Blocks.SAND.defaultBlockState() : Blocks.OAK_LEAVES.defaultBlockState()};
         double top = dev.ss05.halley.JumboWeather.TOP_SPEED;

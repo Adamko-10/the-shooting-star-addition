@@ -4,7 +4,6 @@ import dev.ss05.halley.ProximaCmeParams;
 import dev.ss05.halley.ProximaCmePlan;
 import dev.ss05.halley.ProximaParams;
 import dev.ss05.halley.compat.StarBridge;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,10 +28,10 @@ public final class ProximaCmeSky extends SavedData {
     private long landed = -1L;
 
     private static ProximaCmeSky of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(ProximaCmeSky::new, ProximaCmeSky::load, null), NAME);
+        return level.getDataStorage().computeIfAbsent(ProximaCmeSky::load, ProximaCmeSky::new, NAME);
     }
 
-    private static ProximaCmeSky load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static ProximaCmeSky load(CompoundTag tag) {
         ProximaCmeSky sky = new ProximaCmeSky();
         sky.target = new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"));
         sky.seed = tag.getLong("seed");
@@ -42,7 +41,7 @@ public final class ProximaCmeSky extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putDouble("x", this.target.x);
         tag.putDouble("y", this.target.y);
         tag.putDouble("z", this.target.z);

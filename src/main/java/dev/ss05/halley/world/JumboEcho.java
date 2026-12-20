@@ -217,7 +217,7 @@ final class JumboEcho {
 
     private static boolean plant(BlockState state) {
         return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.TALL_FLOWERS) || state.is(BlockTags.CROPS)
-            || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
+            || state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
             || state.is(Blocks.DEAD_BUSH) || state.is(Blocks.SNOW) || state.getBlock() instanceof DoublePlantBlock;
     }
 
