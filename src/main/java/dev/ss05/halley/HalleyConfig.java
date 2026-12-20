@@ -88,6 +88,7 @@ public final class HalleyConfig {
         RocheConfig.define(b);
         JumboConfig.define(b);
         ProximaConfig.define(b);
+        ProximaCmeConfig.define(b);
 
         b.comment("The Stellar Remote itself.").push("stellar_remote");
         NO_COOLDOWN = b.comment("Lets players switch off the cooldown of every skill on the Stellar Remote - The Shooting Star's own",

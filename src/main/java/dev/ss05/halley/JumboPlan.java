@@ -22,8 +22,12 @@ public final class JumboPlan {
     public static final int VISIBLE = 20;
     /** A very low drone; animals go quiet. */
     public static final int DRONE = 140;
-    /** The brake: the clouds overhead start to streak east. */
-    public static final int BRAKE = 440;
+    /**
+     * The brake: the clouds overhead start to streak east. 2026-12-18 (Fable, round 5; Adam: "extend the shot a bit to show
+     * the earth slowing down"): 380 (was 440), so the film's Earth slows for 6 s in space before the cut to the land at 500.
+     * Read by the client only (JumboCosmos, JumboFilmHud, JumboFx's brake sound) and by {@link #altitude} below.
+     */
+    public static final int BRAKE = 380;
     /** The whole sky lurches: the day runs forward about 30 game seconds, slowing. */
     public static final int LURCH = 544;
     /** IMPACT: the sun stops (the day cycle is switched off for the whole world). */

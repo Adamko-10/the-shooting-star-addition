@@ -27,6 +27,11 @@ public final class JumboState {
     private static volatile double lockedAt;
     private static volatile double passAt;
     private static volatile int timeOut;
+    /** 2026-12-16 (Fable, L1), while it passes: the push (see {@link JumboPass}). Who makes it (-1: nobody is there), where. */
+    private static volatile boolean pushed;
+    private static volatile int pusher = -1;
+    private static volatile net.minecraft.world.phys.Vec3 pushAt = net.minecraft.world.phys.Vec3.ZERO;
+    private static volatile float pushYaw;
     /** How many JuMBOs have ended since this game started (an effect from before the last end is retired; C7). */
     private static volatile int ends;
 
@@ -46,9 +51,35 @@ public final class JumboState {
         phase = newPhase;
     }
 
+    /** From the server with {@link #received}, as it begins to pass: whether it is pushed, by whom, where, facing where. */
+    public static void push(boolean isPushed, int by, net.minecraft.world.phys.Vec3 at, float yaw) {
+        pushed = isPushed;
+        pusher = by;
+        pushAt = at;
+        pushYaw = yaw;
+    }
+
+    /** Whether the JuMBO passing here is pushed away (it was held in time); if not it only drifts off. */
+    public static boolean pushed() {
+        return phase == PASSING && pushed;
+    }
+
+    public static int pusher() {
+        return pusher;
+    }
+
+    public static net.minecraft.world.phys.Vec3 pushAt() {
+        return pushAt;
+    }
+
+    public static float pushYaw() {
+        return pushYaw;
+    }
+
     /** Leaving the world. */
     public static void clear() {
         phase = NONE;
+        pushed = false;
     }
 
     public static int phase() {
@@ -89,6 +120,12 @@ public final class JumboState {
     /** World ticks since it began to pass. */
     public static double sincePass() {
         return phase == PASSING ? Math.max(0.0, clock.getAsDouble() - passAt) : 0.0;
+    }
+
+    /** How much was left of the hold when L was pressed: "9:41" (2026-12-16, L1: the film's first shot shows it). */
+    public static String countAtPass() {
+        int s = (int) Math.max(0.0, Math.ceil((timeOut - (passAt - lockedAt)) / 20.0));
+        return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
     }
 
     /** "9:41". */

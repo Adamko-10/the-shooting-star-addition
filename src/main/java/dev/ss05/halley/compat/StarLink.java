@@ -59,7 +59,20 @@ public interface StarLink {
     void startJumbo(ServerPlayer caster, long seed, CastTuning tuning);
 
     /** Tells {@code player} where a JuMBO held in time stands (see dev.ss05.halley.JumboState). */
-    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut);
+    void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                    int pusher, Vec3 at, float yaw, boolean film);
+
+    /** Tells {@code player} of the bald spot in this world's clouds (2026-12-16, L1; {@code age} below 0: there is none). */
+    void baldSky(ServerPlayer player, String world, double x, double z, double wide, int age);
+
+    /** Tells {@code player} what a Proxima CME left in this world's sky (2026-12-17 (Fable, C3); {@code since} its impact, below 0: nothing). */
+    void proximaCmeSky(ServerPlayer player, String world, Vec3 target, long seed, int[] params, int since);
+
+    /** Starts SA-04B Proxima CME (2026-12-17 (Fable, C3)) for {@code caster} at {@code target}. */
+    void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning);
+
+    /** Whether {@code player}'s CME is still on its way (not finishing its land). */
+    boolean proximaCmeRunning(ServerPlayer player);
 
     /** Tells every player in the world about a fissure torn open next to a player (they draw it running). */
     void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure);

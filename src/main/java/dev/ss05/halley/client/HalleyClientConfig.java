@@ -36,6 +36,11 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue SA03_JUMBO;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_ROCHE;
     private static final ModConfigSpec.ConfigValue<String> SA03_SLIDERS_JUMBO;
+    private static final ModConfigSpec.BooleanValue SA04_CME;
+    private static final ModConfigSpec.ConfigValue<String> SA04_SLIDERS_FLARE;
+    private static final ModConfigSpec.ConfigValue<String> SA04_SLIDERS_CME;
+    private static final ModConfigSpec.BooleanValue EXTENDED_FILMS;
+    private static final ModConfigSpec.BooleanValue EDUCATIONAL;
     private static final ModConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
     private static final ModConfigSpec.BooleanValue EPIC_MODE;
     private static final ModConfigSpec.BooleanValue IMPERIAL;
@@ -114,7 +119,7 @@ public final class HalleyClientConfig {
                 "AUTO only sees Iris (and ports that keep Iris's API). With OptiFine's shaders, set ALWAYS.")
             .defineEnum("shader_packs", PackMode.AUTO);
         TITLE_CARDS = b.comment("The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
-                "DYSON SPHERE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
+                "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
             .define("title_cards", true);
         b.pop();
 
@@ -143,6 +148,22 @@ public final class HalleyClientConfig {
             .define("sa03_sliders_roche", "");
         SA03_SLIDERS_JUMBO = b.comment("SA-03's sliders kept for JuMBO while the row is set to Roche (written by the game).")
             .define("sa03_sliders_jumbo", "");
+        SA04_CME = b.comment("SA-04's row on the remote: false fires SA-04A, Proxima's solar flare, true SA-04B, the CME. G on its card",
+                "switches it.")
+            .define("sa04_cme", false);
+        SA04_SLIDERS_FLARE = b.comment("SA-04's sliders kept for the solar flare while the row is set to the CME (written by the game).")
+            .define("sa04_sliders_flare", "");
+        SA04_SLIDERS_CME = b.comment("SA-04's sliders kept for the CME while the row is set to the solar flare (written by the game).")
+            .define("sa04_sliders_cme", "");
+        // 2026-12-17 (Fable, C3): Adam asked for these two as separate switches that mix freely ("make sure u can mix and
+        // match the 2 modes"). Extended changes the strike's own clock, so it is the caster's and goes to the server.
+        EXTENDED_FILMS = b.comment("Extended cutscenes: the films that have a longer cut play it (SA-04B's CME: 102 s instead of 59 s, with",
+                "more shots). Cooler, but less good for short-form videos. It is yours as the caster: everyone watching your",
+                "strike sees its length. The ; key in the remote's menu.")
+            .define("extended_films", false);
+        EDUCATIONAL = b.comment("Educational mode: short labels in the films that point out the real science (only on your own screen).",
+                "The ' key in the remote's menu.")
+            .define("educational_mode", false);
         FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
             .define("family_tips_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
@@ -376,6 +397,42 @@ public final class HalleyClientConfig {
 
     public static void setSa03Sliders(boolean jumbo, String values) {
         set(jumbo ? SA03_SLIDERS_JUMBO : SA03_SLIDERS_ROCHE, values);
+    }
+
+    /** SA-04's row (2026-12-17 (Fable, C3)): the CME (true) or the solar flare (false). */
+    public static boolean sa04Cme() {
+        return get(SA04_CME);
+    }
+
+    public static void setSa04Cme(boolean cme) {
+        set(SA04_CME, cme);
+    }
+
+    /** The sliders kept for one of SA-04's two, as {@link #sa03Sliders}. */
+    public static String sa04Sliders(boolean cme) {
+        return get(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE);
+    }
+
+    public static void setSa04Sliders(boolean cme, String values) {
+        set(cme ? SA04_SLIDERS_CME : SA04_SLIDERS_FLARE, values);
+    }
+
+    /** Extended cutscenes (2026-12-17 (Fable, C3)): the longer cut of the films that have one; the caster's, sent to the server. */
+    public static boolean extendedFilms() {
+        return get(EXTENDED_FILMS);
+    }
+
+    public static void setExtendedFilms(boolean on) {
+        set(EXTENDED_FILMS, on);
+    }
+
+    /** Educational mode (2026-12-17 (Fable, C3)): science labels in the films, on this screen only. */
+    public static boolean educational() {
+        return get(EDUCATIONAL);
+    }
+
+    public static void setEducational(boolean on) {
+        set(EDUCATIONAL, on);
     }
 
     public static ImpactFrames impactFrames() {

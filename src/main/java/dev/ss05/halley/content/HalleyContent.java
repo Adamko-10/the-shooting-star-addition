@@ -238,6 +238,61 @@ public final class HalleyContent {
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_FRONT = sound("proxima_front");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_INHALE = sound("proxima_inhale");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-03B JuMBO's own sounds (art/make_jumbo_film.sh), cut from its films' soundtracks
+     * (jumbo_film, jumbo_pass_film: sounds.json only, streamed by StrikeMusic) and its world track; they replace every
+     * borrowed and vanilla sound JuMBO played. client/jumbo/JumboFx and JumboPush play them.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_DRONE = sound("jumbo_drone");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_BRAKE = sound("jumbo_brake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_LURCH = sound("jumbo_lurch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_STOP = sound("jumbo_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_WALL = sound("jumbo_wall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_INHALE = sound("jumbo_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_HIT = sound("jumbo_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_JOLT = sound("jumbo_jolt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_SPLIT = sound("jumbo_split");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_CRUMBLE = sound("jumbo_crumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_QUAKE = sound("jumbo_quake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_RUMBLE = sound("jumbo_rumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_WIND = sound("jumbo_wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_GUST = sound("jumbo_gust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_TWISTER = sound("jumbo_twister");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_DRAWBACK = sound("jumbo_drawback");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_CREST = sound("jumbo_crest");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_SEA = sound("jumbo_sea");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_SPLASH = sound("jumbo_splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_FLING = sound("jumbo_fling");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_CRACKLE = sound("jumbo_crackle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_OVERLOAD = sound("jumbo_overload");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_WINDUP = sound("jumbo_windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_LOCK = sound("jumbo_lock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_TICK = sound("jumbo_tick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_THAW = sound("jumbo_thaw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_PASS_WINDUP = sound("jumbo_pass_windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_PUSH = sound("jumbo_push");
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_WAVE_BACK = sound("jumbo_wave_back");
+    // 2026-12-18 (Fable, round 5): a tree snapping as the wind tears it (a real wood crack; played by world/JumboStrike)
+    public static final DeferredHolder<SoundEvent, SoundEvent> JUMBO_TREECRACK = sound("jumbo_treecrack");
+    /**
+     * 2026-12-18 (Fable, sounds): SA-04B Proxima CME's own sounds (art/make_proxima_cme_film.sh), cut from its films' soundtracks
+     * (proxima_cme_film, proxima_cme_film_ext: sounds.json only, streamed by StrikeMusic); they replace every borrowed and vanilla sound
+     * the CME played. client/proxima/ProximaCmeFx plays them for everyone the caster's soundtrack does not reach.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_GATE = sound("proxima_cme_gate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_SHOCK = sound("proxima_cme_shock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_FLASH = sound("proxima_cme_flash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_FALL = sound("proxima_cme_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_FALL_EXT = sound("proxima_cme_fall_ext");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_INHALE = sound("proxima_cme_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_IMPACT = sound("proxima_cme_impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_WAVE = sound("proxima_cme_wave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_AFTER = sound("proxima_cme_after");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_WINDUP_FAR = sound("proxima_cme_windup_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_WINDUP_FAR_EXT = sound("proxima_cme_windup_far_ext");
+    // 2026-12-18 (Fable, round 5): the implosion's bounce as the land hears it, far off (the film's and the extended film's cut)
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_BOUNCE_FAR = sound("proxima_cme_bounce_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_CME_BOUNCE_FAR_EXT = sound("proxima_cme_bounce_far_ext");
 
     /** Damage from the shock wave outside the crater (inside it, things are erased the way the other skills erase). */
     public static final ResourceKey<DamageType> WAKE = ResourceKey.create(Registries.DAMAGE_TYPE, HalleyAddon.id("halley_wake"));

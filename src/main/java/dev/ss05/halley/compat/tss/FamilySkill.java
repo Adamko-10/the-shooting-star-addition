@@ -3,6 +3,8 @@ package dev.ss05.halley.compat.tss;
 import cyou.rimuru.rimulib.mc1211.skill.Power;
 import cyou.rimuru.rimulib.mc1211.skill.Skill;
 import dev.ss05.halley.Families;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -17,12 +19,17 @@ public final class FamilySkill implements Skill {
     private final String screen;
     private final Skill a;
     private final Skill b;
+    /** 2026-12-17 (Fable, C3): whose pick counts, per family (it was SA-03's for every one): on this client, and for a player on the server. */
+    private final BooleanSupplier clientB;
+    private final Predicate<ServerPlayer> playerB;
 
-    FamilySkill(String id, String screen, Skill a, Skill b) {
+    FamilySkill(String id, String screen, Skill a, Skill b, BooleanSupplier clientB, Predicate<ServerPlayer> playerB) {
         this.id = id;
         this.screen = screen;
         this.a = a;
         this.b = b;
+        this.clientB = clientB;
+        this.playerB = playerB;
     }
 
     public Skill a() {
@@ -35,12 +42,12 @@ public final class FamilySkill implements Skill {
 
     /** The variant this game shows (its own pick). */
     public Skill shown() {
-        return Families.clientSa03Jumbo.getAsBoolean() ? this.b : this.a;
+        return this.clientB.getAsBoolean() ? this.b : this.a;
     }
 
     /** The variant this player fires. */
     public Skill forPlayer(ServerPlayer player) {
-        return Families.sa03Jumbo(player) ? this.b : this.a;
+        return this.playerB.test(player) ? this.b : this.a;
     }
 
     @Override

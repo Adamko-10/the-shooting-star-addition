@@ -17,6 +17,8 @@ public final class FilmView {
     public static final int ROCHE = 16;
     /** 2.0.0: JuMBO in the sky. */
     public static final int JUMBO = 32;
+    /** 2026-12-17 (Fable, C3): the Proxima CME's star, gate, pillar and wave. */
+    public static final int PROXIMA_CME = 64;
     /** Stellar Convergence's own effect (its sigil and shock ring): never in a part. */
     public static final int CONVERGENCE = 8;
 

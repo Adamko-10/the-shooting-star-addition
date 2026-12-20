@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
 import dev.ss05.halley.client.FilmView;
@@ -39,6 +40,10 @@ public final class JumboSky {
     private static final ResourceLocation MOON = HalleyAddon.id("textures/jumbo/moon.png");
     private static final ResourceLocation MARK = HalleyAddon.id("textures/jumbo/mark.png");
     private static final ResourceLocation WHITE = HalleyAddon.id("textures/jumbo/white.png");
+    /** Luna's own surface: the flung moon's, as the film's moons have it (JumboCosmos.MOON). */
+    private static final ResourceLocation LUNA = HalleyAddon.id("textures/luna/surface.png");
+    /** Megalophobia mode: nothing of JuMBO's wider than this in the land's sky, in degrees. */
+    private static final double MEGALO_WIDTH = 10.0;
     private static final ByteBufferBuilder FLUNG_BYTES = new ByteBufferBuilder(1 << 16);
     private static final ByteBufferBuilder LINE_BYTES = new ByteBufferBuilder(1 << 16);
     private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
@@ -60,6 +65,17 @@ public final class JumboSky {
         int phase = JumboState.skyPhase();
         if (phase == JumboState.HELD) {
             return new Look(JumboPlan.LOCK, JumboPlan.direction(JumboPlan.LOCK), JumboPlan.width(JumboPlan.LOCK), true, 1.0F);
+        }
+        if (JumboState.pushed() && phase == JumboState.PASSING) {
+            // 2026-12-16 (Fable, L1; Adam's pick "Pushed away fast"): it stands until the push, then goes fast, with a slow
+            // tail down to its set (JumboPass); its own motion starts again as its time comes back
+            double since = JumboState.sincePass();
+            if (since >= JumboPlan.DRIFT) {
+                return null;
+            }
+            float fade = (float) Mth.clamp((JumboPass.altitude(since) + 6.0) / 8.0, 0.0, 1.0);
+            return new Look(JumboPlan.LOCK + JumboPass.motion(since), JumboPass.direction(since), JumboPass.width(since),
+                JumboPass.thawed(since) <= 0.0, fade);
         }
         if (phase == JumboState.PASSING) {
             double since = JumboState.sincePass();
@@ -114,8 +130,8 @@ public final class JumboSky {
             return;
         }
         // megalophobia mode: never wider than about 10 degrees in the land's sky
-        if (HalleyClientConfig.megalophobia() && look.width() > 10.0) {
-            look = new Look(look.t(), look.dir(), 10.0, look.frozen(), look.fade());
+        if (HalleyClientConfig.megalophobia() && look.width() > MEGALO_WIDTH) {
+            look = new Look(look.t(), look.dir(), MEGALO_WIDTH, look.frozen(), look.fade());
         }
         float fogStart = RenderSystem.getShaderFogStart();
         float[] colour = RenderSystem.getShaderColor().clone();
@@ -134,6 +150,19 @@ public final class JumboSky {
             body(look, sun, day, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(glow, pose, root));
             moons(look, sun, day, camera.getLeftVector(), camera.getUpVector(), new SkyPass.Sky(moons, pose, root));
             SkyPass.drawMesh(body, look.frozen() ? FROZEN : BODY, false);
+            // 2026-12-16 (Fable, L1): as it thaws its frozen face fades off it (it used to change in one tick)
+            double thaw = JumboState.pushed() ? JumboPass.thawed(JumboState.sincePass()) : 1.0;
+            if (thaw > 0.0 && thaw < 1.0) {
+                BufferBuilder cold = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                BufferBuilder unlit = new BufferBuilder(FLUNG_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                body(new Look(look.t(), look.dir(), look.width(), true, look.fade() * (float) (1.0 - thaw)), sun, day,
+                    new SkyPass.Sky(cold, pose, root), new SkyPass.Sky(unlit, pose, root));
+                SkyPass.drawMesh(cold, FROZEN, false);
+                com.mojang.blaze3d.vertex.MeshData left = unlit.build();
+                if (left != null) {
+                    left.close();
+                }
+            }
             SkyPass.drawMesh(glow, STORMS, true);
             SkyPass.drawMesh(moons, MOON, false);
             // the rework (2026-12-03): one of its moons flung past, close over the land
@@ -141,9 +170,17 @@ public final class JumboSky {
             double[] size = new double[1];
             Vec3 flungDir = fx != null && JumboState.skyPhase() == JumboState.NONE ? dev.ss05.halley.JumboWeather.flungMoon(fx.time(partial), size) : null;
             if (flungDir != null) {
+                // 2026-12-18 (Fable, round 5; Adam: "make the moon flinging past earth visible in both no cutscene and
+                // cutscene"): the film moons' look (Luna's surface, lit by the Sun, a cold rim) instead of the flat 16 x 16
+                // disc, and a soft ring of light round it, added, so it shows through the storm's dust; megalophobia mode
+                // caps it as it caps JuMBO
+                double wide = HalleyClientConfig.megalophobia() ? Math.min(size[0], MEGALO_WIDTH) : size[0];
+                BufferBuilder halo = new BufferBuilder(LINE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                halo(flungDir, wide, day, new SkyPass.Sky(halo, pose, root));
+                SkyPass.drawMesh(halo, WHITE, true);
                 BufferBuilder flung = new BufferBuilder(FLUNG_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                flung(flungDir, size[0], sun, day, new SkyPass.Sky(flung, pose, root));
-                SkyPass.drawMesh(flung, MOON, false);
+                flung(flungDir, wide, sun, day, new SkyPass.Sky(flung, pose, root));
+                SkyPass.drawMesh(flung, LUNA, false);
             }
             // 2.0.0 (Adam: "there should be an indicator that the remote froze jumbo"): a ring of frozen clock marks round
             // it while it is held, breaking up as it thaws
@@ -157,6 +194,10 @@ public final class JumboSky {
                 BufferBuilder line = new BufferBuilder(LINE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 terminator(sun, held, new SkyPass.Sky(line, pose, root));
                 SkyPass.drawMesh(line, WHITE, false);
+            }
+            if (JumboState.pushed()) {
+                // 2026-12-16 (Fable, L1): the marks stay, run round faster and faster, and are blown off it by the push
+                held = (float) (1.0 - JumboPass.blown(JumboState.sincePass()));
             }
             if (held > 0.01F) {
                 BufferBuilder marks = new BufferBuilder(MARK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -179,15 +220,19 @@ public final class JumboSky {
 
     private static final ByteBufferBuilder MARK_BYTES = new ByteBufferBuilder(1 << 15);
 
-    /** The flung moon: a grey sphere lit by the Sun, its dark side a faint disc by day. */
+    /**
+     * The flung moon: a sphere with Luna's surface, lit by the Sun, its limb rimmed in cold light (the look of the film's
+     * moons, proxima_space's lit body), its dark side a dim but whole disc (it used to fade to a third by day, and was lost in
+     * the dust). 2026-12-18 (Fable, round 5): was moon.png on a 14 x 28 sphere.
+     */
     private static void flung(Vec3 dir, double widthDeg, Vec3 sun, double day, VertexConsumer out) {
         double rho = SKY * Math.sin(Math.toRadians(widthDeg * 0.5));
         Vec3 centre = dir.scale(SKY);
         Vec3 a = dir.cross(new Vec3(0.0, 1.0, 0.0));
         a = a.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : a.normalize();
         Vec3 b = a.cross(dir).normalize();
-        int lat = 14;
-        int lon = 28;
+        int lat = 18;
+        int lon = 36;
         for (int i = 0; i < lat; i++) {
             for (int j = 0; j < lon; j++) {
                 double[][] corners = {{i + 1, j}, {i + 1, j + 1}, {i, j + 1}, {i, j}};
@@ -201,11 +246,46 @@ public final class JumboSky {
                     Vec3 n = sphere(a, b, dir, la, lo);
                     Vec3 at = centre.add(n.scale(rho));
                     double lit = Math.max(0.0, n.dot(sun));
-                    double bright = 0.08 + 0.18 * day + (0.92 - 0.18 * day) * lit;
-                    float alpha = (float) Mth.lerp(day, 1.0, Mth.clamp(0.6 + lit * 2.6, 0.0, 1.0));
-                    int k = channel(bright);
-                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv((float) (c[1] / lon), (float) (c[0] / lat))
-                        .setColor(k, k, Math.min(255, k + 6), Math.round(alpha * 255.0F));
+                    // the limb: 0 where it faces the land straight on, 1 at its edge
+                    double edge = 1.0 - Math.min(1.0, Math.max(0.0, -n.dot(dir)));
+                    double rim = edge * edge * edge;
+                    double bright = 0.14 + 0.12 * day + (0.86 - 0.12 * day) * lit;
+                    float alpha = (float) Mth.lerp(day, 1.0, Mth.clamp(0.85 + lit * 2.6, 0.0, 1.0));
+                    // the image's north (its top row) at the sphere's top
+                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv((float) (c[1] / lon), (float) (1.0 - c[0] / lat))
+                        .setColor(channel(bright + 0.28 * rim), channel(bright + 0.36 * rim), channel(bright + 0.5 * rim),
+                            Math.round(alpha * 255.0F));
+                }
+            }
+        }
+    }
+
+    /**
+     * The flung moon's soft ring of light (2026-12-18, Fable, round 5): from its limb out to 1.8 of its radius, pale cold
+     * white fading to nothing, drawn added, so it reads as a bright patch through the storm's brown dust where the dim
+     * disc alone would not. Stronger by night (by day the sky's own light washes it); just under the disc (it is drawn first).
+     */
+    private static void halo(Vec3 dir, double widthDeg, double day, VertexConsumer out) {
+        double rho = SKY * Math.sin(Math.toRadians(widthDeg * 0.5));
+        Vec3 centre = dir.scale(SKY);
+        Vec3 a = dir.cross(new Vec3(0.0, 1.0, 0.0));
+        a = a.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : a.normalize();
+        Vec3 b = a.cross(dir).normalize();
+        // radius (in the moon's radii) and strength of each ring of the halo: bright at the limb, gone at 1.8
+        double[] at = {0.96, 1.08, 1.3, 1.8};
+        double[] strength = {0.42, 0.3, 0.12, 0.0};
+        double gain = 0.55 + 0.45 * (1.0 - day);
+        int steps = 48;
+        for (int r = 0; r < at.length - 1; r++) {
+            for (int i = 0; i < steps; i++) {
+                double p0 = Math.PI * 2.0 * i / steps;
+                double p1 = Math.PI * 2.0 * (i + 1) / steps;
+                double[][] corners = {{p0, r}, {p1, r}, {p1, r + 1}, {p0, r + 1}};
+                for (double[] c : corners) {
+                    int k = (int) c[1];
+                    Vec3 pt = centre.add(a.scale(Math.cos(c[0]) * rho * at[k])).add(b.scale(Math.sin(c[0]) * rho * at[k]));
+                    out.addVertex((float) pt.x, (float) pt.y, (float) pt.z).setUv(0.5F, 0.5F)
+                        .setColor(0xD8, 0xE6, 0xFF, Math.round((float) (strength[k] * gain) * 255.0F));
                 }
             }
         }
@@ -256,7 +336,11 @@ public final class JumboSky {
         Vec3[] f = frame(look.dir());
         double now = (Minecraft.getInstance().level == null ? 0.0 : Minecraft.getInstance().level.getGameTime()) + partial;
         double breathe = 0.75 + 0.25 * Math.sin(now * 0.08);
-        double scatter = 1.0 + (1.0 - held) * 0.35;
+        boolean pushed = JumboState.pushed();
+        double since = pushed ? JumboState.sincePass() : 0.0;
+        double scatter = 1.0 + (1.0 - held) * (pushed ? 1.8 : 0.35);
+        int head = pushed ? JumboPass.steps(since) : 0;
+        float blur = pushed ? (float) JumboPass.blur(since) : 0.0F;
         for (int i = 0; i < 60; i++) {
             double a = Math.PI * 2.0 * i / 60.0;
             Vec3 radial = f[0].scale(Math.cos(a)).add(f[2].scale(Math.sin(a)));
@@ -266,6 +350,10 @@ public final class JumboSky {
             double wide = rho * (hour ? 0.016 : 0.01);
             Vec3 mid = centre.add(radial.scale(rho * (1.14 * scatter + (hour ? 0.0 : 0.03))));
             float alpha = (float) (held * look.fade() * breathe * (hour ? 0.95 : 0.6));
+            if (head > 0) {
+                // the running one and its tail, over the others gone dim; all of them dimmer as they blur into a ring
+                alpha = alpha * (0.45F + 1.2F * Math.max(0.0F, 1.0F - Math.floorMod(head - i, 60) / 14.0F)) * (1.0F - 0.6F * blur);
+            }
             strip(out, mid, radial, tangent, len, wide, 0xD8ECFF, alpha);
         }
         // the circle: short pieces round the rim
@@ -274,7 +362,8 @@ public final class JumboSky {
             Vec3 radial = f[0].scale(Math.cos(a)).add(f[2].scale(Math.sin(a)));
             Vec3 tangent = f[0].scale(-Math.sin(a)).add(f[2].scale(Math.cos(a)));
             Vec3 mid = centre.add(radial.scale(rho * 1.06 * scatter));
-            strip(out, mid, tangent, radial, rho * Math.PI * 2.0 * 1.06 / 120.0 * 0.6, rho * 0.006, 0xBFDFFF, held * look.fade() * 0.5F);
+            strip(out, mid, tangent, radial, rho * Math.PI * 2.0 * 1.06 / 120.0 * 0.6, rho * (0.006 + 0.03 * blur), 0xBFDFFF,
+                held * look.fade() * (0.5F + 0.3F * blur));
         }
     }
 

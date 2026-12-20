@@ -30,7 +30,9 @@ public final class JumboWeather {
 
     // ---- Tornadoes (his pick). ---------------------------------------------------------------------------------------
 
-    public static final int TWISTERS = 7;
+    // 2026-12-18 (Fable, round 5; Adam: "make tornados a bit more frequent and a bit larger"): 10, were 7. Tornadoes 0-6
+    // keep their places (the same hashes), 7-9 are new; they come in the same window, closer together (see twister()).
+    public static final int TWISTERS = 10;
 
     /** A tornado on the ground: where, how wide at its foot, how strong (0 to 1, building up and dying away), how old. */
     public record Twister(double x, double z, double radius, double strength, double age) {
@@ -39,7 +41,8 @@ public final class JumboWeather {
     /** Tornado {@code i} at plan tick {@code t}, or null while it isn't on the ground. They live in the storm only. */
     public static Twister twister(long seed, Vec3 origin, int i, double t) {
         // 2026-12-04: after the (later) front, living longer with the wind that now lasts on past the freeze
-        double start = JumboPlan.IMPACT + 120 + i * 40 + 40.0 * hash(seed, i, 1);
+        // 2026-12-18 (Fable, round 5): 28 ticks apart (were 40), so ten fit the window seven had
+        double start = JumboPlan.IMPACT + 120 + i * 28 + 40.0 * hash(seed, i, 1);
         double end = Math.min(start + 220.0 + 180.0 * hash(seed, i, 2), JumboPlan.FULL_WIND_END + 60.0);
         double age = t - start;
         if (age < 0.0 || t > end) {
@@ -52,7 +55,8 @@ public final class JumboWeather {
         double x = origin.x + Math.cos(ang) * dist - 60.0 + age * (0.45 + 0.25 * hash(seed, i, 5)) + 12.0 * Math.sin(age * 0.021 + i);
         double z = origin.z + Math.sin(ang) * dist + 20.0 * Math.sin(age * 0.013 + i * 2.1);
         double strength = smooth(age / 50.0) * smooth((end - t) / 60.0);
-        double radius = (5.0 + 5.0 * hash(seed, i, 6)) * (0.35 + 0.65 * strength);
+        // 2026-12-18 (Fable, round 5): about 1.3x wider at its foot, 7 to 13 at full (were 5 to 10)
+        double radius = (7.0 + 6.0 * hash(seed, i, 6)) * (0.35 + 0.65 * strength);
         return new Twister(x, z, radius, strength, age);
     }
 
@@ -63,9 +67,16 @@ public final class JumboWeather {
      * noticeable and arrive more clearly": 3.5 s, so it is seen running across the land; was 40).
      */
     // 2026-12-04 round 4 (Adam: "make them like 5 times as big and appear 5x more"): 140 ticks (they are twice as long)
-    public static final int FISSURE_OPENS = 140;
-    /** How many fissures one JuMBO tears open (round 4: 60, were 12). */
-    public static final int FISSURES = 60;
+    // 2026-12-18 (Fable, round 5): 180 ticks, so the 1.5x longer cracks still run across the land at about the same tip speed
+    public static final int FISSURE_OPENS = 180;
+    /**
+     * How many fissures one JuMBO tears open (2026-12-18, Fable, round 5; Adam: "make the cracks in the ground larger but
+     * less frequent": 24, were 60 in round 4, 12 before). Each is about 1.6x wider, 1.5x longer and 1.3x deeper, so the
+     * blocks cut stay about as many as round 4's (~3x a crack, 0.4x the cracks).
+     */
+    public static final int FISSURES = 24;
+    /** How many of them open as the sky stops (the rest with the blasts); round 4: 12 of 60, round 5: 5 of 24. */
+    public static final int FISSURES_FIRST = 5;
 
     /** A crack in the land: its ends, half-width at its widest, depth, lava at its bottom or not, the tick it opens. */
     public record Fissure(double x0, double z0, double x1, double z1, double width, double depth, boolean lava, int opens, int index) {
@@ -93,9 +104,19 @@ public final class JumboWeather {
         }
     }
 
-    /** The fissures of one JuMBO: the first three as the sky stops, the rest with the blasts. */
+    /**
+     * The tick the ground splits with the config's {@code jumbo_split_beat} on: the second blast (722), about a second and
+     * a half after the pressure wall has hit the caster (2026-12-16, Fable, J2; Adam's pick "B: at tick 722").
+     */
+    public static final int SPLIT = JumboPlan.JOLTS[1];
+
+    /**
+     * The fissures of one JuMBO: the first twelve as the sky stops, the rest with the blasts. With jumbo_split_beat on,
+     * none opens before {@link #SPLIT}: the first twelve and the first blast's start from there instead.
+     */
     public static List<Fissure> fissures(long seed, Vec3 origin) {
         List<Fissure> out = new ArrayList<>();
+        boolean split = JumboConfig.tuning().splitBeat();
         for (int i = 0; i < FISSURES; i++) {
             double ang = Math.PI * 2.0 * hash(seed, i, 11);
             // the first two close enough to the caster to be seen tearing open (2026-12-04), the rest anywhere out to 640
@@ -106,12 +127,21 @@ public final class JumboWeather {
             double dir = Math.PI * hash(seed, i, 13);
             // 2026-12-04 round 4 (about five times the size): 130 to 330 long, 4.8 to 10.5 wide each side, 18 to 38 deep
             // (round 3: 60 to 150, 2.2 to 4.8, 14 to 30)
-            double half = (130.0 + 200.0 * hash(seed, i, 14)) * 0.5;
-            // twelve as the sky stops, the rest with the five blasts, a few ticks apart
-            int opens = i < 12 ? JumboPlan.IMPACT + 4 + i * 6
-                : JumboPlan.JOLTS[(i - 12) % JumboPlan.JOLTS.length] + 3 + 7 * ((i - 12) / JumboPlan.JOLTS.length);
+            // 2026-12-18 (Fable, round 5): 195 to 495 long, 7.7 to 16.8 wide each side, 24 to 50 deep (round 4: 130 to 330,
+            // 4.8 to 10.5, 18 to 38)
+            double half = (195.0 + 300.0 * hash(seed, i, 14)) * 0.5;
+            // the first few as the sky stops, the rest with the five blasts, a few ticks apart (round 5: 5 of them 12 ticks
+            // apart, were 12 of them 6 apart: the same second and a half)
+            int first = FISSURES_FIRST;
+            int opens = i < first ? JumboPlan.IMPACT + 4 + i * 12
+                : JumboPlan.JOLTS[(i - first) % JumboPlan.JOLTS.length] + 3 + 7 * ((i - first) / JumboPlan.JOLTS.length);
+            if (split && i < first) {
+                opens += SPLIT - (JumboPlan.IMPACT + 4);
+            } else if (split && (i - first) % JumboPlan.JOLTS.length == 0) {
+                opens += SPLIT - JumboPlan.JOLTS[0];
+            }
             out.add(new Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half, cz + Math.sin(dir) * half,
-                4.8 + 5.7 * hash(seed, i, 15), 18.0 + 20.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
+                7.7 + 9.1 * hash(seed, i, 15), 24.0 + 26.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
         }
         return out;
     }
@@ -194,8 +224,12 @@ public final class JumboWeather {
         double sweep = Math.toRadians(-60.0 + 175.0 * (k < 0.5 ? 2.0 * k * k : 1.0 - 2.0 * (1.0 - k) * (1.0 - k)));
         double tilt = Math.toRadians(28.0);
         Vec3 dir = new Vec3(Math.sin(sweep), Math.cos(sweep) * Math.cos(tilt), Math.cos(sweep) * Math.sin(tilt));
-        double near = Math.exp(-Math.pow((t - FLING_CLOSEST) / 34.0, 2.0));
-        size[0] = 1.2 + 10.0 * near;
+        // 2026-12-18 (Fable, round 5; Adam: "make the moon flinging past earth visible ... i do wanna see it"): bigger and
+        // longer at closest, up to 16 degrees wide (was 11.2) and over 5 degrees for about 5 s (sigma 60 ticks, was 34)
+        // (with the wider curve it would start at 2.8 degrees out of nothing at FLING_FROM: it grows in from its far size over
+        // the first 50 ticks instead; at FLING_TO it is already below the eastern horizon)
+        double near = Math.exp(-Math.pow((t - FLING_CLOSEST) / 60.0, 2.0)) * smooth((t - FLING_FROM) / 50.0);
+        size[0] = 1.2 + 14.8 * near;
         return dir.normalize();
     }
 

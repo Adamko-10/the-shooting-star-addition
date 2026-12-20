@@ -2,6 +2,7 @@ package dev.ss05.halley.client.jumbo;
 
 import dev.ss05.halley.JumboPlan;
 import dev.ss05.halley.JumboState;
+import dev.ss05.halley.client.StrikeMusic;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.content.HalleyContent;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -27,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * SA-03B JuMBO, part 1, on a client: what is heard and felt on the land (docs/2.0.0-PLAN.md, stage 3). The giant is
  * drawn in the sky by {@link JumboSky}; here: a very low drone as it comes, the whole sky lurching (a rumble and a
  * shake), the deep thud as the sun stops, the wind from the west (its roar, dust and torn leaves flying east), the
- * jolts, the remote at its limit, the pale flash as JuMBO is locked in time. Its sounds are the addon's others (and the
- * game's wind), pitched down, until it has its own (stage 5). It talks to the remote through Luna's {@link MoonFx.Host}.
+ * jolts, the remote at its limit, the pale flash as JuMBO is locked in time. Its sounds are its own (2026-12-18, Fable,
+ * sounds: art/make_jumbo_film.sh; the film's soundtrack for whoever watches the film, the same moments cut as world
+ * sounds for everyone else). It talks to the remote through Luna's {@link MoonFx.Host}.
  */
 public final class JumboFx {
     private static final List<JumboFx> ACTIVE = new ArrayList<>();
@@ -43,10 +44,15 @@ public final class JumboFx {
     private final int endsAtStart = JumboState.ends();
     private final RandomSource random;
     private final float particles;
-    private int lastWindSound = -1000;
     private final int casterId;
-    /** The next gust's kick, and whether the wind front has passed the camera yet. */
+    /**
+     * The earliest tick the next gust may fire (2026-12-18, round 5: a short rest after one), and whether the wind front
+     * has passed the camera yet.
+     */
     private int nextGust;
+    /** 2026-12-18 (Fable, round 5): the gust at the camera last tick (a gust fires as it crosses GUST_FIRES going up). */
+    private double lastGust = Double.POSITIVE_INFINITY;
+    private static final double GUST_FIRES = 1.2;
     private boolean frontPassed;
     private boolean inhaled;
     /** The strike's seed (the storm's tornadoes and fissures are worked out from it, as on the server). */
@@ -54,6 +60,19 @@ public final class JumboFx {
     private final List<dev.ss05.halley.JumboWeather.Fissure> fissures;
     /** The plan tick of the last client tick. */
     private double nowT;
+    /** 2026-12-18 (Fable, sounds, review): the latest tick seen before this one, and the latest of all (cues start once each). */
+    private int fromT = Integer.MIN_VALUE;
+    private int lastT = Integer.MIN_VALUE;
+    /** 2026-12-16 (Fable, L1): the push that sends it off, while it passes. */
+    private final JumboPush push = new JumboPush(this);
+    // 2026-12-18 (Fable, sounds): JuMBO's own sounds (art/make_jumbo_film.sh), as SA-04A's (ProximaFx): the film's
+    // soundtrack for whoever watches it from its start, the world sounds cut from it for everyone else
+    /** The film's soundtrack (jumbo_film), or null; whether it was looked for yet. */
+    @Nullable
+    private SoundInstance soundtrack;
+    private boolean soundtrackAsked;
+    /** Whether the wall of wind's roar has been started for this camera (it is heard coming for its last 81 ticks). */
+    private boolean wallHeard;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
         this.host = host;
@@ -82,13 +101,19 @@ public final class JumboFx {
     public static void clearAll() {
         ACTIVE.clear();
         JumboState.clear();
+        BaldClouds.clear();
         FarLandHold.want(false);
+        // 2026-12-18 (Fable, round 5): the wind's bed stops, and the clouds' wind push goes back to nothing (it was never
+        // reset, so a strike ended while they raced replayed its last step every frame)
+        JumboWindLoop.stop();
+        resetClouds();
     }
 
     public void removed() {
         ACTIVE.remove(this);
         if (ACTIVE.isEmpty()) {
             FarLandHold.want(false);
+            JumboWindLoop.stop();
         }
     }
 
@@ -98,6 +123,14 @@ public final class JumboFx {
         if (fx != null) {
             fx.fissures.add(fissure);
         }
+    }
+
+    /**
+     * Every fissure of this JuMBO this client knows of: the ones worked out from the seed and the ones the server tore
+     * open next to players (index 100 and up). 2026-12-16 (Fable, J2): for the film's shot of the land splitting.
+     */
+    public List<dev.ss05.halley.JumboWeather.Fissure> fissures() {
+        return this.fissures;
     }
 
     /** The strike's clock (ticks since the cast, at the remote's speed slider). */
@@ -134,62 +167,80 @@ public final class JumboFx {
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
         this.nowT = t;
+        // 2026-12-18 (Fable, sounds, review): The Shooting Star's clock can step more than one tick at a time (its speed slider;
+        // MoonFxAdapter and ProximaCmeFx handle it the same way), so each cue starts when its tick is crossed, not only when it
+        // is hit exactly, and once (a tick seen again, or the server's word setting the clock back, starts nothing twice)
+        this.fromT = this.lastT == Integer.MIN_VALUE ? t - 1 : this.lastT;
+        this.lastT = Math.max(this.lastT, t);
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         Vec3 sky = camera.add(JumboPlan.direction(Math.min(t, JumboPlan.LOCK)).scale(60.0));
-        if (t == JumboPlan.PRESS && this.mine) {
+        if (this.crossed(JumboPlan.PRESS, t) && this.mine) {
             SoundEvent press = this.host.remoteSound(true);
             if (press != null) {
-                this.play(press, camera, 0.06F, 1.0F);
+                this.sound(press, camera, 0.06F, 1.0F);
             }
         }
-        // the far drone as it comes (and animals going quiet: nothing to do for that, it is how it feels)
-        if (t == JumboPlan.DRONE || t == JumboPlan.DRONE + 150 || t == JumboPlan.DRONE + 300) {
-            this.play(HalleyContent.ROCHE_HUM.get(), sky, 0.7F, 0.5F);
+        // 2026-12-18 (Fable, sounds): the film's soundtrack from its first tick, as SA-04A's (ProximaFx): a stream only
+        // plays from its start, so a film already well under way goes without it; it stops when the film ends or is skipped.
+        // While it plays it carries the land's sounds too, and the world sounds below are left out (scored)
+        if (!this.soundtrackAsked) {
+            float film = this.host.filmTime(0.0F);
+            if (!Float.isNaN(film)) {
+                this.soundtrackAsked = true;
+                if (film < 10.0F) {
+                    this.soundtrack = StrikeMusic.film("jumbo_film", this.host, 0, () -> this.host.filmTime(0.0F),
+                        () -> !ACTIVE.contains(this) || Float.isNaN(this.host.filmTime(0.0F)));
+                }
+            }
         }
-        if (t == JumboPlan.BRAKE) {
-            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.7F, 0.55F);
+        // the far drone as it comes (and animals going quiet: nothing to do for that, it is how it feels); 2026-12-18
+        // (Fable, sounds): each of JuMBO's moments its own sound from here on (they were the other skills', pitched down)
+        if (this.crossed(JumboPlan.DRONE, t) || this.crossed(JumboPlan.DRONE + 150, t) || this.crossed(JumboPlan.DRONE + 300, t)) {
+            this.play(HalleyContent.JUMBO_DRONE.get(), sky, 0.7F, 1.0F);
+        }
+        if (this.crossed(JumboPlan.BRAKE - 8, t)) {
+            this.play(HalleyContent.JUMBO_BRAKE.get(), sky, 0.7F, 1.0F);
         }
         // the whole sky lurches, then stops dead
-        if (t == JumboPlan.LURCH) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera, 0.9F, 0.6F);
+        if (this.crossed(JumboPlan.LURCH, t)) {
+            this.play(HalleyContent.JUMBO_LURCH.get(), camera, 0.9F, 1.0F);
         }
         // the hard hits (2.0.0, Adam: "kinda too little screenshake"; his pick "Hard hits + steady rumble"): The Shooting
         // Star's own camera kick at the sky stopping, each jolt and the lock, on top of the screen shake in screen()
-        if (t == JumboPlan.IMPACT) {
-            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(0.0, 30.0, 0.0), 1.2F, 0.55F);
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 0.6F, 0.6F);
+        if (this.crossed(JumboPlan.IMPACT, t)) {
+            this.play(HalleyContent.JUMBO_STOP.get(), camera.add(0.0, 30.0, 0.0), 1.2F, 1.0F);
             this.host.shake(camera, 0.6F, 1.0E9);
         }
         for (int jolt : JumboPlan.JOLTS) {
-            if (t == jolt) {
-                this.play(HalleyContent.MOON_DEBRIS.get(), camera.add(-12.0, 2.0, 0.0), 0.7F, 0.7F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.5F, 0.7F);
+            if (this.crossed(jolt, t)) {
                 // 2.0.0 round 2 (Adam: "more explosive"): each later blast a boom of its own (the first is the shockwave)
                 if (jolt != JumboPlan.JOLTS[0]) {
-                    this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-30.0, 6.0, 0.0), 0.7F, 0.6F + this.random.nextFloat() * 0.08F);
+                    this.play(HalleyContent.JUMBO_JOLT.get(), camera.add(-30.0, 6.0, 0.0), 0.7F, 0.95F + this.random.nextFloat() * 0.1F);
                 }
                 this.host.shake(camera, 0.5F, 1.0E9);
             }
         }
-        if (t == JumboPlan.LOCK) {
+        if (this.crossed(JumboPlan.LOCK, t)) {
             this.host.shake(camera, 0.5F, 1.0E9);
         }
         // the remote at its limit (for the caster): crackles coming faster
         if (this.mine && t >= JumboPlan.OVERLOAD && t < JumboPlan.LOCK) {
             int every = Math.max(3, 20 - (t - JumboPlan.OVERLOAD) / 9);
             if (t % every == 0) {
-                this.play(HalleyContent.ROCHE_CRACK.get(), camera, 0.25F, 1.4F + this.random.nextFloat() * 0.4F);
+                this.play(HalleyContent.JUMBO_CRACKLE.get(), camera, 0.25F, 0.9F + this.random.nextFloat() * 0.3F);
             }
         }
-        // the lock: a clunk, a held chime
-        if (t == JumboPlan.LOCK) {
-            this.play(HalleyContent.MOON_SETTLE.get(), camera, 0.8F, 0.7F);
-            this.play(HalleyContent.ROCHE_RING.get(), sky, 0.9F, 0.6F);
+        // the lock: the beam's flash, the ice shatter, a clunk, the ringing (one sound)
+        if (this.crossed(JumboPlan.LOCK, t)) {
+            this.play(HalleyContent.JUMBO_LOCK.get(), camera, 0.9F, 1.0F);
         }
         // 2.0.0 (Adam: "an indicator that the remote froze jumbo"); round 5 ("make the 3rd person beam much cooler like a
         // chargeup and wind up"): the remote gathering light over the overload, then a beam up to the giant (our own light)
         this.bitsTick(level);
         this.beamTick(level, t);
+        if (this.pushing()) {
+            this.push.tick(level, camera);
+        }
         this.stormTick(level, camera, t);
         this.quakeTick(level, camera, t);
         this.cloudsTick(camera, t);
@@ -211,19 +262,26 @@ public final class JumboFx {
     private void windTick(Minecraft minecraft, ClientLevel level, Vec3 camera, int t) {
         this.frontTick(minecraft, level, camera, t);
         double w = this.wind(t, camera.x);
+        // 2026-12-18 (Fable, round 5; Adam: "both the sfx for the wind dotn fit in"): one looping bed that follows the
+        // camera, its volume easing with the wind (JumboWindLoop), instead of a 4.5 s cut re-fired every 90 ticks (a pulse
+        // every 4.5 s, pinned where it started, pitched by the speed slider). Only the newest JuMBO drives it; it is
+        // silenced while a film's soundtrack carries the land's sounds
+        if (this == current()) {
+            JumboWindLoop.tick((float) w, this.scored());
+        }
+        double gustHere = dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z);
+        double gustBefore = this.lastGust;
+        this.lastGust = gustHere;
         if (w <= 0.03) {
             return;
         }
-        if (t - this.lastWindSound >= 90) {
-            this.lastWindSound = t;
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-14.0, 3.0, 0.0), (float) (1.0 * w), 0.6F);
-            this.play(SoundEvents.ELYTRA_FLYING, camera.add(-30.0, 8.0, 6.0), (float) (0.8 * w), 0.45F);
-        }
-        // gusts: a kick of the camera and a howl now and then while the wind is strong (his pick "Hard hits + steady rumble")
-        if (w > 0.4 && t >= this.nextGust) {
-            this.nextGust = t + 22 + this.random.nextInt(50);
+        // gusts: a kick of the camera and a howl while the wind is strong (his pick "Hard hits + steady rumble");
+        // 2026-12-18 (round 5): fired when a real gust band reaches the camera (gust() crossing 1.2 going up, at most once
+        // in 30 ticks), not on a random timer that beat against the bed
+        if (w > 0.4 && gustBefore < GUST_FIRES && gustHere >= GUST_FIRES && t >= this.nextGust) {
+            this.nextGust = t + 30;
             this.host.shake(camera, (float) (0.22 * w), 1.0E9);
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.8F + this.random.nextFloat() * 0.2F);
+            this.play(HalleyContent.JUMBO_GUST.get(), camera.add(-20.0, 4.0, 0.0), (float) (0.35 * w), 0.9F + this.random.nextFloat() * 0.2F);
         }
         // the steady rumble of it, felt through the ground
         this.host.shake(camera, (float) (0.035 * w), 1.0E9);
@@ -333,7 +391,9 @@ public final class JumboFx {
             for (int n = 0; n < this.count((int) Math.round(18.0 * tw.strength()) + 3); n++) {
                 double a = this.random.nextDouble() * Math.PI * 2.0;
                 double h = this.random.nextDouble();
-                h = h * h * 55.0;
+                // 2026-12-18 (Fable, round 5; Adam: "a bit larger"): 70 high (was 55); its width follows the plan's radius
+                // (JumboWeather, 1.3x wider this round), the puffs let go at 100 (WindParticles.funnelTick)
+                h = h * h * 70.0;
                 double r = tw.radius() * (0.45 + h / 38.0) * (0.8 + 0.3 * this.random.nextDouble());
                 WindParticles.funnel(level, tw.x() + Math.cos(a) * r, gy + h, tw.z() + Math.sin(a) * r, 3.5F + this.random.nextFloat() * 5.0F,
                     this.shade(0x6F655A), 0.12F + 0.38F * (float) tw.strength(), i, gy);
@@ -351,8 +411,7 @@ public final class JumboFx {
             if ((t + i * 13) % 40 == 0 && d < 220.0) {
                 Vec3 foot = new Vec3(tw.x(), gy + 4.0, tw.z());
                 float near = (float) (1.0 - d / 220.0);
-                this.play(SoundEvents.ELYTRA_FLYING, foot, 1.8F * near * (float) tw.strength(), 0.32F);
-                this.play(HalleyContent.MOON_RUMBLE.get(), foot, 0.9F * near, 0.45F + this.random.nextFloat() * 0.1F);
+                this.play(HalleyContent.JUMBO_TWISTER.get(), foot, 1.8F * near * (float) tw.strength(), 0.95F + this.random.nextFloat() * 0.1F);
             }
             if (d < 45.0) {
                 this.host.shake(camera, (float) (0.08 * (1.0 - d / 45.0) * tw.strength()), 1.0E9);
@@ -364,12 +423,10 @@ public final class JumboFx {
         for (dev.ss05.halley.JumboWeather.Fissure f : this.fissures) {
             Vec3 mid = f.at(0.5);
             double d = Math.hypot(mid.x - camera.x, mid.z - camera.z);
-            if (t == f.opens() && d < 500.0) {
+            if (this.crossed(f.opens(), t) && d < 500.0) {
                 float near = (float) (1.0 - d / 500.0);
                 Vec3 sound = new Vec3(mid.x, camera.y, mid.z);
-                this.play(HalleyContent.MOON_TEAR.get(), sound, 1.8F * near + 0.4F, 0.45F + this.random.nextFloat() * 0.1F);
-                this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 1.0F * near + 0.25F, 0.55F);
-                this.play(HalleyContent.ROCHE_GROAN.get(), sound, 0.9F * near + 0.2F, 0.45F);
+                this.play(HalleyContent.JUMBO_SPLIT.get(), sound, 1.8F * near + 0.4F, 0.95F + this.random.nextFloat() * 0.1F);
                 this.host.shake(camera, 0.3F + 0.6F * near, 1.0E9);
             }
             double open = f.open(t);
@@ -418,7 +475,7 @@ public final class JumboFx {
                         }
                     }
                     if ((t + side) % 5 == 0 && d < 300.0) {
-                        this.play(HalleyContent.MOON_DEBRIS.get(), new Vec3(tip.x, gy, tip.z), 0.6F, 0.5F + this.random.nextFloat() * 0.15F);
+                        this.play(HalleyContent.JUMBO_CRUMBLE.get(), new Vec3(tip.x, gy, tip.z), 0.6F, 0.9F + this.random.nextFloat() * 0.2F);
                     }
                 }
             }
@@ -447,15 +504,12 @@ public final class JumboFx {
                 }
             }
         }
-        // one of JuMBO's moons flung past: a whistle as it comes, a roar and a jolt as it passes closest
-        if (t == dev.ss05.halley.JumboWeather.FLING_FROM + 30) {
-            this.play(HalleyContent.ROCHE_WHISTLE.get(), camera.add(-40.0, 60.0, 0.0), 1.0F, 0.45F);
+        // one of JuMBO's moons flung past: a roar coming on and passing over (2026-12-18, Fable, sounds: one sound of 4 s,
+        // loudest 2 s in, as it passes closest), and a jolt
+        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST - 40, t)) {
+            this.play(HalleyContent.JUMBO_FLING.get(), camera.add(0.0, 60.0, 20.0), 1.2F, 1.0F);
         }
-        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST - 18) {
-            this.play(HalleyContent.ROCHE_GROAN.get(), camera.add(0.0, 60.0, 20.0), 1.2F, 0.4F);
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera, 1.0F, 0.45F);
-        }
-        if (t == dev.ss05.halley.JumboWeather.FLING_CLOSEST) {
+        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST, t)) {
             this.host.shake(camera, 0.7F, 1.0E9);
         }
         // the sea, drawing back and surging in (2026-12-08 round 5: sooner, and plain to see)
@@ -487,7 +541,7 @@ public final class JumboFx {
             }
             return;
         }
-        if (t == from - 2 || this.seaAt == null && t < surge) {
+        if (this.crossed(from - 2, t) || this.seaAt == null && t < surge) {
             this.seaAt = this.findSea(level, camera);
         }
         if (this.seaAt == null) {
@@ -497,27 +551,22 @@ public final class JumboFx {
         double front = dev.ss05.halley.JumboWeather.seaFront(t);
         double crest = dev.ss05.halley.JumboWeather.crest(t);
         // sounds: the sea sucked out (a long low roar and hiss), the crest's roar growing, the break on the shore
-        if (t == from + 2) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), sea, 1.4F, 0.38F);
-            this.play(HalleyContent.ROCHE_STEAM.get(), sea, 1.2F, 0.5F);
-            this.play(SoundEvents.ELYTRA_FLYING, sea, 1.2F, 0.3F);
+        if (this.crossed(from + 2, t)) {
+            this.play(HalleyContent.JUMBO_DRAWBACK.get(), sea, 1.4F, 1.0F);
         }
         if (crest >= 0.0 && t % 8 == 0) {
             float k = (float) (1.0 - crest / dev.ss05.halley.JumboWeather.CREST_OUT);
-            this.play(HalleyContent.PROXIMA_WAVE.get(), sea, 0.6F + 1.0F * k, 0.42F + 0.12F * k);
-            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 0.6F + 0.9F * k, 0.4F + this.random.nextFloat() * 0.1F);
+            this.play(HalleyContent.JUMBO_CREST.get(), sea, 0.6F + 1.0F * k, 0.88F + 0.15F * k);
         }
-        if (t == surge) {
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), sea, 1.4F, 0.5F);
-            this.play(HalleyContent.ROCHE_IMPACT.get(), sea, 1.0F, 0.7F);
-            this.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, sea, 2.0F, 0.45F);
+        if (this.crossed(surge, t)) {
+            this.play(HalleyContent.JUMBO_SEA.get(), sea, 1.4F, 1.0F);
             if (sea.distanceTo(camera) < 90.0) {
                 this.host.shake(camera, 0.35F, 1.0E9);
             }
         }
         if (t > surge && t < dev.ss05.halley.JumboWeather.SURGE_BACK && t % 9 == 0) {
-            this.play(SoundEvents.GENERIC_SPLASH, sea.add(this.random.nextGaussian() * 10.0, 0.0, this.random.nextGaussian() * 10.0), 1.2F,
-                0.45F + this.random.nextFloat() * 0.2F);
+            this.play(HalleyContent.JUMBO_SPLASH.get(), sea.add(this.random.nextGaussian() * 10.0, 0.0, this.random.nextGaussian() * 10.0), 1.2F,
+                0.9F + this.random.nextFloat() * 0.2F);
         }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // (many while the crest comes in: each column's shore is kept, so a look is cheap; the test run's crest was a few
@@ -700,11 +749,28 @@ public final class JumboFx {
         this.arcs.removeIf(a -> ++a[a.length - 2] > a[a.length - 1]);
     }
 
-    /** The remote, where the caster holds it (in first person, a little ahead of the eye, low and to the right). */
+    /** Whether it is being pushed away in the world this game is in (2026-12-16, L1; the newest JuMBO's doing only). */
+    private boolean pushing() {
+        return this == current() && JumboState.pushed() && JumboState.skyPhase() == JumboState.PASSING;
+    }
+
+    /** The Shooting Star's camera kick, wherever the camera is. */
+    void kick(Vec3 camera, float amount) {
+        this.host.shake(camera, amount, 1.0E9);
+    }
+
     private Vec3 remoteAt(ClientLevel level, float partial) {
-        net.minecraft.world.entity.Entity caster = level.getEntity(this.casterId);
+        return this.remoteAt(level, partial, this.casterId, this.origin.add(0.0, 1.2, 0.0));
+    }
+
+    /**
+     * The remote, where its holder has it (in first person, a little ahead of the eye, low and to the right); {@code gone}
+     * when they are not in this game's sight.
+     */
+    Vec3 remoteAt(ClientLevel level, float partial, int holder, Vec3 gone) {
+        net.minecraft.world.entity.Entity caster = level.getEntity(holder);
         if (caster == null) {
-            return this.origin.add(0.0, 1.2, 0.0);
+            return gone;
         }
         Vec3 eye = caster.getEyePosition(partial);
         Vec3 look = caster.getViewVector(partial);
@@ -756,18 +822,15 @@ public final class JumboFx {
                 m[5] = m[8];
             }
         }
-        // sounds: a rising hum, the wind-up's inhale, the beam's crack
-        if (t == JumboPlan.OVERLOAD + 40 || t == JumboPlan.OVERLOAD + 90) {
-            this.play(HalleyContent.HUM.get(), at, 0.5F + 0.4F * load, 0.9F + 0.5F * load);
+        // sounds (2026-12-18, Fable, sounds): the remote's hum rising at its limit (3 s), the wind-up (2 s, ending on the
+        // lock); the beam's flash is in the lock's own sound (tick)
+        if (this.crossed(JumboPlan.OVERLOAD + 40, t)) {
+            this.play(HalleyContent.JUMBO_OVERLOAD.get(), at, 0.5F + 0.4F * load, 1.0F);
         }
-        if (t == JumboPlan.LOCK - 40) {
-            this.play(HalleyContent.MOON_BUILDUP.get(), at, 0.8F, 1.35F);
+        if (this.crossed(JumboPlan.LOCK - 40, t)) {
+            this.play(HalleyContent.JUMBO_WINDUP.get(), at, 0.9F, 1.0F);
         }
-        if (t == JumboPlan.LOCK - 14) {
-            this.play(HalleyContent.PROXIMA_INHALE.get(), at, 0.9F, 1.2F);
-        }
-        if (t == JumboPlan.LOCK) {
-            this.play(HalleyContent.PROXIMA_FLASH.get(), at, 1.0F, 1.3F);
+        if (this.crossed(JumboPlan.LOCK, t)) {
             // dust blown out round the caster's feet as it fires
             for (int i = 0; i < this.count(24); i++) {
                 double a = Math.PI * 2.0 * i / 24.0;
@@ -878,7 +941,16 @@ public final class JumboFx {
      * plain light quads, so it is even all the way up), the sheath's width shimmering and two pulses of light running up it.
      */
     private void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width) {
-        Vec3 up = JumboPlan.direction(JumboPlan.LOCK);
+        this.beamLine(world, at, t, strength, width, JumboPlan.direction(JumboPlan.LOCK), 0xD6E8FF, 0x7FA8FF, 0.0);
+    }
+
+    /**
+     * The same toward {@code up}, its sheath in these two colours, near the core and at its edge (2026-12-16: the push's is
+     * gold). Nearer to the eye than {@code slim} blocks it is drawn thinner, or a beam out of one's own hand is a wedge over
+     * half the screen (0: never).
+     */
+    void beamLine(dev.ss05.halley.client.render.GlowBatch world, Vec3 at, float t, float strength, double width, Vec3 up, int near, int edge,
+                  double slim) {
         Vec3 camera = world.camera();
         double[] along = {0.0, 0.6, 1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 26.0, 36.0, 50.0, 70.0, 100.0, 140.0, 200.0, 300.0, 450.0, 650.0, 900.0};
         Vec3 lastP = null;
@@ -886,6 +958,7 @@ public final class JumboFx {
         float lastCore = 0.0F;
         float lastSheath = 0.0F;
         double lastW = 0.0;
+        double lastThin = 1.0;
         for (double s : along) {
             Vec3 p = at.add(up.scale(s));
             Vec3 side = up.cross(camera.subtract(p));
@@ -896,21 +969,24 @@ public final class JumboFx {
             float pulse = (float) (Math.exp(-Math.pow((s - run % 260.0) / 9.0, 2.0)) + Math.exp(-Math.pow((s - (run + 130.0) % 260.0) / 9.0, 2.0)));
             // (the test run's beam read thin from twenty blocks away: a wider sheath)
             double w = width * (0.75 + 0.12 * Math.sin(s * 0.35 - t * 1.7) + 0.07 * Math.sin(s * 0.9 + t * 2.3)) * (1.0 + 0.004 * s);
+            double thin = slim <= 0.0 ? 1.0 : Math.min(1.0, p.distanceTo(camera) / slim);
+            w *= thin;
             float core = strength * (0.95F + 0.45F * pulse);
             float sheath = strength * (0.32F + 0.06F * Mth.sin((float) (s * 0.21 - t * 1.1)) + 0.3F * pulse);
             if (lastP != null) {
-                double c0 = 0.1 * width;
+                double c0 = 0.1 * width * thin;
+                double c1 = 0.1 * width * lastThin;
                 // the core
-                world.corner(lastP.subtract(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                world.corner(lastP.subtract(lastSide.scale(c1)), 0xFFFFFF, lastCore);
                 world.corner(p.subtract(side.scale(c0)), 0xFFFFFF, core);
                 world.corner(p.add(side.scale(c0)), 0xFFFFFF, core);
-                world.corner(lastP.add(lastSide.scale(c0)), 0xFFFFFF, lastCore);
+                world.corner(lastP.add(lastSide.scale(c1)), 0xFFFFFF, lastCore);
                 // the sheath, fading out to its edges on both sides
                 for (int k = -1; k <= 1; k += 2) {
-                    world.corner(lastP.add(lastSide.scale(k * c0)), 0xD6E8FF, lastSheath);
-                    world.corner(p.add(side.scale(k * c0)), 0xD6E8FF, sheath);
-                    world.corner(p.add(side.scale(k * w)), 0x7FA8FF, 0.0F);
-                    world.corner(lastP.add(lastSide.scale(k * lastW)), 0x7FA8FF, 0.0F);
+                    world.corner(lastP.add(lastSide.scale(k * c1)), near, lastSheath);
+                    world.corner(p.add(side.scale(k * c0)), near, sheath);
+                    world.corner(p.add(side.scale(k * w)), edge, 0.0F);
+                    world.corner(lastP.add(lastSide.scale(k * lastW)), edge, 0.0F);
                 }
             }
             lastP = p;
@@ -918,11 +994,12 @@ public final class JumboFx {
             lastCore = core;
             lastSheath = sheath;
             lastW = w;
+            lastThin = thin;
         }
     }
 
     /** The ground's height under a point near the camera (where the caster stands). */
-    private double groundUnder(ClientLevel level, Vec3 at) {
+    double groundUnder(ClientLevel level, Vec3 at) {
         int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
         return Math.min(at.y - 0.4, gy);
     }
@@ -1101,6 +1178,13 @@ public final class JumboFx {
      * by the cloud drawing ({@code LevelRendererCloudMixin}); shader packs that draw clouds of their own aren't moved.
      */
     public static double cloudShift(float partial) {
+        // 2026-12-18 (Fable, round 5): with no JuMBO running nothing steps the push any more, so it is held where it got
+        // to (never set back to 0 mid-game: every cloud would jump back by the whole way the wind carried it)
+        if (ACTIVE.isEmpty()) {
+            cloudPrev = cloudShift;
+            cloudSpeed = 0.0;
+            return cloudShift;
+        }
         return Mth.lerp(partial, cloudPrev, cloudShift);
     }
 
@@ -1108,14 +1192,53 @@ public final class JumboFx {
     private static double cloudPrev;
     private static double cloudSpeed;
 
+    /** 2026-12-18 (Fable, round 5): the clouds' top speed in the wind, blocks a tick (was up to about 8 in the gusts). */
+    private static final double CLOUD_CAP = 4.0;
+    /** How much of the gap to the wanted speed is closed a tick (was 0.05): about 1.6 s to pick up or lose speed. */
+    private static final double CLOUD_EASE = 0.03;
+    /** The shockwave's shove as it passes the camera: this much on the wanted speed at its peak, over CLOUD_BUMP_TICKS. */
+    private static final double CLOUD_BUMP = 6.0;
+    private static final int CLOUD_BUMP_TICKS = 40;
+
+    /**
+     * How fast the wind carries the clouds east now, blocks a tick (2026-12-18, round 5: BaldClouds works out from it how far
+     * a cloud block drifts in one tick).
+     */
+    static double cloudSpeedNow() {
+        return ACTIVE.isEmpty() ? 0.0 : cloudSpeed;
+    }
+
+    /** Sets the clouds' wind push back to nothing (the world was left: a new world's clouds start where the game puts them). */
+    private static void resetClouds() {
+        cloudShift = 0.0;
+        cloudPrev = 0.0;
+        cloudSpeed = 0.0;
+    }
+
+    /** The plan tick the wind front passed this camera (for the clouds' shove), or MIN_VALUE before. */
+    private int frontPassedAt = Integer.MIN_VALUE;
+
     private void cloudsTick(Vec3 camera, int t) {
         if (this != current()) {
             return;
         }
         // 2026-12-04 (Adam: "clouds arent noticeably different, make them race faster"): up to about 8 blocks a tick in
-        // the gusts (was 3), picking up speed in two or three seconds (was eight), and shoved hard as the shockwave passes
-        double target = 2.6 * dev.ss05.halley.JumboWeather.TOP_SPEED * this.wind(t, camera.x) * dev.ss05.halley.JumboWeather.gust(t, camera.x, camera.z);
-        cloudSpeed += (target - cloudSpeed) * 0.05;
+        // the gusts (was 3), picking up speed in two or three seconds (was eight), and shoved hard as the shockwave passes.
+        // 2026-12-18 (Fable, round 5; Adam: "theyre also jittery and stuttery in general during the wind"): the whole deck
+        // moved by one number taken from the gust AT THE CAMERA (0.54 to 1.4 times, a band every ~75 ticks, and film cuts
+        // jumping it), so the whole sky surged and braked every few seconds, and the shockwave added 9 b/t at once (a
+        // lurch). Now one storm-wide speed from the wind's strength at the cast (no gusts: they still roll through the
+        // dust, scud and particles, which move each on their own), eased slower, capped at 4 b/t, and the shockwave's
+        // shove a smooth bump on the wanted speed (not the speed itself)
+        // (2026-12-19, the lead, review A6: the cap is on the wind's own share now, the shockwave's shove rides on top of it; capped
+        // together, at full wind the shove added nothing, and Adam asked for that shove on 2026-12-04. Still a smooth rise and fall)
+        double target = Mth.clamp(2.0 * dev.ss05.halley.JumboWeather.TOP_SPEED * this.wind(t, this.origin.x), 0.0, CLOUD_CAP);
+        int sinceFront = t - this.frontPassedAt;
+        if (this.frontPassedAt != Integer.MIN_VALUE && sinceFront >= 0 && sinceFront < CLOUD_BUMP_TICKS) {
+            double s = Math.sin(Math.PI * sinceFront / CLOUD_BUMP_TICKS);
+            target += CLOUD_BUMP * s * s;
+        }
+        cloudSpeed += (target - cloudSpeed) * CLOUD_EASE;
         cloudPrev = cloudShift;
         cloudShift += cloudSpeed;
     }
@@ -1136,12 +1259,11 @@ public final class JumboFx {
             return;
         }
         if (since == 0 || since2 == 0) {
-            this.play(HalleyContent.MOON_AFTERSHOCK.get(), camera, 1.4F, 0.45F);
-            this.play(HalleyContent.MOON_TEAR.get(), camera.add(0.0, -6.0, 0.0), 1.2F, 0.4F);
+            this.play(HalleyContent.JUMBO_QUAKE.get(), camera.add(0.0, -6.0, 0.0), 1.4F, 1.0F);
         }
         if (t % 9 == 0) {
-            this.play(HalleyContent.MOON_RUMBLE.get(), camera.add(this.random.nextGaussian() * 8.0, -4.0, this.random.nextGaussian() * 8.0),
-                (float) (0.6 + 0.6 * k), 0.4F + this.random.nextFloat() * 0.15F);
+            this.play(HalleyContent.JUMBO_RUMBLE.get(), camera.add(this.random.nextGaussian() * 8.0, -4.0, this.random.nextGaussian() * 8.0),
+                (float) (0.6 + 0.6 * k), 0.9F + this.random.nextFloat() * 0.2F);
         }
         if (t % 3 == 0) {
             this.host.shake(camera, (float) (0.25 * k), 1.0E9);
@@ -1265,28 +1387,25 @@ public final class JumboFx {
         // breath drawn in just before it reaches the camera, then the boom, a deep hit under it, and the hardest kick
         if (!this.inhaled && ahead <= 13.0 * JumboPlan.FRONT_SPEED) {
             this.inhaled = true;
-            this.play(HalleyContent.MOON_INHALE.get(), camera, 1.0F, 0.7F);
+            this.play(HalleyContent.JUMBO_INHALE.get(), camera, 1.0F, 1.0F);
         }
         if (!this.frontPassed && ahead <= 0.0) {
             this.frontPassed = true;
-            this.play(HalleyContent.MOON_SHOCKWAVE.get(), camera, 1.2F, 0.5F);
-            this.play(HalleyContent.ROCHE_IMPACT.get(), camera.add(-20.0, 2.0, 0.0), 1.2F, 0.5F);
-            this.play(HalleyContent.MOON_IMPACT.get(), camera, 1.0F, 0.5F);
+            this.play(HalleyContent.JUMBO_HIT.get(), camera, 1.2F, 1.0F);
             this.host.shake(camera, 1.6F, 1.0E9);
-            this.play(HalleyContent.MOON_IMPACT.get(), camera.add(10.0, 0.0, 0.0), 1.0F, 0.4F);
-            this.play(HalleyContent.ROCHE_GROAN.get(), camera.add(0.0, 40.0, 0.0), 1.0F, 0.4F);
-            // the shockwave shoves the clouds over the camera east
-            if (this == current()) {
-                cloudSpeed += 9.0;
-            }
+            // the shockwave shoves the clouds over the camera east (2026-12-18, round 5: a smooth bump over 40 ticks on the
+            // speed they ease toward, cloudsTick; was +9 b/t all at once)
+            this.frontPassedAt = t;
         }
         // 2026-12-04 (Adam: "make the shockwave take a little longer to arrive and make it more epic"): its roar heard
-        // coming for the whole five seconds, louder and deeper as it nears
+        // coming, louder and deeper as it nears. 2026-12-18 (Fable, sounds): one sound, the film's, rising over its last
+        // 81 ticks into the hush (the inhale above) and the hit
+        if (!this.wallHeard && ahead > 13.0 * JumboPlan.FRONT_SPEED && ahead <= 81.0 * JumboPlan.FRONT_SPEED) {
+            this.wallHeard = true;
+            this.play(HalleyContent.JUMBO_WALL.get(), camera.add(-60.0, 4.0, 0.0), 1.6F, 1.0F);
+        }
         if (ahead > 0.0 && ahead < 760.0 && t % 16 == 0) {
             float near = (float) (1.0 - ahead / 760.0);
-            Vec3 from = camera.add(-Math.min(ahead, 60.0), 4.0, 0.0);
-            this.play(HalleyContent.MOON_RUMBLE.get(), from, 0.35F + 0.9F * near, 0.4F + 0.25F * near);
-            this.play(SoundEvents.ELYTRA_FLYING, from, 0.4F + 1.2F * near, 0.35F + 0.2F * near);
             if (near > 0.5F) {
                 this.host.shake(camera, 0.1F + 0.25F * near, 1.0E9);
             }
@@ -1323,6 +1442,73 @@ public final class JumboFx {
         }
     }
 
+    /** 2026-12-18 (Fable, round 5): the dice for echoFoot (static: it may be called with no JuMBO of this client's). */
+    private static final RandomSource ECHO_RANDOM = RandomSource.create();
+
+    /**
+     * One tick of the dust and thrown ground at the foot of the wave coming back round after REPEL (2026-12-18, Fable,
+     * round 5; Adam: "a much very much more scaled down version of the one where jumbo arrives ... but blocks and stuff is
+     * still thrown"): a scaled copy of frontTick's two loops (its wall of dust and its foot), at {@code x}, over z +/-60
+     * round the camera. {@code strength} 0 to 1 scales how much (1: about 20 puffs and 12 ground blocks a tick at the
+     * full particle setting). Called by JumboPush while the echo is near the camera; it draws only particles.
+     */
+    public static void echoFoot(ClientLevel level, Vec3 camera, double x, float strength) {
+        if (level == null || strength <= 0.0F) {
+            return;
+        }
+        JumboFx fx = current();
+        float particles = fx != null ? fx.particles : 1.0F;
+        RandomSource random = ECHO_RANDOM;
+        int bx = Mth.floor(x);
+        // its dust: thick at the foot, thinning upward, up to 14 high, racing east with it
+        // (2026-12-19, after the first run: 20 small puffs a tick did not read as a wall of dust from any distance: 60, bigger, higher, over a
+        // longer stretch)
+        int puffs = echoCount(60.0F * strength, particles);
+        for (int i = 0; i < puffs; i++) {
+            double z = camera.z - 110.0 + random.nextDouble() * 220.0;
+            if (!level.getChunkSource().hasChunk(bx >> 4, Mth.floor(z) >> 4)) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, Mth.floor(z));
+            double up = random.nextDouble();
+            WindParticles.Dust puff = WindParticles.dust(level, x - random.nextDouble() * 4.0, gy + up * up * 26.0, z,
+                5.0F + random.nextFloat() * 6.0F, echoShade(random, 0xB8A184), 0.42F, 36 + random.nextInt(24));
+            if (puff != null) {
+                puff.fixedEast(JumboPlan.FRONT_SPEED * (0.75 + random.nextDouble() * 0.25), 0.03 + random.nextDouble() * 0.1);
+            }
+        }
+        // its foot: the ground's own blocks thrown up (lower and slower than the arrival's)
+        int bits = echoCount(22.0F * strength, particles);
+        for (int i = 0; i < bits; i++) {
+            double z = camera.z - 60.0 + random.nextDouble() * 120.0;
+            int bz = Mth.floor(z);
+            if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) {
+                continue;
+            }
+            int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new BlockPos(bx, gy - 1, bz));
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                continue;
+            }
+            WindParticles.debris(level, x, gy + 0.2, z, state, 0.12F + random.nextFloat() * 0.2F,
+                1.2 + random.nextDouble() * 1.4, 0.35 + random.nextDouble() * 0.45, (random.nextDouble() - 0.5) * 0.2, -1);
+        }
+    }
+
+    /** As count(), for echoFoot: n at the full particle setting, at least one while n is above zero. */
+    private static int echoCount(float n, float particles) {
+        return n <= 0.0F ? 0 : Math.max(1, Math.round(n * particles));
+    }
+
+    /** As shade(), for echoFoot. */
+    private static int echoShade(RandomSource random, int rgb) {
+        float k = 0.88F + random.nextFloat() * 0.2F;
+        int r = Math.min(255, Math.round((rgb >> 16 & 0xFF) * k));
+        int g = Math.min(255, Math.round((rgb >> 8 & 0xFF) * k));
+        int b = Math.min(255, Math.round((rgb & 0xFF) * k));
+        return r << 16 | g << 8 | b;
+    }
+
     // ---- The dust storm (2.0.0, Adam's pick): the air thick and brown while the wind is full. ----------------------
 
     private static final Vec3 DUST = new Vec3(0.62, 0.53, 0.42);
@@ -1352,6 +1538,12 @@ public final class JumboFx {
             event.setGreen(Mth.lerp(red, event.getGreen(), 0.13F));
             event.setBlue(Mth.lerp(red, event.getBlue(), 0.09F));
         }
+        float windUp = windUpDim();
+        if (windUp > 0.0F) {
+            event.setRed(event.getRed() * (1.0F - windUp));
+            event.setGreen(event.getGreen() * (1.0F - windUp));
+            event.setBlue(event.getBlue() * (1.0F - windUp));
+        }
         double h = haze();
         if (h <= 0.0 || event.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
             return;
@@ -1359,6 +1551,11 @@ public final class JumboFx {
         event.setRed((float) Mth.lerp(h, event.getRed(), DUST.x));
         event.setGreen((float) Mth.lerp(h, event.getGreen(), DUST.y));
         event.setBlue((float) Mth.lerp(h, event.getBlue(), DUST.z));
+    }
+
+    /** How far the push's wind-up darkens the sky, the land and the clouds now, 0 to 1 (2026-12-16, L1; ClientLevelMixin). */
+    public static float windUpDim() {
+        return JumboState.pushed() ? JumboPush.dim(JumboState.sincePass()) : 0.0F;
     }
 
     public static void fogDistance(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
@@ -1377,6 +1574,9 @@ public final class JumboFx {
 
     public void screen(MoonFx.Screen screen, float partial) {
         float t = this.host.clock(partial);
+        if (this.pushing()) {
+            this.push.screen(screen);
+        }
         // 2.0.0 (Adam, 2026-11-29: "kinda too little screenshake", his pick "Hard hits + steady rumble"): about half as
         // strong again at every moment, plus the front's hit, the jolts', the lock's, and a steady rumble while the wind is
         // full (the camera kicks are in tick())
@@ -1413,6 +1613,16 @@ public final class JumboFx {
             impactSequence(screen, hit, camera.add(-20.0, 2.0, 0.0), 1.0F, 0.05F, 3, 1, 3, 1, 3, 0, 1, 3);
             screen.flash(0xFFF6E8, 0.85F * Math.max(0.0F, 1.0F - hit / 0.7F));
             screen.aberration(0.5F * Math.max(0.0F, 1.0F - hit));
+        }
+        // 2026-12-16 (Fable, J2; Adam: "like earth splitting and cracking a little"): the ground splitting, only with the
+        // config's jumbo_split_beat. A shorter run than the wall's, each frame a little longer, no stopped time; the
+        // strokes run out of a point low in front of the camera, where the land tears. A first guess, like its flash
+        float split = (t - dev.ss05.halley.JumboWeather.SPLIT) / 20.0F;
+        if (JumboState.skyPhase() == JumboState.NONE && split >= 0.0F && split < 0.8F
+            && dev.ss05.halley.JumboConfig.tuning().splitBeat()) {
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, Minecraft.getInstance().gameRenderer.getMainCamera().getYRot());
+            impactSequence(screen, split, camera.add(ahead.scale(20.0)).add(0.0, -5.0, 0.0), 1.0F, 0.08F, 3, 1, 3, 0, 3);
+            screen.flash(0xFFF6E8, split < 0.4F ? 0.0F : 0.4F * (1.0F - (split - 0.4F) / 0.4F));
         }
         for (int jolt : JumboPlan.JOLTS) {
             float since = (t - jolt) / 20.0F;
@@ -1466,6 +1676,8 @@ public final class JumboFx {
         if (JumboState.skyPhase() != JumboState.PASSING) {
             this.beam(world, t, partial, level);
             this.fissureLight(world, t, partial, level);
+        } else if (this.pushing()) {
+            this.push.render(world, partial, level);
         }
         // (the lava's glow billboards are no longer drawn: 2026-12-04, they showed through the ground as "random glowing
         // stuff" (his words); the fissures' real lava lights itself)
@@ -1482,13 +1694,17 @@ public final class JumboFx {
         double past = front - camera.x;
         if (past < 480.0) {
             float fade = Math.min(1.0F, since / 8.0F) * (float) Mth.clamp(1.0 - (past - 180.0) / 240.0, 0.0, 1.0);
-            this.wall(world, front, t, fade, level, camera);
+            this.wall(world, front, t, fade, level, camera, 240.0, 900.0, 1.0F);
         }
     }
 
     /** The ring of light bursting across the sky from under JuMBO, {@code k} 0 to 1 over two and a half seconds. */
     private void skyRing(dev.ss05.halley.client.render.GlowBatch world, Vec3 camera, float k) {
-        Vec3 d = JumboPlan.direction(JumboPlan.IMPACT);
+        this.skyRing(world, camera, k, JumboPlan.direction(JumboPlan.IMPACT), 0xF4F8FF, 0xC8DCFF);
+    }
+
+    /** The same round {@code d}, in these two colours: its bright edge and its soft inside (2026-12-16: the push's is gold). */
+    void skyRing(dev.ss05.halley.client.render.GlowBatch world, Vec3 camera, float k, Vec3 d, int bright, int soft) {
         Vec3 u = d.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
         Vec3 v = u.cross(d).normalize();
         double angle = Math.toRadians(4.0 + 150.0 * (1.0 - (1.0 - k) * (1.0 - k)));
@@ -1506,12 +1722,12 @@ public final class JumboFx {
             Vec3 out0 = onSky(camera, d, u, v, angle + width * 0.4, a0, far);
             Vec3 out1 = onSky(camera, d, u, v, angle + width * 0.4, a1, far);
             // a soft inner side, a hard bright outer edge
-            world.corner(in0, 0xC8DCFF, 0.0F);
-            world.corner(in1, 0xC8DCFF, 0.0F);
-            world.corner(mid1, 0xF4F8FF, strength);
-            world.corner(mid0, 0xF4F8FF, strength);
-            world.corner(mid0, 0xF4F8FF, strength);
-            world.corner(mid1, 0xF4F8FF, strength);
+            world.corner(in0, soft, 0.0F);
+            world.corner(in1, soft, 0.0F);
+            world.corner(mid1, bright, strength);
+            world.corner(mid0, bright, strength);
+            world.corner(mid0, bright, strength);
+            world.corner(mid1, bright, strength);
             world.corner(out1, 0xFFFFFF, 0.0F);
             world.corner(out0, 0xFFFFFF, 0.0F);
         }
@@ -1522,25 +1738,38 @@ public final class JumboFx {
         return camera.add(d.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).scale(far));
     }
 
-    /** The pressure wall at {@code x}: pale and bright at its foot, a shimmering crest, churned dust on the ground behind. */
-    private void wall(dev.ss05.halley.client.render.GlowBatch world, double x, float t, float fade, ClientLevel level, Vec3 camera) {
-        if (fade <= 0.003F) {
+    /**
+     * The pressure wall at {@code x}: pale and bright at its foot, a shimmering crest, churned dust on the ground behind.
+     * 2026-12-18 (Fable, round 5): its size and brightness are parameters, so the wave coming back round after REPEL
+     * (JumboPush, Adam: "a much very much more scaled down version of the one where jumbo arrives") draws the same wall,
+     * smaller. {@code height} above the ground (the arrival 240), {@code span} each way along z round the camera (900),
+     * {@code strength} times its brightness (1).
+     */
+    void wall(dev.ss05.halley.client.render.GlowBatch world, double x, float t, float fade, ClientLevel level, Vec3 camera,
+        double height, double span, float strength) {
+        fade *= strength;
+        if (fade <= 0.003F || height <= 0.0 || span <= 0.0) {
             return;
         }
-        // 2026-12-04 (more epic): taller and wider (was 150 high, 1,440 wide)
-        double height = 240.0;
-        int segments = 64;
-        double span = 900.0;
+        // 2026-12-04 (more epic): taller and wider (was 150 high, 1,440 wide); 2026-12-18 (round 5): as many segments for
+        // its width as the arrival's (64 over 1,800), at least 16, so a small wall is no coarser and no dearer than needed
+        int segments = Mth.clamp((int) Math.round(64.0 * span / 900.0), 16, 64);
+        // the band of churned dust behind it scales with its height (70 behind the arrival's 240)
+        double behind = Math.max(16.0, 70.0 * height / 240.0);
         double[] zs = new double[segments + 1];
         double[] ground = new double[segments + 1];
         double[] groundBehind = new double[segments + 1];
+        // 2026-12-19 (Fable, round 5 fix R5-C1): how far its foot is sunk scales with its height (40 for the arrival's 240,
+        // about 7 for the echo's 40): with a fixed 40 the echo's bright foot band ended below the ground and only a faint
+        // haze showed. At 240 every number below is the same as before.
+        double sink = Math.min(40.0, height / 6.0);
         // its foot well down into the ground (the land hides what is under it), so seen from high up it stands on the land
         // all the way to the horizon (2026-12-04, Adam: "if im high up the shockwave is visibly the same level i am rather
         // then also below me": where the land wasn't loaded its foot was set at the caster's height)
         for (int j = 0; j <= segments; j++) {
             zs[j] = camera.z - span + 2.0 * span * j / segments;
-            ground[j] = this.groundAt(level, x, zs[j]) - 40.0;
-            groundBehind[j] = this.groundAt(level, x - 70.0, zs[j]);
+            ground[j] = this.groundAt(level, x, zs[j]) - sink;
+            groundBehind[j] = this.groundAt(level, x - behind, zs[j]);
         }
         for (int j = 0; j < segments; j++) {
             double z0 = zs[j];
@@ -1553,8 +1782,8 @@ public final class JumboFx {
             Vec3 b0 = new Vec3(x, ground[j], z0);
             Vec3 b1 = new Vec3(x, ground[j + 1], z1);
             // (its height above where its foot was)
-            c0 += 40.0;
-            c1 += 40.0;
+            c0 += sink;
+            c1 += sink;
             // the wall: dust-white at its foot, pale blue up its middle, gone at its crest
             world.corner(b0, 0xFFF0D8, 0.55F * fade * r0);
             world.corner(b1, 0xFFF0D8, 0.55F * fade * r1);
@@ -1573,12 +1802,12 @@ public final class JumboFx {
             world.corner(e1.add(0.0, c1 * 0.7, 0.0), 0xE8F0FF, 0.0F);
             world.corner(e0.add(0.0, c0 * 0.7, 0.0), 0xE8F0FF, 0.0F);
             // churned dust on the ground behind it, a rolling band
-            Vec3 h0 = new Vec3(x - 70.0, groundBehind[j] + 0.3, z0);
-            Vec3 h1 = new Vec3(x - 70.0, groundBehind[j + 1] + 0.3, z1);
+            Vec3 h0 = new Vec3(x - behind, groundBehind[j] + 0.3, z0);
+            Vec3 h1 = new Vec3(x - behind, groundBehind[j + 1] + 0.3, z1);
             world.corner(h0, 0xC8A878, 0.0F);
             world.corner(h1, 0xC8A878, 0.0F);
-            world.corner(b1.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
-            world.corner(b0.add(0.0, 40.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b1.add(0.0, sink + 0.3, 0.0), 0xE0C090, 0.45F * fade);
+            world.corner(b0.add(0.0, sink + 0.3, 0.0), 0xE0C090, 0.45F * fade);
         }
     }
 
@@ -1595,8 +1824,87 @@ public final class JumboFx {
 
     // ---- Helpers. --------------------------------------------------------------------------------------------------
 
-    private void play(SoundEvent event, Vec3 at, float volume, float pitch) {
-        float speed = Mth.clamp(this.host.speed(), 0.5F, 2.0F);
+    /**
+     * One of JuMBO's world sounds. 2026-12-18 (Fable, sounds): left out while this client hears a film's soundtrack (the
+     * cast's, or LET IT PASS's), which carries the land's sounds itself, as SA-04A's scored() does.
+     */
+    void play(SoundEvent event, Vec3 at, float volume, float pitch) {
+        if (!this.scored()) {
+            this.sound(event, at, volume, pitch);
+        }
+    }
+
+    /**
+     * One of LET IT PASS's world sounds. 2026-12-18 (Fable, sounds, review): as play(), but at the world's pace: LET IT PASS
+     * runs on world ticks (JumboState.sincePass) and its cuts are timed by their length (jumbo_pass_windup ends on the
+     * push), so the remote's speed slider must not pitch them up or down (its soundtrack is kept at speed 1 the same way).
+     */
+    void playPaced(SoundEvent event, Vec3 at, float volume, float pitch) {
+        if (!this.scored()) {
+            this.sound(event, at, volume, pitch, 1.0F);
+        }
+    }
+
+    /** Whether the plan tick x was crossed since the last client tick (t is this one's). */
+    private boolean crossed(int x, int t) {
+        return this.fromT < x && x <= t;
+    }
+
+    /** Whether this client hears one of JuMBO's films' soundtracks now. */
+    boolean scored() {
+        return this.soundtrack != null && Minecraft.getInstance().getSoundManager().isActive(this.soundtrack) || this.push.scored();
+    }
+
+    /**
+     * The strike's host with the world's own pace (speed 1): LET IT PASS runs on the world's ticks
+     * (JumboState.sincePass), not at the remote's speed slider, so its soundtrack is kept in step at that pace.
+     */
+    MoonFx.Host worldPaced() {
+        MoonFx.Host host = this.host;
+        return new MoonFx.Host() {
+            @Override
+            public float filmWeight() {
+                return host.filmWeight();
+            }
+
+            @Override
+            public float filmTime(float partial) {
+                return host.filmTime(partial);
+            }
+
+            @Override
+            public void shake(Vec3 source, float amount, double range) {
+                host.shake(source, amount, range);
+            }
+
+            @Nullable
+            @Override
+            public SoundEvent remoteSound(boolean press) {
+                return host.remoteSound(press);
+            }
+
+            @Override
+            public float clock(float partial) {
+                return host.clock(partial);
+            }
+
+            @Override
+            public float speed() {
+                return 1.0F;
+            }
+        };
+    }
+
+    /** Whether this effect is still running (a soundtrack started for it stops once it is not). */
+    boolean running() {
+        return ACTIVE.contains(this);
+    }
+
+    private void sound(SoundEvent event, Vec3 at, float volume, float pitch) {
+        this.sound(event, at, volume, pitch, Mth.clamp(this.host.speed(), 0.5F, 2.0F));
+    }
+
+    private void sound(SoundEvent event, Vec3 at, float volume, float pitch, float speed) {
         SoundInstance sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume * 16.0F, Mth.clamp(pitch * speed, 0.5F, 2.0F),
             SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false);
         Minecraft.getInstance().getSoundManager().play(sound);
@@ -1611,12 +1919,12 @@ public final class JumboFx {
         }
     }
 
-    private int count(int n) {
+    int count(int n) {
         return n <= 0 ? 0 : Math.max(1, Math.round(n * this.particles));
     }
 
     /** Impact frames, a step every {@code frameSeconds} (the plate's F switch: full, fainter or none; as Luna's). */
-    private static void impactSequence(MoonFx.Screen screen, float since, Vec3 focus, float strength, float frameSeconds, int... modes) {
+    static void impactSequence(MoonFx.Screen screen, float since, Vec3 focus, float strength, float frameSeconds, int... modes) {
         strength *= dev.ss05.halley.client.HalleyClientConfig.impactFrames().strength;
         if (since < 0.0F || strength <= 0.0F) {
             return;

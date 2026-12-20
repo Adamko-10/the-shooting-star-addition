@@ -12,7 +12,9 @@ public final class Codenames {
     /** Luna, the moonfall. */
     public static final String LUNA = "SA-02";
     /** Proxima, the flare star's coronal mass ejection (SA-03 is kept for a skill between the moon and a star, the user, 2026-11-05). */
-    public static final String PROXIMA = "SA-04";
+    public static final String PROXIMA = "SA-04A";
+    /** The Proxima CME, the same star's far bigger shot (2.0.0: SA-04 became two skills, as SA-03 did; 2026-12-17 (Fable, C3)). */
+    public static final String PROXIMA_CME = "SA-04B";
     /** Roche, the ice world torn apart at Earth's Roche limit (2.0.0: SA-03 became two skills, SA-03A and SA-03B, Adam, 2026-11-15). */
     public static final String ROCHE = "SA-03A";
     /** JuMBO, the starless giant that brakes Earth's spin (2.0.0, SA-03's second half). */
