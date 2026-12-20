@@ -186,7 +186,7 @@ public final class ProximaCmeStrike {
                 continue;
             }
             double k = 1.0 - d / reach;
-            living.igniteForSeconds((float) (4.0 + 6.0 * k));
+            living.setSecondsOnFire((int) Math.ceil(4.0 + 6.0 * k));
             living.hurt(this.burn(living == caster ? null : caster), this.cast.cap((float) (3.0 + 7.0 * k)));
         }
     }
@@ -256,7 +256,7 @@ public final class ProximaCmeStrike {
             }
             boolean sheltered = entity instanceof LivingEntity living && this.sheltered(living);
             boolean heavy = d < charred;
-            double k = Math.clamp(heavy ? 1.0 - 0.6 * (d - bowl) / Math.max(1.0, charred - bowl) : 0.4 * (1.0 - (d - charred) / Math.max(1.0, reach - charred)),
+            double k = net.minecraft.util.Mth.clamp(heavy ? 1.0 - 0.6 * (d - bowl) / Math.max(1.0, charred - bowl) : 0.4 * (1.0 - (d - charred) / Math.max(1.0, reach - charred)),
                 0.0, 1.0);
             if (!sheltered) {
                 this.knock(entity, caster, k);
@@ -264,9 +264,9 @@ public final class ProximaCmeStrike {
             if (entity instanceof LivingEntity living && !sheltered && !this.immune(living, caster)) {
                 living.hurt(this.burn(living == caster ? null : caster), this.cast.cap((float) (heavy ? 16.0 + 44.0 * k : 4.0 + 30.0 * k)));
                 if (heavy) {
-                    living.igniteForSeconds((float) (5.0 + 7.0 * k));
+                    living.setSecondsOnFire((int) Math.ceil(5.0 + 7.0 * k));
                 } else {
-                    living.igniteForSeconds(2.0F);
+                    living.setSecondsOnFire(2);
                     living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
                 }
             }

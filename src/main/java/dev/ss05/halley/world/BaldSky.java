@@ -2,7 +2,6 @@ package dev.ss05.halley.world;
 
 import dev.ss05.halley.JumboPass;
 import dev.ss05.halley.compat.StarBridge;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,10 +25,10 @@ public final class BaldSky extends SavedData {
     private long made = -1L;
 
     private static BaldSky of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new Factory<>(BaldSky::new, BaldSky::load, null), NAME);
+        return level.getDataStorage().computeIfAbsent(BaldSky::load, BaldSky::new, NAME);
     }
 
-    private static BaldSky load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static BaldSky load(CompoundTag tag) {
         BaldSky sky = new BaldSky();
         sky.x = tag.getDouble("x");
         sky.z = tag.getDouble("z");
@@ -39,7 +38,7 @@ public final class BaldSky extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putDouble("x", this.x);
         tag.putDouble("z", this.z);
         tag.putDouble("wide", this.wide);

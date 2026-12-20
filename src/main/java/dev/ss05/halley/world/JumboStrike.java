@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -477,10 +476,10 @@ public final class JumboStrike {
         boolean ruleWas = true;
 
         static Saved of(ServerLevel level) {
-            return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Saved::new, Saved::load, null), NAME);
+            return level.getDataStorage().computeIfAbsent(Saved::load, Saved::new, NAME);
         }
 
-        private static Saved load(CompoundTag tag, HolderLookup.Provider registries) {
+        private static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
             saved.active = tag.getBoolean("active");
             saved.ruleWas = !tag.contains("rule_was") || tag.getBoolean("rule_was");
@@ -488,7 +487,7 @@ public final class JumboStrike {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("active", this.active);
             tag.putBoolean("rule_was", this.ruleWas);
             return tag;
@@ -1281,7 +1280,7 @@ public final class JumboStrike {
 
     private static boolean plant(BlockState state) {
         return state.is(BlockTags.FLOWERS) || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.TALL_FLOWERS)
-            || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
+            || state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)
             || state.is(Blocks.DEAD_BUSH);
     }
 

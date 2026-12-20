@@ -222,7 +222,7 @@ final class JumboStorm {
         if (state.isAir() || !state.getFluidState().isEmpty() || Protected.is(state)) {
             return;
         }
-        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS)
+        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS)
             || state.is(Blocks.SNOW) || state.is(BlockTags.CROPS)) {
             blocks.put(at, Blocks.AIR.defaultBlockState());
             return;

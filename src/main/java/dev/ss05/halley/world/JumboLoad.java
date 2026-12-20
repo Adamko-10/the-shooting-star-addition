@@ -31,8 +31,8 @@ final class JumboLoad {
 
     /** At the start of the tick's work: how much there is this tick. */
     void begin(MinecraftServer server) {
-        double others = Math.max(0.0, server.getAverageTickTimeNanos() - this.ours);
-        long budget = Mth.clamp((long) (TARGET_NS - others), LEAST_NS, MOST_NS);
+        double others = Math.max(0.0, (server.getAverageTickTime() * 1_000_000.0) - this.ours);
+        long budget = Math.max(LEAST_NS, Math.min(MOST_NS, (long) (TARGET_NS - others)));
         this.start = System.nanoTime();
         this.deadline = this.start + budget;
         if (server.getTickCount() % 10 == 0) {

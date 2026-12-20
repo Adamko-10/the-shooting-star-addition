@@ -107,7 +107,7 @@ final class JumboPassCutscene {
                         break;
                     }
                 }
-                float done = (float) Math.clamp((s - take.start()) / (take.end() - take.start()), 0.0, 1.0);
+                float done = (float) net.minecraft.util.Mth.clamp((s - take.start()) / (take.end() - take.start()), 0.0, 1.0);
                 // the director's own easing of a shot
                 float eased = done < 0.5F ? 4.0F * done * done * done : 1.0F - (float) Math.pow(2.0F - 2.0F * done, 3.0) / 2.0F;
                 MoonStoryboard.Pose pose = take.path().pose(stage, partial, eased);
