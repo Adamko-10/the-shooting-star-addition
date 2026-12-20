@@ -1,0 +1,209 @@
+package dev.ss05.halley.client.roche;
+
+import dev.ss05.halley.RocheParams;
+import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.render.GlowBatch;
+import dev.ss05.halley.client.render.Shapes;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector4f;
+
+/**
+ * The rings Roche leaves in the sky after its strike ends (the previz: it stays 3 game days, thinning from its inner
+ * edge, the last band fading at the end; a server setting keeps it for good). Kept on the client that saw it form, by
+ * the world's game time (so a stopped day cycle doesn't hold it), drawn by {@link RocheSky}. Gone when the player
+ * leaves the world.
+ */
+public final class RocheRings {
+    /** One ring: the strike that made it, and the game ticks it formed and goes ({@link Long#MAX_VALUE}: never). */
+    public record Ring(ClientLevel level, RochePlan plan, long from, long until) {
+        /** How much of it has thinned away (0: whole, 1: gone). */
+        public double thin(long now) {
+            return this.until == Long.MAX_VALUE ? 0.0 : Mth.clamp((now - this.from) / (double) Math.max(1L, this.until - this.from), 0.0, 1.0);
+        }
+    }
+
+    private static final List<Ring> RINGS = new ArrayList<>();
+
+    private RocheRings() {
+    }
+
+    static void add(ClientLevel level, RochePlan plan) {
+        long now = level.getGameTime();
+        int ticks = plan.params.ringTicks();
+        RINGS.add(new Ring(level, plan, now, ticks == RocheParams.FOREVER ? Long.MAX_VALUE : now + Math.max(20, ticks)));
+        // the newest few only (Codex C14: every kept ring was drawn every frame, so the cost grew with each cast)
+        while (RINGS.size() > MAX_RINGS) {
+            RINGS.remove(0);
+        }
+    }
+
+    /** At most this many rings in the sky at once (the oldest goes). */
+    private static final int MAX_RINGS = 3;
+
+    /** The rings still in this world's sky. */
+    public static List<Ring> active(ClientLevel level) {
+        long now = level.getGameTime();
+        RINGS.removeIf(ring -> ring.level != level || now > ring.until);
+        return RINGS;
+    }
+
+    public static boolean any() {
+        return !RINGS.isEmpty();
+    }
+
+    /** Leaving the world. */
+    public static void clearAll() {
+        RINGS.clear();
+    }
+
+    // ---- Meteor nights (2026-12-01, his pick): the ring sheds pieces at night as long as it is in the sky. ----------
+
+    /** A meteor is tried every this many ticks (about four in five come). */
+    private static final int SLOT = 12;
+    private static final int HEAD = 0xFFF0D8;
+    private static final int TRAIL = 0xCFE6FF;
+    private static final int FIRE = 0xFF9A4A;
+
+    /** Whether a ring sheds meteors now: night in its world (drawn by client/render/CometRenderer). */
+    public static boolean meteorsNow(ClientLevel level) {
+        if (RINGS.isEmpty()) {
+            return false;
+        }
+        long day = Math.floorMod(level.getDayTime(), 24000L);
+        return day > 12600L && day < 23400L;
+    }
+
+    /**
+     * The meteors: bits of the ring burning up as they fall out of it, streaking down across the sky from its band, a
+     * few big bright ones with a glow round them; fewer as the ring thins. Looks only, the same for every player (from
+     * the world's clock and the strike's seed).
+     */
+    public static void renderMeteors(GlowBatch world, GlowBatch glare, ClientLevel level, float partial) {
+        if (!meteorsNow(level)) {
+            return;
+        }
+        long day = Math.floorMod(level.getDayTime(), 24000L);
+        double night = smooth((day - 12600.0) / 900.0) * (1.0 - smooth((day - 22500.0) / 900.0));
+        double now = level.getGameTime() + partial;
+        Vec3 eye = world.camera();
+        for (Ring ring : active(level)) {
+            double keep = 1.0 - ring.thin((long) now);
+            for (long slot = (long) Math.floor((now - 60.0) / SLOT); slot <= (long) Math.floor(now / SLOT); slot++) {
+                long h = mix(slot ^ ring.plan().seed * 0x9E3779B97F4A7C15L);
+                if (unit(h, 0) > 0.8 * keep * night) {
+                    continue;
+                }
+                double start = slot * SLOT + unit(h, 1) * SLOT;
+                double life = 16.0 + unit(h, 2) * 30.0;
+                double k = (now - start) / life;
+                if (k < 0.0 || k > 1.0) {
+                    continue;
+                }
+                Vec3 from = ring.plan().ringDirection((unit(h, 3) - 0.5) * 2.6, (unit(h, 4) - 0.5) * 0.12);
+                if (from.y < 0.15) {
+                    continue;
+                }
+                // out of the band and down across the sky
+                Vec3 to = from.add((unit(h, 5) - 0.5) * 0.6, -0.3 - 0.35 * unit(h, 6), (unit(h, 7) - 0.5) * 0.6).normalize();
+                Vec3 dir = from.lerp(to, k).normalize();
+                Vec3 back = from.lerp(to, Math.max(0.0, k - 0.3)).normalize();
+                boolean big = unit(h, 8) < 0.12;
+                float fade = (float) (Math.min(1.0, k * 6.0) * Math.min(1.0, (1.0 - k) * 4.0));
+                double size = big ? 22.0 : 9.0 + 6.0 * unit(h, 9);
+                Vec3 head = eye.add(dir.scale(900.0));
+                world.ribbon(head, eye.add(back.scale(900.0)), Vec3.ZERO, size * 0.6, size * 0.12, 6, Shapes.STREAK, 0, TRAIL, 0.75F * fade);
+                glare.billboard(head, size * 1.2, Shapes.GLOW, 0, HEAD, fade, 0.0);
+                if (big) {
+                    glare.billboard(head, size * 4.0, Shapes.GLOW, 0, FIRE, 0.25F * fade, 0.0);
+                }
+            }
+        }
+    }
+
+    // ---- The ring's shadow (2026-12-01, his pick). -----------------------------------------------------------------
+
+    /**
+     * How deep the land is in a ring's shadow now (0: none): once a day the sun passes behind the ring's band and the
+     * daylight dims for about a minute, softly in and out, less as the ring thins (read by compat/mixin/ClientLevelMixin
+     * for the land's light, the sky and the clouds, and by {@link #fog} for the fog).
+     */
+    public static float shade(ClientLevel level, float partial) {
+        if (RINGS.isEmpty()) {
+            return 0.0F;
+        }
+        double a = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
+        Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+        if (sun.y <= 0.0) {
+            return 0.0F;
+        }
+        long now = level.getGameTime();
+        double best = 0.0;
+        for (Ring ring : active(level)) {
+            Vec3 normal = ring.plan().bodyDirection(RochePlan.UNRAVEL).cross(ring.plan().ringSide()).normalize();
+            double off = Math.toDegrees(Math.asin(Math.min(1.0, Math.abs(sun.dot(normal)))));
+            double half = RochePlan.RING_WIDTH * 0.5;
+            double k = 1.0 - smooth((off - half * 0.4) / (half * 1.2));
+            best = Math.max(best, k * (1.0 - ring.thin(now)) * Math.min(1.0, sun.y * 5.0));
+        }
+        return (float) (best * 0.6);
+    }
+
+    /** The day time (0 to 23,999) when the newest ring's shadow is deepest, or -1 (for tests). */
+    public static int shadowTime(ClientLevel level) {
+        if (RINGS.isEmpty()) {
+            return -1;
+        }
+        Ring ring = RINGS.get(RINGS.size() - 1);
+        Vec3 normal = ring.plan().bodyDirection(RochePlan.UNRAVEL).cross(ring.plan().ringSide()).normalize();
+        int best = -1;
+        double bestOff = Double.MAX_VALUE;
+        for (int time = 0; time < 24000; time += 20) {
+            // the game's own sun: noon at 6000
+            double c = Mth.frac(time / 24000.0 - 0.25);
+            double f = 0.5 - Math.cos(c * Math.PI) / 2.0;
+            double a = (c * 2.0 + f) / 3.0 * Math.PI * 2.0;
+            Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+            double off = Math.abs(sun.dot(normal));
+            if (sun.y > 0.2 && off < bestOff) {
+                bestOff = off;
+                best = time;
+            }
+        }
+        return best;
+    }
+
+    /** The fog dims with the land in the ring's shadow (called from FogRendererMixin on Fabric 1.21.11). */
+    public static void fogColor(Vector4f color, float partial) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || RINGS.isEmpty()) {
+            return;
+        }
+        float k = 1.0F - 0.5F * shade(minecraft.level, partial);
+        if (k < 1.0F) {
+            color.set(color.x() * k, color.y() * k, color.z() * (0.15F + 0.85F * k), color.w());
+        }
+    }
+
+    private static double smooth(double x) {
+        double k = Mth.clamp(x, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    private static long mix(long h) {
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        return h ^ h >>> 33;
+    }
+
+    private static double unit(long h, int salt) {
+        return (mix(h + salt * 0x632BE59BD9B4E019L) >>> 11) / (double) (1L << 53);
+    }
+}

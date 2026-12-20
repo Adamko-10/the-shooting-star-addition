@@ -71,33 +71,74 @@ public final class HalleyPipelines {
     /** The dome painted onto textures for shader packs. */
     public static final RenderPipeline SKY_PAINT = sky("sky_paint", true);
 
-    /** Proxima's opaque, additive, translucent and backdrop passes, for quads and panel triangles. */
-    private static final RenderPipeline[][] PROXIMA = new RenderPipeline[4][2];
+    /** Proxima / CME space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit][blend: 0..7][topology: 0=QUADS, 1=TRIANGLES]. */
+    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[3][8][2];
+    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit"};
+    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit"};
 
     public static RenderPipeline proxima(int blend, VertexFormat.Mode topology) {
+        return proxima(0, blend, topology);
+    }
+
+    public static RenderPipeline proxima(int kind, int blend, VertexFormat.Mode topology) {
         int shape = topology == VertexFormat.Mode.TRIANGLES ? 1 : 0;
-        if (PROXIMA[blend][shape] == null) {
+        if (PROXIMA[kind][blend][shape] == null) {
+            boolean noDepth = blend == 3 || blend == 5 || blend == 6 || blend == 7;
             RenderPipeline.Builder b = RenderPipeline.builder()
-                .withLocation(HalleyAddon.id("pipeline/proxima_" + blend + "_" + shape))
-                .withVertexShader(HalleyAddon.id("core/proxima_space"))
-                .withFragmentShader(HalleyAddon.id("core/proxima_space"))
+                .withLocation(HalleyAddon.id("pipeline/" + PROXIMA_NAME[kind] + "_" + blend + "_" + shape))
+                .withVertexShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
+                .withFragmentShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                 .withUniform("ProximaScene", UniformType.UNIFORM_BUFFER)
-                .withSampler("Sampler0").withSampler("Sampler1")
                 .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, topology)
-                .withDepthTestFunction(blend == 3 ? DepthTestFunction.NO_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withDepthTestFunction(noDepth ? DepthTestFunction.NO_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withDepthWrite(blend == 0).withCull(false).withColorWrite(true, false);
-            if (blend == 1) {
+            if (kind == 0) {
+                b.withSampler("Sampler0").withSampler("Sampler1");
+            }
+            if (blend == 1 || blend == 7) {
                 // Main's scene shader already weights its light by alpha.
                 b.withBlend(new BlendFunction(SourceFactor.ONE, DestFactor.ONE));
             } else if (blend == 2) {
                 b.withBlend(BlendFunction.TRANSLUCENT);
+            } else if (blend == 4 || blend == 6) {
+                b.withBlend(new BlendFunction(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_COLOR));
+            } else if (blend == 5) {
+                b.withBlend(new BlendFunction(SourceFactor.ZERO, DestFactor.SRC_COLOR));
             } else {
                 b.withoutBlend();
             }
-            PROXIMA[blend][shape] = b.build();
+            PROXIMA[kind][blend][shape] = b.build();
         }
-        return PROXIMA[blend][shape];
+        return PROXIMA[kind][blend][shape];
+    }
+
+    /** Proxima CME heavens pipelines: [blend: 0=opaque, 1=add, 2=translucent, 3=add no depth, 4=translucent no depth][topology]. */
+    private static final RenderPipeline[][] CME_HEAVENS = new RenderPipeline[5][2];
+
+    public static RenderPipeline cmeHeavens(int blend, VertexFormat.Mode topology) {
+        int shape = topology == VertexFormat.Mode.TRIANGLES ? 1 : 0;
+        if (CME_HEAVENS[blend][shape] == null) {
+            boolean noDepth = blend == 3 || blend == 4;
+            RenderPipeline.Builder b = RenderPipeline.builder()
+                .withLocation(HalleyAddon.id("pipeline/cme_heavens_" + blend + "_" + shape))
+                .withVertexShader(HalleyAddon.id("core/cme_heavens"))
+                .withFragmentShader(HalleyAddon.id("core/cme_heavens"))
+                .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                .withUniform("CmeHeavensScene", UniformType.UNIFORM_BUFFER)
+                .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, topology)
+                .withDepthTestFunction(noDepth ? DepthTestFunction.NO_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withDepthWrite(blend == 0).withCull(false).withColorWrite(true, false);
+            if (blend == 1 || blend == 3) {
+                b.withBlend(new BlendFunction(SourceFactor.ONE, DestFactor.ONE));
+            } else if (blend == 2 || blend == 4) {
+                b.withBlend(BlendFunction.TRANSLUCENT);
+            } else {
+                b.withoutBlend();
+            }
+            CME_HEAVENS[blend][shape] = b.build();
+        }
+        return CME_HEAVENS[blend][shape];
     }
 
     private HalleyPipelines() {

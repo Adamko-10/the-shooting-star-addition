@@ -1,5 +1,7 @@
 package dev.ss05.halley.client.mixin;
 
+import dev.ss05.halley.client.jumbo.JumboFx;
+import dev.ss05.halley.client.roche.RocheRings;
 import dev.ss05.halley.client.sky.HalleySky;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The fog takes on SS-05's sky at the horizon, so the land fades into it. (Minecraft 1.21.11 returns the colour it
- * computes; 26.x fills one in.)
+ * The fog takes on the strike's sky at the horizon, JuMBO's dust haze / red tint, and Roche's ring shadow dim.
  */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
@@ -20,6 +21,9 @@ abstract class FogRendererMixin {
         at = @At("RETURN"))
     private void ss05halley$fogColor(Camera camera, float partialTicks, ClientLevel level, int renderDistance, float darkenWorldAmount,
                                      CallbackInfoReturnable<Vector4f> cir) {
-        HalleySky.fogColor(cir.getReturnValue());
+        Vector4f fog = cir.getReturnValue();
+        HalleySky.fogColor(fog);
+        JumboFx.fogColor(camera, partialTicks, fog);
+        RocheRings.fogColor(partialTicks, fog);
     }
 }

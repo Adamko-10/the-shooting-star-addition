@@ -83,8 +83,23 @@ public final class TssLink implements StarLink {
     public static final HalleySkill SKILL = new HalleySkill();
     /** Luna as The Shooting Star sees it. */
     public static final MoonSkill MOON = new MoonSkill();
-    /** Proxima as The Shooting Star sees it. */
+    /** Roche (2.0.0) as The Shooting Star sees it. */
+    public static final RocheSkill ROCHE = new RocheSkill();
+    /** JuMBO (2.0.0) and its two rows, shown right after it. */
+    public static final JumboSkill JUMBO = new JumboSkill();
+    /** 2.0.0 (Adam: "Group them"): SA-03 is one row, Roche or JuMBO as its card is set (G). */
+    public static final FamilySkill SA03 = new FamilySkill("sa03", "SA-3", ROCHE, JUMBO,
+        () -> dev.ss05.halley.Families.clientSa03Jumbo.getAsBoolean(), dev.ss05.halley.Families::sa03Jumbo);
+    /** Proxima's solar flare as The Shooting Star sees it. */
     public static final ProximaSkill PROXIMA = new ProximaSkill();
+    /** 2026-12-17 (Fable, C3): the Proxima CME. */
+    public static final ProximaCmeSkill PROXIMA_CME = new ProximaCmeSkill();
+    /**
+     * 2026-12-17 (Fable, C3): SA-04 is one row, the flare or the CME as its card is set (G), as SA-03 is. The row keeps the flare's id on purpose: the
+     * remote keeps a skill's key, sliders and icon by its row's id, so nobody's key or sliders are lost.
+     */
+    public static final FamilySkill SA04 = new FamilySkill(dev.ss05.halley.world.ProximaInfo.ID, "SA-4", PROXIMA, PROXIMA_CME,
+        () -> dev.ss05.halley.Families.clientSa04Cme.getAsBoolean(), dev.ss05.halley.Families::sa04Cme);
     /** Stellar Convergence (every ticked weapon at once) as The Shooting Star sees it. */
     public static final ConvergenceSkill CONVERGENCE = new ConvergenceSkill();
 
@@ -111,6 +126,21 @@ public final class TssLink implements StarLink {
         NetApi.toClient(StrikeFx.TYPE, StrikeFx.CODEC);
         NetApi.toServer(Convergence.Picks.TYPE, Convergence.Picks.CODEC);
         NetApi.toClient(ConvergenceFx.TYPE, ConvergenceFx.CODEC);
+        NetApi.toClient(JumboStateFx.TYPE, JumboStateFx.CODEC);
+        NetApi.toClient(JumboLumpFx.TYPE, JumboLumpFx.CODEC);
+        NetApi.toClient(JumboFissureFx.TYPE, JumboFissureFx.CODEC);
+        NetApi.toClient(BaldSkyFx.TYPE, BaldSkyFx.CODEC);
+        NetApi.toClient(ProximaCmeSkyFx.TYPE, ProximaCmeSkyFx.CODEC);
+        NetApi.toServer(JumboChoiceFx.TYPE, JumboChoiceFx.CODEC);
+        NetApi.receive(JumboChoiceFx.TYPE, (choice, context) -> context.server().execute(() -> {
+            if (context.player() != null) {
+                if (choice.unpause()) {
+                    dev.ss05.halley.world.JumboCasting.unpause(context.player());
+                } else {
+                    dev.ss05.halley.world.JumboCasting.pass(context.player());
+                }
+            }
+        }));
         NetApi.receive(Convergence.Picks.TYPE, (picks, context) -> context.server().execute(() -> {
             if (context.player() != null) {
                 Convergence.received(context.player(), picks);
@@ -124,9 +154,7 @@ public final class TssLink implements StarLink {
             // The remote hands every cast a Tuning: the sliders under the skill in its menu (power, damage, speed),
             // clamped to the skill's range. Halley and Luna get theirs as the addon's own CastTuning; Stellar
             // Convergence scales every weapon it fires (each with its own sliders) by its own.
-            SkillApi.extend(set, new Skill[]{SKILL, MOON, PROXIMA, CONVERGENCE}, (player, skill, tuning) -> skill == SKILL
-                ? HalleyCasting.cast(player, tune(tuning)) : skill == MOON ? MoonCasting.cast(player, tune(tuning))
-                : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning));
+            SkillApi.extend(set, new Skill[]{SKILL, MOON, SA03, SA04, CONVERGENCE}, TssLink::castOurs);
             // 1.9.0: TON 618 Addition's skills, locked, while it isn't installed (they say what to install)
             List<LockedSkill> locked = LockedSkill.toList();
             if (!locked.isEmpty()) {
@@ -136,7 +164,7 @@ public final class TssLink implements StarLink {
                 });
             }
             showInMenu(set);
-            for (Skill ours : List.<Skill>of(SKILL, MOON, PROXIMA, CONVERGENCE)) {
+            for (Skill ours : List.<Skill>of(SKILL, MOON, SA03, SA04, CONVERGENCE)) {
                 HalleyAddon.LOG.info("{} joined the Stellar Remote as skill #{} (key slot {}).", ours.title(), set.skills.indexOf(ours) + 1,
                     SkillApi.index(ours));
             }
@@ -178,6 +206,33 @@ public final class TssLink implements StarLink {
             HalleyAddon.LOG.warn("Couldn't check the Stellar Remote's menu list; with some other add-ons our skills may not show in it: {}",
                 e.toString());
         }
+    }
+
+    /** Casts one of ours: a family (SA-03, SA-04) as the caster's pick, a variant (Roche, JuMBO...) as itself. */
+    static boolean castOurs(ServerPlayer player, Skill skill, Tuning tuning) {
+        if (skill instanceof FamilySkill family) {
+            skill = family.forPlayer(player);
+        }
+        return skill == SKILL ? HalleyCasting.cast(player, tune(tuning)) : skill == MOON ? MoonCasting.cast(player, tune(tuning))
+            : skill == ROCHE ? dev.ss05.halley.world.RocheCasting.cast(player, tune(tuning))
+            : skill == JUMBO ? dev.ss05.halley.world.JumboCasting.cast(player, tune(tuning))
+            : skill == PROXIMA ? ProximaCasting.cast(player, tune(tuning))
+            : skill == PROXIMA_CME ? dev.ss05.halley.world.ProximaCmeCasting.cast(player, tune(tuning)) : Convergence.cast(player, tuning);
+    }
+
+    /** Casts any remote skill: a family's variant (not on the list itself) through ours, the rest through the remote. */
+    static boolean castAny(SkillSet set, ServerPlayer player, Skill skill, Tuning tuning) {
+        return tuned(skill) != skill ? castOurs(player, skill, tuning) : set.cast(player, skill, tuning);
+    }
+
+    /** The skill whose sliders a variant uses (its family row's; RimuLib keeps sliders per row). */
+    public static Skill tuned(Skill skill) {
+        return skill == ROCHE || skill == JUMBO ? SA03 : skill == PROXIMA || skill == PROXIMA_CME ? SA04 : skill;
+    }
+
+    /** The remote's skills, each family opened into its variants (what Stellar Convergence and /ssa strike list). */
+    static java.util.stream.Stream<Skill> opened(Skill skill) {
+        return skill instanceof FamilySkill family ? java.util.stream.Stream.of(family.a(), family.b()) : java.util.stream.Stream.of(skill);
     }
 
     /** The remote's sliders for one cast, as the addon's own type (the defaults if there are none). */
@@ -259,6 +314,78 @@ public final class TssLink implements StarLink {
     @Override
     public void startMoon(ServerPlayer caster, Vec3 target, long seed, MoonParams params, CastTuning tuning) {
         Spell.start(new MoonSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public void startRoche(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.RocheParams params, CastTuning tuning) {
+        Spell.start(new RocheSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public void startJumbo(ServerPlayer caster, long seed, CastTuning tuning) {
+        Spell.start(new JumboSpell(caster, seed, tuning));
+    }
+
+    @Override
+    public void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure f) {
+        JumboFissureFx fx = new JumboFissureFx((float) f.x0(), (float) f.z0(), (float) f.x1(), (float) f.z1(), (float) f.width(),
+            (float) f.depth(), f.lava(), f.opens(), f.index());
+        for (ServerPlayer player : level.players()) {
+            if (NetApi.canSend(player, JumboFissureFx.TYPE)) {
+                NetApi.send(player, fx);
+            }
+        }
+    }
+
+    @Override
+    public void jumboLump(net.minecraft.server.level.ServerLevel level, double x, double y, double z, float radius, float vx, float vy, float vz,
+                          net.minecraft.world.level.block.state.BlockState block, int seed) {
+        JumboLumpFx lump = new JumboLumpFx((float) x, (float) y, (float) z, radius, vx, vy, vz,
+            net.minecraft.world.level.block.Block.getId(block), seed);
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(x, player.getY(), z) < 480.0 * 480.0 && NetApi.canSend(player, JumboLumpFx.TYPE)) {
+                NetApi.send(player, lump);
+            }
+        }
+    }
+
+    @Override
+    public void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                           int pusher, Vec3 at, float yaw, boolean film) {
+        if (NetApi.canSend(player, JumboStateFx.TYPE)) {
+            NetApi.send(player, new JumboStateFx(phase, world, sinceLock, sincePass, timeOut, pushed, pusher, at.x, at.y, at.z, yaw, film));
+        }
+    }
+
+    @Override
+    public void baldSky(ServerPlayer player, String world, double x, double z, double wide, int age) {
+        if (NetApi.canSend(player, BaldSkyFx.TYPE)) {
+            NetApi.send(player, new BaldSkyFx(world, x, z, wide, age));
+        }
+    }
+
+    @Override
+    public void proximaCmeSky(ServerPlayer player, String world, Vec3 target, long seed, int[] params, int since) {
+        if (NetApi.canSend(player, ProximaCmeSkyFx.TYPE)) {
+            NetApi.send(player, new ProximaCmeSkyFx(world, target, seed, params, since));
+        }
+    }
+
+    @Override
+    public void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
+        Spell.start(new ProximaCmeSpell(caster, target, seed, params, tuning));
+    }
+
+    @Override
+    public boolean proximaCmeRunning(ServerPlayer player) {
+        // 2026-12-17 (Fable, C3 review): until the film of the strike's own clock ends, not always the long one's
+        return Spell.onItsWay(PROXIMA_CME, player.getUUID(), ProximaCmeSpell.filmEnd(player.getUUID()));
+    }
+
+    @Override
+    public boolean rocheRunning(ServerPlayer player) {
+        // only while it is on its way: finishing its land after the strike (unloaded chunks) never holds the next cast (Codex C3)
+        return Spell.onItsWay(ROCHE, player.getUUID(), dev.ss05.halley.RochePlan.DURATION);
     }
 
     @Override
@@ -451,6 +578,40 @@ public final class TssLink implements StarLink {
         Carving.relightAll(level, loaded);
     }
 
+    /**
+     * Codex C22: RimuLib keeps a protected block where it stands but removes the block entity of everything above a
+     * column's new floor, so a command block lost its command (a chest in the tag, its things). Each column's floor stays
+     * at or above its highest protected block entity, which keeps it whole.
+     */
+    private static Excavation.Floor keepProtectedData(ServerLevel level, Excavation.Floor floor) {
+        it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.ints.Int2IntMap> byChunk =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        return (x, z) -> {
+            int f = floor.floor(x, z);
+            if (f == dev.ss05.halley.HalleyPlan.UNTOUCHED) {
+                return f;
+            }
+            long key = ChunkPos.asLong(x >> 4, z >> 4);
+            it.unimi.dsi.fastutil.ints.Int2IntMap columns = byChunk.get(key);
+            if (columns == null) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                if (chunk == null) {
+                    return f;
+                }
+                columns = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+                for (net.minecraft.world.level.block.entity.BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (dev.ss05.halley.world.Protected.is(entity.getBlockState())) {
+                        BlockPos at = entity.getBlockPos();
+                        columns.merge((at.getX() & 15) | (at.getZ() & 15) << 4, at.getY(), Math::max);
+                    }
+                }
+                byChunk.put(key, columns);
+            }
+            int column = (x & 15) | (z & 15) << 4;
+            return columns.containsKey(column) ? Math.max(f, columns.get(column)) : f;
+        };
+    }
+
     @Override
     public boolean spares(ServerLevel level, int x, int z) {
         return Bulwark.spares(level, x, z);
@@ -460,8 +621,9 @@ public final class TssLink implements StarLink {
     public Excavation excavate(ServerLevel level, Vec3 centre, double radius, Excavation.Floor floor,
                                Excavation.Surface surface, BlockPos spared, String name, int chunksPerTick,
                                Excavation.Loader loader) {
-        // keepsCores: the protected blocks (a "core", see install) stay where they are
-        Carving base = Carving.flatten(level, centre, radius, floor::floor, surface::at, spared)
+        // keepsCores: the protected blocks (a "core", see install) stay where they are, and what they hold too
+        Excavation.Floor kept = keepProtectedData(level, floor);
+        Carving base = Carving.flatten(level, centre, radius, kept::floor, surface::at, spared)
             .perTick(chunksPerTick)
             .keepsCores()
             .named(name);

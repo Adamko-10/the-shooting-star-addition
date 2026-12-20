@@ -9,9 +9,9 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
@@ -34,30 +34,43 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
 
-/** 1.21.11's render passes for the unchanged Proxima scene, including its deferred GUI image. */
-final class ProximaRender implements AutoCloseable {
+/** 1.21.11's render passes for Proxima, Roche, JuMBO and Proxima CME space scenes, including deferred GUI images. */
+public final class ProximaRender implements AutoCloseable {
+    public static final int KIND_PROXIMA = 0;
+    public static final int KIND_CME_DEEP = 1;
+    public static final int KIND_CME_ORBIT = 2;
+
     private static final Identifier IMAGE = HalleyAddon.id("proxima_film_frame");
     private static final Identifier[] EARTH = {
         HalleyAddon.id("textures/proxima/earth_day.png"), HalleyAddon.id("textures/proxima/earth_detail.png")
     };
     // Model-view, camera/time, sun/mode, parameters: the ProximaScene shader block.
     private static final int UNIFORM_SIZE = 64 + 3 * 16;
-    int mode;
-    int blend;
-    Vec3 sun = Vec3.ZERO;
-    final Vector4f params = new Vector4f();
+    public int kind;
+    public int mode;
+    public int blend;
+    public Vec3 sun = Vec3.ZERO;
+    public final Vector4f params = new Vector4f();
+    public Identifier tex0 = EARTH[0];
+    public Identifier tex1 = EARTH[1];
     private GpuBuffer uniforms;
     private PerspectiveProjectionMatrixBuffer projection;
     private Scene scene;
     private boolean world;
 
-    void beginWorld() {
+    public void beginWorld() {
         this.world = true;
+        this.kind = KIND_PROXIMA;
+        this.tex0 = EARTH[0];
+        this.tex1 = EARTH[1];
         preload();
     }
 
-    void beginFilm(int width, int height) {
+    public void beginFilm(int width, int height) {
         this.world = false;
+        this.kind = KIND_PROXIMA;
+        this.tex0 = EARTH[0];
+        this.tex1 = EARTH[1];
         preload();
         if (this.scene == null || !this.scene.ready() || this.scene.width != width || this.scene.height != height) {
             this.scene = new Scene(width, height);
@@ -67,14 +80,19 @@ final class ProximaRender implements AutoCloseable {
             this.scene.depth, 1.0);
     }
 
-    GpuBufferSlice projection(Matrix4f matrix) {
+    public void textures(Identifier t0, Identifier t1) {
+        this.tex0 = t0;
+        this.tex1 = t1;
+    }
+
+    public GpuBufferSlice projection(Matrix4f matrix) {
         if (this.projection == null) {
             this.projection = new PerspectiveProjectionMatrixBuffer("SA-04 Proxima film projection");
         }
         return this.projection.getBuffer(matrix);
     }
 
-    void draw(DynamicMesh mesh, VertexFormat.Mode topology, Matrix4f view, GpuBufferSlice proj, Vec3 eye, float time) {
+    public void draw(DynamicMesh mesh, VertexFormat.Mode topology, Matrix4f view, GpuBufferSlice proj, Vec3 eye, float time) {
         var device = RenderSystem.getDevice();
         if (this.uniforms == null || this.uniforms.isClosed()) {
             this.uniforms = device.createBuffer(() -> "SA-04 Proxima scene", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
@@ -92,18 +110,20 @@ final class ProximaRender implements AutoCloseable {
         GpuTextureView depth = this.world ? main.getDepthTextureView() : this.scene.depthView;
         try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "SA-04 Proxima", color,
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
-            pass.setPipeline(HalleyPipelines.proxima(this.blend, topology));
+            pass.setPipeline(HalleyPipelines.proxima(this.kind, this.blend, topology));
             pass.setUniform("Projection", proj);
             pass.setUniform("ProximaScene", this.uniforms);
-            for (int i = 0; i < EARTH.length; i++) {
-                AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(EARTH[i]);
-                pass.bindTexture("Sampler" + i, texture.getTextureView(), texture.getSampler());
+            if (this.kind == KIND_PROXIMA) {
+                AbstractTexture t0 = Minecraft.getInstance().getTextureManager().getTexture(this.tex0);
+                AbstractTexture t1 = Minecraft.getInstance().getTextureManager().getTexture(this.tex1);
+                pass.bindTexture("Sampler0", t0.getTextureView(), t0.getSampler());
+                pass.bindTexture("Sampler1", t1.getTextureView(), t1.getSampler());
             }
             mesh.draw(pass);
         }
     }
 
-    void present(GuiGraphics graphics) {
+    public void present(GuiGraphics graphics) {
         // The GUI is collected now and drawn later: put the scene between earlier overlays and its captions.
         graphics.nextStratum();
         graphics.blit(RenderPipelines.GUI_TEXTURED, IMAGE, 0, 0, 0.0F, -graphics.guiHeight(),
@@ -111,12 +131,16 @@ final class ProximaRender implements AutoCloseable {
         graphics.nextStratum();
     }
 
-    static void preload() {
+    public static void mipmap(Identifier id) {
         var textures = Minecraft.getInstance().getTextureManager();
+        if (!(textures.getTexture(id) instanceof EarthTexture)) {
+            textures.registerAndLoad(id, new EarthTexture(id));
+        }
+    }
+
+    public static void preload() {
         for (Identifier id : EARTH) {
-            if (!(textures.getTexture(id) instanceof EarthTexture)) {
-                textures.registerAndLoad(id, new EarthTexture(id));
-            }
+            mipmap(id);
         }
     }
 

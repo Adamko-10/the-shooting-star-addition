@@ -11,12 +11,14 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.ProximaPlan;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -36,29 +38,33 @@ import org.joml.Vector3f;
  * ({@code proxima_space}), a material per draw (its {@code Mode}). Earth is NASA's and Solar System Scope's imagery (art/make_earth.sh).
  */
 public final class ProximaCosmos {
+    public static final Identifier EARTH_DAY = HalleyAddon.id("textures/proxima/earth_day.png");
+    /** The land's relief, the city lights and the clouds, packed (art/make_earth.sh). */
+    public static final Identifier EARTH_DETAIL = HalleyAddon.id("textures/proxima/earth_detail.png");
     // the materials (proxima_space.fsh)
-    private static final int BACKDROP = 0;
-    private static final int STAR = 1;
-    private static final int PANEL = 2;
-    private static final int GLOW = 3;
-    private static final int BAND = 4;
-    private static final int EARTH = 5;
-    private static final int CLOUDS = 6;
-    private static final int AIR = 7;
-    private static final int GATE_DISC = 8;
-    private static final int SOLID = 10;
-    private static final int TILE = 11;
+    public static final int BACKDROP = 0;
+    public static final int STAR = 1;
+    public static final int PANEL = 2;
+    public static final int GLOW = 3;
+    public static final int BAND = 4;
+    public static final int EARTH = 5;
+    public static final int CLOUDS = 6;
+    public static final int AIR = 7;
+    public static final int GATE_DISC = 8;
+    public static final int SOLID = 10;
+    public static final int TILE = 11;
 
     /** The way the iris opens (out of the star toward the lens and the camera's side). */
     private static final Vec3 AXIS = new Vec3(0.55, 0.32, 4.6).normalize();
     private static final Vec3 LENS_CENTRE = AXIS.scale(2.35);
     private static final double SHELL = 1.55;
-    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
-    private static final Vec3 SUN = new Vec3(-1.0, 0.28, 0.55).normalize();
+    public static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
+    public static final Vec3 SUN = new Vec3(-1.0, 0.28, 0.55).normalize();
+    // 2026-12-17 (Fable, C3, round 3): the gate's place, the beam's way in and the spot are open to the package: SA-04B hangs the same gate there
     /** Where the gate hangs before Earth, and where the beam comes in from. */
-    private static final Vec3 GATE = new Vec3(0.62, 0.46, 2.15);
+    static final Vec3 GATE = new Vec3(0.62, 0.46, 2.15);
     /** Where the wave streaks in from: high on the right, so the refocused beam (down to the left) reads apart from it. */
-    private static final Vec3 BEAM_FROM = GATE.add(new Vec3(1.5, 1.7, 0.2).normalize().scale(30.0));
+    static final Vec3 BEAM_FROM = GATE.add(new Vec3(1.5, 1.7, 0.2).normalize().scale(30.0));
     /** The caster's spot on Earth (the orbit shot starts over it; the gate's refocused wave lands on it). */
     private static final Vec3 SPOT = new Vec3(-0.62, 0.62, 0.48).normalize();
     /** The film's moments in seconds (ProximaPlan's ticks / 20). */
@@ -87,20 +93,22 @@ public final class ProximaCosmos {
     /** Earth's turn, so the Atlantic, Europe and Africa face the camera (as in the previz). */
     private static final double EARTH_TURN = -1.95;
 
+    // 2026-12-17 (Fable, C3): the sphere's shapes are open to the package: SA-04B's film (ProximaCmeCosmos) draws this very sphere
+    // (Adam: "it has to look identical to the SA-04A one"), so it reads them from here instead of keeping copies that could drift apart
     /** The Dyson sphere's panels: an icosphere's faces (20 x 7 x 7 = 980), corners a, b, c and a number of their own. */
-    private static final Vec3[][] PANELS;
-    private static final float[] PANEL_SEED;
+    static final Vec3[][] PANELS;
+    static final float[] PANEL_SEED;
     /** Prominences: a quadratic arc off the limb each (from, over, to), how thick, its own phase. */
-    private static final Vec3[][] PROMINENCES;
-    private static final double[] PROMINENCE_WIDTH;
-    private static final double[] PROMINENCE_PHASE;
+    static final Vec3[][] PROMINENCES;
+    static final double[] PROMINENCE_WIDTH;
+    static final double[] PROMINENCE_PHASE;
     /** The lens's hex tiles: where each starts on the shell, where it locks in, when it sets off. */
-    private static final Vec3[] TILE_START;
-    private static final Vec3[] TILE_END;
-    private static final double[] TILE_DELAY;
+    static final Vec3[] TILE_START;
+    static final Vec3[] TILE_END;
+    static final double[] TILE_DELAY;
 
     private static final ProximaRender shader = new ProximaRender();
-    private record Mesh(DynamicMesh geometry, VertexFormat.Mode topology) {
+    public record Mesh(DynamicMesh geometry, VertexFormat.Mode topology) {
     }
     @Nullable
     private static Mesh starMesh;
@@ -115,6 +123,16 @@ public final class ProximaCosmos {
     private ProximaCosmos() {
     }
 
+    /** The space scenes' renderer: SA-03A Roche, SA-03B JuMBO and SA-04B Proxima CME draw with it too. */
+    public static ProximaRender shader() {
+        return shader;
+    }
+
+    /** The backdrop's warp (stars drawn out into streaks, 0-1) and the camera's heading, for another film's scene. */
+    public static void backdropFrame(Vec3 forward, double streaks) {
+        heading = forward;
+        warp = streaks;
+    }
 
     /** How high over Earth (in its radii) the orbit shot is, {@code q} of the way through it. */
     public static double altitude(double q) {
@@ -187,51 +205,25 @@ public final class ProximaCosmos {
         Vec3 y = z.cross(x).normalize();
         double spin = t * 0.15;
         // its panels unfolding into a ring, facing the land
+        // 2026-12-17 (Fable, C3, round 3): drawn by the one gate below, which SA-04B's film and sky draw too (the same numbers as before)
+        Gate gate = new Gate(Vec3.ZERO, x, y, z, 1.0, spin, t - T_LENS, open, 1.0);
         opaque();
         set(program, p, SOLID, 0.0F, 0.0F, 0.0F, 0.0F);
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        Vec3[][] seamLines = new Vec3[16][];
-        for (int i = 0; i < 16; i++) {
-            double grow = smooth((t - T_LENS - 0.1 - i * 0.02) / 0.3);
-            if (grow <= 0.001) {
-                continue;
-            }
-            double a = i / 16.0 * Math.PI * 2.0 + spin;
-            Vec3 out = x.scale(Math.cos(a)).add(y.scale(Math.sin(a)));
-            Vec3 along = y.scale(Math.cos(a)).subtract(x.scale(Math.sin(a)));
-            double fold = (1.0 - open) * 1.4;
-            Vec3 radial = out.scale(Math.cos(fold)).add(z.scale(-Math.sin(fold)));
-            Vec3 centre = out.scale(0.39 + 0.12 * (1.0 - open));
-            Vec3 hx = radial.scale(0.065 * grow);
-            Vec3 hy = along.scale(0.025 * grow);
-            Vec3 n = radial.cross(along).normalize();
-            vertex(b, centre.subtract(hx).subtract(hy), 0.0F, 0.0F, 0x1C1A1F, 1.0F, n);
-            vertex(b, centre.add(hx).subtract(hy), 1.0F, 0.0F, 0x1C1A1F, 1.0F, n);
-            vertex(b, centre.add(hx).add(hy), 1.0F, 1.0F, 0x1C1A1F, 1.0F, n);
-            vertex(b, centre.subtract(hx).add(hy), 0.0F, 1.0F, 0x1C1A1F, 1.0F, n);
-            seamLines[i] = new Vec3[]{centre.subtract(hx).subtract(hy), centre.add(hx).subtract(hy)};
-        }
+        Vec3[][] seamLines = gatePlates(b, gate, GATE_PLATE);
         draw(program, p, b);
         additive();
         b = begin(VertexFormat.Mode.QUADS);
-        for (Vec3[] line : seamLines) {
-            if (line != null) {
-                band(b, p, line, 0.006, 0xFF6090, 1.0F, 1.0);
-            }
-        }
+        gateSeams(b, p, gate, seamLines);
         // its ring, glowing brighter as the star's power gathers far away
-        band(b, p, circle(Vec3.ZERO, x, y, 0.34, 128), 0.024, 0xFF4D80, (float) (open * (0.55 + 0.45 * charge)), 1.0);
+        gateRing(b, p, gate, (float) (open * (0.55 + 0.45 * charge)));
         set(program, p, BAND, (float) (1.3 + 1.7 * charge), 0.0F, 0.0F, 0.0F);
         draw(program, p, b);
         // its disc of plasma once the shot is in
         double disc = smooth((t - CATCH) / 0.25) * (1.0 - smooth((t - T_FLASH - 0.2) / 0.3));
         if (disc > 0.002) {
             b = begin(VertexFormat.Mode.QUADS);
-            double r = 0.33;
-            vertex(b, x.scale(-r).subtract(y.scale(r)), -1.0F, -1.0F, 0xFFFFFF, 1.0F, z);
-            vertex(b, x.scale(r).subtract(y.scale(r)), 1.0F, -1.0F, 0xFFFFFF, 1.0F, z);
-            vertex(b, x.scale(r).add(y.scale(r)), 1.0F, 1.0F, 0xFFFFFF, 1.0F, z);
-            vertex(b, x.scale(-r).add(y.scale(r)), -1.0F, 1.0F, 0xFFFFFF, 1.0F, z);
+            gateDisc(b, gate);
             set(program, p, GATE_DISC, (float) (0.6 * disc), 0.0F, 0.0F, 0.0F);
             draw(program, p, b);
         }
@@ -263,8 +255,74 @@ public final class ProximaCosmos {
         draw(program, p, b);
     }
 
+    // ---- The gate itself (2026-12-17, Fable, C3, round 3: pulled out of skyGate() and earth(), which drew it twice alike, so that SA-04B
+    //      draws this very gate and not a model of its own; Adam: "use the same model for everything ... especially the gate"). -------
+
+    /** Its plates' dark metal. */
+    static final int GATE_PLATE = 0x1C1A1F;
+
+    /**
+     * One gate: its middle, its plane's x and y and the way it faces (z), how big (its ring is 0.34 of it across its radius), how far it
+     * has turned (radians), the seconds since its plates started to come, how far it has unfolded (0 to 1), and {@code keep}: 1, and to 0
+     * as its plates shrink away again (SA-04B's, after its impact).
+     */
+    record Gate(Vec3 centre, Vec3 x, Vec3 y, Vec3 z, double size, double spin, double since, double open, double keep) {
+    }
+
+    /** Its 16 plates (SOLID, the vertex colour {@code rgb}); gives back each one's seam for {@link #gateSeams} (null: not there yet). */
+    static Vec3[][] gatePlates(BufferBuilder b, Gate g, int rgb) {
+        Vec3[][] seamLines = new Vec3[16][];
+        for (int i = 0; i < 16; i++) {
+            double grow = smooth((g.since() - 0.1 - i * 0.02) / 0.3) * g.keep();
+            if (grow <= 0.001) {
+                continue;
+            }
+            double a = i / 16.0 * Math.PI * 2.0 + g.spin();
+            Vec3 out = g.x().scale(Math.cos(a)).add(g.y().scale(Math.sin(a)));
+            Vec3 along = g.y().scale(Math.cos(a)).subtract(g.x().scale(Math.sin(a)));
+            // folded out of the gate's plane until it opens
+            double fold = (1.0 - g.open()) * 1.4;
+            Vec3 radial = out.scale(Math.cos(fold)).add(g.z().scale(-Math.sin(fold)));
+            Vec3 centre = g.centre().add(out.scale((0.39 + 0.12 * (1.0 - g.open())) * g.size()));
+            Vec3 hx = radial.scale(0.065 * g.size() * grow);
+            Vec3 hy = along.scale(0.025 * g.size() * grow);
+            Vec3 n = radial.cross(along).normalize();
+            vertex(b, centre.subtract(hx).subtract(hy), 0.0F, 0.0F, rgb, 1.0F, n);
+            vertex(b, centre.add(hx).subtract(hy), 1.0F, 0.0F, rgb, 1.0F, n);
+            vertex(b, centre.add(hx).add(hy), 1.0F, 1.0F, rgb, 1.0F, n);
+            vertex(b, centre.subtract(hx).add(hy), 0.0F, 1.0F, rgb, 1.0F, n);
+            seamLines[i] = new Vec3[]{centre.subtract(hx).subtract(hy), centre.add(hx).subtract(hy)};
+        }
+        return seamLines;
+    }
+
+    /** The lit seam along each plate (BAND). */
+    static void gateSeams(BufferBuilder b, Pass p, Gate g, Vec3[][] seamLines) {
+        for (Vec3[] line : seamLines) {
+            if (line != null) {
+                band(b, p, line, 0.006 * g.size(), 0xFF6090, 1.0F, 1.0);
+            }
+        }
+    }
+
+    /** Its glowing ring (BAND). */
+    static void gateRing(BufferBuilder b, Pass p, Gate g, float alpha) {
+        band(b, p, circle(g.centre(), g.x(), g.y(), 0.34 * g.size(), 128), 0.024 * g.size(), 0xFF4D80, alpha, 1.0);
+    }
+
+    /** Its disc of plasma (GATE_DISC). */
+    static void gateDisc(BufferBuilder b, Gate g) {
+        double r = 0.33 * g.size();
+        Vec3 x = g.x().scale(r);
+        Vec3 y = g.y().scale(r);
+        vertex(b, g.centre().subtract(x).subtract(y), -1.0F, -1.0F, 0xFFFFFF, 1.0F, g.z());
+        vertex(b, g.centre().add(x).subtract(y), 1.0F, -1.0F, 0xFFFFFF, 1.0F, g.z());
+        vertex(b, g.centre().add(x).add(y), 1.0F, 1.0F, 0xFFFFFF, 1.0F, g.z());
+        vertex(b, g.centre().subtract(x).add(y), -1.0F, 1.0F, 0xFFFFFF, 1.0F, g.z());
+    }
+
     /** The scene's camera for one frame, and what it needs to turn things to face it. */
-    private record Pass(Matrix4f view, GpuBufferSlice proj, Vec3 eye, Vec3 right, Vec3 up, float time) {
+    public record Pass(Matrix4f view, GpuBufferSlice proj, Vec3 eye, Vec3 right, Vec3 up, float time) {
     }
 
     /** From the film's overlay pass, before its captions: the space shots, over everything (only while the film shows). */
@@ -594,7 +652,7 @@ public final class ProximaCosmos {
      * The shot's head: a white-hot core stretched back along its path in a pink corona, a double helix of plasma
      * spinning round its tail, a cone of rings trailing it, sparks shed behind. {@code size}: its length (scene units).
      */
-    private static void bolt(ProximaRender program, Pass p, Vec3 head, Vec3 dir, double size, double t) {
+    static void bolt(ProximaRender program, Pass p, Vec3 head, Vec3 dir, double size, double t) {
         Vec3 u = dir.cross(Math.abs(dir.y) < 0.9 ? UP : new Vec3(1.0, 0.0, 0.0)).normalize();
         Vec3 v = dir.cross(u).normalize();
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
@@ -651,38 +709,14 @@ public final class ProximaCosmos {
         double spin = t * 0.15;
         boolean gateShown = t >= T_EARTH;
         BufferBuilder seams = null;
+        Gate gate = new Gate(GATE, x, y, z, size, spin, t - T_EARTH, gateOpen, 1.0);
         if (gateShown) {
             set(program, p, SOLID, 0.0F, 0.0F, 0.0F, 0.0F);
             BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-            Vec3[][] seamLines = new Vec3[16][];
-            for (int i = 0; i < 16; i++) {
-                double grow = smooth((t - T_EARTH - 0.1 - i * 0.02) / 0.3);
-                if (grow <= 0.001) {
-                    continue;
-                }
-                double a = i / 16.0 * Math.PI * 2.0 + spin;
-                Vec3 out = x.scale(Math.cos(a)).add(y.scale(Math.sin(a)));
-                Vec3 along = y.scale(Math.cos(a)).subtract(x.scale(Math.sin(a)));
-                // folded out of the gate's plane until it opens
-                double fold = (1.0 - gateOpen) * 1.4;
-                Vec3 radial = out.scale(Math.cos(fold)).add(z.scale(-Math.sin(fold)));
-                Vec3 centre = GATE.add(out.scale((0.39 + 0.12 * (1.0 - gateOpen)) * size));
-                Vec3 hx = radial.scale(0.065 * size * grow);
-                Vec3 hy = along.scale(0.025 * size * grow);
-                Vec3 n = radial.cross(along).normalize();
-                vertex(b, centre.subtract(hx).subtract(hy), 0.0F, 0.0F, 0x1C1A1F, 1.0F, n);
-                vertex(b, centre.add(hx).subtract(hy), 1.0F, 0.0F, 0x1C1A1F, 1.0F, n);
-                vertex(b, centre.add(hx).add(hy), 1.0F, 1.0F, 0x1C1A1F, 1.0F, n);
-                vertex(b, centre.subtract(hx).add(hy), 0.0F, 1.0F, 0x1C1A1F, 1.0F, n);
-                seamLines[i] = new Vec3[]{centre.subtract(hx).subtract(hy), centre.add(hx).subtract(hy)};
-            }
+            Vec3[][] seamLines = gatePlates(b, gate, GATE_PLATE);
             draw(program, p, b);
             seams = begin(VertexFormat.Mode.QUADS);
-            for (Vec3[] line : seamLines) {
-                if (line != null) {
-                    band(seams, p, line, 0.006 * size, 0xFF6090, 1.0F, 1.0);
-                }
-            }
+            gateSeams(seams, p, gate, seamLines);
         }
         if (seams != null) {
             additive();
@@ -703,18 +737,13 @@ public final class ProximaCosmos {
 
         // the gate's ring, and its disc of plasma once the beam is in
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
-        band(b, p, circle(GATE, x, y, 0.34 * size, 128), 0.024 * size, 0xFF4D80, (float) gateOpen, 1.0);
+        gateRing(b, p, gate, (float) gateOpen);
         set(program, p, BAND, 1.3F, 0.0F, 0.0F, 0.0F);
         draw(program, p, b);
         double disc = smooth((t - CATCH) / 0.25) * (1.0 - smooth((t - T_EARTH - 1.85) / 0.2));
         if (disc > 0.002) {
             b = begin(VertexFormat.Mode.QUADS);
-            double r = 0.33 * size;
-            Vec3 n = z;
-            vertex(b, GATE.subtract(x.scale(r)).subtract(y.scale(r)), -1.0F, -1.0F, 0xFFFFFF, 1.0F, n);
-            vertex(b, GATE.add(x.scale(r)).subtract(y.scale(r)), 1.0F, -1.0F, 0xFFFFFF, 1.0F, n);
-            vertex(b, GATE.add(x.scale(r)).add(y.scale(r)), 1.0F, 1.0F, 0xFFFFFF, 1.0F, n);
-            vertex(b, GATE.subtract(x.scale(r)).add(y.scale(r)), -1.0F, 1.0F, 0xFFFFFF, 1.0F, n);
+            gateDisc(b, gate);
             set(program, p, GATE_DISC, (float) (0.6 * disc), 0.0F, 0.0F, 0.0F);
             draw(program, p, b);
         }
@@ -789,7 +818,8 @@ public final class ProximaCosmos {
     // ---- Shared parts. ----------------------------------------------------------------------------------------------
 
     /** The deep sky: a cube round the camera, every pixel lit by the way it looks. */
-    private static void backdrop(ProximaRender program, Pass p, float nebula, float stars) {
+    public static void backdrop(ProximaRender program, Pass p, float nebula, float stars) {
+        program.kind = ProximaRender.KIND_PROXIMA;
         program.blend = 3;
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
         double s = 40.0;
@@ -823,7 +853,7 @@ public final class ProximaCosmos {
         return v.yRot((float) (t * 0.03));
     }
 
-    private static Vec3[] circle(Vec3 centre, Vec3 u, Vec3 v, double radius, int n) {
+    public static Vec3[] circle(Vec3 centre, Vec3 u, Vec3 v, double radius, int n) {
         Vec3[] points = new Vec3[n + 1];
         for (int i = 0; i <= n; i++) {
             double a = i / (double) n * Math.PI * 2.0;
@@ -833,7 +863,7 @@ public final class ProximaCosmos {
     }
 
     /** A band through the points, {@code width} across, turned to face the camera; uv.y runs along it ({@code perUnit} a block). */
-    private static void band(BufferBuilder b, Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
+    public static void band(BufferBuilder b, Pass p, Vec3[] points, double width, int rgb, float alpha, double perUnit) {
         if (alpha <= 0.002F || points.length < 2) {
             return;
         }
@@ -866,7 +896,7 @@ public final class ProximaCosmos {
     }
 
     /** A soft round glow {@code width} across, facing the camera. */
-    private static void glow(BufferBuilder b, Pass p, Vec3 centre, double width, int rgb, float alpha) {
+    public static void glow(BufferBuilder b, Pass p, Vec3 centre, double width, int rgb, float alpha) {
         if (alpha <= 0.002F) {
             return;
         }
@@ -900,21 +930,21 @@ public final class ProximaCosmos {
         return starMesh;
     }
 
-    private static Mesh earthMesh() {
+    public static Mesh earthMesh() {
         if (earthMesh == null) {
             earthMesh = upload(sphere(1.0, 80, 160, EARTH_TURN));
         }
         return earthMesh;
     }
 
-    private static Mesh cloudMesh() {
+    public static Mesh cloudMesh() {
         if (cloudMesh == null) {
             cloudMesh = upload(sphere(1.008, 80, 160, EARTH_TURN));
         }
         return cloudMesh;
     }
 
-    private static Mesh airMesh() {
+    public static Mesh airMesh() {
         if (airMesh == null) {
             airMesh = upload(sphere(1.06, 48, 96, 0.0));
         }
@@ -922,7 +952,7 @@ public final class ProximaCosmos {
     }
 
     /** A sphere on the origin, mapped like an equirectangular image (north at the top), turned {@code turn} about the axis. */
-    private static MeshData sphere(double radius, int rows, int columns, double turn) {
+    public static MeshData sphere(double radius, int rows, int columns, double turn) {
         BufferBuilder b = begin(VertexFormat.Mode.QUADS);
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < columns; j++) {
@@ -943,7 +973,7 @@ public final class ProximaCosmos {
         return b.buildOrThrow();
     }
 
-    private static Mesh upload(MeshData mesh) {
+    public static Mesh upload(MeshData mesh) {
         DynamicMesh buffer = new DynamicMesh("SA-04 Proxima sphere");
         VertexFormat.Mode topology = mesh.drawState().mode();
         buffer.upload(mesh);
@@ -955,26 +985,32 @@ public final class ProximaCosmos {
         ProximaRender.preload();
     }
 
+    /** Ensures Earth's images have their runtime mipmaps ready. */
+    public static void textures() {
+        ProximaRender.preload();
+    }
+
     // ---- Drawing. ---------------------------------------------------------------------------------------------------
 
-    private static BufferBuilder begin(VertexFormat.Mode mode) {
+    public static BufferBuilder begin(VertexFormat.Mode mode) {
         return Tesselator.getInstance().begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
     }
 
-    private static void vertex(BufferBuilder b, Vec3 at, float u, float v, int rgb, float alpha, Vec3 n) {
+    public static void vertex(BufferBuilder b, Vec3 at, float u, float v, int rgb, float alpha, Vec3 n) {
         b.addVertex((float) at.x, (float) at.y, (float) at.z)
             .setUv(u, v)
             .setColor((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, Mth.clamp(alpha, 0.0F, 1.0F))
             .setNormal((float) n.x, (float) n.y, (float) n.z);
     }
 
-    private static void set(ProximaRender program, Pass p, int mode, float a, float b, float c, float d) {
+    public static void set(ProximaRender program, Pass p, int mode, float a, float b, float c, float d) {
+        program.kind = ProximaRender.KIND_PROXIMA;
         program.mode = mode;
         program.sun = SUN;
         program.params.set(a, b, c, d);
     }
 
-    private static void draw(ProximaRender program, Pass p, BufferBuilder b) {
+    public static void draw(ProximaRender program, Pass p, BufferBuilder b) {
         MeshData mesh = b.build();
         if (mesh != null) {
             VertexFormat.Mode topology = mesh.drawState().mode();
@@ -984,20 +1020,36 @@ public final class ProximaCosmos {
         }
     }
 
-    private static void draw(ProximaRender program, Pass p, Mesh buffer) {
+    public static void draw(ProximaRender program, Pass p, Mesh buffer) {
         program.draw(buffer.geometry(), buffer.topology(), p.view(), p.proj(), p.eye(), p.time());
     }
 
-    private static void opaque() {
+    public static void opaque() {
         shader.blend = 0;
     }
 
-    private static void additive() {
+    public static void additive() {
         shader.blend = 1;
     }
 
-    private static void blended() {
+    public static void blended() {
         shader.blend = 2;
+    }
+
+    public static void screen() {
+        shader.blend = 4;
+    }
+
+    public static void darken() {
+        shader.blend = 5;
+    }
+
+    public static void screenNoDepth() {
+        shader.blend = 6;
+    }
+
+    public static void additiveNoDepth() {
+        shader.blend = 7;
     }
 
     /** Release the scene's buffers when leaving a world; textures remain owned by the texture manager. */

@@ -7,16 +7,16 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Client to server: the player's own switches in the Stellar Remote's menu that the server acts on: no cooldown (see
- * {@code NoCooldown}), where the evac takes them (true: straight up; see {@code Evac}) and Luna's Epic mode ({@code EpicMode}); and whether their game has Stellar Quartet ({@code StellarQuartet}).
+ * Client to server: the player's own switches in the Stellar Remote's menu that the server acts on.
  */
-public record ChoicePayload(boolean noCooldown, boolean evacLift, boolean epic, boolean quartet) implements CustomPacketPayload {
-    // Fabric has no channel versions: a new name for each new layout (main: registrar version 4), so a game with an
-    // older addon on the other side just doesn't send it
-    public static final Type<ChoicePayload> TYPE = new Type<>(HalleyAddon.id("choice_v4"));
-    public static final StreamCodec<ByteBuf, ChoicePayload> CODEC = StreamCodec.composite(
-        ByteBufCodecs.BOOL, ChoicePayload::noCooldown, ByteBufCodecs.BOOL, ChoicePayload::evacLift, ByteBufCodecs.BOOL,
-        ChoicePayload::epic, ByteBufCodecs.BOOL, ChoicePayload::quartet, ChoicePayload::new);
+public record ChoicePayload(boolean noCooldown, boolean evacLift, boolean epic, boolean quartet, boolean sa03Jumbo,
+                            boolean sa04Cme, boolean extended) implements CustomPacketPayload {
+    public static final Type<ChoicePayload> TYPE = new Type<>(HalleyAddon.id("choice_v7"));
+    public static final StreamCodec<ByteBuf, ChoicePayload> CODEC = ByteBufCodecs.BYTE.map(
+        bits -> new ChoicePayload((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0,
+            (bits & 16) != 0, (bits & 32) != 0, (bits & 64) != 0),
+        p -> (byte) ((p.noCooldown ? 1 : 0) | (p.evacLift ? 2 : 0) | (p.epic ? 4 : 0) | (p.quartet ? 8 : 0)
+            | (p.sa03Jumbo ? 16 : 0) | (p.sa04Cme ? 32 : 0) | (p.extended ? 64 : 0)));
 
     @Override
     public Type<ChoicePayload> type() {

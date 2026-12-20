@@ -95,7 +95,7 @@ public final class HalleySky {
         current = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || (HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
-            && !ProximaFx.auroras())
+            && !ProximaFx.auroras() && !dev.ss05.halley.client.proxima.ProximaCmeAfter.painted())
             || !HalleyClientConfig.sky()) {
             return;
         }
@@ -133,6 +133,23 @@ public final class HalleySky {
             if (aurora != null && aurora.visible()) {
                 best = aurora;
                 bestStrength = aurora.aurora() * 0.2F;
+            }
+        }
+        // 2026-12-17 (Fable, C3): the CME's sky, and the auroras after it
+        if (best == null && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME)) {
+            SkyLook aurora = dev.ss05.halley.client.proxima.ProximaCmeFx.aurora(partial, camera);
+            if (aurora != null && aurora.visible()) {
+                best = aurora;
+                bestStrength = aurora.aurora() * 0.2F;
+            }
+        }
+        for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+            SkyLook look = fx.finished(partial) || !dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.PROXIMA_CME) ? null
+                : fx.sky(partial, camera);
+            float strength = look == null ? 0.0F : look.cover() + look.flash() + look.cometGlow() * 0.1F;
+            if (look != null && look.visible() && strength >= bestStrength) {
+                best = look;
+                bestStrength = strength;
             }
         }
         for (ProximaFx fx : ProximaFx.active()) {
@@ -472,21 +489,52 @@ public final class HalleySky {
      */
     public static void addLayers(EnvironmentAttributeSystem.Builder layers) {
         layers.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR, (value, tick) -> {
+            float out = value;
             float dark = darkLand();
-            return dark <= 0.0F ? value : Mth.lerp(dark, value, Math.min(value, NIGHT_LIGHT));
+            if (dark > 0.0F) {
+                out = Mth.lerp(dark, out, Math.min(out, NIGHT_LIGHT));
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                float shade = dev.ss05.halley.client.roche.RocheRings.shade(mc.level, 0.0F);
+                if (shade > 0.0F) {
+                    out *= 1.0F - shade;
+                }
+            }
+            float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+            if (windUp > 0.0F) {
+                out *= 1.0F - windUp;
+            }
+            return out;
         });
         layers.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_COLOR, (value, tick) -> {
+            int out = value;
             float dark = darkLand();
-            return dark <= 0.0F ? value : ARGB.srgbLerp(dark, value, NIGHT_TINT);
+            if (dark > 0.0F) {
+                out = ARGB.srgbLerp(dark, out, NIGHT_TINT);
+            }
+            float red = dev.ss05.halley.client.jumbo.JumboFx.landRed(0.0F);
+            if (red > 0.0F) {
+                out = ARGB.srgbLerp(red * 0.45F, out, ARGB.colorFromFloat(1.0F, 0.85F, 0.25F, 0.18F));
+            }
+            float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+            if (windUp > 0.0F) {
+                out = ARGB.srgbLerp(windUp, out, 0xFF000000);
+            }
+            return out;
         });
         layers.addTimeBasedLayer(EnvironmentAttributes.CLOUD_COLOR, (value, tick) -> {
+            int c = value;
             SkyLook look = current;
-            if (look == null) {
-                return value;
+            if (look != null) {
+                c = ARGB.srgbLerp(look.night(), c, look.palette() == SkyLook.PALETTE_PROXIMA
+                    ? ARGB.colorFromFloat(1.0F, 0.75F, 0.28F, 0.22F) : NIGHT_CLOUDS);
+                c = ARGB.srgbLerp(look.veil() * 0.4F, c, ICY_CLOUDS);
             }
-            int c = ARGB.srgbLerp(look.night(), value, look.palette() == SkyLook.PALETTE_PROXIMA
-                ? ARGB.colorFromFloat(1.0F, 0.75F, 0.28F, 0.22F) : NIGHT_CLOUDS);
-            c = ARGB.srgbLerp(look.veil() * 0.4F, c, ICY_CLOUDS);
+            float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+            if (windUp > 0.0F) {
+                c = ARGB.srgbLerp(windUp, c, 0xFF000000);
+            }
             return ARGB.color(ARGB.alpha(value), c);
         });
     }

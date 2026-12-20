@@ -17,6 +17,8 @@ public record StrikeFx(int skill, int casterId, Vec3 origin, Vec3 target, float 
                        float power, float speed) implements CustomPacketPayload {
     /** The caster plays their films for everyone near the strike (the same bit as The Shooting Star's packet). */
     public static final int FLAG_FOR_EVERYONE = 8;
+    /** Ours only (taken off before The Shooting Star sees it): the strike is its family's second variant (JuMBO on SA-03, the CME on SA-04). */
+    public static final int FLAG_VARIANT_B = 16;
 
     public static final Type<StrikeFx> TYPE = new Type<>(HalleyAddon.id("strike_fx"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StrikeFx> CODEC = StreamCodec.of(
