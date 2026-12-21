@@ -241,6 +241,7 @@ public final class ProximaCmeHeavens {
                 }
                 return;
             }
+            ProximaCosmos.settleBlend();
             RenderSystem.disableCull();
             try {
                 for (int i = 0; i < sights.size(); i++) {
@@ -1163,9 +1164,12 @@ public final class ProximaCmeHeavens {
         turn.pushPose();
         turn.mulPoseMatrix(v.view());
         RenderSystem.applyModelViewMatrix();
-        HalleyRenderTypes.PACK_GLOW.end(out, RenderSystem.getVertexSorting());
-        turn.popPose();
-        RenderSystem.applyModelViewMatrix();
+        try {
+            HalleyRenderTypes.PACK_GLOW.end(out, RenderSystem.getVertexSorting());
+        } finally {
+            turn.popPose();
+            RenderSystem.applyModelViewMatrix();
+        }
     }
 
     private static void packedStar(GlowBatch batch, ProximaCmeAfter.Sight sight, Look look, View v) {

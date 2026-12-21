@@ -1,6 +1,7 @@
 package dev.ss05.halley.client.proxima;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -396,7 +397,23 @@ public final class ProximaCosmos {
         out.color(c, c, c, c).endVertex();
     }
 
+    /** Blending off, and the blend all of the game's own 1.20.1 shaders carry (the one in our four shaders' JSONs too). */
+    private static final BlendMode BLEND_OFF = new BlendMode();
+    private static final BlendMode BLEND_OF_THE_GAME = new BlendMode(770, 771, 32774); // SRC_ALPHA, ONE_MINUS_SRC_ALPHA, add
+
+    /**
+     * Makes the game's blend the last one applied, whatever was drawn before (another mod's shader without a blend, or our own glow
+     * shader after one). Minecraft 1.20.1 skips a shader's blend only when it equals the last one applied; otherwise it would force
+     * its factors over ours, and this shader's light, which has a full alpha, would come out as black boxes. Blending is left on:
+     * set the state after it.
+     */
+    static void settleBlend() {
+        BLEND_OFF.apply();
+        BLEND_OF_THE_GAME.apply();
+    }
+
     private static void drawSkyGate(ShaderInstance program, Pass pass, Vec3 ground) {
+        settleBlend();
         RenderSystem.disableCull();
         try {
             skyGate(program, pass, pass.time(), ground);
