@@ -63,7 +63,7 @@ float noise(vec2 p) {
                mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-float noise3(vec3 p) {
+float vnoise3(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
     vec3 u = f * f * (3.0 - 2.0 * f);
@@ -82,7 +82,7 @@ float fbm3(vec3 p) {
     float sum = 0.0;
     float amp = 0.55;
     for (int i = 0; i < 3; i++) {
-        sum += noise3(p) * amp;
+        sum += vnoise3(p) * amp;
         p = p * 2.07 + vec3(11.3, 5.1, 7.7);
         amp *= 0.5;
     }
