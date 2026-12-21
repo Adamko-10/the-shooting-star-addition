@@ -3,10 +3,18 @@
 # "### " a group inside a version, "- " a line. Lines starting with "# " are comments.
 # Keep the lines short and plain: players skim. A line too long for the panel wraps.
 # The first "## " version is the newest: when it changes, the plate's What's new bar shows NEW until it is opened.
-# Before a release: update the version's note (2.0.0 was written from main before it came out).
+# Before a release: update the version's note.
+
+## 2.0.1
+> for The Shooting Star 1.6.1
+- What's new: this page (Tab in the remote's menu).
+- The power slider's size hint shows the server's sizes.
+- The plate's title no longer runs into "collapse".
+- Minecraft 1.20.1: no more solid squares round Proxima's star and other glows.
+- JuMBO's last texts say REPEL now.
 
 ## 2.0.0
-> not out yet
+> for The Shooting Star 1.6.1
 ### SA-03A · Roche
 - A rogue ice world crosses Earth's Roche limit and is torn apart into a ring.
 - Its burning pieces rain down round your mark, big ones with impact frames.
@@ -19,13 +27,22 @@
 - A shockwave from the west, then a storm: wind, tornadoes, racing clouds.
 - Trees uprooted, mountains torn apart, glowing fissures, the land stripped far out.
 - The sea pulls back from the shore, then surges in over the land.
-- The remote freezes JuMBO in time. L on its card lets it pass.
+- The remote freezes JuMBO in time. REPEL (H, then L) shoves it away.
+- REPEL has its own film: a shock wave rolls round the world, the day turns again.
 - With Distant Horizons, its far land waits so the damage comes faster (a setting).
 ### SA-03: one row, two skills
 - Roche and JuMBO share one row and one key (V). G on its card switches them.
 - Each keeps its own sliders. The remote's screen shows SA-3A or SA-3B.
+### SA-04B · Proxima CME
+- Proxima's Dyson sphere squeezes the star until it throws a coronal mass ejection.
+- It comes through a gate over your mark: a wall of fire, a shock wave, charred land.
+- Shares the SA-04 row with the solar flare. G on its card switches them.
+- SA-04A's title card reads SOLAR FLARE now.
+### Films
+- Extended cutscenes (;): the long cuts with extra shots.
+- Educational mode ('): short science notes during the films.
 ### Also new
-- What's new: this page (Tab in the remote's menu).
+- Over 44 new sounds, made from real recordings.
 - Holding right-click casts once now. Hold to cast on the plate brings the old way back.
 - Megalophobia mode (9 on Roche's and JuMBO's cards): they stay small in the sky.
 - Every SA skill works with shader packs (Complementary).
