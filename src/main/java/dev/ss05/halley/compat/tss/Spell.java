@@ -107,6 +107,19 @@ abstract class Spell {
         return null;
     }
 
+    /**
+     * Whether this player's game can start this strike part-way, so that {@link #lateTargets} may go to them. The skills whose
+     * late start came with 2.0.1 ask {@link #knowsLateStart}: an older game would play the whole strike from its first tick.
+     */
+    protected boolean lateFor(ServerPlayer player) {
+        return true;
+    }
+
+    /** Whether this player's addon is 2.0.1 or newer: only then do both sides speak the same version of our settings channel. */
+    protected static boolean knowsLateStart(ServerPlayer player) {
+        return player.connection.hasChannel(dev.ss05.halley.net.SettingsPayload.TYPE);
+    }
+
     /** Who has been sent this strike's effect and is still in its world. */
     private final java.util.Set<ServerPlayer> told = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -117,16 +130,17 @@ abstract class Spell {
         }
         // (someone who left this world, died or came back lost what their game drew: they are told again)
         this.told.retainAll(this.level.players());
-        this.send(late, (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags());
+        this.send(late, (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags(), true);
     }
 
-    private void send(int[] targets, int flags) {
+    private void send(int[] targets, int flags, boolean late) {
         StrikeFx fx = new StrikeFx(SkillSet.indexOf(this.fxSkill()), this.fxCaster, this.origin, this.target, this.yaw, this.seed, targets,
             flags, this.tuning.power(), this.tuning.speed());
         // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
         double range = Math.max(512.0, this.reach() + 64.0);
         for (ServerPlayer player : this.level.players()) {
-            if (!this.told.contains(player) && player.distanceToSqr(this.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)) {
+            if (!this.told.contains(player) && player.distanceToSqr(this.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)
+                && (!late || this.lateFor(player))) {
                 NetApi.send(player, fx);
                 this.told.add(player);
             }
@@ -160,7 +174,7 @@ abstract class Spell {
 
     static void start(Spell spell) {
         ACTIVE.add(spell);
-        spell.send(spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags());
+        spell.send(spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags(), false);
     }
 
     /** Whether the caster plays their films for everyone near (the remote's menu, "Play for everyone"). */
