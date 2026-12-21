@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The rings SA-03A Roche has left in this world's sky, as {@link ProximaCmeSky} keeps what a CME left. A ring is only
  * drawn, by every client from its strike's seed (client/roche/RocheRings), so the world keeps just which strike it was,
- * how long its ring stays and when it formed. {@link RocheStrike} adds one as its strike ends; it is saved with the world
+ * how long its ring stays and when it formed. {@link RocheStrike} adds one as its ring closes; it is saved with the world
  * and told to whoever joins, changes world or respawns (HalleyAddon), so it outlives a relog and a restart. The newest
  * {@link RocheParams#MAX_RINGS} only.
  */
@@ -63,7 +63,7 @@ public final class RocheRingSky extends SavedData {
         return tag;
     }
 
-    /** A strike's ring stays: told to everyone in this world, however far from the mark (it spans the whole sky). */
+    /** A strike's ring has closed and stays: told to everyone in this world, however far from the mark (it spans the whole sky). */
     static void make(ServerLevel level, RochePlan plan) {
         RocheRingSky sky = of(level);
         sky.dropFaded(level.getGameTime());
@@ -90,6 +90,24 @@ public final class RocheRingSky extends SavedData {
         for (Ring ring : sky.rings) {
             tell(player, ring);
         }
+    }
+
+    /**
+     * {@code /ssa ring clear}: every ring in this world's sky is gone, for everyone in it (whoever is elsewhere is told of none on
+     * coming back). The only way out for one kept for good. One whose strike is still closing it comes yet. Returns how many.
+     */
+    public static int clear(ServerLevel level) {
+        RocheRingSky sky = of(level);
+        sky.dropFaded(level.getGameTime());
+        List<Ring> gone = List.copyOf(sky.rings);
+        sky.rings.clear();
+        sky.setDirty();
+        for (ServerPlayer player : level.players()) {
+            for (Ring ring : gone) {
+                tell(player, new Ring(ring.target, ring.seed, RocheParams.CLEARED, ring.formed));
+            }
+        }
+        return gone.size();
     }
 
     private static void tell(ServerPlayer player, Ring ring) {

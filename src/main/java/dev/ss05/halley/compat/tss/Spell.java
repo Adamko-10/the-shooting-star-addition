@@ -123,6 +123,16 @@ abstract class Spell {
     /** Who has been sent this strike's effect and is still in its world. */
     private final java.util.Set<ServerPlayer> told = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
+    /**
+     * A player has changed world, so their game may have dropped what it drew: the strikes of the world they are in now are sent to
+     * them again. ({@link #tellLate} looks only once a second: out and back between two looks, it saw nobody leave.)
+     */
+    static void forget(ServerPlayer player) {
+        for (Spell spell : ACTIVE) {
+            spell.told.remove(player);
+        }
+    }
+
     private void tellLate() {
         int[] late = this.lateTargets();
         if (late == null) {

@@ -380,6 +380,11 @@ public final class TssLink implements StarLink {
     }
 
     @Override
+    public void changedWorld(ServerPlayer player) {
+        Spell.forget(player);
+    }
+
+    @Override
     public void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
         Spell.start(new ProximaCmeSpell(caster, target, seed, params, tuning));
     }

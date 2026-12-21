@@ -86,6 +86,14 @@ final class StrikeCommand {
                     int cleared = ProximaStrike.clearZones(c.getSource().getLevel());
                     c.getSource().sendSuccess(() -> Component.literal("Cleared " + cleared + " radiation zone(s) in this world."), true);
                     return cleared;
+                })))
+            // the rings Roche left in this world's sky (keep_ring makes them stay for good)
+            .then(Commands.literal("ring")
+                .executes(StrikeCommand::help)
+                .then(Commands.literal("clear").executes(c -> {
+                    int cleared = dev.ss05.halley.world.RocheRingSky.clear(c.getSource().getLevel());
+                    c.getSource().sendSuccess(() -> Component.literal("Cleared " + cleared + " ring(s) from this world's sky."), true);
+                    return cleared;
                 }))));
     }
 
@@ -128,6 +136,7 @@ final class StrikeCommand {
             + "announced to your world first (seconds: the warning, else the config's warning_seconds)."), false);
         c.getSource().sendSuccess(() -> Component.literal("/ssa zones [list|clear]: Proxima's radiation zones in your world: "
             + "where they are and how long they have left, or clear them all."), false);
+        c.getSource().sendSuccess(() -> Component.literal("/ssa ring clear: takes the rings Roche left out of your world's sky."), false);
         c.getSource().sendSuccess(() -> Component.literal(WARNING).withStyle(ChatFormatting.RED), false);
         return 1;
     }

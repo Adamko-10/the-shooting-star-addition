@@ -34,16 +34,41 @@ public final class RocheRings {
     private RocheRings() {
     }
 
-    /** The strike this game watched is ending: its ring stays from now on. */
+    /** The strike this game watched is ending: its ring stays from now on (known already, if the server told of it). */
     static void add(ClientLevel level, RochePlan plan) {
         put(level, plan, level.getGameTime());
     }
 
-    /** From the server: a ring in {@code world}'s sky that formed at game time {@code formed}. */
+    /**
+     * Whether a strike still running here draws this ring itself: the server tells of it as it closes, half a minute before this
+     * game's own effect hands it over ({@link RochePlan#RING_KEPT}). Drawn twice it would be twice as bright, and its meteors and
+     * its shadow begin with the handover.
+     */
+    static boolean drawnByStrike(Ring ring, float partial) {
+        for (RocheFx fx : RocheFx.active()) {
+            if (!fx.ringKept && fx.plan.seed == ring.plan.seed && fx.arrival.here() && !fx.finished(partial)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** From the server: a ring in {@code world}'s sky that formed at game time {@code formed}, or that it is gone. */
     public static void received(String world, Vec3 target, long seed, int ticks, long formed) {
         ClientLevel level = Minecraft.getInstance().level;
         // (the server says it after this game has changed world; a ring of any other world is not for this sky)
-        if (level != null && level.dimension().location().toString().equals(world)) {
+        if (level == null || !level.dimension().location().toString().equals(world)) {
+            return;
+        }
+        if (ticks == RocheParams.CLEARED) {
+            RINGS.removeIf(ring -> ring.plan.seed == seed);
+            // its strike may still be drawing it, and would leave it here as it ends
+            for (RocheFx fx : RocheFx.active()) {
+                if (fx.plan.seed == seed) {
+                    fx.ringKept = true;
+                }
+            }
+        } else {
             put(level, new RochePlan(target, seed, RocheParams.ofRing(ticks)), formed);
         }
     }
@@ -92,7 +117,15 @@ public final class RocheRings {
             return false;
         }
         long day = Math.floorMod(level.getDayTime(), 24000L);
-        return day > 12600L && day < 23400L;
+        if (day <= 12600L || day >= 23400L) {
+            return false;
+        }
+        for (Ring ring : RINGS) {
+            if (!drawnByStrike(ring, 0.0F)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -109,6 +142,9 @@ public final class RocheRings {
         double now = level.getGameTime() + partial;
         Vec3 eye = world.camera();
         for (Ring ring : active(level)) {
+            if (drawnByStrike(ring, partial)) {
+                continue;
+            }
             double keep = 1.0 - ring.thin((long) now);
             for (long slot = (long) Math.floor((now - 60.0) / SLOT); slot <= (long) Math.floor(now / SLOT); slot++) {
                 long h = mix(slot ^ ring.plan().seed * 0x9E3779B97F4A7C15L);
@@ -161,6 +197,9 @@ public final class RocheRings {
         long now = level.getGameTime();
         double best = 0.0;
         for (Ring ring : active(level)) {
+            if (drawnByStrike(ring, partial)) {
+                continue;
+            }
             Vec3 normal = ring.plan().bodyDirection(RochePlan.UNRAVEL).cross(ring.plan().ringSide()).normalize();
             double off = Math.toDegrees(Math.asin(Math.min(1.0, Math.abs(sun.dot(normal)))));
             double half = RochePlan.RING_WIDTH * 0.5;

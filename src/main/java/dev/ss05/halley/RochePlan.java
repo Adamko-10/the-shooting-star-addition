@@ -58,8 +58,8 @@ public final class RochePlan {
     /** The effects end (the steam thins out); the ring stays for days (stage 2). */
     public static final int DURATION = 1400;
     /**
-     * From here on the ring is no longer the strike's own but one of those that stay in the sky (client/roche/RocheRings).
-     * Just before the effects end, so that no frame is without it.
+     * From here on the ring is no longer drawn by the strike but by those that stay in the sky (client/roche/RocheRings). Just
+     * before the effects end, so that no frame is without it. (The server saves it already at {@link #RING_CLOSED}.)
      */
     public static final int RING_KEPT = DURATION - 2;
     /** How long a fireball is seen coming down before it lands. */

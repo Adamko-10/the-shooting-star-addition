@@ -80,7 +80,8 @@ public final class RocheStrike {
                 this.impact(c, caster);
             }
         }
-        if (t == RochePlan.RING_KEPT) {
+        // as it closes, not as the strike ends: a world left in the half minute between them keeps its ring
+        if (t == RochePlan.RING_CLOSED) {
             RocheRingSky.make(this.level, this.plan);
         }
         this.last = t;

@@ -68,8 +68,14 @@ public interface StarLink {
     /** Tells {@code player} what a Proxima CME left in this world's sky (2026-12-17 (Fable, C3); {@code since} its impact, below 0: nothing). */
     void proximaCmeSky(ServerPlayer player, String world, Vec3 target, long seed, int[] params, int since);
 
-    /** Tells {@code player} of a ring Roche left in this world's sky: {@code ticks} it stays, the game time it {@code formed} at. */
+    /**
+     * Tells {@code player} of a ring Roche left in this world's sky: {@code ticks} it stays (or that it is gone, RocheParams.CLEARED),
+     * the game time it {@code formed} at.
+     */
     void rocheRing(ServerPlayer player, String world, Vec3 target, long seed, int ticks, long formed);
+
+    /** {@code player} has changed world: their game has dropped the strikes of the one they left. */
+    void changedWorld(ServerPlayer player);
 
     /** Starts SA-04B Proxima CME (2026-12-17 (Fable, C3)) for {@code caster} at {@code target}. */
     void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning);

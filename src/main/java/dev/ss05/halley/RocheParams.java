@@ -32,6 +32,8 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */
     public static final int FOREVER = -1;
+    /** In a ring's packet, in place of how long it stays: this ring is gone from the sky ({@code /ssa ring clear}). */
+    public static final int CLEARED = -2;
     /** At most this many rings in a world's sky at once, the oldest goes (Codex C14: each one is drawn every frame). */
     public static final int MAX_RINGS = 3;
     /** Marks the two ints a late effect packet has after {@link #encode}'s: this, then the plan's tick ({@link #encodeLate}). */

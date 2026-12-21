@@ -40,7 +40,10 @@ public final class RocheFx {
     private final RocheRain rain;
     private final RocheScreen onScreen;
     private final RocheBurst burst;
-    /** Whether its ring has been handed over to {@link RocheRings} (it stays in the sky after the strike). */
+    /**
+     * Whether its ring is no longer its own to draw: handed over to {@link RocheRings} (it stays in the sky after the strike), or
+     * taken out of the sky by the server.
+     */
     boolean ringKept;
     /** The far fireballs (looks only), worked out once; each set down on the ground once its land is loaded here. */
     private final RochePlan.Impact[] far = new RochePlan.Impact[RochePlan.FAR_FALLS];

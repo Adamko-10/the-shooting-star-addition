@@ -101,6 +101,7 @@ public final class HalleyAddon {
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                StarBridge.changedWorld(player);
                 // JuMBO's state again: a client decides on the push's effect when this packet comes, and one that was in
                 // another world when REPEL was pressed had put it aside
                 dev.ss05.halley.world.JumboStrike.joined(player);

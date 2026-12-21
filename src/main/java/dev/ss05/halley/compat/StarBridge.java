@@ -178,6 +178,13 @@ public final class StarBridge {
         link().rocheRing(player, world, target, seed, ticks, formed);
     }
 
+    /** A player has changed world: a strike running in the one they come to is sent to them again. */
+    public static void changedWorld(ServerPlayer player) {
+        if (installed()) {
+            link().changedWorld(player);
+        }
+    }
+
     public static void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
         link().startProximaCme(caster, target, seed, params, tuning);
     }
