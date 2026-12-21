@@ -99,6 +99,40 @@ abstract class Spell {
     protected void onServerTick(int t) {
     }
 
+    /**
+     * What a player who comes into range while the strike is on its way is sent in {@link #fxTargets}'s place, or null: nothing
+     * (2026-12-17, Fable, C3: the Proxima CME is 71 seconds on its way, so someone may well walk into a strike they were never shown).
+     */
+    protected int[] lateTargets() {
+        return null;
+    }
+
+    /** Who has been sent this strike's effect and is still in its world. */
+    private final java.util.Set<ServerPlayer> told = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    private void tellLate() {
+        int[] late = this.lateTargets();
+        if (late == null) {
+            return;
+        }
+        // (someone who left this world, died or came back lost what their game drew: they are told again)
+        this.told.retainAll(this.level.players());
+        this.send(late, (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags());
+    }
+
+    private void send(int[] targets, int flags) {
+        StrikeFx fx = new StrikeFx(SkillSet.indexOf(this.fxSkill()), this.fxCaster, this.origin, this.target, this.yaw, this.seed, targets,
+            flags, this.tuning.power(), this.tuning.speed());
+        // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
+        double range = Math.max(512.0, this.reach() + 64.0);
+        for (ServerPlayer player : this.level.players()) {
+            if (!this.told.contains(player) && player.distanceToSqr(this.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)) {
+                NetApi.send(player, fx);
+                this.told.add(player);
+            }
+        }
+    }
+
     /** The plan's tick at this clock tick (Luna's Epic mode slows part of its plan; see MoonPlan.warp). */
     protected double planClock(double clock) {
         return clock;
@@ -116,47 +150,17 @@ abstract class Spell {
         }
         if (!this.finished()) {
             this.onServerTick(this.age - 1);
+            if (this.level.getServer().getTickCount() % 20 == 0) {
+                this.tellLate();
+            }
         }
         this.clock += this.tuning.speed();
         return this.finished();
     }
 
-    /** The strike's effect packet, naming {@code casterEntity} as its caster. */
-    private StrikeFx fx(int casterEntity) {
-        return new StrikeFx(SkillSet.indexOf(this.fxSkill()), casterEntity, this.origin, this.target, this.yaw, this.seed,
-            this.fxTargets(), (everyone(this.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | this.fxFlags(), this.tuning.power(),
-            this.tuning.speed());
-    }
-
-    /**
-     * The cast's effect packet again, for a player entering this strike's world after it began (Codex C6), naming the
-     * caster as they are now (a caster who logged in again has a new entity id).
-     */
-    StrikeFx lateFx() {
-        ServerPlayer now = this.level.getServer().getPlayerList().getPlayer(this.casterId);
-        return this.fx(now != null && now.level() == this.level ? now.getId() : this.fxCaster);
-    }
-
-    /** The plan tick this strike runs next: where a client starting its effects now begins. */
-    int nextTick() {
-        return this.age;
-    }
-
-    /** The strikes running now (for a player entering a world; Codex C6). */
-    static List<Spell> all() {
-        return List.copyOf(ACTIVE);
-    }
-
     static void start(Spell spell) {
         ACTIVE.add(spell);
-        StrikeFx fx = spell.fx(spell.fxCaster);
-        // as far as the built-in skills' effects reach, or further when this strike hurts further (a big strike)
-        double range = Math.max(512.0, spell.reach() + 64.0);
-        for (ServerPlayer player : spell.level.players()) {
-            if (player.distanceToSqr(spell.target) <= range * range && NetApi.canSend(player, StrikeFx.PACKET)) {
-                NetApi.send(player, fx);
-            }
-        }
+        spell.send(spell.fxTargets(), (everyone(spell.casterId) ? StrikeFx.FLAG_FOR_EVERYONE : 0) | spell.fxFlags());
     }
 
     /** Whether the caster plays their films for everyone near (the remote's menu, "Play for everyone"). */

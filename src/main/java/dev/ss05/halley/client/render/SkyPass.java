@@ -67,7 +67,7 @@ public final class SkyPass {
     public static void draw(Matrix4f pose, float partial, Camera camera) {
         Vec3 eye = camera.getPosition();
         if (failed || Double.isNaN(clouds(eye)) || MoonFx.active().isEmpty() && HalleyFx.active().isEmpty()
-            && !dev.ss05.halley.client.proxima.ProximaCosmos.inSky()) {
+            && !dev.ss05.halley.client.proxima.ProximaCosmos.inSky() && !dev.ss05.halley.client.proxima.ProximaCmeHeavens.inSky()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -82,6 +82,7 @@ public final class SkyPass {
         try {
             // Proxima's gate (painted onto a card at the frame's start, ProximaCosmos.paintSkyCard), farthest off
             dev.ss05.halley.client.proxima.ProximaCosmos.renderSkyPass(pose, eye, far);
+            dev.ss05.halley.client.proxima.ProximaCmeHeavens.renderSkyPass(pose, eye, far);
             // the bodies first (the moon hides the stars behind it), then the light round them
             boolean luna = dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.LUNA);
             for (MoonFx fx : MoonFx.active()) {

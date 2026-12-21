@@ -22,6 +22,7 @@ public final class JumboConfig {
     private static ModConfigSpec.BooleanValue fissures;
     private static ModConfigSpec.BooleanValue tideSurge;
     private static ModConfigSpec.BooleanValue stampede;
+    private static ModConfigSpec.BooleanValue splitBeat;
 
     private JumboConfig() {
     }
@@ -29,7 +30,7 @@ public final class JumboConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("SA-03B JuMBO: a starless giant bigger than Jupiter brakes Earth's spin. The sun stops for the whole world (the",
                 "day cycle is switched off), a wind from the west strips the land round the caster, and the remote freezes JuMBO in",
-                "time until someone picks UNPAUSE? (the crash) or LET IT PASS? on the remote, or the time-out passes.").push("jumbo");
+                "time until someone picks UNPAUSE? (the crash) or REPEL? on the remote, or the time-out passes.").push("jumbo");
         enabled = b.comment("Allow JuMBO at all. If false the remote refuses it.")
             .define("enabled", true);
         cooldownSeconds = b.comment("Seconds before JuMBO can be called again (only one JuMBO can be in a world at a time).")
@@ -71,15 +72,22 @@ public final class JumboConfig {
             .define("tide_surge", true);
         stampede = b.comment("Animals stampede east ahead of the wind front.")
             .define("stampede", true);
+        // 2026-12-16 (Fable, J2; Adam: "like earth splitting and cracking a little", his pick "B: at tick 722"): off by
+        // default so that he can compare the two
+        splitBeat = b.comment("The ground splits as one beat: the first fissures wait for the second blast, about a second and a",
+                "half after the wind's wall hits, with a short run of impact frames. If false they open as the sun stops.",
+                "Read by the server and by each player's game: on a server set it the same in both.")
+            .define("jumbo_split_beat", false);
         b.pop();
     }
 
     /** A snapshot of the config, taken when it's needed. Defaults before the config loads. */
     public record Tuning(boolean enabled, int cooldownTicks, boolean unpauseForAll, int windReach, boolean stripPlants,
                          double playerPush, double mobPush, int timeOutTicks, boolean keepInSky, boolean tearMountains,
-                         int mountainY, boolean tornadoes, boolean fissures, boolean tideSurge, boolean stampede) {
+                         int mountainY, boolean tornadoes, boolean fissures, boolean tideSurge, boolean stampede,
+                         boolean splitBeat) {
         public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 480, true, 0.35, 1.0, JumboPlan.TIME_OUT, false, true,
-            100, true, true, true, true);
+            100, true, true, true, true, false);
     }
 
     public static Tuning tuning() {
@@ -89,7 +97,7 @@ public final class JumboConfig {
         try {
             return new Tuning(enabled.get(), cooldownSeconds.get() * 20, unpauseForAll.get(), windReach.get(), stripPlants.get(),
                 playerPush.get(), mobPush.get(), timeOutSeconds.get() * 20, keepInSky.get(), tearMountains.get(), mountainY.get(),
-                tornadoes.get(), fissures.get(), tideSurge.get(), stampede.get());
+                tornadoes.get(), fissures.get(), tideSurge.get(), stampede.get(), splitBeat.get());
         } catch (IllegalStateException notLoadedYet) {
             return Tuning.DEFAULTS;
         }

@@ -190,7 +190,9 @@ public final class RocheCosmos {
             Vec3 from = side.scale(Math.cos(arc)).add(toEarth.scale(Math.sin(arc))).normalize();
             double dist = lerp(5.6, 3.4, k) - 0.9 * rush + 2.8 * blast;
             Vec3 eye = w.add(from.scale(RochePlan.BODY_RADIUS * dist)).add(n.scale(RochePlan.BODY_RADIUS * lerp(0.9, 0.45, k)));
-            double tremor = (0.01 + 0.05 * k * k) * RochePlan.BODY_RADIUS + plan.explosion(ct) * 0.12 * RochePlan.BODY_RADIUS;
+            // (2026-12-10, Fable: the blast's shake grows with the bigger explosion, half as fast as its size)
+            double tremor = (0.01 + 0.05 * k * k) * RochePlan.BODY_RADIUS
+                + plan.explosion(ct) * 0.12 * RochePlan.BODY_RADIUS * RochePlan.burstGain(0.5);
             eye = eye.add(n.scale(Math.sin(ct * 2.9) * tremor)).add(toEarth.scale(Math.cos(ct * 3.7) * tremor));
             double roll = Math.toRadians(lerp(-9.0, 3.0, k));
             Vec3 up = n.scale(Math.cos(roll)).add(from.cross(n).scale(Math.sin(roll)));
@@ -306,18 +308,28 @@ public final class RocheCosmos {
 
         // the explosion (2.0.0, Adam: "explode then all the debris get caught in a ring"): a white-blue flash where it was
         // and a shock ring racing out through the pieces
-        double boom = plan.explosion(ct);
+        // 2026-12-10 (Fable, Adam 12-04 "a bigger explosion ... both 3rd person and cutscene", his click on 12-10: "2x"):
+        // RochePlan.BURST_SCALE times as wide (so the shock ring also races out that much faster), fading longer
+        // (burstFlash), a little brighter, with sparks. At BURST_SCALE 1 every line here gives the old picture
+        double big = RochePlan.burstGain(1.0);
+        double boom = plan.burstFlash(ct);
         if (boom > 0.003) {
             Vec3 w = body(plan, RochePlan.UNRAVEL);
             double s = Math.max(0.0, ct - RochePlan.UNRAVEL);
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (2.0 + s * 0.12), 0xEAF6FF, (float) boom);
-            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (5.0 + s * 0.25), 0x9FD8FF, (float) (0.45 * boom));
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (2.0 + s * 0.12) * big, 0xEAF6FF, (float) boom);
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (5.0 + s * 0.25) * big, 0x9FD8FF,
+                (float) Math.min(1.0, 0.45 * boom * RochePlan.burstGain(0.5)));
+            // brighter (the glow is added light, and one glow cannot go past white): the core a second time, and a wide
+            // faint halo that lifts the whole frame for a moment. Both have no light at BURST_SCALE 1 (glow draws nothing then)
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (2.0 + s * 0.12) * big, 0xEAF6FF, (float) (boom * Math.min(1.0, big - 1.0)));
+            ProximaCosmos.glow(b, p, w, RochePlan.BODY_RADIUS * (9.0 + s * 0.1) * big, 0x9FD8FF, (float) (0.3 * boom * Math.min(1.0, big - 1.0)));
+            sparks(b, p, plan, w, s, boom);
             ProximaCosmos.set(program, p, ProximaCosmos.GLOW, 1.3F, 0.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, b);
             BufferBuilder r = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
-            ProximaCosmos.band(r, p, ProximaCosmos.circle(w, ring.u, ring.v, RochePlan.BODY_RADIUS * (1.2 + s * 0.22), 128),
-                0.05 + 0.004 * s, 0xDCEBFA, (float) (0.8 * boom), 1.0);
+            ProximaCosmos.band(r, p, ProximaCosmos.circle(w, ring.u, ring.v, RochePlan.BODY_RADIUS * (1.2 + s * 0.22) * big, 128),
+                (0.05 + 0.004 * s) * big, 0xDCEBFA, (float) Math.min(1.0, 0.8 * boom * RochePlan.burstGain(0.25)), 1.0);
             ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.6F, 1.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, r);
         }
@@ -344,7 +356,9 @@ public final class RocheCosmos {
         double radius = Mth.lerp(k, from.length(), ring.radius * (1.0 + (u2 - 0.5) * 0.25));
         Vec3 at = ring.at(angle, radius, (u1 * 2.0 - 1.0) * ring.radius * 0.09 * k).add(jitter.scale(1.0 - k));
         // the explosion throws the pieces let go near it out first; then they are pulled round into the ring
-        double burst = (release >= RochePlan.UNRAVEL - 30 ? 2.2 : 0.5) * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
+        // (2026-12-10, Fable: those are thrown further with the bigger explosion. 0.6 of the way, not all of it: thrown
+        // 2.2 x 2 body radii, one aimed straight at Earth would reach it)
+        double burst = (release >= RochePlan.UNRAVEL - 30 ? 2.2 * RochePlan.burstGain(0.6) : 0.5) * Math.sin(Math.PI * Math.min(1.0, k * 1.6));
         if (jitter.lengthSqr() > 1.0E-9) {
             at = at.add(jitter.normalize().scale(RochePlan.BODY_RADIUS * burst));
         }
@@ -352,6 +366,32 @@ public final class RocheCosmos {
         // lit by the Sun: dim in Earth's shadow
         double lit = 0.35 + 0.65 * smooth((at.normalize().dot(ProximaCosmos.SUN) + 0.25) / 0.4);
         ProximaCosmos.glow(b, p, at, size * 2.0, dust ? 0xBFD4EA : 0xEAF4FF, (float) ((dust ? 0.35 : 0.85) * lit * smooth((ct - release) / 8.0)));
+    }
+
+    /**
+     * 2026-12-10 (Fable, Adam 12-04 "a bigger explosion", his click on 12-10: "2x"): the bigger explosion's sparks: bright
+     * bits thrown out every way from where it broke ({@code w}), quick at first and slowing, gone with the flash
+     * ({@code boom}, 0 to 1; {@code s}: ticks since it broke). Only light: they never join the ring (its pieces are the
+     * same as before). None at RochePlan.BURST_SCALE 1. The same idea as RocheSky.sparks, in the film's space.
+     */
+    private static void sparks(BufferBuilder b, ProximaCosmos.Pass p, RochePlan plan, Vec3 w, double s, double boom) {
+        int n = Math.round(140.0F * (RochePlan.BURST_SCALE - 1.0F));
+        if (n <= 0 || s <= 0.0) {
+            return;
+        }
+        double gone = 1.0 - Math.exp(-s / 16.0);
+        for (int i = 0; i < n; i++) {
+            float u0 = plan.noise(i, 83, 13);
+            float u1 = plan.noise(i, 89, 17);
+            float u2 = plan.noise(i, 97, 19);
+            Vec3 way = new Vec3(u0 - 0.5, u1 - 0.5, u2 - 0.5);
+            if (way.lengthSqr() < 1.0E-9) {
+                continue;
+            }
+            // at most 4 body radii out (2.0 Earth radii at 0.50): well short of Earth, 4.1 away
+            Vec3 at = w.add(way.normalize().scale(RochePlan.BODY_RADIUS * (1.5 + 2.5 * u2) * gone));
+            ProximaCosmos.glow(b, p, at, 0.05 + 0.06 * u1, 0xEAF4FF, (float) (boom * (0.5 + 0.5 * u0)));
+        }
     }
 
     /**

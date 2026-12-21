@@ -14,13 +14,13 @@ public record StrikeFx(int skill, int casterId, Vec3 origin, Vec3 target, float 
                        float power, float speed) {
     /** The caster plays their films for everyone near the strike (the same bit as The Shooting Star's packet). */
     public static final int FLAG_FOR_EVERYONE = 8;
-    /** Ours only (taken off before The Shooting Star sees it): the strike is its family's second variant (JuMBO on SA-03). */
+    /** Ours only (taken off before The Shooting Star sees it): the strike is its family's second variant (JuMBO on SA-03, the CME on SA-04). */
     public static final int FLAG_VARIANT_B = 16;
 
     public static final RimuPacket<StrikeFx> PACKET = NetApi.packet(HalleyAddon.id("strike_fx"), StrikeFx.class,
         StrikeFx::write, StrikeFx::read);
 
-    void write(FriendlyByteBuf buf) {
+    private void write(FriendlyByteBuf buf) {
         buf.writeVarInt(this.skill);
         buf.writeVarInt(this.casterId);
         buf.writeVec3(this.origin);
@@ -33,7 +33,7 @@ public record StrikeFx(int skill, int casterId, Vec3 origin, Vec3 target, float 
         buf.writeFloat(this.speed);
     }
 
-    static StrikeFx read(FriendlyByteBuf buf) {
+    private static StrikeFx read(FriendlyByteBuf buf) {
         return new StrikeFx(buf.readVarInt(), buf.readVarInt(), buf.readVec3(), buf.readVec3(), buf.readFloat(),
             buf.readLong(), buf.readVarIntArray(), buf.readVarInt(), buf.readFloat(), buf.readFloat());
     }

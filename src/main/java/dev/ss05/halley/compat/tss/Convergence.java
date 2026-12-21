@@ -145,8 +145,11 @@ public final class Convergence {
         }
     }
 
-    /** One weapon waiting for its tick, aimed at a point in the caster's world at the cast ({@code level}). */
-    private record Pending(UUID caster, ServerLevel level, Skill skill, Tuning tuning, Vec3 at, long tick, long latest) {
+    /**
+     * One weapon waiting for its tick, aimed at a point in the caster's world at the cast ({@code level}); {@code extended}: the caster's
+     * "Extended cutscenes" when it was planned, which SA-04B's time to impact was worked out with (2026-12-17, Fable, C3 review).
+     */
+    private record Pending(UUID caster, ServerLevel level, Skill skill, Tuning tuning, Vec3 at, long tick, long latest, boolean extended) {
     }
 
     static void received(ServerPlayer player, Picks picks) {
@@ -193,6 +196,8 @@ public final class Convergence {
         ServerLevel level = player.serverLevel();
         // the first weapon goes out on the next tick (the server's tick runs the waiting casts), the rest counted from it
         long now = level.getGameTime() + 1;
+        // (the clock impact() read for the CME: it fires on that one even if the setting is flipped while it waits)
+        boolean extended = dev.ss05.halley.Families.extended(player);
         Vec3[] spots = null;
         if (picks.ring() && weapons.size() > 1) {
             Ring ring = ring(player, target, weapons);
@@ -206,13 +211,13 @@ public final class Convergence {
             Vec3 at = spots != null ? ground(level, spots[i], target.y) : target;
             // unknown (another addon's): with the slowest, at once
             long delay = weapon.impact() < 0 ? 0 : last - weapon.impact();
-            PENDING.add(new Pending(player.getUUID(), level, weapon.skill(), weapon.tuning(), at, now + delay, -1L));
+            PENDING.add(new Pending(player.getUUID(), level, weapon.skill(), weapon.tuning(), at, now + delay, -1L, extended));
             colors[i] = weapon.skill().color();
             points[i] = at;
         }
         for (Weapon weapon : finale) {
             PENDING.add(new Pending(player.getUUID(), level, weapon.skill(), weapon.tuning(), target, now + last + FINALE_MIN,
-                now + last + FINALE_MAX));
+                now + last + FINALE_MAX, extended));
         }
         HalleyAddon.LOG.info("{} cast Stellar Convergence: {} at {} (all hit in {} ticks{})", player.getGameProfile().getName(),
             weapons.stream().map(w -> w.skill().id() + "+" + (w.impact() < 0 ? 0 : last - w.impact())).toList(), target, last,
@@ -251,6 +256,7 @@ public final class Convergence {
             }
             StrikeAim.set(pending.at());
             NoCooldown.forced(true);
+            dev.ss05.halley.world.ProximaCmeCasting.planned(pending.extended());
             try {
                 TssLink.castAny(set, player, pending.skill(), pending.tuning());
             } catch (RuntimeException | LinkageError failed) {
@@ -258,6 +264,7 @@ public final class Convergence {
             } finally {
                 NoCooldown.forced(false);
                 StrikeAim.set(null);
+                dev.ss05.halley.world.ProximaCmeCasting.planned(null);
             }
         }
     }
@@ -359,6 +366,10 @@ public final class Convergence {
             // its flash burns out to a quarter past the scorch
             return ProximaParams.of(tuning.power()).scorchRadius() * 1.25;
         }
+        if (skill == TssLink.PROXIMA_CME) {
+            // 2026-12-17 (Fable, C3): the same, at the CME's scorch
+            return dev.ss05.halley.ProximaCmeParams.of(tuning.power(), 0.0F, false).scorchRadius() * 1.25;
+        }
         double base = TSS_REACH.getOrDefault(skill.id(), 48.0);
         cyou.rimuru.rimulib.mc1211.skill.Power power = skill.power();
         double times = power != null && power.initial() > 0.0F ? tuning.power() / power.initial() : 1.0;
@@ -381,6 +392,9 @@ public final class Convergence {
             base = dev.ss05.halley.JumboPlan.IMPACT;
         } else if (skill == TssLink.PROXIMA) {
             base = ProximaPlan.IMPACT;
+        } else if (skill == TssLink.PROXIMA_CME) {
+            // (its clock is the caster's setting)
+            base = dev.ss05.halley.ProximaCmeClock.of(dev.ss05.halley.Families.extended(caster)).IMPACT;
         } else if (SkillSet.of(skill) == SkillSet.of(TssLink.SKILL) && TSS_IMPACT.containsKey(skill.id())) {
             base = TSS_IMPACT.get(skill.id());
         } else if (ADDON_IMPACT.containsKey(skill.id())) {
@@ -404,7 +418,7 @@ public final class Convergence {
      */
     private static boolean othersDone(ServerLevel level, UUID caster) {
         if (Spell.busy(TssLink.SKILL, caster) || Spell.busy(TssLink.MOON, caster) || Spell.busy(TssLink.ROCHE, caster)
-            || Spell.busy(TssLink.PROXIMA, caster)) {
+            || Spell.busy(TssLink.PROXIMA, caster) || Spell.busy(TssLink.PROXIMA_CME, caster)) {
             return false;
         }
         try {

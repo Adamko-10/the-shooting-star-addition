@@ -58,11 +58,15 @@ public final class StarClientBridge {
                     start(strike);
                 } else if (strike.skill() == SkillApi.index(TssLink.MOON)) {
                     startMoon(strike);
-                } else if (strike.skill() == SkillApi.index(TssLink.PROXIMA)) {
-                    startProxima(strike);
+                } else if (strike.skill() == SkillApi.index(TssLink.SA04)) {
+                    if ((strike.flags() & StrikeFx.FLAG_VARIANT_B) != 0) {
+                        startProximaCme(strike);
+                    } else {
+                        startProxima(strike);
+                    }
                 } else if (strike.skill() == SkillApi.index(TssLink.SA03)) {
                     if ((strike.flags() & StrikeFx.FLAG_VARIANT_B) != 0) {
-                        FxManager.add(new JumboFxAdapter(strike));
+                        startJumbo(strike);
                     } else {
                         startRoche(strike);
                     }
@@ -75,11 +79,27 @@ public final class StarClientBridge {
                 () -> dev.ss05.halley.client.jumbo.WindParticles.lump(lump.x(), lump.y(), lump.z(), lump.radius(), lump.vx(), lump.vy(), lump.vz(),
                     net.minecraft.world.level.block.Block.stateById(lump.block()), lump.seed())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.JumboStateFx.PACKET, (state, context) -> Minecraft.getInstance().execute(
-                () -> dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut())));
-            NetClientApi.receive(dev.ss05.halley.compat.tss.JumboJoinFx.PACKET, (join, context) -> Minecraft.getInstance().execute(
-                () -> joinJumbo(join)));
+                () -> {
+                    dev.ss05.halley.JumboState.received(state.phase(), state.world(), state.sinceLock(), state.sincePass(), state.timeOut());
+                    dev.ss05.halley.JumboState.push(state.pushed(), state.pusher(), new net.minecraft.world.phys.Vec3(state.x(), state.y(), state.z()), state.yaw());
+                    // 2026-12-16 (Fable, L1): its film, for everyone near whoever pressed L, as it begins (not for one who
+                    // joins while JuMBO is already on its way)
+                    if (dev.ss05.halley.JumboState.pushed() && dev.ss05.halley.JumboState.skyPhase() == dev.ss05.halley.JumboState.PASSING
+                        && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
+                        // whoever joined while it was held never had the strike's effect, and the push is drawn by it
+                        FxManager.add(JumboFxAdapter.late());
+                    }
+                    if (state.phase() == dev.ss05.halley.JumboState.PASSING && state.film() && state.sincePass() < 5) {
+                        JumboPassCutscene.start();
+                    }
+                }));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.BaldSkyFx.PACKET, (sky, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.jumbo.BaldClouds.received(sky.world(), sky.x(), sky.z(), sky.wide(), sky.age())));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.ProximaCmeSkyFx.PACKET, (sky, context) -> Minecraft.getInstance().execute(
+                () -> dev.ss05.halley.client.proxima.ProximaCmeAfter.received(sky.world(), sky.target(), sky.seed(), sky.params(), sky.since())));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
+            AdditionPanel.onVariantSa04 = StarClientBridge::switchSa04;
             AdditionPanel.onJumboChoice = unpause -> {
                 if (NetClientApi.canSend(dev.ss05.halley.compat.tss.JumboChoiceFx.PACKET)) {
                     NetClientApi.send(new dev.ss05.halley.compat.tss.JumboChoiceFx(unpause));
@@ -125,29 +145,41 @@ public final class StarClientBridge {
      */
     private static void switchSa03() {
         boolean toJumbo = !HalleyClientConfig.sa03Jumbo();
+        keepSliders(TssLink.SA03, sliders -> HalleyClientConfig.setSa03Sliders(!toJumbo, sliders), HalleyClientConfig.sa03Sliders(toJumbo));
+        HalleyClientConfig.setSa03Jumbo(toJumbo);
+    }
+
+    /** 2026-12-17 (Fable, C3): G on SA-04's card: the solar flare to the CME and back, each with its own sliders. */
+    private static void switchSa04() {
+        boolean toCme = !HalleyClientConfig.sa04Cme();
+        keepSliders(TssLink.SA04, sliders -> HalleyClientConfig.setSa04Sliders(!toCme, sliders), HalleyClientConfig.sa04Sliders(toCme));
+        HalleyClientConfig.setSa04Cme(toCme);
+    }
+
+    /** The row's sliders now go to {@code keep}, and {@code back} (what was kept for the other variant) is put in their place. */
+    private static void keepSliders(Skill row, java.util.function.Consumer<String> keep, String back) {
         try {
             Field field = cyou.rimuru.rimulib.mc1211.client.magic.SkillTuning.class.getDeclaredField("VALUES");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             java.util.Map<Skill, float[]> values = (java.util.Map<Skill, float[]>) field.get(null);
-            float[] now = values.get(TssLink.SA03);
+            float[] now = values.get(row);
             if (now != null) {
                 StringBuilder saved = new StringBuilder();
                 for (float v : now) {
                     saved.append(saved.length() == 0 ? "" : ",").append(v);
                 }
-                HalleyClientConfig.setSa03Sliders(!toJumbo, saved.toString());
+                keep.accept(saved.toString());
             }
-            String back = HalleyClientConfig.sa03Sliders(toJumbo);
             if (back.isBlank()) {
-                values.remove(TssLink.SA03);
+                values.remove(row);
             } else {
                 String[] parts = back.split(",");
                 float[] put = new float[parts.length];
                 for (int i = 0; i < parts.length; i++) {
                     put[i] = Float.parseFloat(parts[i]);
                 }
-                values.put(TssLink.SA03, put);
+                values.put(row, put);
             }
             java.lang.reflect.Method namespace = cyou.rimuru.rimulib.mc1211.client.magic.SkillTuning.class.getDeclaredMethod("namespace", Skill.class);
             namespace.setAccessible(true);
@@ -155,11 +187,10 @@ public final class StarClientBridge {
             dirty.setAccessible(true);
             @SuppressWarnings("unchecked")
             Set<String> marked = (Set<String>) dirty.get(null);
-            marked.add((String) namespace.invoke(null, TssLink.SA03));
+            marked.add((String) namespace.invoke(null, row));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failed) {
-            HalleyAddon.LOG.warn("SA-03's sliders couldn't be kept apart for Roche and JuMBO; they share the row's: {}", failed.toString());
+            HalleyAddon.LOG.warn("{}'s sliders couldn't be kept apart for its two skills; they share the row's: {}", row.id(), failed.toString());
         }
-        HalleyClientConfig.setSa03Jumbo(toJumbo);
     }
 
     /** Which of our skills is selected in the remote's menu: its card shows under the general plate. */
@@ -178,8 +209,8 @@ public final class StarClientBridge {
             if (selected == TssLink.SA03) {
                 return HalleyClientConfig.sa03Jumbo() ? AdditionPanel.Card.JUMBO : AdditionPanel.Card.ROCHE;
             }
-            if (selected == TssLink.PROXIMA) {
-                return AdditionPanel.Card.PROXIMA;
+            if (selected == TssLink.SA04) {
+                return HalleyClientConfig.sa04Cme() ? AdditionPanel.Card.PROXIMA_CME : AdditionPanel.Card.PROXIMA;
             }
             if (selected == TssLink.CONVERGENCE) {
                 return AdditionPanel.Card.CONVERGENCE;
@@ -227,6 +258,39 @@ public final class StarClientBridge {
         }
     }
 
+    /**
+     * SA-03B's effects (and its film, for the caster, or for everyone within render distance of the cast when the
+     * caster plays it for everyone: a JuMBO strike is sent to the whole dimension).
+     * 2026-12-12 (Fable, J1): until now a JuMBO cast only added its effects; this starts its film the way
+     * {@link #startRoche} does. NOT RUN IN A GAME (written on a PC without The Shooting Star's jars).
+     */
+    private static void startJumbo(StrikeFx strike) {
+        JumboFxAdapter fx = new JumboFxAdapter(strike);
+        FxManager.add(fx);
+        jumboFilm = fx;
+        if (films(fx.jumbo().mine, strike) && (fx.jumbo().mine || near(strike))) {
+            CutsceneDirector.play(JumboCutscene.of(fx));
+        }
+    }
+
+    /**
+     * A JuMBO strike is sent to the whole dimension: someone else's film plays only when the cast is within this
+     * client's render distance less a chunk, the margin FilmLand.keep uses (the film's land reaches past the cast, and
+     * keep pulls in any camera over land that is still not loaded).
+     * 2026-12-12 (Fable, second check): was the full render distance, measured to the cast only (VERIFY-flat VB1).
+     */
+    private static boolean near(StrikeFx strike) {
+        Minecraft mc = Minecraft.getInstance();
+        double r = Math.max(0, mc.options.getEffectiveRenderDistance() - 1) * 16.0;
+        return mc.player != null && mc.player.position().distanceToSqr(strike.origin()) <= r * r;
+    }
+
+    /**
+     * The newest JuMBO cast, whose film may be playing (there is one JuMBO to a server). {@link #renderFilmHud} draws
+     * its film only while its effect is still among JumboFx.active(), so one left over from another world draws nothing.
+     */
+    private static JumboFxAdapter jumboFilm;
+
     /** SA-04's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startProxima(StrikeFx strike) {
         ProximaFxAdapter fx = new ProximaFxAdapter(strike);
@@ -237,28 +301,18 @@ public final class StarClientBridge {
         }
     }
 
-    /**
-     * SA-03B JuMBO for this player, who entered its world after the cast (Codex C6): its effects started at the plan tick
-     * the server is at, unless this game already shows that JuMBO (a respawn in the same world keeps it). No film.
-     */
-    private static void joinJumbo(dev.ss05.halley.compat.tss.JumboJoinFx join) {
-        StrikeFx strike = join.strike();
-        List<Object> list = running();
-        if (list != null) {
-            for (Object fx : list) {
-                if (fx instanceof JumboFxAdapter jumbo && jumbo.jumbo().seed() == strike.seed()) {
-                    return;
-                }
-            }
-        } else {
-            // (the remote's effect list not found: our own list of JuMBOs shown, which each leaves as it is removed)
-            for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {
-                if (fx.seed() == strike.seed()) {
-                    return;
-                }
-            }
+    /** 2026-12-17 (Fable, C3): SA-04B's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
+    private static void startProximaCme(StrikeFx strike) {
+        // (told again after coming back to its world: one that is still drawn here goes on as it is)
+        if (dev.ss05.halley.client.proxima.ProximaCmeFx.active().stream().anyMatch(on -> on.plan.seed == strike.seed())) {
+            return;
         }
-        FxManager.add(new JumboFxAdapter(strike, join.tick()));
+        ProximaCmeFxAdapter fx = new ProximaCmeFxAdapter(strike);
+        FxManager.add(fx);
+        // (it is sent much further than the flare: someone else's film only where its land is near)
+        if (!fx.late() && films(fx.cme().mine, strike) && (fx.cme().mine || near(strike))) {
+            CutsceneDirector.play(ProximaCmeCutscene.of(fx));
+        }
     }
 
     /** SS-06's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
@@ -306,7 +360,7 @@ public final class StarClientBridge {
                 FilmTitle.caption(graphics, ProximaHud.caption(proxima, partial), UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.centauri(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.dyson(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
-                FilmTitle.cme(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
+                FilmTitle.solarFlare(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.proxima(graphics, proxima, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
@@ -329,6 +383,68 @@ public final class StarClientBridge {
                 FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
+        renderCmeHud(graphics, partial);
+        // 2026-12-12 (Fable, J1) SA-03B JuMBO's film: its space shots, then its letterbox, captions and cards, like
+        // Roche's above. Everything keys on the film's own clock, so a film that is off or held back draws nothing.
+        JumboFxAdapter jumbo = jumboFilm;
+        // (not under LET IT PASS's film, which may be started while this one is on its last shots)
+        if (jumbo != null && JumboPassCutscene.weight(partial) <= 0.0F
+            && dev.ss05.halley.client.jumbo.JumboFx.active().contains(jumbo.jumbo())) {
+            float ct = jumbo.filmTime(partial);
+            float weight = jumbo.filmWeight();
+            if (!Float.isNaN(ct)) {
+                dev.ss05.halley.client.jumbo.JumboCosmos.render(graphics, ct, weight, partial);
+                UiApi.overlay(graphics, () -> {
+                    dev.ss05.halley.client.jumbo.JumboFilmHud.film(graphics, ct, weight, UiApi.width(graphics),
+                        UiApi.height(graphics));
+                    FilmTitle.caption(graphics, dev.ss05.halley.client.jumbo.JumboFilmHud.caption(ct, weight),
+                        UiApi.width(graphics), UiApi.height(graphics), dev.ss05.halley.client.jumbo.JumboFilmHud.INK,
+                        dev.ss05.halley.client.jumbo.JumboFilmHud.PALE);
+                    FilmTitle.jumbo(graphics, ct, weight, UiApi.width(graphics), UiApi.height(graphics));
+                });
+            }
+        }
+        renderPassHud(graphics, partial);
+    }
+
+    /** 2026-12-17 (Fable, C3): the Proxima CME's film: its space shots, then its letterbox, captions and cards. */
+    private static void renderCmeHud(GuiGraphics graphics, float partial) {
+        // the one whose film plays (a second caster's must not take the first one's space shots away)
+        for (dev.ss05.halley.client.proxima.ProximaCmeFx fx : dev.ss05.halley.client.proxima.ProximaCmeFx.active()) {
+            float ct = fx.filmTime(partial);
+            float weight = fx.filmWeight();
+            if (Float.isNaN(ct) || weight <= 0.0F) {
+                continue;
+            }
+            dev.ss05.halley.client.proxima.ProximaCmeCosmos.render(graphics, fx, ct, weight);
+            dev.ss05.halley.client.proxima.ProximaCmeOrbit.render(graphics, fx, ct, weight);
+            UiApi.overlay(graphics, () -> {
+                int w = UiApi.width(graphics);
+                int h = UiApi.height(graphics);
+                dev.ss05.halley.client.proxima.ProximaCmeHud.film(graphics, fx, partial, w, h);
+                // 2026-12-17 (Fable, C3, round 3): in SA-04A's crimson and pale (it was a cool pink and blue-white)
+                FilmTitle.caption(graphics, dev.ss05.halley.client.proxima.ProximaCmeHud.caption(fx, partial), w, h);
+                CmeTitle.draw(graphics, fx, ct, weight, w, h);
+            });
+            return;
+        }
+    }
+
+    /** 2026-12-16 (Fable, L1): LET IT PASS's film, as JuMBO's own above; its clock is the world's, since L was pressed. */
+    private static void renderPassHud(GuiGraphics graphics, float partial) {
+        float weight = JumboPassCutscene.weight(partial);
+        dev.ss05.halley.client.jumbo.JumboPassHud.watching = weight > 0.0F;
+        if (weight <= 0.0F) {
+            return;
+        }
+        float s = (float) dev.ss05.halley.JumboState.sincePass();
+        dev.ss05.halley.client.jumbo.JumboPassCosmos.render(graphics, s, weight);
+        UiApi.overlay(graphics, () -> {
+            dev.ss05.halley.client.jumbo.JumboPassHud.film(graphics, s, weight, UiApi.width(graphics), UiApi.height(graphics));
+            FilmTitle.caption(graphics, dev.ss05.halley.client.jumbo.JumboPassHud.caption(s, weight), UiApi.width(graphics),
+                UiApi.height(graphics), dev.ss05.halley.client.jumbo.JumboFilmHud.INK, dev.ss05.halley.client.jumbo.JumboFilmHud.PALE);
+            FilmTitle.jumboPass(graphics, s, weight, UiApi.width(graphics), UiApi.height(graphics));
+        });
     }
 
     private static GuiGraphics lastFilmHud;
@@ -352,7 +468,9 @@ public final class StarClientBridge {
      */
     public static void hudRescue(GuiGraphics graphics, float partial) {
         if (filmHudDrawn || HalleyFx.active().isEmpty() && MoonFx.active().isEmpty() && ProximaFx.active().isEmpty()
-            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty()) {
+            && dev.ss05.halley.client.roche.RocheFx.active().isEmpty() && dev.ss05.halley.client.proxima.ProximaCmeFx.active().isEmpty()
+            // 2026-12-12 (Fable, J1): JuMBO has a film overlay now too (without this, TON 618 would hide all of it)
+            && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty() && JumboPassCutscene.weight(partial) <= 0.0F) {
             return;
         }
         try {
@@ -436,7 +554,7 @@ public final class StarClientBridge {
             // our own strikes stay: FilmView keeps them out of the other parts, and they need their effect to draw at all
             // (taken out, Halley's comet and Proxima's gate vanished from their own parts too)
             boolean ours = fx instanceof HalleyFxAdapter || fx instanceof MoonFxAdapter || fx instanceof ProximaFxAdapter
-                || fx instanceof RocheFxAdapter || fx instanceof JumboFxAdapter;
+                || fx instanceof RocheFxAdapter || fx instanceof JumboFxAdapter || fx instanceof ProximaCmeFxAdapter;
             if (ours || skill == null || skill == keep || !weapons.contains(skill)) {
                 kept.add(fx);
             }

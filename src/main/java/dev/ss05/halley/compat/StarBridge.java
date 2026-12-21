@@ -158,12 +158,27 @@ public final class StarBridge {
         link().startJumbo(caster, seed, tuning);
     }
 
-    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut) {
-        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut);
+    public static void jumboState(ServerPlayer player, int phase, String world, int sinceLock, int sincePass, int timeOut, boolean pushed,
+                                  int pusher, Vec3 at, float yaw, boolean film) {
+        link().jumboState(player, phase, world, sinceLock, sincePass, timeOut, pushed, pusher, at, yaw, film);
     }
 
-    public static void jumboJoined(ServerPlayer player) {
-        link().jumboJoined(player);
+    /** 2026-12-16 (Fable, L1): where this world's bald spot in the clouds is. */
+    public static void baldSky(ServerPlayer player, String world, double x, double z, double wide, int age) {
+        link().baldSky(player, world, x, z, wide, age);
+    }
+
+    /** 2026-12-17 (Fable, C3): what a Proxima CME left in this world's sky. */
+    public static void proximaCmeSky(ServerPlayer player, String world, Vec3 target, long seed, int[] params, int since) {
+        link().proximaCmeSky(player, world, target, seed, params, since);
+    }
+
+    public static void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
+        link().startProximaCme(caster, target, seed, params, tuning);
+    }
+
+    public static boolean proximaCmeRunning(ServerPlayer player) {
+        return link().proximaCmeRunning(player);
     }
 
     public static void jumboFissure(net.minecraft.server.level.ServerLevel level, dev.ss05.halley.JumboWeather.Fissure fissure) {

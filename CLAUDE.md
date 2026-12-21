@@ -21,6 +21,18 @@ on curseforge". (He thought nothing was on GitHub: it is, see below.)
 - **>>> RESUME HERE (2026-12-21, before his compaction; his "write everything useful down and then i compact") <<<**
   This session = coordinating `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. Usage at ~midday: 5-hour ~29%, weekly ~29%
   (resets 2026-12-22 15:00 UTC). Nothing running, nothing pushed, code untouched today (only CLAUDE.md commits).
+  **UPDATE, same day (his "skip fixing just merge everything so we can pick this up at any time")**: step 1 is DONE:
+  the release is merged into local main (merge commit right after `0f989db`), it **builds** (53 TSS references
+  verified), nothing else done (no rewording, no changelog entry, no version bump: still `mod_version=2.0.0`, no harness
+  run, no jar, nothing pushed). How it was merged: **our C6 was dropped** for the release's own late-join code (Fable
+  made it independently: `Spell.told` + `lateTargets()` resend a strike's effects to players who come into range,
+  `JumboFxAdapter.late()` for the push, `StarClientBridge.startProximaCme` skips one already shown); the 11 files only
+  C6 had touched were taken from the release as they are, `compat/tss/JumboJoinFx.java` deleted. **Whether the
+  release's way covers C6 fully (a player joining mid-JuMBO sees the approach, the wind, the sky) is unchecked**: look
+  at it when testing 2.0.1 (two clients). Kept from ours: the changelog page, C26 (`SettingsPayload` with `Widths`),
+  the plate title fix, CI Proxima on `world=deep`. Network version now **"8"**. The general plate's height = the
+  release's + `BAR - 1` (our What's new bar): not looked at in a game. **So pick up at step 2** (wording, 2.0.1 entry,
+  version), then 3-4.
   **Next = 2.0.1** (his pick "Plan a 2.0.1"), on local main, main version only:
   1. `git merge origin/main` (f8418ff) into local main (f258fa8 + this note). Count then: 65 release commits to take in,
      19 local ones GitHub lacks. **Files changed on both sides (expect conflicts)**: `HalleyAddon`, `client/AdditionPanel`,

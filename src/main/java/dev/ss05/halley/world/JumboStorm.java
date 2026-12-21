@@ -193,9 +193,10 @@ final class JumboStorm {
                 e.setDeltaMovement(vx, vy, vz);
                 e.hurtMarked = true;
             }
-            // the land at its foot: a few columns a tick torn up
+            // the land at its foot: a few columns a tick torn up (2026-12-18, Fable, round 5: 8, were 7, for the wider foot;
+            // MAX_TWISTER_FLUNG and the shared falling cap hold the total)
             if ((t & 1) == 0) {
-                for (int n = 0; n < 7 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
+                for (int n = 0; n < 8 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
                     double a = this.level.random.nextDouble() * Math.PI * 2.0;
                     double rr = Math.sqrt(this.level.random.nextDouble()) * tw.radius() * 0.9;
                     this.tear(i, Mth.floor(tw.x() + Math.cos(a) * rr), Mth.floor(tw.z() + Math.sin(a) * rr), a, tw.strength(), blocks);
@@ -247,15 +248,23 @@ final class JumboStorm {
     private void fissures(int t) {
         // 2026-12-04 (Adam: "i dont see fissures cracks earthquakes"): torn open right next to every player in reach as the
         // sky stops (three, round 4), and two more with the second blast
-        if (t == JumboPlan.IMPACT + 2 || t == JumboPlan.JOLTS[1]) {
-            for (int n = 0; n < (t == JumboPlan.IMPACT + 2 ? 3 : 2); n++) {
+        // 2026-12-16 (Fable, J2): all five with the second blast when the config's jumbo_split_beat is on
+        // 2026-12-18 (Fable, round 5; Adam: "make the cracks in the ground larger but less frequent"): one as the sky stops
+        // and one with the second blast (both with the second blast with the split beat), bigger (fissuresNearPlayers)
+        boolean split = this.config.splitBeat();
+        if (t == JumboPlan.IMPACT + 2 && !split || t == JumboPlan.JOLTS[1]) {
+            for (int n = 0; n < (split ? 2 : 1); n++) {
                 this.fissuresNearPlayers(t + n * 9);
             }
         }
         // round 4 (five times as many, five times as big): cutting waits while many chunks wait to be painted, and each
         // fissure goes on from where it got to (so a busy moment only slows them, the land is never skipped)
+        // 2026-12-18 (Fable, round 5): the cutting (reading the columns) also stops when the tick's shared budget is spent,
+        // after at least one fissure has moved on, so a busy tick can't be made longer by it. A fissure left this tick goes
+        // on next tick from where it got to (its carved mark is only moved when it is cut), so no land is skipped.
+        int cutNow = 0;
         for (JumboWeather.Fissure f : this.fissures) {
-            if (this.fissurePending.size() >= FISSURE_WAITING) {
+            if (this.fissurePending.size() >= FISSURE_WAITING || cutNow > 0 && !this.load.left()) {
                 break;
             }
             double open = f.open(t);
@@ -263,6 +272,7 @@ final class JumboStorm {
             if (open <= done) {
                 continue;
             }
+            cutNow++;
             this.carved[f.index()] = open;
             Vec3 mid = f.at(0.5);
             if (Math.hypot(mid.x - this.origin.x, mid.z - this.origin.z) > this.reach) {
@@ -317,14 +327,17 @@ final class JumboStorm {
             int index = 100 + this.nearFissures++;
             long h = this.seed ^ index * 0x9E3779B97F4A7C15L;
             double a = Math.toRadians(player.getYRot() + 90.0) + (JumboWeather.hash(h, index, 1) - 0.5) * 1.6;
-            double dist = 22.0 + 26.0 * JumboWeather.hash(h, index, 2);
+            // (round 5: 26 to 52 out, were 22 to 48, so its wider lip doesn't open under the player's feet)
+            double dist = 26.0 + 26.0 * JumboWeather.hash(h, index, 2);
             double cx = player.getX() + Math.cos(a) * dist;
             double cz = player.getZ() + Math.sin(a) * dist;
             // across the way the player looks, so it runs across their view
             double dir = a + Math.PI * 0.5 + (JumboWeather.hash(h, index, 3) - 0.5) * 0.8;
-            double half = (110.0 + 80.0 * JumboWeather.hash(h, index, 4)) * 0.5;
+            // 2026-12-18 (Fable, round 5): 150 to 240 long, 8 to 12 wide each side, 24 to 40 deep (were 110 to 190, 5 to 8,
+            // 18 to 32), like the bigger cracks out on the land
+            double half = (150.0 + 90.0 * JumboWeather.hash(h, index, 4)) * 0.5;
             JumboWeather.Fissure f = new JumboWeather.Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half,
-                cz + Math.sin(dir) * half, 5.0 + 3.0 * JumboWeather.hash(h, index, 5), 18.0 + 14.0 * JumboWeather.hash(h, index, 6),
+                cz + Math.sin(dir) * half, 8.0 + 4.0 * JumboWeather.hash(h, index, 5), 24.0 + 16.0 * JumboWeather.hash(h, index, 6),
                 JumboWeather.hash(h, index, 7) < 0.4, t + 6, index);
             this.fissures.add(f);
             StarBridge.jumboFissure(this.level, f);

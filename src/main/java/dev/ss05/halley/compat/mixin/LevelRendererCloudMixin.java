@@ -1,6 +1,10 @@
 package dev.ss05.halley.compat.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -39,6 +43,20 @@ abstract class LevelRendererCloudMixin {
             dev.ss05.halley.HalleyAddon.LOG.info("SA-03B JuMBO: the wind is carrying the clouds east.");
         }
         this.ticks -= this.ss05halley$cloudTicks;
+    }
+
+    /**
+     * 2026-12-16 (Fable, L1): near the bald spot JuMBO's push leaves in the clouds they are drawn by
+     * {@link dev.ss05.halley.client.jumbo.BaldClouds} instead, the same cloud blocks moved out of the way. Wrapped round the
+     * call, so neither the game's drawing nor Sodium's (which is inside it) runs then; with nothing to show they run as ever.
+     */
+    @WrapOperation(method = "renderLevel", require = 0, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
+    private void ss05halley$baldSpot(LevelRenderer renderer, PoseStack pose, Matrix4f frustum, Matrix4f projection, float partial,
+                                     double camX, double camY, double camZ, Operation<Void> original) {
+        if (!dev.ss05.halley.client.jumbo.BaldClouds.draw(pose, frustum, projection, this.ticks, partial, camX, camY, camZ)) {
+            original.call(renderer, pose, frustum, projection, partial, camX, camY, camZ);
+        }
     }
 
     @Inject(method = "renderLevel", require = 0, at = @At(value = "INVOKE", shift = At.Shift.AFTER,

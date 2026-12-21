@@ -93,23 +93,30 @@ public final class HalleyAddon {
                 AddonNetwork.sendSettings(player);
                 NoCooldown.greet(player);
                 dev.ss05.halley.world.JumboStrike.joined(player);
+                dev.ss05.halley.world.BaldSky.tell(player);
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
             }
         });
-        // Codex C6: a player entering JuMBO's world after the cast (from another dimension, or respawning there) is sent it too
+        // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
-                dev.ss05.halley.world.JumboStrike.joined(player);
+                dev.ss05.halley.world.BaldSky.tell(player);
+                // 2026-12-17 (Fable, C3): and what a CME left in its sky
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
             }
         });
+        // (dying in one world and waking in another is not a change of world to the game)
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
-                dev.ss05.halley.world.JumboStrike.joined(player);
+                dev.ss05.halley.world.BaldSky.tell(player);
+                dev.ss05.halley.world.ProximaCmeSky.tell(player);
             }
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
             StarBridge.tick(event.getServer());
             MoonStrike.tickLingering();
             dev.ss05.halley.world.ProximaStrike.tickLingering(event.getServer());
+            dev.ss05.halley.world.ProximaCmeStrike.tickLingering(event.getServer());
             dev.ss05.halley.world.RocheStrike.tickLingering(event.getServer());
             dev.ss05.halley.world.JumboStrike.tickLingering(event.getServer());
             try {
@@ -127,6 +134,7 @@ public final class HalleyAddon {
             StarBridge.clear();
             MoonStrike.clearLingering();
             dev.ss05.halley.world.ProximaStrike.clearLingering();
+            dev.ss05.halley.world.ProximaCmeStrike.clearLingering();
             dev.ss05.halley.world.RocheStrike.clearLingering();
             dev.ss05.halley.world.JumboStrike.clearLingering();
             dev.ss05.halley.world.SolarFlares.clear();
