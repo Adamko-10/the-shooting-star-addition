@@ -12,7 +12,76 @@ weapon at once (§18).
 Everything here was true of the code at that point; if the code disagrees, the code wins. The player-facing
 documentation is `README.md`; Luna's design and code map is `docs/SS-06-LUNA.md`.
 
+## >>> 2.0.0 IS RELEASED (2026-12-21 ~02:06 Berlin, by Fable + Gemini on his second PC). READ THIS FIRST <<<
+
+Adam, 2026-12-21: "i released the 2.0 update without this patch ... its all in the drive so go grab everything read through
+it merge all the stuff like the notes of stuff i told it to write down" and "i also used gemini to port the thing and its all
+on curseforge". (He thought nothing was on GitHub: it is, see below.)
+
+- **Who built what**: **Fable 5.2** (his dad's account, his *second PC*, 2026-12-10 to 12-19, with Opus helpers) built every
+  2.0.0 film and the CME on branches `fable/*` from base `658fd25`; then **Gemini 4 Neon** (from Fable's
+  `FOR GEMINI - finish SA Series 2.0.0 (2026-12-20).md`) merged `fable/C3` (7886306) + `fable/R1` onto GitHub's main
+  (1bff9f9), set 2.0.0, fixed a GLSL name clash (`halley_sky.fsh`: `noise3` -> `vnoise3`, `f8418ff`), ported all six
+  loaders, CI green #310-316, and the release went out (GitHub 2026-12-21 01:06 UTC; CurseForge per Adam). Gemini's repo and
+  port worktrees are on the second PC (`C:\Users\adam_\.gemini\antigravity\scratch\the-shooting-star-addition`,
+  `...\scratch\sa-ports\<branch>`), not this one.
+- **GitHub now (checked 2026-12-21)**: main `f8418ff`, forge-1.21.1 `b3e242b`, forge-1.20.1 `adf2098`, fabric-1.21.1
+  `0d74ebf`, fabric-1.20.1 `4a51775`, fabric-1.21.11 `cc6da34`, fabric-26.3 `789a5ae`; seven releases `v2.0.0*` (v2.0.0
+  Latest; NeoForge asset SHA-256 `e185e2fa...` = the release prompt's table). Every port is 2-5 big commits (~28k lines each).
+  Fabric `fabric.mod.json`: licence "MIT (code), All Rights Reserved (assets)", RimuLib `>=1.3.1` (both fixed).
+  **Port gaps (written in their code)**: Fabric 1.21.11 and 26.3 have no cloud push for JuMBO/REPEL (`BaldClouds` is a no-op
+  there) and still no shader-pack sky pass (`SkyPass` stubbed since 1.9.0).
+- **Where everything is (G: Drive = his second Google account; on this PC it showed up only after the Drive app restarted)**:
+  `G:\My Drive\Fable\`: `SA Series 2.0.0\` (the 7 release jars, `changelogs\`, `RELEASE-PROMPT.md`), `Fable project\`
+  (`CLAUDE.md`, `READ ME FIRST.md`, `tools\`, `returns\`, `work\sa` + `work\ton` = Fable's clones, `work\RETURN\` = every
+  report: `REPORT.md`, `CHANGES.md`, `QUESTIONS.md`, `CLAUDE-NOTES.md`, `PROPOSALS.md` P1-P41, `parts\` per task incl.
+  `NEXT-FROM-ADAM.md` and `C3-cme\ADAM-FEEDBACK.md` (his words, newest first), `bundles\sa-fable.bundle`,
+  `HANDOFF 2026-12-19\` 00-04), `FABLE HANDOFF 2026-12-19 EVERYTHING.zip` (682 MB, with a raw transcript that holds his
+  e-mail: private), 20 `FABLE RETURN ...zip`, per-round test folders. Not in the Drive on purpose: the Sonniss library and
+  Fable's `Fable-build\` (second PC).
+- **This PC's local main is NOT the release**: it has 17 commits GitHub's main lacks (the in-game changelog page `80abc44`
+  + `1d72afa`, Codex C26 `feb8b69`, C6 `969fe90`, CI Proxima on world=deep `4f6c40e`, the plate title fix `fffad97`, and
+  CLAUDE.md commits), and lacks the 65 release commits. **So 2.0.0 as released has no changelog page, no C26, no C6.**
+  Before any new work: merge `origin/main` into local main (CLAUDE.md is the same on both sides except this file's
+  newer notes here; expect conflicts in `AdditionPanel`, `HalleyClientConfig`, `lang/en_us.json`, `net/*` where Fable
+  also opened network version 7). Not done yet: asked him. A clean build of the release is in `..\ports\released-2.0.0`
+  (detached at f8418ff; BUILD SUCCESSFUL, 53 TSS refs verified).
+- **The 1.9.2 patch is cancelled** (his words to Fable 2026-12-20: "im cancelling the patch lets just release 2.0 now").
+  `..\ports\main-1.9.2` (`patch/1.9.2`) holds four `fix:` commits (Luna flicker, Luna pole, C22, C19) and C26 half done,
+  uncommitted: unused; 2.0.0 already has the first four. Ask before removing that worktree.
+- **His rules that came through Fable (file 03; his words there)**: a normal film is at most **60 s**; **Extended
+  cutscenes** and **Educational** are two separate settings, any mix, both off by default; **no sudden cuts** (one hard cut,
+  the impact; the rest short blends or whites); LET IT PASS is now **REPEL** in every text (ids, keys, classes keep "pass");
+  "use the word mass instead of lighter"; SA-04A's plasma card says SOLAR FLARE, SA-04B's CORONAL MASS EJECTION; **match the
+  originals** ("use the same model for everything to keep it consistent, especially the gate": one model per thing, read
+  how SA-04A/Luna/Halley/Roche do it first); **sounds are real recordings** (the Sonniss library; its own files never go
+  into git, a zip, the Drive or near AI training: only our mixes ship); test jars go straight into his Modrinth instance
+  ("i wanna test it also"; on the second PC that is `NeoForge 1.21.1 (1) (1)`); handoffs must hold "absolutely everything".
+- **Open, in his order (Fable's file 04)**: (0) his verdict on jar CME 9/10 (CME 10 = the banner "Press H, then L to repel
+  it", never run); the TON 618 all-eight film (`fable/T1-film` daa4bed in `ton-fable.bundle`) has never run in a game;
+  (1) the small patch: cancelled; (2) **Type 95 Addition's description gets "NOT ACCURATE TO THE ANIME"** at its next update
+  (his words, 2026-12-19); (3) **M1, JuMBO's flung Moon really crashes** (a Luna strike with an Io look, setting on by
+  default, "an addition to all the chaos"): `fable/M1` aad80cc, compiles, never run, not reviewed, three integration
+  lines missing; (4) **JuMBO's choice as an on-screen UI** (REPEL vs the collision; a previz of looks first; ask the
+  collision's name); (5) the collision route (X1 previz, X2 build; `docs/JUMBO-CRASH-FILM.md`); (6) **2.1**: tsunamis,
+  compatibility with The Shooting Star's shield, SA-05/06; (7) the CME has no music track; the projectile's sounds are still
+  a fireball's roar under the helix; (8) PROPOSALS P41 (JuMBO's 450 flung-block cap can stay full for good), P39 (SA-04A's
+  sound files carry library tags, peak over -1 dBTP), P38 (SA-04A's beam lands by the Azores, the CME/REPEL in Kansas),
+  P36 (sun glint); round 5 REVIEW A3-A5.
+- **Not verified by anyone (Fable's disclaimer)**: every sound since CME 7's fixes; anything in motion (the clouds' jitter
+  fix included); shader packs, Sodium, Distant Horizons on rounds 3-5; multiplayer, dedicated server, speed/power not 1;
+  M1; the 59 s CME film after the last two fixes. Fable's choices he may want changed: REPEL's spot in Kansas, JuMBO's
+  BRAKE 440 -> 380 (it climbs ~3 s sooner), 24 cracks bigger (server cut ~2.0-2.4 M blocks in tests), 10 tornadoes, clouds
+  capped at 4 b/t, the wave coming back from the west.
+- **Code review by this session (2026-12-21, read only, his ask "can u read it")**: see the reply of that day; in short:
+  readable and in the project's own shape (Plan/Clock/Storyboard/Cosmos/Hud/Fx/Strike as Luna and Proxima), about 21% of
+  the new lines are comments, no TODOs, builds clean; weak spots: very large files (`ProximaCmeCosmos` 2,070 lines,
+  `ProximaCmeHeavens` 1,885, `ProximaCmeFx` 1,341), comments full of dated history, numbers tuned by eye, ports squashed
+  into a few huge commits.
+
 ## >>> PATCH QUEUE + 1.9.2 (Adam, 2026-12-16: "yes lets do it ... save this rn so we dont have to spend another few sessions to move back code") <<<
+
+**1.9.2 was CANCELLED on 2026-12-20 (his words above); 2.0.0 shipped instead.** The rule below still holds for 2.0.x.
 
 **Rule (his, also in his personal CLAUDE.md "Big updates: always be ready to patch")**: while 2.0.0 (or any big
 update) is built on main, every fix that also applies to the released version is its own small `fix:` commit and is
