@@ -69,6 +69,12 @@ final class JumboSpell extends Spell {
         return late;
     }
 
+    /** A 2.0.0 game doesn't read the tick in the late packet: it would start JuMBO over, minutes behind the world. */
+    @Override
+    protected boolean lateFor(ServerPlayer player) {
+        return knowsLateStart(player);
+    }
+
     @Override
     protected cyou.rimuru.rimulib.mc1211.skill.Skill fxSkill() {
         return TssLink.SA03;
