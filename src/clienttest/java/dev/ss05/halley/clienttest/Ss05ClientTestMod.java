@@ -26,6 +26,8 @@ public final class Ss05ClientTestMod {
         if (!HarnessParams.ACTIVE) {
             return;
         }
+        // the test runs log from INFO up: the addon's own debug lines too (Roche's landings, counted by tools and eyes)
+        org.apache.logging.log4j.core.config.Configurator.setLevel("dev.ss05.halley", org.apache.logging.log4j.Level.DEBUG);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, Harness::onClientTick);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, Harness::onRenderFramePre);
         // the screenshots are the last thing a frame does (after everything else's end-of-frame drawing, the addon's
