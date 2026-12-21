@@ -86,8 +86,10 @@ public final class StarClientBridge {
                     // joins while JuMBO is already on its way)
                     if (dev.ss05.halley.JumboState.pushed() && dev.ss05.halley.JumboState.skyPhase() == dev.ss05.halley.JumboState.PASSING
                         && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
-                        // whoever joined while it was held never had the strike's effect, and the push is drawn by it
-                        FxManager.add(JumboFxAdapter.late());
+                        // whoever has no effect of the strike here (they came once it was passing, or their game lost it)
+                        // gets the push's own: the push is drawn by an effect. One who came while JuMBO was on its way or
+                        // held has the strike's whole effect by now (startJumbo), and it draws the push itself
+                        FxManager.add(JumboFxAdapter.pushOnly());
                     }
                     if (state.phase() == dev.ss05.halley.JumboState.PASSING && state.film() && state.sincePass() < 5) {
                         JumboPassCutscene.start();
@@ -265,12 +267,45 @@ public final class StarClientBridge {
      * {@link #startRoche} does. NOT RUN IN A GAME (written on a PC without The Shooting Star's jars).
      */
     private static void startJumbo(StrikeFx strike) {
+        if (JumboFxAdapter.startTick(strike) > 0) {
+            joinJumbo(strike);
+            return;
+        }
         JumboFxAdapter fx = new JumboFxAdapter(strike);
         FxManager.add(fx);
         jumboFilm = fx;
         if (films(fx.jumbo().mine, strike) && (fx.jumbo().mine || near(strike))) {
             CutsceneDirector.play(JumboCutscene.of(fx));
         }
+    }
+
+    /**
+     * SA-03B for a player who came into its world after the cast (the server sends the strike again with the plan tick
+     * it is at): its effects from that tick on, and no film (a film would begin at its first shot). The server sends it
+     * again after a respawn or a trip through another world, so a JuMBO this game still shows goes on as it is (told
+     * from another by its seed). Shown means in both lists: the remote's running effects, which tick it, and
+     * JumboFx.active(), which draws it. What the remote does with its effects when the world changes is not known, so one
+     * left in only one of the two (it would stand still, or sound unseen) is taken out before the new one starts. Which
+     * of the two happened is logged (it happens once per arrival).
+     */
+    private static void joinJumbo(StrikeFx strike) {
+        List<dev.ss05.halley.client.jumbo.JumboFx> drawn = dev.ss05.halley.client.jumbo.JumboFx.active();
+        List<Object> list = running();
+        // (list null: the remote's effect list was not found, our own has to do)
+        boolean shown = list == null ? drawn.stream().anyMatch(fx -> fx.seed() == strike.seed())
+            : list.stream().anyMatch(fx -> fx instanceof JumboFxAdapter jumbo && jumbo.seed() == strike.seed() && drawn.contains(jumbo.jumbo()));
+        if (shown) {
+            HalleyAddon.LOG.info("SA-03B JuMBO was sent again at plan tick {}: this game still shows it, nothing new is started.",
+                JumboFxAdapter.startTick(strike));
+            return;
+        }
+        HalleyAddon.LOG.info("SA-03B JuMBO was already under way when this game came: its effects start at plan tick {}.",
+            JumboFxAdapter.startTick(strike));
+        if (list != null) {
+            list.removeIf(fx -> fx instanceof JumboFxAdapter jumbo && jumbo.seed() == strike.seed());
+            List.copyOf(drawn).stream().filter(fx -> fx.seed() == strike.seed()).forEach(dev.ss05.halley.client.jumbo.JumboFx::removed);
+        }
+        FxManager.add(JumboFxAdapter.startedLate(strike));
     }
 
     /**
