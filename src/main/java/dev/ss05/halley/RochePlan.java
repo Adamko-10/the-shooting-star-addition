@@ -97,10 +97,18 @@ public final class RochePlan {
     /** The ring's band, in degrees across. */
     public static final double RING_WIDTH = 9.0;
 
+    /** How many of the smaller pieces are heavy, and how many after them middling ({@link #heavy}, {@link #middling}). */
+    public static final int HEAVY_PIECES = 8;
+    public static final int MIDDLING_PIECES = 12;
+    /** The main crater with its rim reaches this many of its radii from the mark; no smaller piece digs there ({@link #digs}). */
+    public static final double MAIN_REACH = 1.45;
+
     public final Vec3 target;
     public final long seed;
     public final RocheParams params;
     private final List<Impact> impacts;
+    /** Each smaller piece's place by size ({@link #ranks}), by its index. */
+    private final int[] ranks;
     /** Which way round the sky it comes from (radians, the game's east = 0, south = +90). */
     private final double azimuth;
     /** Its craters' shapes and how far its frost has spread. */
@@ -143,6 +151,7 @@ public final class RochePlan {
             list.add(new Impact(target.x + c[0], c[1], target.z + c[2], r, water ? 0.0 : 0.36 * r / root, water ? 0.0 : 0.12 * r / root,
                 fallTick(i, small.size()), false, i, water));
         }
+        this.ranks = ranks(list);
         double main = params.mainRadius();
         list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n, false));
         this.impacts = List.copyOf(list);
@@ -157,14 +166,43 @@ public final class RochePlan {
         return FIRST_FALL + (n <= 1 ? 0 : (int) Math.round(Math.pow(i / (n - 1.0), 0.72) * (HUSH - 6.0 - FIRST_FALL)));
     }
 
-    /** A heavy piece: one of the biggest smaller ones, landing with a boom, impact frames and a harder jolt. */
-    public boolean heavy(Impact c) {
-        return !c.main() && c.radius() >= 25.0 * this.params.power();
+    /**
+     * The biggest smaller pieces by rank, not by size alone, so that a cast has its few heavy ones wherever and at whatever power
+     * it lands: the first {@link #HEAVY_PIECES} that are at least 22 blocks in radius (22 x the power below 1), then the next
+     * {@link #MIDDLING_PIECES}. Only the clients ask (sounds, looks, the film).
+     */
+    private static int[] ranks(List<Impact> small) {
+        int[] rank = new int[small.size()];
+        List<Impact> bySize = new ArrayList<>(small);
+        // (the sort keeps the order of equal ones, so every client ranks them alike)
+        bySize.sort((a, b) -> Double.compare(b.radius, a.radius));
+        for (int i = 0; i < bySize.size(); i++) {
+            rank[bySize.get(i).index] = i;
+        }
+        return rank;
     }
 
-    /** A middling piece: impact frames too when it lands near the camera. */
+    /** Its place among the smaller pieces by size (0: the biggest); far down for the main piece and the far fireballs. */
+    private int rank(Impact c) {
+        return c.main || c.index >= this.ranks.length ? Integer.MAX_VALUE : this.ranks[c.index];
+    }
+
+    /** A heavy piece: one of the biggest smaller ones, landing with a boom, impact frames and a harder jolt. */
+    public boolean heavy(Impact c) {
+        return this.rank(c) < HEAVY_PIECES && c.radius >= 22.0 * Math.min(1.0, this.params.power());
+    }
+
+    /** At least a middling piece (a heavy one is too): impact frames when it lands near the camera. */
     public boolean middling(Impact c) {
-        return !c.main() && c.radius() >= 16.0 * this.params.power();
+        return this.rank(c) < HEAVY_PIECES + MIDDLING_PIECES;
+    }
+
+    /**
+     * Whether a landing cuts a bowl. Not in water, and not a smaller piece so near the mark that the main bowl or its rim will be
+     * there: that one is cut into untouched ground. Such a piece still hurts, booms and is seen.
+     */
+    public boolean digs(Impact c) {
+        return c.main || !c.water && this.horizontal(c, this.target.x, this.target.z) >= this.params.mainRadius() * MAIN_REACH;
     }
 
     /** Every landing, in the order they land (the main piece last). */
@@ -323,10 +361,12 @@ public final class RochePlan {
     public static final int FAR_FROM = 840;
     public static final int FAR_TO = 1070;
 
-    /** Far fireball {@code i}: where it lands (150 to 1,800 blocks from the mark; the ground's height is the client's) and when. */
+    /** Far fireball {@code i}: where it lands (150 to 1,800 blocks from the mark, further above power 1; the ground's height is the client's) and when. */
     public Impact far(int i) {
         double a = this.noise(i, 61, 7) * Math.PI * 2.0;
-        double d = (150.0 + 1650.0 * Math.pow(this.noise(i, 63, 9), 1.3)) * Math.max(1.0, Math.sqrt(this.params.power()));
+        // from 150 blocks out at every power: only how far they reach grows with it (all of it did: at 10x none fell nearer than 474)
+        double reach = 1800.0 * Math.max(1.0, Math.sqrt(this.params.power()));
+        double d = 150.0 + (reach - 150.0) * Math.pow(this.noise(i, 63, 9), 1.3);
         double when = (i + this.noise(i, 65, 11)) / FAR_FALLS;
         int tick = FAR_FROM + (int) (Math.pow(when, 0.85) * (FAR_TO - FAR_FROM));
         if (tick >= HUSH && tick < IMPACT + 4) {

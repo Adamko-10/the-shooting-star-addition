@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.roche;
 
+import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RocheParams;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.luna.MoonFx;
@@ -44,6 +45,9 @@ public final class RocheFx {
     /** The far fireballs (looks only), worked out once; each set down on the ground once its land is loaded here. */
     private final RochePlan.Impact[] far = new RochePlan.Impact[RochePlan.FAR_FALLS];
     private final boolean[] farGrounded = new boolean[RochePlan.FAR_FALLS];
+    /** The plan's last tick before this one that was counted, and this one (see {@link #crossed}). */
+    private int fromT = Integer.MIN_VALUE;
+    private int lastT = Integer.MIN_VALUE;
 
     public RocheFx(MoonFx.Host host, int casterId, Vec3 target, long seed, int[] data) {
         this.host = host;
@@ -94,6 +98,7 @@ public final class RocheFx {
         }
         ACTIVE.clear();
         RocheRings.clearAll();
+        RocheSky.tryAgain();
     }
 
     public void removed() {
@@ -125,10 +130,44 @@ public final class RocheFx {
         return this.host.clock(partial) > RochePlan.DURATION;
     }
 
+    /** Whether this client's screen shows a Roche film's space shots now: nothing of the land is seen then. */
+    public static boolean filmInSpace(float partial) {
+        for (RocheFx fx : ACTIVE) {
+            // (no film: its clock is NaN, which covers nothing)
+            if (fx.filmWeight() > 0.5F && RocheCosmos.covers(fx.filmTime(partial))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ---- Tick by tick. ---------------------------------------------------------------------------------------------
 
+    /**
+     * Whether the plan's tick {@code x} came with this client tick: what starts at a tick asks this, never {@code t == x}. The
+     * Shooting Star's clock runs at the remote's speed slider, so it can step over ticks (3x) or stand on one for several client
+     * ticks (0.3x); so each is crossed once, whatever the speed. Not one from before this game came ({@link RocheArrival#seen}).
+     */
+    boolean crossed(int x) {
+        return this.fromT < x && x <= this.lastT && this.arrival.seen(x);
+    }
+
+    /** For what goes on every {@code every} ticks: the multiple of it that came with this client tick, or -1 for none. */
+    int beat(int every) {
+        int beat = Math.floorDiv(this.lastT, every) * every;
+        return beat > this.fromT ? beat : -1;
+    }
+
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
-        if (!this.arrival.arrived(minecraft, t)) {
+        boolean here = this.arrival.arrived(minecraft, t);
+        if (t <= this.lastT) {
+            // no new tick of the plan yet (a slow cast): nothing twice
+            return;
+        }
+        // counted in another world too, so that what went by meanwhile does not all go off on the way back
+        this.fromT = this.lastT == Integer.MIN_VALUE ? t - 1 : this.lastT;
+        this.lastT = t;
+        if (!here) {
             return;
         }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
@@ -140,14 +179,17 @@ public final class RocheFx {
         // far fireballs out of the ring (looks only)
         for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
             RochePlan.Impact far = this.far(i);
-            if (far.tick() == t) {
+            if (this.crossed(far.tick())) {
                 this.sounds.farLanded(far, camera);
             }
         }
         this.sounds.tick(camera, t);
         this.burst.tick(camera, t);
         for (RochePlan.Impact c : this.plan.impacts()) {
-            if (c.tick() == t) {
+            if (this.crossed(c.tick())) {
+                // (in debug.log: one line a landing, whatever the speed)
+                HalleyAddon.LOG.debug("SA-03A Roche: piece {} of {} landed, plan tick {} at {}{}", c.index() + 1, this.plan.impacts().size(),
+                    c.tick(), t, c.main() ? " (the main one)" : "");
                 this.sounds.landed(c);
                 this.rain.landed(level, c);
                 this.onScreen.landed(c);

@@ -96,10 +96,13 @@ final class RocheFxAdapter extends SpellFx {
         this.fx.removed();
     }
 
-    /** Its ice world is seen in the sky from far off. */
+    /**
+     * Its ice world and its ring span the whole world's sky, as JuMBO does: whoever was sent it keeps it however far they go. Who is
+     * sent it is the server's to say (RocheSpell.reach), and what is only for those near asks for the distance itself.
+     */
     @Override
     public double range() {
-        return 2000.0 + this.fx.plan.params.frostRadius() * 2.0;
+        return 1.0E7;
     }
 
     @Override

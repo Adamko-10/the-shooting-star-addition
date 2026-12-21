@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.roche;
 
+import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.StrikeMusic;
@@ -46,7 +47,7 @@ final class RocheSounds {
 
     /** Everything timed by the strike's clock but the landings. */
     void tick(Vec3 camera, int t) {
-        if (t == RochePlan.PRESS && this.fx.mine) {
+        if (this.fx.crossed(RochePlan.PRESS) && this.fx.mine) {
             SoundEvent press = this.fx.host.remoteSound(true);
             if (press != null) {
                 this.play(press, camera, 0.06F, 1.0F);
@@ -56,61 +57,64 @@ final class RocheSounds {
         Vec3 sky = camera.add(this.plan.bodyDirection(t).scale(60.0));
         // its music (a recut of Luna's theme, art/make_roche_music.sh: its drop on the main piece), for the caster and
         // anyone near, with the Music switch on the remote's plate on
-        if (t == RochePlan.HUM && HalleyClientConfig.lunaMusic() && (this.fx.mine || camera.distanceTo(this.plan.target) <= MUSIC_RANGE)) {
+        if (this.fx.crossed(RochePlan.HUM) && HalleyClientConfig.lunaMusic() && (this.fx.mine || camera.distanceTo(this.plan.target) <= MUSIC_RANGE)) {
+            HalleyAddon.LOG.debug("SA-03A Roche: its music starts, plan tick {}", t);
             this.music = StrikeMusic.play("roche_music", this.fx.host, RochePlan.HUM, () -> this.fx.time(0.0F), () -> !this.fx.running());
         }
-        if (t == RochePlan.HUM || t == RochePlan.HUM + 120 || t == RochePlan.HUM + 240) {
+        if (this.fx.crossed(RochePlan.HUM) || this.fx.crossed(RochePlan.HUM + 120) || this.fx.crossed(RochePlan.HUM + 240)) {
             this.play(HalleyContent.ROCHE_HUM.get(), sky, 0.6F, 1.0F);
         }
-        if (t == RochePlan.STRETCH_FROM + 20 || t == RochePlan.STRETCH_FROM + 100) {
+        if (this.fx.crossed(RochePlan.STRETCH_FROM + 20) || this.fx.crossed(RochePlan.STRETCH_FROM + 100)) {
             this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.6F, 0.9F + this.random.nextFloat() * 0.1F);
         }
         // 2.0.0 (Adam: the stretch "more cinematic with more sfx"): deeper groans between, a rumble under it all, the
         // roar of it giving way building to the break, and a breath in just before it blows
-        if (t == RochePlan.STRETCH_FROM + 60 || t == RochePlan.STRETCH_FROM + 140) {
-            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.75F, t == RochePlan.STRETCH_FROM + 60 ? 0.7F : 0.8F);
+        if (this.fx.crossed(RochePlan.STRETCH_FROM + 60) || this.fx.crossed(RochePlan.STRETCH_FROM + 140)) {
+            this.play(HalleyContent.ROCHE_GROAN.get(), sky, 0.75F, t < RochePlan.STRETCH_FROM + 140 ? 0.7F : 0.8F);
         }
-        if (t == RochePlan.STRETCH_FROM + 40) {
+        if (this.fx.crossed(RochePlan.STRETCH_FROM + 40)) {
             this.play(HalleyContent.MOON_RUMBLE.get(), sky, 0.7F, 0.75F);
         }
-        if (t == RochePlan.UNRAVEL - 50) {
+        if (this.fx.crossed(RochePlan.UNRAVEL - 50)) {
             this.play(HalleyContent.MOON_BUILDUP.get(), sky, 0.9F, 0.8F);
         }
-        if (t == RochePlan.UNRAVEL - 13) {
+        if (this.fx.crossed(RochePlan.UNRAVEL - 13)) {
             this.play(HalleyContent.MOON_INHALE.get(), sky, 0.9F, 0.8F);
         }
-        if (t >= RochePlan.UNRAVEL - 70 && t < RochePlan.UNRAVEL && t % 7 == 0) {
-            float near = (t - (RochePlan.UNRAVEL - 70)) / 70.0F;
+        int crack = this.fx.beat(7);
+        if (crack >= RochePlan.UNRAVEL - 70 && crack < RochePlan.UNRAVEL) {
+            float near = (crack - (RochePlan.UNRAVEL - 70)) / 70.0F;
             this.play(HalleyContent.ROCHE_CRACK.get(), sky, 0.4F + 0.4F * near, 0.85F + 0.3F * near + this.random.nextFloat() * 0.1F);
         }
-        if (t == RochePlan.UNRAVEL) {
+        if (this.fx.crossed(RochePlan.UNRAVEL)) {
             this.play(HalleyContent.MOON_SHOCKWAVE.get(), sky, 0.9F, 0.8F);
         }
-        if (t == RochePlan.UNRAVEL + 10) {
+        if (this.fx.crossed(RochePlan.UNRAVEL + 10)) {
             this.play(HalleyContent.MOON_DEBRIS.get(), sky, 0.8F, 0.8F);
         }
-        if (t == RochePlan.RING_FROM + 20) {
+        if (this.fx.crossed(RochePlan.RING_FROM + 20)) {
             this.play(HalleyContent.ROCHE_RING.get(), sky, 0.7F, 1.0F);
         }
         // pulled apart: late cracks, like far thunder
-        if (t >= RochePlan.STRETCH_FROM && t < RochePlan.GONE && t % 23 == 0) {
+        int thunder = this.fx.beat(23);
+        if (thunder >= RochePlan.STRETCH_FROM && thunder < RochePlan.GONE) {
             this.play(HalleyContent.ROCHE_CRACK.get(), sky, 0.45F, 0.9F + this.random.nextFloat() * 0.2F);
         }
-        if (t == RochePlan.UNRAVEL) {
+        if (this.fx.crossed(RochePlan.UNRAVEL)) {
             this.play(HalleyContent.ROCHE_TEAR.get(), sky, 0.9F, 1.0F);
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
             // the tearing whistle as it comes down
-            if (c.tick() - t == (c.main() ? 40 : 24)) {
+            if (this.fx.crossed(c.tick() - (c.main() ? 40 : 24))) {
                 this.play(HalleyContent.ROCHE_WHISTLE.get(), c.at(), c.main() ? 1.0F : 0.5F, c.main() ? 0.75F : 1.0F + this.random.nextFloat() * 0.25F);
             }
         }
         // the breath in before the main piece (as Luna's)
-        if (t == RochePlan.IMPACT - 13) {
+        if (this.fx.crossed(RochePlan.IMPACT - 13)) {
             this.play(HalleyContent.MOON_INHALE.get(), this.plan.target, 1.0F, 0.85F);
         }
         for (int jolt : RochePlan.FROST) {
-            if (t == jolt) {
+            if (this.fx.crossed(jolt)) {
                 this.play(HalleyContent.ROCHE_FROST.get(), this.plan.target, 0.8F, 1.0F);
             }
         }

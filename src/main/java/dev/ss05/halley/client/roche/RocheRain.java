@@ -43,10 +43,13 @@ final class RocheRain {
 
     /** What goes on after the landings: steam venting from the bowls. */
     void tick(ClientLevel level, int t) {
+        if (this.fx.beat(5) < 0) {
+            return;
+        }
         for (RochePlan.Impact c : this.plan.impacts()) {
-            int left = c.tick() - t;
-            if (left < 0 && left > -300 && t % 5 == 0) {
-                this.steam(level, c, -left);
+            int since = t - c.tick();
+            if (since > 0 && since < 300) {
+                this.steam(level, c, since);
             }
         }
     }

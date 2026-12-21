@@ -9,7 +9,7 @@ import java.util.List;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SA-03A Roche's film (the approved previz, 55 s; docs/2.0.0-PLAN.md), its shots in the world, on the strike's clock,
+ * SA-03A Roche's film (the approved previz, now 57 s; docs/2.0.0-PLAN.md), its shots in the world, on the strike's clock,
  * in Luna's film types (see {@link MoonStoryboard} for how {@code k} and {@code stage} work). From
  * {@link RocheShots#FILM_ORBIT} to {@link RocheShots#FILM_LAND} the screen is client/roche/RocheCosmos's scene, so the
  * camera only waits high over the caster then. Every camera is kept over land this game has loaded and out of the ground.
@@ -137,7 +137,7 @@ public final class RocheStoryboard {
             return new Pose(x.keep(pos, feet), mark.add(0.0, 10.0 + 14.0 * (1.0 - k), 0.0), fov, roll);
         }));
         // 11. Afterwards: a slow rise and pull back over the land; the craters, the frost, the ring overhead.
-        takes.add(Take.sweep(RocheShots.FILM_AFTER, END, 8, (x, p, k) -> {
+        takes.add(Take.sweep(RocheShots.FILM_AFTER, END, RocheShots.FILM_SWEEP, (x, p, k) -> {
             Vec3 feet = x.feet(p);
             Vec3 back = feet.subtract(mark);
             back = new Vec3(back.x, 0.0, back.z);

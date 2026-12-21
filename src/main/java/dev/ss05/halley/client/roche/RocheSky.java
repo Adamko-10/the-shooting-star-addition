@@ -53,6 +53,11 @@ public final class RocheSky {
     private RocheSky() {
     }
 
+    /** Leaving a world: one frame that failed there must not keep every later world without the ice world and its rings. */
+    static void tryAgain() {
+        failed = false;
+    }
+
     /** From inside the game's sky drawing; {@code pose}: the sky's camera turn. */
     public static void draw(Matrix4f pose, float partial, Camera camera) {
         if (failed || RocheFx.active().isEmpty() && !RocheRings.any() || !FilmView.shows(FilmView.ROCHE)) {

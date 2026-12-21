@@ -261,7 +261,7 @@ public final class StarClientBridge {
         }
         RocheFxAdapter fx = new RocheFxAdapter(strike);
         FxManager.add(fx);
-        if (films(fx.roche().mine, strike)) {
+        if (films(fx.roche().mine, strike) && (fx.roche().mine || near(strike))) {
             CutsceneDirector.play(RocheCutscene.of(fx));
         }
     }
@@ -356,7 +356,7 @@ public final class StarClientBridge {
     }
 
     /**
-     * A JuMBO strike is sent to the whole dimension: someone else's film plays only when the cast is within this
+     * A JuMBO strike is sent to the whole dimension (a Roche far too): someone else's film plays only when the cast is within this
      * client's render distance less a chunk, the margin FilmLand.keep uses (the film's land reaches past the cast, and
      * keep pulls in any camera over land that is still not loaded).
      * 2026-12-12 (Fable, second check): was the full render distance, measured to the cast only (VERIFY-flat VB1).

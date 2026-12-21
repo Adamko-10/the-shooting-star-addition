@@ -403,7 +403,7 @@ final class FilmTitle {
     }
 
     /**
-     * 2.0.0: SA-03A ROCHE as the ice world slides in beside Earth (the previz's shot 4, ticks 232-316): the letters pulled
+     * 2.0.0: SA-03A ROCHE as the ice world slides in beside Earth (the previz's shot 4, RocheShots.TITLE_IN to TITLE_OUT): the letters pulled
      * tall as they come in, let go to their shape, then drifting apart at the end, as the world itself will be.
      */
     static void roche(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
@@ -456,7 +456,7 @@ final class FilmTitle {
         }
     }
 
-    /** 2.0.0: the scene card A NEW RING as the stream closes round Earth (ticks 724-804): small, glowing in out of a blur. */
+    /** 2.0.0: the scene card A NEW RING as the stream closes round Earth (RocheShots.RING_CARD_IN to RING_CARD_OUT): small, glowing in out of a blur. */
     static void ring(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
