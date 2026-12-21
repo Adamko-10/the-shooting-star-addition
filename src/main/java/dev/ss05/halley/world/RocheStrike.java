@@ -48,6 +48,7 @@ public final class RocheStrike {
     private final RocheConfig.Tuning config = RocheConfig.tuning();
     private final BlockPos spared;
     private final List<Excavation> craters = new ArrayList<>();
+    private final RocheRock rock;
     /** Its land's work (none when the server's config leaves the terrain alone; Codex C5). */
     @Nullable
     private final RocheLand land;
@@ -58,6 +59,7 @@ public final class RocheStrike {
         this.level = level;
         this.plan = plan;
         this.cast = cast;
+        this.rock = new RocheRock(plan);
         // no footing kept for the caster: RimuLib (and RocheLand) leave the 5x5 columns round this spot whole, and where
         // the caster stood when calling it means nothing 49 s later, when it lands (Adam, 2026-12-01: a pillar of land
         // with a spruce on it left standing in the main crater, where he had cast from). The caster is warded through
@@ -72,7 +74,8 @@ public final class RocheStrike {
     }
 
     public void tick(int t, @Nullable ServerPlayer caster) {
-        if (caster != null && t >= RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && t % 30 == 0) {
+        // (and once just before the first piece: 870, the first of the thirties, came after five landings)
+        if (caster != null && (t == RochePlan.FIRST_FALL - 10 || t > RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && t % 30 == 0)) {
             StarBridge.ward(caster);
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
@@ -165,19 +168,21 @@ public final class RocheStrike {
             this.knock(living, c, caster, k);
             if (!safe) {
                 living.hurt(this.debris(living == caster ? null : caster), this.cast.cap((float) (2.0 + (c.main() ? 10.0 : 5.0) * k)));
+            }
+            if (!safe && living != caster) {
                 // the cold of it: frozen for a while (the game's own freezing, as in powder snow), slowed
                 living.setTicksFrozen(Math.max(living.getTicksFrozen(), (int) (180 + 200 * k)));
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (60 + 80 * k), 1));
             }
         }
-        // a piece in water digs nothing: its steam and waves are the clients' (RocheFx)
-        if (this.land == null || c.water()) {
+        // a piece in water digs nothing (its steam and waves are the clients', RocheFx), nor one where the main bowl will be
+        if (this.land == null || !this.plan.digs(c)) {
             return;
         }
         this.ejecta(c);
         int minY = this.level.getMinBuildHeight();
         Excavation crater = StarBridge.excavate(this.level, c.at(), c.radius() * 1.12 + 2.0, (x, z) -> this.floor(c, x, z, minY),
-            (x, y, z, was) -> this.bowlSurface(c, x, y, z), this.spared, (c.main() ? "SA-03A Roche crater" : "SA-03A Roche crater " + (c.index() + 1)),
+            (x, y, z, was) -> this.rock.floor(c, x, z), this.spared, (c.main() ? "SA-03A Roche crater" : "SA-03A Roche crater " + (c.index() + 1)),
             HalleyConfig.chunksPerTick(), null);
         this.craters.add(crater);
         this.land.add(c, crater);
@@ -279,21 +284,5 @@ public final class RocheStrike {
         // never through the bottom of the world (a flat world's land is only four blocks deep)
         int floor = Math.max(ground - (int) Math.round(depth), minY + 1);
         return floor >= ground ? HalleyPlan.UNTOUCHED : floor;
-    }
-
-    /** A bowl's floor: packed ice, blue ice toward the middle, about a quarter dark rock (deepslate, basalt). */
-    private BlockState bowlSurface(RochePlan.Impact c, int x, int y, int z) {
-        float n = this.plan.noise(x, y, z);
-        double k = this.plan.horizontal(c, x + 0.5, z + 0.5) / c.radius();
-        if (n < 0.13F) {
-            return Blocks.DEEPSLATE.defaultBlockState();
-        }
-        if (n < 0.25F) {
-            return n < 0.19F ? Blocks.BASALT.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-        }
-        if (k < 0.45 && n < 0.62F) {
-            return Blocks.BLUE_ICE.defaultBlockState();
-        }
-        return n < 0.93F ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.SNOW_BLOCK.defaultBlockState();
     }
 }
