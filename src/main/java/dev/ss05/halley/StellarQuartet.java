@@ -12,14 +12,15 @@ import net.fabricmc.loader.api.FabricLoader;
  * Quartet is client-only, so each player's game says whether it has it ({@code ChoicePayload}) and the server unlocks
  * the skill for that player. Nothing of Stellar Quartet's is used: only whether it is loaded.
  *
- * <p>Only on the builds Stellar Quartet exists for (NeoForge, Forge and Fabric 1.21.1, Fabric 26.3): the 1.20.1 and
- * 1.21.11 builds set {@link #REQUIRED} false, so Convergence is open to everyone there (the user's pick).
+ * <p>Only on the builds Stellar Quartet exists for: since its 2.0.0 (2026-12-14) that is 1.20.1 too (Forge and Fabric), so this
+ * build asks for it like the others (Adam's pick, 2026-12-21). Only 1.21.11 has no Stellar Quartet and leaves
+ * {@link #REQUIRED} false.
  */
 public final class StellarQuartet {
     /** Its mod id (from its own jar's neoforge.mods.toml, 1.4.0). */
     public static final String MOD_ID = "star_quartet";
     /** Whether Convergence needs it on this build. */
-    public static final boolean REQUIRED = false;
+    public static final boolean REQUIRED = true;
     private static final Map<UUID, Boolean> HAS = new ConcurrentHashMap<>();
 
     private StellarQuartet() {

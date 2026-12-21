@@ -131,7 +131,7 @@ away. Gravitia, if ticked, starts its finale 3–12 seconds after the shared imp
   everything hits. One shared sigil and shock ring in the weapons' colours mark the spot.
 - **Sliders**: each weapon fires with its own sliders, times SA-00's own power and speed (its damage is the lower of
   the two).
-- Stellar Convergence is open to everyone on Fabric 1.20.1. It was inspired by [Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet) by ikun520.
+- **Unlocked by Stellar Quartet**: it fires only when you have [Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet) by ikun520 installed (2.0.0 or newer on Minecraft 1.20.1).
 - **No limits**: everything at once at high power can freeze a server. Aim far away: the biggest weapons reach
   hundreds of blocks.
 
@@ -466,4 +466,4 @@ The Shooting Star and the Stellar Remote are by **rimuru_dev** (All Rights Reser
 with or endorsed by them, and contains none of the original mod's code or assets — you need the original mod
 installed for it to do anything.
 
-Stellar Convergence is inspired by **Stellar Quartet** by ikun520.
+Stellar Convergence is inspired by **Stellar Quartet** by ikun520, which unlocks it.
