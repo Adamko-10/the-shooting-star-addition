@@ -56,7 +56,7 @@ public final class RocheConfig {
             .defineInRange("mob_knockback", 1.0, 0.0, 4.0);
         ringDays = b.comment("How many game days the new ring stays in the sky after the strike (it thins night by night, then fades).")
             .defineInRange("ring_days", 3, 1, 100);
-        keepRing = b.comment("Keep the ring in the sky for good (only players who saw it form see it; it is gone after leaving the world).")
+        keepRing = b.comment("Keep the ring in the sky for good, for everyone in its world (the newest three rings at most).")
             .define("keep_ring", false);
         b.pop();
     }

@@ -5,16 +5,20 @@ import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.render.GlowBatch;
 import dev.ss05.halley.client.render.Shapes;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The rings Roche leaves in the sky after its strike ends (the previz: it stays 3 game days, thinning from its inner
- * edge, the last band fading at the end; a server setting keeps it for good). Kept on the client that saw it form, by
- * the world's game time (so a stopped day cycle doesn't hold it), drawn by {@link RocheSky}. Gone when the player
- * leaves the world.
+ * edge, the last band fading at the end; a server setting keeps it for good), by the world's game time (so a stopped day
+ * cycle doesn't hold it), drawn by {@link RocheSky}. A ring comes from the strike this game watched ({@link #add}) or from
+ * the server, which keeps each world's (world/RocheRingSky) and tells them to whoever joins, changes world or respawns
+ * ({@link #received}); a ring known from both is one, told by its seed. This list is only the world's now shown: leaving it
+ * empties it, coming back the server tells them again.
  */
 public final class RocheRings {
     /** One ring: the strike that made it, and the game ticks it formed and goes ({@link Long#MAX_VALUE}: never). */
@@ -30,18 +34,33 @@ public final class RocheRings {
     private RocheRings() {
     }
 
+    /** The strike this game watched is ending: its ring stays from now on. */
     static void add(ClientLevel level, RochePlan plan) {
-        long now = level.getGameTime();
-        int ticks = plan.params.ringTicks();
-        RINGS.add(new Ring(level, plan, now, ticks == RocheParams.FOREVER ? Long.MAX_VALUE : now + Math.max(20, ticks)));
-        // the newest few only (Codex C14: every kept ring was drawn every frame, so the cost grew with each cast)
-        while (RINGS.size() > MAX_RINGS) {
-            RINGS.remove(0);
+        put(level, plan, level.getGameTime());
+    }
+
+    /** From the server: a ring in {@code world}'s sky that formed at game time {@code formed}. */
+    public static void received(String world, Vec3 target, long seed, int ticks, long formed) {
+        ClientLevel level = Minecraft.getInstance().level;
+        // (the server says it after this game has changed world; a ring of any other world is not for this sky)
+        if (level != null && level.dimension().location().toString().equals(world)) {
+            put(level, new RochePlan(target, seed, RocheParams.ofRing(ticks)), formed);
         }
     }
 
-    /** At most this many rings in the sky at once (the oldest goes). */
-    private static final int MAX_RINGS = 3;
+    private static void put(ClientLevel level, RochePlan plan, long formed) {
+        // (those of a world left behind must not count toward this one's few)
+        List<Ring> rings = active(level);
+        if (rings.stream().anyMatch(ring -> ring.plan.seed == plan.seed)) {
+            return;
+        }
+        rings.add(new Ring(level, plan, formed, RocheParams.ringUntil(formed, plan.params.ringTicks())));
+        // by age, not by arrival: a strike's end here and the server's word of it do not come at the same tick
+        rings.sort(Comparator.comparingLong(Ring::from));
+        while (rings.size() > RocheParams.MAX_RINGS) {
+            rings.remove(0);
+        }
+    }
 
     /** The rings still in this world's sky. */
     public static List<Ring> active(ClientLevel level) {

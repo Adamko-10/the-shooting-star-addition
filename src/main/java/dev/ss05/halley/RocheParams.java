@@ -32,6 +32,8 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */
     public static final int FOREVER = -1;
+    /** At most this many rings in a world's sky at once, the oldest goes (Codex C14: each one is drawn every frame). */
+    public static final int MAX_RINGS = 3;
     /** Marks the two ints a late effect packet has after {@link #encode}'s: this, then the plan's tick ({@link #encodeLate}). */
     private static final int LATE = 0x4C415445;
     private static final int LATE_INTS = 2;
@@ -48,6 +50,16 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     /** The same sizes with these small craters. */
     public RocheParams withCraters(int[] craters) {
         return new RocheParams(this.mainRadius, this.mainDepth, this.frostRadius, this.power100, this.ringTicks, craters);
+    }
+
+    /** The game time a ring that formed at {@code formed} is gone at ({@link Long#MAX_VALUE}: never). */
+    public static long ringUntil(long formed, int ringTicks) {
+        return ringTicks == FOREVER ? Long.MAX_VALUE : formed + Math.max(20, ringTicks);
+    }
+
+    /** For a ring that stayed after its strike: only its time in the sky is known then, the sizes are power 1's. */
+    public static RocheParams ofRing(int ringTicks) {
+        return new RocheParams(MAIN, DEPTH, FROST, 100, ringTicks, new int[0]);
     }
 
     public float power() {

@@ -80,6 +80,9 @@ public final class RocheStrike {
                 this.impact(c, caster);
             }
         }
+        if (t == RochePlan.RING_KEPT) {
+            RocheRingSky.make(this.level, this.plan);
+        }
         this.last = t;
     }
 

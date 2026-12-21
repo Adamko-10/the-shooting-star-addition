@@ -99,6 +99,8 @@ public final class StarClientBridge {
                 () -> dev.ss05.halley.client.jumbo.BaldClouds.received(sky.world(), sky.x(), sky.z(), sky.wide(), sky.age())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.ProximaCmeSkyFx.PACKET, (sky, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.client.proxima.ProximaCmeAfter.received(sky.world(), sky.target(), sky.seed(), sky.params(), sky.since())));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.RocheRingFx.PACKET, (ring, context) -> Minecraft.getInstance().execute(
+                () -> rocheRing(ring)));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
             AdditionPanel.onVariantSa04 = StarClientBridge::switchSa04;
@@ -297,6 +299,12 @@ public final class StarClientBridge {
         list.removeIf(fx -> fx instanceof RocheFxAdapter old && old.roche().plan.seed == seed);
         List.copyOf(drawn).stream().filter(fx -> fx.plan.seed == seed).forEach(dev.ss05.halley.client.roche.RocheFx::removed);
         return false;
+    }
+
+    /** A ring Roche left in this world's sky, from the server; a stray effect of its strike must not hold its place. */
+    private static void rocheRing(dev.ss05.halley.compat.tss.RocheRingFx ring) {
+        showsRoche(ring.seed());
+        dev.ss05.halley.client.roche.RocheRings.received(ring.world(), ring.target(), ring.seed(), ring.ticks(), ring.formed());
     }
 
     /**

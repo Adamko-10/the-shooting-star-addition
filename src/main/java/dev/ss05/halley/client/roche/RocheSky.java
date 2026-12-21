@@ -99,6 +99,9 @@ public final class RocheSky {
             // the rings left after their strikes: thinning from the inner edge, fading at the end
             long now = level.getGameTime();
             for (RocheRings.Ring ring : RocheRings.active(level)) {
+                if (drawnByStrike(ring, partial)) {
+                    continue;
+                }
                 double thin = ring.thin(now);
                 float fade = (float) (1.0 - smooth((thin - 0.85) / 0.15));
                 BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -119,6 +122,19 @@ public final class RocheSky {
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
             RenderSystem.setShaderFogStart(fogStart);
         }
+    }
+
+    /**
+     * Whether a strike still running here draws this ring itself: the server's word of a ring that stays may come a little
+     * before this game's own effect hands it over, and drawn twice it would be twice as bright.
+     */
+    private static boolean drawnByStrike(RocheRings.Ring ring, float partial) {
+        for (RocheFx fx : RocheFx.active()) {
+            if (!fx.ringKept && fx.plan.seed == ring.plan().seed && fx.arrival.here() && !fx.finished(partial)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static double smooth(double x) {

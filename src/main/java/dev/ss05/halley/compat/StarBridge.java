@@ -173,6 +173,11 @@ public final class StarBridge {
         link().proximaCmeSky(player, world, target, seed, params, since);
     }
 
+    /** A ring Roche left in this world's sky. */
+    public static void rocheRing(ServerPlayer player, String world, Vec3 target, long seed, int ticks, long formed) {
+        link().rocheRing(player, world, target, seed, ticks, formed);
+    }
+
     public static void startProximaCme(ServerPlayer caster, Vec3 target, long seed, dev.ss05.halley.ProximaCmeParams params, CastTuning tuning) {
         link().startProximaCme(caster, target, seed, params, tuning);
     }
