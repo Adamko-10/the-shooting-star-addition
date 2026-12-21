@@ -10,7 +10,10 @@
 - What's new: this page (Tab in the remote's menu).
 - The power slider's size hint shows the server's sizes.
 - The plate's title no longer runs into "collapse".
-- Minecraft 1.20.1: no more solid squares round Proxima's star and other glows.
+- Joining a server during JuMBO: you see it coming now, with its wind and storm.
+- Changing world while JuMBO is repelled no longer hides the push.
+- Minecraft 1.20.1: no more solid squares round Proxima's star in the sky.
+- Minecraft 1.20.1: Stellar Convergence unlocks with Stellar Quartet, as elsewhere.
 - JuMBO's last texts say REPEL now.
 
 ## 2.0.0
