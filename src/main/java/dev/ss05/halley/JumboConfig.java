@@ -53,7 +53,7 @@ public final class JumboConfig {
             .defineInRange("player_push", 0.35, 0.0, 2.0);
         mobPush = b.comment("How hard the wind pushes mobs, as a multiple of the usual. 0 = never.")
             .defineInRange("mob_push", 1.0, 0.0, 4.0);
-        timeOutSeconds = b.comment("With no choice made, JuMBO lets itself pass this many seconds after it is frozen in time.")
+        timeOutSeconds = b.comment("With no choice made, JuMBO is repelled by itself this many seconds after it is frozen in time.")
             .defineInRange("time_out_seconds", 600, 30, 36000);
         keepInSky = b.comment("After the crash, keep JuMBO in the sky for good (else it fades after 3 game days).")
             .define("keep_in_sky", false);

@@ -69,7 +69,7 @@ public final class AdditionPanel {
     public static final int KEY_FRAMES = 70;
     /** 2.0.0: megalophobia mode, on Roche's and JuMBO's cards. */
     public static final int KEY_MEGALO = 57;
-    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L lets it pass. */
+    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L repels it. */
     public static final int KEY_UNPAUSE = 85;
     /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
     public static Runnable onVariant = () -> {
