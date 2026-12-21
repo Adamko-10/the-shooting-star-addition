@@ -17,7 +17,7 @@ import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.proxima.ProximaHud;
 import dev.ss05.halley.client.roche.RocheFx;
 import dev.ss05.halley.client.roche.RocheHud;
-import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.film.RocheShots;
 import dev.ss05.halley.world.Codenames;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
@@ -409,8 +409,8 @@ final class FilmTitle {
     static void roche(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
-        float in = RochePlan.TITLE_IN;
-        float out = RochePlan.TITLE_OUT;
+        float in = RocheShots.TITLE_IN;
+        float out = RocheShots.TITLE_OUT;
         if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
             return;
         }
@@ -460,8 +460,8 @@ final class FilmTitle {
     static void ring(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
-        float in = RochePlan.RING_CARD_IN;
-        float out = RochePlan.RING_CARD_OUT;
+        float in = RocheShots.RING_CARD_IN;
+        float out = RocheShots.RING_CARD_OUT;
         if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
             return;
         }

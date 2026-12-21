@@ -463,6 +463,7 @@ public final class StarClientBridge {
                     UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.ICE, dev.ss05.halley.client.roche.RocheHud.PALE);
                 FilmTitle.roche(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                dev.ss05.halley.client.roche.RocheHud.last(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
         renderCmeHud(graphics, partial);

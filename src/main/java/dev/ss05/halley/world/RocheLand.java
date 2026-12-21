@@ -194,7 +194,7 @@ final class RocheLand {
         if (main == null || !main.ready() || !main.todo.isEmpty()) {
             return;
         }
-        this.walk(this.plan.frostReach(Math.min(t, 1.0E9)), deadline);
+        this.walk(this.plan.ground.frostReach(Math.min(t, 1.0E9)), deadline);
     }
 
     /** The frost's passes, ring by ring out from the mark, up to {@code reach}, until {@code deadline}. */
@@ -312,7 +312,7 @@ final class RocheLand {
                     continue;
                 }
                 double r = this.plan.horizontal(c, x + 0.5, z + 0.5);
-                double edge = c.radius() * this.plan.edge(c, x + 0.5, z + 0.5);
+                double edge = c.radius() * this.plan.ground.edge(c, x + 0.5, z + 0.5);
                 if (r >= c.radius() * 1.9 + 2.0) {
                     continue;
                 }
@@ -320,7 +320,7 @@ final class RocheLand {
                     // the bowl: cut by its carving; only the shards go here
                     continue;
                 }
-                double rim = this.plan.rimHeight(c, x + 0.5, z + 0.5);
+                double rim = this.plan.ground.rimHeight(c, x + 0.5, z + 0.5);
                 if (rim >= 0.5) {
                     this.rim(blocks, x, z, rim);
                 }
@@ -408,7 +408,7 @@ final class RocheLand {
 
     private boolean inBowl(double x, double z) {
         for (RochePlan.Impact c : this.plan.impacts()) {
-            if (this.plan.horizontal(c, x, z) < c.radius() * this.plan.edge(c, x, z) + 0.5) {
+            if (this.plan.horizontal(c, x, z) < c.radius() * this.plan.ground.edge(c, x, z) + 0.5) {
                 return true;
             }
         }

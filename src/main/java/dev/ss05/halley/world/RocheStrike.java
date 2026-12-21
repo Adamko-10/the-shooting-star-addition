@@ -270,7 +270,7 @@ public final class RocheStrike {
 
     /** A bowl's new floor in this column: the ground, less the bowl's depth there. */
     private int floor(RochePlan.Impact c, int x, int z, int minY) {
-        double depth = this.plan.bowlDepth(c, x + 0.5, z + 0.5);
+        double depth = this.plan.ground.bowlDepth(c, x + 0.5, z + 0.5);
         if (depth < 0.5 || !this.level.hasChunk(x >> 4, z >> 4)) {
             return HalleyPlan.UNTOUCHED;
         }

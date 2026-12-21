@@ -4,8 +4,8 @@ import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.HalleyConfig;
 import dev.ss05.halley.NoCooldown;
 import dev.ss05.halley.RocheConfig;
+import dev.ss05.halley.RocheGround;
 import dev.ss05.halley.RocheParams;
-import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.compat.StarBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +47,7 @@ public final class RocheCasting {
             // height), on the ground as it is now; a piece over water comes down in it (2026-12-01, his pick "water hits":
             // a blast of steam and waves, no crater), never in lava
             int fallback = (int) Math.floor(target.y);
-            params = params.withCraters(RochePlan.pickCraters(target, player.position(), seed, params,
+            params = params.withCraters(RocheGround.pickCraters(target, player.position(), seed, params,
                 at -> !level.hasChunk(at[0] >> 4, at[1] >> 4) ? 0 : dry(level, at[0], at[1]) ? 1 : water(level, at[0], at[1]) ? 2 : 0,
                 (x, z) -> !level.hasChunk(x >> 4, z >> 4) ? fallback : water(level, x, z)
                     ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) : ProximaStrike.groundAt(level, x, z)));

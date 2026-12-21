@@ -2,6 +2,7 @@ package dev.ss05.halley.client.roche;
 
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.HalleyClientConfig;
+import dev.ss05.halley.client.film.RocheShots;
 import dev.ss05.halley.client.proxima.ProximaHud;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -44,12 +45,12 @@ public final class RocheHud {
         }
         int a = (int) (fade * 255.0F);
         // the white punch through the cloud layer that hides the cut to orbit
-        float punch = smooth((ct - (RochePlan.FILM_ORBIT - 6)) / 5.0F) * (1.0F - smooth((ct - (RochePlan.FILM_ORBIT + 1)) / 8.0F));
+        float punch = smooth((ct - (RocheShots.FILM_ORBIT - 6)) / 5.0F) * (1.0F - smooth((ct - (RocheShots.FILM_ORBIT + 1)) / 8.0F));
         if (punch > 0.01F) {
             g.fill(0, 0, w, h, (int) (punch * fade * 255.0F) << 24 | 0xFFFFFF);
         }
         // and back down to the land, a cold white
-        float land = smooth((ct - (RochePlan.FILM_LAND - 5)) / 4.0F) * (1.0F - smooth((ct - (RochePlan.FILM_LAND + 1)) / 8.0F));
+        float land = smooth((ct - (RocheShots.FILM_LAND - 5)) / 4.0F) * (1.0F - smooth((ct - (RocheShots.FILM_LAND + 1)) / 8.0F));
         if (land > 0.01F) {
             g.fill(0, 0, w, h, (int) (land * 0.9F * fade * 255.0F) << 24 | 0xEEF7FF);
         }
@@ -64,6 +65,10 @@ public final class RocheHud {
         corner(g, w - 12, m, 22, -1, 1, ink);
         corner(g, 12, h - m, 22, 1, -1, ink);
         corner(g, w - 12, h - m, 22, -1, -1, ink);
+    }
+
+    /** Over everything else of the film's overlay, its captions and cards too: nothing yet (the last shot's fade to black). */
+    public static void last(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
     }
 
     /** The film's caption and readout this frame (the previz's captions), with how strongly they show; null for none. */
@@ -83,16 +88,16 @@ public final class RocheHud {
         String detail;
         if (ct < 6) {
             return null;
-        } else if (ct < 68) {
+        } else if (ct < RocheShots.FILM_ASCENT + 8) {
             caption = "ROGUE BODY DETECTED";
             detail = "STELLAR REMOTE · SA-03A · UPLINK";
-        } else if (ct < RochePlan.FILM_SURFACE) {
+        } else if (ct < RocheShots.FILM_SURFACE) {
             caption = "ASCENDING";
-            detail = ct < RochePlan.FILM_ORBIT ? "LEAVING THE GROUND" : "ALTITUDE  " + distance(RocheCosmosAltitude.of(ct) * EARTH, miles);
-        } else if (ct < RochePlan.FILM_WIDE) {
+            detail = ct < RocheShots.FILM_ORBIT ? "LEAVING THE GROUND" : "ALTITUDE  " + distance(RocheCosmosAltitude.of(ct) * EARTH, miles);
+        } else if (ct < RocheShots.FILM_WIDE) {
             caption = "ROGUE ICE WORLD";
             detail = "NO STAR · " + distance((p.distance(ct) - 1.0) * EARTH, miles) + " FROM EARTH";
-        } else if (ct < RochePlan.FILM_LINE) {
+        } else if (ct < RocheShots.FILM_LINE) {
             // 2026-12-04 (Adam: "i want roche's text to not say larger then earth, a little smaller"): from its real size in
             // the film; its mass as a ball of ice and rock (about a third of Earth's density)
             // 2026-12-10 (Fable, Adam's pick "0.50" and his words "use the word mass instead of lighter ... half mass
@@ -114,10 +119,10 @@ public final class RocheHud {
         } else if (ct < RochePlan.UNRAVEL) {
             caption = "TIDAL STRETCHING";
             detail = String.format(Locale.ROOT, "STRETCH  %.2f×", p.stretch(ct));
-        } else if (ct < RochePlan.FILM_RING) {
+        } else if (ct < RocheShots.FILM_RING) {
             caption = "UNRAVELLING";
             detail = String.format(Locale.ROOT, "NOT AN EXPLOSION · A STREAM OF PIECES · INTACT %d%%", Math.round(100.0 * p.intact(ct)));
-        } else if (ct < RochePlan.FILM_LAND) {
+        } else if (ct < RocheShots.FILM_LAND) {
             caption = "THE STREAM WRAPS ROUND EARTH";
             double closed = Mth.clamp((ct - RochePlan.RING_FROM) / (double) (RochePlan.RING_CLOSED - RochePlan.RING_FROM), 0.0, 1.0);
             detail = String.format(Locale.ROOT, "RING  %d%% CLOSED", Math.round(100.0 * closed));
@@ -158,7 +163,7 @@ public final class RocheHud {
     /** The orbit shot's altitude in Earth radii (as the scene's camera, client/roche/RocheCosmos). */
     private static final class RocheCosmosAltitude {
         static double of(float ct) {
-            double q = Mth.clamp((ct - RochePlan.FILM_ORBIT) / (double) (RochePlan.FILM_SURFACE - RochePlan.FILM_ORBIT), 0.0, 1.0);
+            double q = Mth.clamp((ct - RocheShots.FILM_ORBIT) / (double) (RocheShots.FILM_SURFACE - RocheShots.FILM_ORBIT), 0.0, 1.0);
             return dev.ss05.halley.client.proxima.ProximaCosmos.altitude(q);
         }
     }

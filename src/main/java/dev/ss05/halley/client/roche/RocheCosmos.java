@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.film.RocheShots;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * SA-03A Roche's film, its space shots (the approved previz, docs/2.0.0-PLAN.md): a scene of its own drawn over the
- * world from {@link RochePlan#FILM_ORBIT} to {@link RochePlan#FILM_LAND}, with Proxima's space shader and its Earth
+ * world from {@link RocheShots#FILM_ORBIT} to {@link RocheShots#FILM_LAND}, with Proxima's space shader and its Earth
  * (client/proxima/ProximaCosmos). Earth sits on the origin, one unit wide in radius; the ice world, its pieces and the
  * ring are where {@link RochePlan} puts them in the land's sky, turned round so the caster's spot on Earth is
  * {@link #SPOT}: what the film shows from orbit is what the land sees. Like the previz, everything is a function of the
@@ -58,7 +59,7 @@ public final class RocheCosmos {
 
     /** Whether the film is in its space shots at film tick {@code ct}: the scene covers the world then. */
     public static boolean covers(float ct) {
-        return ct >= RochePlan.FILM_ORBIT && ct < RochePlan.FILM_LAND;
+        return ct >= RocheShots.FILM_ORBIT && ct < RocheShots.FILM_LAND;
     }
 
     // ---- Where things are (Earth radii, Earth on the origin). --------------------------------------------------------
@@ -134,22 +135,22 @@ public final class RocheCosmos {
     /** Each space shot's camera (the previz's shot list). */
     private static Camera camera(RochePlan plan, Ring ring, double ct) {
         Vec3 n = ring.n;
-        Vec3 dirW = body(plan, RochePlan.FILM_LINE).normalize();
-        if (ct < RochePlan.FILM_SURFACE) {
+        Vec3 dirW = body(plan, RocheShots.FILM_LINE).normalize();
+        if (ct < RocheShots.FILM_SURFACE) {
             // 2 (its second half). Earth from orbit: pulling straight out from over the caster's spot until the globe fits
-            double q = clamp((ct - RochePlan.FILM_ORBIT) / (RochePlan.FILM_SURFACE - RochePlan.FILM_ORBIT));
+            double q = clamp((ct - RocheShots.FILM_ORBIT) / (RocheShots.FILM_SURFACE - RocheShots.FILM_ORBIT));
             double alt = ProximaCosmos.altitude(q);
             Vec3 eye = SPOT.scale(1.0 + alt).add(EAST.scale(0.06 * alt)).add(NORTH.scale(-0.03 * alt));
             return new Camera(eye, SPOT.scale(1.0 - smooth(q * 1.25)), NORTH, lerp(62.0, 42.0, smooth(q)), 0.0005 + 0.002 * alt, 400.0);
         }
-        if (ct < RochePlan.FILM_WIDE) {
+        if (ct < RocheShots.FILM_WIDE) {
             // 3. A world of ice: gliding low over its sunlit plains, Earth a small blue ball just over its horizon
             Vec3 w = body(plan, ct);
             Vec3 toEarth = w.scale(-1.0).normalize();
             Vec3 sun = ProximaCosmos.SUN;
             Vec3 sunSide = safe(sun.subtract(toEarth.scale(sun.dot(toEarth))), n);
             Vec3 across = safe(toEarth.cross(sunSide), EAST);
-            double glide = (ct - RochePlan.FILM_SURFACE) / (RochePlan.FILM_WIDE - RochePlan.FILM_SURFACE);
+            double glide = (ct - RocheShots.FILM_SURFACE) / (RocheShots.FILM_WIDE - RocheShots.FILM_SURFACE);
             double turn = Math.toRadians(lerp(-16.0, 16.0, glide));
             Vec3 side = sunSide.scale(Math.cos(turn)).add(across.scale(Math.sin(turn)));
             double rise = Math.toRadians(5.0);
@@ -158,7 +159,7 @@ public final class RocheCosmos {
             Vec3 along = toEarth.subtract(upHere.scale(toEarth.dot(upHere))).normalize();
             return new Camera(eye, eye.add(along), upHere, 38.0, 0.004, 3000.0);
         }
-        if (ct < RochePlan.FILM_LINE) {
+        if (ct < RocheShots.FILM_LINE) {
             // 4. Bigger than Earth: wide and still, Earth on the left, the Moon small behind, the world sliding in from the right
             // on the Sun's side, so both are seen mostly by day
             Vec3 perp = safe(dirW.cross(n), EAST);
@@ -168,10 +169,10 @@ public final class RocheCosmos {
             Vec3 eye = n.scale(2.5).add(perp.scale(17.0)).add(dirW.scale(-1.5));
             return new Camera(eye, dirW.scale(3.2), n, 42.0, 0.05, 3000.0);
         }
-        if (ct < RochePlan.FILM_STRETCH) {
+        if (ct < RocheShots.FILM_STRETCH) {
             // 5. The line: from above the ring's plane, looking down on Earth and the line round it; the ice world comes
             //    in from the left (where the next shot keeps it), across the wide frame
-            double k = smooth((ct - RochePlan.FILM_LINE) / (RochePlan.FILM_STRETCH - RochePlan.FILM_LINE));
+            double k = smooth((ct - RocheShots.FILM_LINE) / (RocheShots.FILM_STRETCH - RocheShots.FILM_LINE));
             Vec3 eye = n.scale(lerp(12.5, 11.0, k)).add(dirW.scale(2.4));
             return new Camera(eye, dirW.scale(2.3), safe(dirW.cross(n), EAST), 50.0, 0.05, 3000.0);
         }
@@ -180,7 +181,7 @@ public final class RocheCosmos {
             //    camera arcs round to side on while it pushes in, rolling a little; a slow tremor grows as it is pulled;
             //    the last two seconds rush in on its blazing cracks. Then it blows apart in front of the camera: a shake,
             //    a jolt back with the blast, the lens widening
-            double k = smooth((ct - RochePlan.FILM_STRETCH) / (RochePlan.UNRAVEL - RochePlan.FILM_STRETCH));
+            double k = smooth((ct - RocheShots.FILM_STRETCH) / (RochePlan.UNRAVEL - RocheShots.FILM_STRETCH));
             double rush = smooth((ct - RochePlan.UNRAVEL + 40.0) / 38.0) * (1.0 - smooth((ct - RochePlan.UNRAVEL) / 4.0));
             double blast = smooth((ct - RochePlan.UNRAVEL + 2.0) / 14.0);
             Vec3 w = body(plan, Math.min(ct, RochePlan.UNRAVEL));
@@ -198,14 +199,14 @@ public final class RocheCosmos {
             Vec3 up = n.scale(Math.cos(roll)).add(from.cross(n).scale(Math.sin(roll)));
             return new Camera(eye, w.add(toEarth.scale(RochePlan.BODY_RADIUS * 0.45)), up, 50.0 - 8.0 * rush + 12.0 * blast, 0.03, 3000.0);
         }
-        if (ct < RochePlan.FILM_RING) {
+        if (ct < RocheShots.FILM_RING) {
             // 7. Unravelling: wide from above, pulling back slowly as the stream grows round Earth
-            double k = smooth((ct - RochePlan.UNRAVEL) / (RochePlan.FILM_RING - RochePlan.UNRAVEL));
+            double k = smooth((ct - RochePlan.UNRAVEL) / (RocheShots.FILM_RING - RochePlan.UNRAVEL));
             Vec3 eye = n.scale(lerp(13.0, 18.5, k)).add(dirW.scale(2.0));
             return new Camera(eye, dirW.scale(0.8), dirW, 50.0, 0.05, 3000.0);
         }
         // 8. A new ring: low from the sunlit side, drifting slowly; the stream closes round Earth
-        double k = smooth((ct - RochePlan.FILM_RING) / (RochePlan.FILM_LAND - RochePlan.FILM_RING));
+        double k = smooth((ct - RocheShots.FILM_RING) / (RocheShots.FILM_LAND - RocheShots.FILM_RING));
         Vec3 sun = ProximaCosmos.SUN;
         Vec3 flat = safe(sun.subtract(n.scale(sun.dot(n))), ring.u);
         Vec3 across = safe(n.cross(flat), ring.v);
@@ -224,20 +225,11 @@ public final class RocheCosmos {
         ProximaCosmos.draw(program, p, ProximaCosmos.earthMesh());
 
         // the Moon, small, behind Earth from the wide shot
-        Vec3 perp = safe(body(plan, RochePlan.FILM_LINE).normalize().cross(ring.n), EAST);
+        Vec3 perp = safe(body(plan, RocheShots.FILM_LINE).normalize().cross(ring.n), EAST);
         Vec3 moon = perp.scale(-18.0).add(ring.n.scale(-2.2)).add(ring.u.scale(-4.5));
         drawBody(program, p, moon, MOON_RADIUS, null, 1.0, MOON, MOON, 0.0F, 1.0F, 0.0F, 0.0F);
 
-        // the ice world: pulled long toward Earth, its cracks lit, coming apart patch by patch
-        double intact = plan.intact(ct);
-        if (intact > 0.002 && ct >= RochePlan.VISIBLE) {
-            Vec3 w = body(plan, ct);
-            // its cracks throb harder as it is pulled toward the break
-            double throb = 1.0 + 0.45 * smooth((ct - RochePlan.STRETCH_FROM) / (double) (RochePlan.UNRAVEL - RochePlan.STRETCH_FROM))
-                * (0.5 + 0.5 * Math.sin(ct * 0.75));
-            drawBody(program, p, w, RochePlan.BODY_RADIUS * (0.55 + 0.45 * intact), w.scale(-1.0).normalize(), plan.stretch(ct),
-                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6 * throb), (float) intact, 1.0F, 1.0F);
-        }
+        iceWorld(program, p, plan, ct);
 
         // Earth's clouds and air over it
         ProximaCosmos.blended();
@@ -249,8 +241,8 @@ public final class RocheCosmos {
         ProximaCosmos.draw(program, p, ProximaCosmos.airMesh());
 
         // the Roche limit, drawn round Earth while the world comes up to it; red once its edge touches the line
-        if (ct >= RochePlan.FILM_LINE - 10 && ct < RochePlan.FILM_STRETCH) {
-            float a = (float) smooth((ct - RochePlan.FILM_LINE + 10) / 24.0);
+        if (ct >= RocheShots.FILM_LINE - 10 && ct < RocheShots.FILM_STRETCH) {
+            float a = (float) smooth((ct - RocheShots.FILM_LINE + 10) / 24.0);
             boolean touched = ct >= RochePlan.CRACKS;
             BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
             ProximaCosmos.band(b, p, ProximaCosmos.circle(Vec3.ZERO, ring.u, ring.v, RochePlan.LIMIT_RADII, 160), 0.06,
@@ -332,6 +324,23 @@ public final class RocheCosmos {
                 (0.05 + 0.004 * s) * big, 0xDCEBFA, (float) Math.min(1.0, 0.8 * boom * RochePlan.burstGain(0.25)), 1.0);
             ProximaCosmos.set(program, p, ProximaCosmos.BAND, 1.6F, 1.0F, 0.0F, 0.0F);
             ProximaCosmos.draw(program, p, r);
+        }
+    }
+
+    /**
+     * The ice world: pulled long toward Earth, its cracks lit, coming apart patch by patch. How it breaks is only decided here:
+     * plates lifting along its glowing cracks belong in a class of their own (client/roche/RochePlates, not made yet), asked
+     * from here, with nothing else of the scene knowing.
+     */
+    private static void iceWorld(ShaderInstance program, ProximaCosmos.Pass p, RochePlan plan, double ct) {
+        double intact = plan.intact(ct);
+        if (intact > 0.002 && ct >= RochePlan.VISIBLE) {
+            Vec3 w = body(plan, ct);
+            // its cracks throb harder as it is pulled toward the break
+            double throb = 1.0 + 0.45 * smooth((ct - RochePlan.STRETCH_FROM) / (double) (RochePlan.UNRAVEL - RochePlan.STRETCH_FROM))
+                * (0.5 + 0.5 * Math.sin(ct * 0.75));
+            drawBody(program, p, w, RochePlan.BODY_RADIUS * (0.55 + 0.45 * intact), w.scale(-1.0).normalize(), plan.stretch(ct),
+                RocheSky.ICE, RocheSky.CRACKS, (float) (plan.crackGlow(ct) * 1.6 * throb), (float) intact, 1.0F, 1.0F);
         }
     }
 

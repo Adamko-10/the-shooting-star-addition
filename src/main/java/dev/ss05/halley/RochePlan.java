@@ -3,7 +3,6 @@ package dev.ss05.halley;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -53,31 +52,6 @@ public final class RochePlan {
     public static final int IMPACT = 980;
     /** Frost and snow spread from the mark in three jolts, out to a half, three quarters and all of the frost radius. */
     public static final int[] FROST = {1000, 1032, 1068};
-    /** The film ends (stage 2). */
-    public static final int FILM_END = 1100;
-    /**
-     * The film's shots (the previz's 11, 55 s): the uplink; the whip turn and pull up off the shoulder
-     * ({@link #FILM_ASCENT}); the cut to Earth from orbit ({@link #FILM_ORBIT}, under a white punch); low over the ice
-     * world ({@link #FILM_SURFACE}); wide beside Earth ({@link #FILM_WIDE}); the Roche limit ({@link #FILM_LINE});
-     * pulled long ({@link #FILM_STRETCH}); unravelling ({@link #UNRAVEL}); the ring ({@link #FILM_RING}); back on the
-     * land, the ring across the sky ({@link #FILM_LAND}); the debris rain ({@link #FILM_RAIN}); afterwards
-     * ({@link #FILM_AFTER}) to {@link #FILM_END}. From FILM_ORBIT to FILM_LAND the screen is client/roche/RocheCosmos's.
-     */
-    public static final int FILM_ASCENT = 60;
-    public static final int FILM_ORBIT = 89;
-    public static final int FILM_SURFACE = 130;
-    public static final int FILM_WIDE = 220;
-    public static final int FILM_LINE = 320;
-    public static final int FILM_STRETCH = 420;
-    public static final int FILM_RING = 700;
-    public static final int FILM_LAND = 810;
-    public static final int FILM_RAIN = 900;
-    public static final int FILM_AFTER = 1020;
-    /** The title card (SA-03A ROCHE) and the scene card (A NEW RING), in film ticks. */
-    public static final int TITLE_IN = 232;
-    public static final int TITLE_OUT = 316;
-    public static final int RING_CARD_IN = 724;
-    public static final int RING_CARD_OUT = 804;
     /** The Roche limit for this ice world, in Earth radii (2.44 x the cube root of the density ratio: 4.3). */
     public static final double LIMIT_RADII = 4.3;
 
@@ -129,9 +103,8 @@ public final class RochePlan {
     private final List<Impact> impacts;
     /** Which way round the sky it comes from (radians, the game's east = 0, south = +90). */
     private final double azimuth;
-    /** The main crater's edge wanders in and out round the circle (its rough edge). */
-    private final float wobbleA;
-    private final float wobbleB;
+    /** Its craters' shapes and how far its frost has spread. */
+    public final RocheGround ground;
 
     /**
      * One fireball's landing: where (x, z, the ground's height), its crater's radius, depth and raised rim, when it
@@ -150,8 +123,6 @@ public final class RochePlan {
         this.seed = seed;
         this.params = params;
         this.azimuth = (seed >>> 20 & 0xFFFF) / 65535.0 * Math.PI * 2.0;
-        this.wobbleA = (float) ((seed & 0xFFFF) / 65535.0 * Math.PI * 2.0);
-        this.wobbleB = (float) ((seed >>> 40 & 0xFFFF) / 65535.0 * Math.PI * 2.0);
         List<Impact> list = new ArrayList<>();
         int n = params.smallCount();
         // the small ones land from the farthest to the nearest, then the main piece
@@ -175,6 +146,7 @@ public final class RochePlan {
         double main = params.mainRadius();
         list.add(new Impact(target.x, target.y, target.z, main, params.mainDepth(), 5.0 * Math.sqrt(params.power()), IMPACT, true, n, false));
         this.impacts = List.copyOf(list);
+        this.ground = new RocheGround(this);
     }
 
     /**
@@ -204,92 +176,9 @@ public final class RochePlan {
         return this.impacts.get(this.impacts.size() - 1);
     }
 
-    // ---- The small craters' places (the server picks them when it is cast). ------------------------------------
-
-    /**
-     * Picks up to {@link RocheParams#SMALL} small craters round {@code target}: radius 11 to 40 (most 11 to 17, a third up
-     * to 29, a few heavy ones 28 to 40; 2026-12-01, his words: "the explosions should also be larger"), 95 to 455 blocks
-     * out (times the power), never within 30 blocks of the caster ({@code spared}), never overlapping each other
-     * or the main crater; {@code spot} says what a spot is (0: no good, 1: dry land, 2: water: the piece comes down in it,
-     * stored with its radius negative) and {@code ground} gives its height (the water's surface there).
-     */
-    public static int[] pickCraters(Vec3 target, Vec3 spared, long seed, RocheParams params, java.util.function.ToIntFunction<int[]> spot,
-                                    java.util.function.ToIntBiFunction<Integer, Integer> ground) {
-        RandomSource random = RandomSource.create(seed ^ 0x52_6F_63_68_65L);
-        double p = params.power();
-        double mainReach = params.mainRadius() * 1.45;
-        List<double[]> picked = new ArrayList<>();
-        List<Integer> out = new ArrayList<>();
-        for (int tries = 0; tries < 1600 && picked.size() < RocheParams.SMALL; tries++) {
-            float kind = random.nextFloat();
-            double r = (kind < 0.14F ? 28.0 + 12.0 * random.nextDouble()
-                : 11.0 + 6.0 * random.nextDouble() + (kind < 0.45F ? 12.0 * random.nextDouble() : 0.0)) * p;
-            double d = (95.0 + 360.0 * random.nextDouble()) * p;
-            double a = random.nextDouble() * Math.PI * 2.0;
-            double x = target.x + Math.cos(a) * d;
-            double z = target.z + Math.sin(a) * d;
-            if (Math.hypot(x - spared.x, z - spared.z) < 30.0 * Math.max(1.0, p) + r * 1.45 || d < mainReach + r * 1.45 + 4.0) {
-                continue;
-            }
-            boolean clear = true;
-            for (double[] o : picked) {
-                if (Math.hypot(o[0] - x, o[1] - z) < (o[2] + r) * 1.45 + 6.0) {
-                    clear = false;
-                    break;
-                }
-            }
-            int bx = Mth.floor(x);
-            int bz = Mth.floor(z);
-            int kindOfSpot = clear ? spot.applyAsInt(new int[] {bx, bz}) : 0;
-            if (kindOfSpot == 0) {
-                continue;
-            }
-            picked.add(new double[] {x, z, r});
-            out.add(bx - Mth.floor(target.x));
-            out.add(ground.applyAsInt(bx, bz));
-            out.add(bz - Mth.floor(target.z));
-            out.add((int) Math.round(r * 10.0) * (kindOfSpot == 2 ? -1 : 1));
-        }
-        return out.stream().mapToInt(Integer::intValue).toArray();
-    }
-
-    // ---- The craters' shapes. -----------------------------------------------------------------------------------
-
+    /** How far a column is from a landing's middle, level. */
     public double horizontal(Impact c, double x, double z) {
         return Math.hypot(x - c.x, z - c.z);
-    }
-
-    /** A crater's rough edge: this column's radius is the crater's times this (about ±1.6 blocks on the main one). */
-    public double edge(Impact c, double x, double z) {
-        double a = Math.atan2(z - c.z, x - c.x) + c.index * 1.7;
-        double rough = Math.min(0.08, 1.6 / Math.max(4.0, c.radius));
-        return 1.0 + rough * (0.6 * Math.sin(3.0 * a + this.wobbleA) + 0.4 * Math.sin(7.0 * a + this.wobbleB));
-    }
-
-    /** How deep the bowl is under the ground at this column: the crater's depth in the middle, 0 at its edge. */
-    public double bowlDepth(Impact c, double x, double z) {
-        double k = this.horizontal(c, x, z) / (c.radius * this.edge(c, x, z));
-        return k >= 1.0 ? 0.0 : c.depth * (1.0 - k * k);
-    }
-
-    /** How high the rim is raised at this column: its height at the edge, nothing past 1.45 radii. */
-    public double rimHeight(Impact c, double x, double z) {
-        double edge = c.radius * this.edge(c, x, z);
-        double r = this.horizontal(c, x, z);
-        if (r < edge || r > edge * 1.45) {
-            return 0.0;
-        }
-        double k = 1.0 - (r - edge) / (edge * 0.45);
-        return c.rim * k * k * (0.75 + 0.5 * this.noise(Mth.floor(x), 7, Mth.floor(z)));
-    }
-
-    /** How far frost has spread from the mark by tick {@code t} (frost round each crater comes with its landing). */
-    public double frostReach(double t) {
-        double f = this.params.frostRadius();
-        if (t < FROST[0]) {
-            return 0.0;
-        }
-        return t < FROST[1] ? f * 0.5 : t < FROST[2] ? f * 0.75 : f;
     }
 
     // ---- The sky: the ice world and its pieces, in the land's sky. ---------------------------------------------
