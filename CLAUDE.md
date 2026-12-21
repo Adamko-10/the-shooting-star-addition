@@ -33,6 +33,33 @@ on curseforge". (He thought nothing was on GitHub: it is, see below.)
   the plate title fix, CI Proxima on `world=deep`. Network version now **"8"**. The general plate's height = the
   release's + `BAR - 1` (our What's new bar): not looked at in a game. **So pick up at step 2** (wording, 2.0.1 entry,
   version), then 3-4.
+  **Same day, after the merge (his "write the announcement and do 1 and 2 ... update desc ... do the website aswell")**:
+  - **CurseForge description UPDATED live** (his Chrome; Gemini had changed only the version line): intro "seven new
+    skills", new sections SA-03A · Roche (Ring Shard), SA-03B · JuMBO (REPEL, H then L), SA-04A · Proxima Flare +
+    SA-04B · Proxima CME (59 s / 102 s extended cut), G switches variants (Z on 26.3), SA-03 key V; Convergence lists
+    Roche/JuMBO; controls: hold to cast, Extended cutscenes, Educational mode, Megalophobia; `roche.ogg`; Distant
+    Horizons under Works with; Coming next = 2.0.1, more JuMBO, 2.1 SA-05/06. Saved and re-read after reload (156
+    paragraphs). Backup of the old one: `..\releases\description rework\live description before 2.0.0 update (cfwidget,
+    2026-12-21).json`. **The editor is now tiptap (ProseMirror) in Markdown mode, one `<p>` per markdown line**:
+    `div.tiptap.ProseMirror` [1], its `.editor.getJSON()` / `.commands.setContent(json, true)` (true = emit update, or
+    Save stays off); a JS return with a URL that has a query string comes back "[BLOCKED]": mask `?...` to read.
+    `dev/publish/curseforge-description.md` in the repo is now OLDER than the live page.
+  - **CurseForge gallery**: + "Roche: a new ring", "Roche: the ice rain", "JuMBO: the storm", "JuMBO: the land after"
+    (from test runs `..\test builds\2026-11-25 auto test 41 roche film\fix2\other_film_38.00/48.02.png`, `...2026-12-08
+    auto test 52 jumbo round 5\run\other_00870/00975.png`; JPEGs in `..\gallery\2.0.0\`). Flat test worlds: he should
+    replace them with real-world shots (his to-do list). The gallery has no Proxima picture. Upload trick unchanged
+    (inject input, file_upload, drop on `[role=dialog] div.css-1x73roo`; title field (622,84), Apply (962,30), next
+    arrow (1394,436) in the 1451x840 frame).
+  - **Website PUSHED and live** (`acbb3c1`): version 2.0.0, SA-03A Roche and SA-03B JuMBO cards (new accents `--roche
+    #9FF0E8`, `--jumbo #D8B48C` in style.css, four webp images), the CME on Proxima's card, TSS 1.6.1 / RimuLib 1.3.1,
+    Fabric 1.21.11/26.3 notes, roadmap (2.0.0 done Dec 21; 2.0.1 soon; More JuMBO next; 2.1 SA-05/06; a holiday
+    event no date; TON "pick several stars" next; Type 95 1.4.0 soon). Local preview: `.claude/launch.json` config
+    "website" (a node static server in this session's scratchpad, port 8780).
+  - **Written for him** (copies in `G:\My Drive\Shooting Star Addition\2026-12-21 after 2.0.0\`):
+    `..\announcements\2.0.0 announcement (2026-12-21).md` (1,869 chars), `..\announcements\roadmap 2026-12-21 (v4).md`,
+    `..\announcements\CurseForge replies (2026-12-21).md` (5 unanswered comments; comments saved in
+    `..\reviews\curseforge-comments-2026-12-21.json`), **`..\TO DO for Adam (2026-12-21).md`** (his own list: post,
+    trailers with shot ideas, better screenshots, tests/decisions, accounts, clean-up, ideas).
   **Next = 2.0.1** (his pick "Plan a 2.0.1"), on local main, main version only:
   1. `git merge origin/main` (f8418ff) into local main (f258fa8 + this note). Count then: 65 release commits to take in,
      19 local ones GitHub lacks. **Files changed on both sides (expect conflicts)**: `HalleyAddon`, `client/AdditionPanel`,
