@@ -42,6 +42,18 @@ final class RocheSpell extends Spell {
     }
 
     /**
+     * Whoever comes into its world or its range while it runs (a login, a portal, a respawn, on foot) is sent the cast's
+     * effect again with the plan's tick it is at, so their game shows the ice world, its pieces and the falls from there on.
+     * That tick is {@code age}, the next one this spell runs: it counts at the remote's speed slider, as every client's
+     * effect does. Nothing once the ring is handed over: all that is left to see then is the ring, which
+     * world/RocheRingSky tells them of.
+     */
+    @Override
+    protected int[] lateTargets() {
+        return this.age < RochePlan.RING_KEPT ? this.strike.plan().params.encodeLate(this.age) : null;
+    }
+
+    /**
      * Its pieces land out to the farthest small crater and throw things out to 2.2 crater radii; its ice world is seen in
      * the sky from much further off, so the effect goes out to at least the frost's edge and 1,500 blocks.
      */

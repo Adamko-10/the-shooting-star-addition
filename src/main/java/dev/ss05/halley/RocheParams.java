@@ -32,6 +32,9 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */
     public static final int FOREVER = -1;
+    /** Marks the two ints a late effect packet has after {@link #encode}'s: this, then the plan's tick ({@link #encodeLate}). */
+    private static final int LATE = 0x4C415445;
+    private static final int LATE_INTS = 2;
 
     /** The sizes at this power from the server's config ({@link RocheConfig}), with no small craters picked yet. */
     public static RocheParams of(float power) {
@@ -66,6 +69,24 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
         out[6] = this.ringTicks;
         System.arraycopy(this.craters, 0, out, 7, this.craters.length);
         return out;
+    }
+
+    /**
+     * The same for a player who comes while the strike is running, with the plan's tick it is at now after the rest
+     * ({@link #startTick}). {@link #decode} reads whole craters (four ints) only, so it passes over these two.
+     */
+    public int[] encodeLate(int tick) {
+        int[] sizes = this.encode();
+        int[] out = java.util.Arrays.copyOf(sizes, sizes.length + LATE_INTS);
+        out[sizes.length] = LATE;
+        out[sizes.length + 1] = tick;
+        return out;
+    }
+
+    /** The plan's tick this game's effect starts at: 0 for a cast, the strike's tick then for a player who came after it. */
+    public static int startTick(int[] data) {
+        int n = data == null ? 0 : data.length;
+        return n >= 7 + LATE_INTS && data[0] == MAGIC && data[n - LATE_INTS] == LATE ? Math.max(0, data[n - 1]) : 0;
     }
 
     /** Reads what {@link #encode()} wrote; anything unexpected falls back to the default sizes (and no small craters). */

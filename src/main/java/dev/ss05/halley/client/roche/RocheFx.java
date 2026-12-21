@@ -51,6 +51,8 @@ public final class RocheFx {
     private final MoonFx.Host host;
     private final RandomSource random;
     private final float particles;
+    /** Since when this game has watched it, and whether it shows its world at all. */
+    public final RocheArrival arrival;
     /** How far from the mark (in blocks) a player outside the film still hears its music (its sky is seen far off). */
     private static final double MUSIC_RANGE = 1500.0;
     private StrikeMusic music;
@@ -70,6 +72,7 @@ public final class RocheFx {
         this.plan = new RochePlan(target, seed, RocheParams.decode(data));
         Minecraft minecraft = Minecraft.getInstance();
         this.mine = minecraft.player != null && minecraft.player.getId() == casterId;
+        this.arrival = new RocheArrival(data);
         this.random = RandomSource.create(seed);
         ParticleStatus status = minecraft.options.particles().get();
         this.particles = status == ParticleStatus.ALL ? 1.0F : status == ParticleStatus.DECREASED ? 0.45F : 0.12F;
@@ -141,9 +144,12 @@ public final class RocheFx {
     // ---- Sounds and particles, tick by tick. ----------------------------------------------------------------------
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
+        if (!this.arrival.arrived(minecraft, t)) {
+            return;
+        }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         // the ring stays after the strike: handed over just before its end
-        if (!this.ringKept && t >= RochePlan.DURATION - 2) {
+        if (!this.ringKept && t >= RochePlan.RING_KEPT) {
             this.ringKept = true;
             RocheRings.add(level, this.plan);
         }
@@ -359,6 +365,9 @@ public final class RocheFx {
      * GlowBatch), so they are seen at any render distance.
      */
     public void render(GlowBatch world, GlowBatch glare, float partial) {
+        if (!this.arrival.here()) {
+            return;
+        }
         float t = this.host.clock(partial);
         // the far ones first: long steam trails, landing far off: a flash, a column and a ring on the horizon (looks only)
         for (int i = 0; i < RochePlan.FAR_FALLS; i++) {
@@ -371,6 +380,9 @@ public final class RocheFx {
                 world.ribbon(head, head.add(dir.scale(size * 9.0)), Vec3.ZERO, size * 0.8, size * 0.3, 6, Shapes.STREAK, 0, FIRE, 0.7F);
                 glare.billboard(head, size * 1.4, Shapes.GLOW, 0, HOT, 0.9F, 0.0);
                 glare.billboard(head, size * 4.0, Shapes.GLOW, 0, FIRE, 0.2F, 0.0);
+            }
+            if (!this.arrival.seen(far.tick())) {
+                continue;
             }
             double since = t - far.tick();
             if (far.water() && since >= 0.0 && since < 70.0) {
@@ -402,6 +414,9 @@ public final class RocheFx {
                 // a soft halo round each burning piece, like Halley's coma but dimmer, and a longer tongue of fire
                 glare.billboard(head, size * 4.5, Shapes.GLOW, 0, FIRE, 0.22F * in, 0.0);
                 world.ribbon(head, head.add(dir.scale(trail * 0.6)), Vec3.ZERO, size * 1.3, size * 0.5, 6, Shapes.STREAK, 0, FIRE, 0.35F * in);
+            }
+            if (!this.arrival.seen(c.tick())) {
+                continue;
             }
             double since = t - c.tick();
             if (c.water() && since >= 0.0 && since < 70.0) {
@@ -478,12 +493,15 @@ public final class RocheFx {
     // ---- The screen, frame by frame. ------------------------------------------------------------------------------
 
     public void screen(MoonFx.Screen screen, float partial) {
+        if (!this.arrival.watching()) {
+            return;
+        }
         float t = this.host.clock(partial);
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         // each smaller piece: a jolt, by how near it landed
         for (RochePlan.Impact c : this.plan.impacts()) {
             float since = t - c.tick();
-            if (c.main() || since < 0.0F || since > 24.0F) {
+            if (c.main() || since < 0.0F || since > 24.0F || !this.arrival.seen(c.tick())) {
                 continue;
             }
             boolean heavy = this.plan.heavy(c);
@@ -516,15 +534,18 @@ public final class RocheFx {
             RochePlan.Impact main = this.plan.main();
             float near = (float) Mth.clamp(1.0 - camera.distanceTo(main.at()) / (main.radius() * 12.0), 0.15, 1.0);
             float since = (t - RochePlan.IMPACT) / 20.0F;
-            screen.flash(0xEAF6FF, Math.max(0.0F, 1.0F - since / 1.1F) * near);
-            screen.zoomBlur(0.45F * (float) Math.exp(-since * 2.0) * near);
-            screen.shake(window(since, 0.0F, 0.05F, 0.8F, 3.0F) * 0.85F * near);
+            boolean seen = this.arrival.seen(RochePlan.IMPACT);
+            if (seen) {
+                screen.flash(0xEAF6FF, Math.max(0.0F, 1.0F - since / 1.1F) * near);
+                screen.zoomBlur(0.45F * (float) Math.exp(-since * 2.0) * near);
+                screen.shake(window(since, 0.0F, 0.05F, 0.8F, 3.0F) * 0.85F * near);
+            }
             // the cold after it, fading over the aftermath
             screen.vignette(ICE, 0.25F * near * (float) Math.exp(-since / 6.0));
             float strength = near * HalleyClientConfig.impactFrames().strength;
             int[] modes = {9, 15, 10, 17, 9, 2, 15, 2};
             int step = (int) (since / 0.05F);
-            if (strength > 0.0F && step < modes.length) {
+            if (seen && strength > 0.0F && step < modes.length) {
                 screen.impact(strength, modes[step], main.at());
             }
         }

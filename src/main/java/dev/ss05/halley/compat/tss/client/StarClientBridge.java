@@ -253,11 +253,50 @@ public final class StarClientBridge {
 
     /** SA-03A's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startRoche(StrikeFx strike) {
+        if (dev.ss05.halley.RocheParams.startTick(strike.targets()) > 0) {
+            joinRoche(strike);
+            return;
+        }
         RocheFxAdapter fx = new RocheFxAdapter(strike);
         FxManager.add(fx);
         if (films(fx.roche().mine, strike)) {
             CutsceneDirector.play(RocheCutscene.of(fx));
         }
+    }
+
+    /**
+     * SA-03A for a player who came into its world or range after the cast: its effects from the tick the server names, and
+     * no film. One this game still shows goes on as it is.
+     */
+    private static void joinRoche(StrikeFx strike) {
+        boolean shown = showsRoche(strike.seed());
+        HalleyAddon.LOG.info("SA-03A Roche was sent to a player who came after its cast, at plan tick {}: {}",
+            dev.ss05.halley.RocheParams.startTick(strike.targets()), shown ? "this game still shows it" : "its effects start there");
+        if (!shown) {
+            FxManager.add(new RocheFxAdapter(strike));
+        }
+    }
+
+    /**
+     * Whether this game still shows the Roche of this seed (two casters' are told apart by it): it is in both the remote's
+     * list, which ticks it, and ours, which draws it. As in {@link #joinJumbo}, one a change of world left in only one of
+     * them (it would stand still, or sound unseen) is taken out.
+     */
+    private static boolean showsRoche(long seed) {
+        List<dev.ss05.halley.client.roche.RocheFx> drawn = dev.ss05.halley.client.roche.RocheFx.active();
+        // (an older Roche may still be out of the remote's list for its overlays: see newestHudsOnly)
+        allHuds();
+        List<Object> list = running();
+        if (list == null) {
+            // the remote's effect list was not found: our own has to do
+            return drawn.stream().anyMatch(fx -> fx.plan.seed == seed);
+        }
+        if (list.stream().anyMatch(fx -> fx instanceof RocheFxAdapter on && on.roche().plan.seed == seed && drawn.contains(on.roche()))) {
+            return true;
+        }
+        list.removeIf(fx -> fx instanceof RocheFxAdapter old && old.roche().plan.seed == seed);
+        List.copyOf(drawn).stream().filter(fx -> fx.plan.seed == seed).forEach(dev.ss05.halley.client.roche.RocheFx::removed);
+        return false;
     }
 
     /**

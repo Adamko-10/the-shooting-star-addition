@@ -78,7 +78,7 @@ public final class RocheSky {
             Vector3f left = camera.getLeftVector();
             Vector3f up = camera.getUpVector();
             for (RocheFx fx : RocheFx.active()) {
-                if (fx.finished(partial)) {
+                if (fx.finished(partial) || !fx.arrival.here()) {
                     continue;
                 }
                 double t = fx.time(partial);
@@ -89,7 +89,8 @@ public final class RocheSky {
                 body(fx.plan, t, sun, day, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(cracks, pose, root));
                 // once its ring is handed over it is drawn from RocheRings (below)
                 if (!fx.ringKept) {
-                    pieces(fx.plan, t, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), 0.0, 1.0F);
+                    pieces(fx.plan, t, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), 0.0, 1.0F,
+                        fx.arrival.seen(RochePlan.UNRAVEL));
                 }
                 SkyPass.drawMesh(body, ICE, false);
                 SkyPass.drawMesh(cracks, CRACKS, true);
@@ -101,7 +102,8 @@ public final class RocheSky {
                 double thin = ring.thin(now);
                 float fade = (float) (1.0 - smooth((thin - 0.85) / 0.15));
                 BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                pieces(ring.plan(), RochePlan.DURATION - 2, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), thin * 0.9, fade);
+                pieces(ring.plan(), RochePlan.RING_KEPT, sun, day, left, up, new SkyPass.Sky(pieces, pose, root), thin * 0.9, fade,
+                    false);
                 SkyPass.drawMesh(pieces, PIECE, true);
             }
         } catch (RuntimeException | LinkageError broken) {
@@ -211,9 +213,10 @@ public final class RocheSky {
      * Each piece lets go of the ice world's near side at its own tick (the plates first, those going furthest round last),
      * and is carried along the sky to its place on the ring's band; fine dust fills the band in behind them. By day they
      * are pale, by night bright; they fade at the end of the strike (stage 2 keeps the ring for days).
+     * {@code flash}: whether the explosion's own light is drawn (not for whoever came after it broke up, nor for a kept ring).
      */
     private static void pieces(RochePlan plan, double t, Vec3 sun, double day, Vector3f left, Vector3f up, VertexConsumer out,
-                               double thin, float keep) {
+                               double thin, float keep, boolean flash) {
         if (t < RochePlan.PIECES_FROM) {
             return;
         }
@@ -229,7 +232,7 @@ public final class RocheSky {
         // 2026-12-10 (Fable, Adam's click "2x today's on screen"): burstSkyGain, not burstGain: twice the flash he
         // sees today, although Roche's own disc shrank to 0.50 the same day (the sum is in RochePlan.burstSkyGain)
         double big = cap < Math.PI ? 1.0 : RochePlan.burstSkyGain();
-        double boom = big > 1.0 ? plan.burstFlash(t) : plan.explosion(t);
+        double boom = !flash ? 0.0 : big > 1.0 ? plan.burstFlash(t) : plan.explosion(t);
         if (boom > 0.003) {
             double r = SKY * Math.sin(Math.min(plan.angularRadius(t), cap)) * (1.4 + 2.2 * smooth((t - RochePlan.UNRAVEL) / 40.0)) * big;
             int c = channel(boom * keep);
