@@ -1,4 +1,5 @@
 {
+  "blend": { "func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha" },
   "vertex": "shooting_star_addition:cme_orbit",
   "fragment": "shooting_star_addition:cme_orbit",
   "attributes": [

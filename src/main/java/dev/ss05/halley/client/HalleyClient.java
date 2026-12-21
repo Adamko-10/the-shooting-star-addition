@@ -162,6 +162,12 @@ public final class HalleyClient {
             HalleyAddon.LOG.error("SS-05 Halley's sky shader didn't load, so the sky won't change during a strike", failed);
             HalleySky.setShader(null);
         }
+        // Minecraft 1.20.1 applies a core shader's own JSON "blend" when it draws, and a JSON without one means "blending off":
+        // the first thing such a shader drew after one of the game's own came out opaque, whatever the code had asked for
+        // (a soft disc or a glow as a solid square: the box round Proxima's star in 2.0.0). proxima_space and the three cme_
+        // shaders draw solid, added and blended things by turns, so no single blend of their own fits them. Their JSONs carry
+        // the very blend all of the game's own core shaders carry instead: a blend equal to the last one applied is skipped,
+        // so the game leaves blending alone and what ProximaCosmos.opaque() / additive() / blended() set is what is drawn.
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), HalleyAddon.id("proxima_space"),
                 DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), ProximaCosmos::setShader);
