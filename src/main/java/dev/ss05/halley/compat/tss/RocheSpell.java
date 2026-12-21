@@ -53,6 +53,12 @@ final class RocheSpell extends Spell {
         return this.age < RochePlan.RING_KEPT ? this.strike.plan().params.encodeLate(this.age) : null;
     }
 
+    /** A 2.0.0 game doesn't read the tick in the late packet: it would play the whole strike from its start. */
+    @Override
+    protected boolean lateFor(ServerPlayer player) {
+        return knowsLateStart(player);
+    }
+
     /**
      * Its pieces land out to the farthest small crater and throw things out to 2.2 crater radii; its ice world is seen in
      * the sky from much further off, so the effect goes out to at least the frost's edge and 1,500 blocks.
