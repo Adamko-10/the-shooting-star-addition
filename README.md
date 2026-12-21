@@ -129,7 +129,7 @@ Gravitia, if ticked, fires 3–12 seconds after the shared impact. Hyperion and 
   everything hits. One shared sigil and shock ring in the weapons' colours mark the spot.
 - **Sliders**: each weapon fires with its own sliders, times SA-00's own power and speed (its damage is the lower of
   the two).
-- **Open to everyone on this build**: Stellar Quartet is not available for Minecraft 1.20.1, so Stellar Convergence needs no extra addon here.
+- **Unlocked by Stellar Quartet**: it fires only when you have [Stellar Quartet](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-stellar-quartet) by ikun520 installed (2.0.0 or newer on Minecraft 1.20.1).
 - **No limits**: everything at once at high power can freeze a server. Aim far away: the biggest weapons reach
   hundreds of blocks.
 
@@ -462,7 +462,7 @@ The Shooting Star and the Stellar Remote are by **rimuru_dev** (All Rights Reser
 with or endorsed by them, and contains none of the original mod's code or assets — you need the original mod
 installed for it to do anything.
 
-Stellar Convergence is inspired by **Stellar Quartet** by ikun520. On this 1.20.1 build it is open to everyone.
+Stellar Convergence is inspired by **Stellar Quartet** by ikun520, which unlocks it.
 
 Luna's and Proxima's music is by [DOM_MusicST](https://www.youtube.com/@DOM_MusicST) and [FarzanNB](https://www.youtube.com/@FarzanNB).
 Proxima's Earth imagery uses NASA data and assets from [Solar System Scope](https://www.solarsystemscope.com/textures/).
