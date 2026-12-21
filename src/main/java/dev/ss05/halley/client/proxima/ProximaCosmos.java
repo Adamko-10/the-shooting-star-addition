@@ -1291,16 +1291,14 @@ public final class ProximaCosmos {
         RenderSystem.depthMask(true);
     }
 
-    /**
-     * Light added; the alpha already there is left alone. On a card the alpha is what covers the sky. In the world with Fabulous
-     * graphics, what is drawn after the particles lands in the particle layer, which the game lays over the world by its alpha
-     * (transparency.fsh: behind x (1 - alpha) + colour): this shader writes a full alpha for all its light, and adding that made a
-     * black square of the whole quad round every glow of the gate in the sky. Elsewhere the alpha is not looked at.
-     */
     public static void additive() {
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
-            GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        if (painting) {
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        } else {
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+        }
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
     }
