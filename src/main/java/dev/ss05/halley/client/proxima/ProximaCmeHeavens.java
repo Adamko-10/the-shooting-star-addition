@@ -1157,7 +1157,15 @@ public final class ProximaCmeHeavens {
         // 2026-12-18 (Fable, C3, round 4): the mass held in the ring is on the gate's card when there is one (gate() draws it there)
         packedMass(batch, sight, gate && look.open() && (!carded || gateCard == null), gate);
         packedBlast(batch, sight, level);
+        // the quads are camera-relative; in 1.20.1 the camera's turn is only in the event's PoseStack (the shared model-view is back to
+        // identity after the particles), so it is put on the model-view for this draw, as CometRenderer and MoonRenderer do for theirs
+        com.mojang.blaze3d.vertex.PoseStack turn = RenderSystem.getModelViewStack();
+        turn.pushPose();
+        turn.mulPoseMatrix(v.view());
+        RenderSystem.applyModelViewMatrix();
         HalleyRenderTypes.PACK_GLOW.end(out, RenderSystem.getVertexSorting());
+        turn.popPose();
+        RenderSystem.applyModelViewMatrix();
     }
 
     private static void packedStar(GlowBatch batch, ProximaCmeAfter.Sight sight, Look look, View v) {
