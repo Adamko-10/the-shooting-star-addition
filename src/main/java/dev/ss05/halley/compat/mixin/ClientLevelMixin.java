@@ -1,7 +1,9 @@
 package dev.ss05.halley.compat.mixin;
 
+import dev.ss05.halley.client.roche.RocheBurst;
 import dev.ss05.halley.client.sky.HalleySky;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Optional (vanilla target, very unlikely to move): under SS-05's dark sky the land's daylight dims and the clouds
- * darken. Without it the sky still changes; the land just stays as bright as the time of day makes it.
+ * darken. Without it the sky still changes; the land just stays as bright as the time of day makes it. Roche's break-up does
+ * the opposite for half a second ({@link RocheBurst#daylight}): cold daylight, whatever the time.
  */
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin {
@@ -28,6 +31,10 @@ abstract class ClientLevelMixin {
         if (windUp > 0.0F) {
             darkened *= 1.0F - 0.6F * windUp;
         }
+        float daylight = RocheBurst.daylight((ClientLevel) (Object) this, partialTick);
+        if (daylight > 0.0F) {
+            darkened = Mth.lerp(daylight, darkened, Math.max(darkened, 1.0F));
+        }
         if (darkened != vanilla) {
             cir.setReturnValue(darkened);
         }
@@ -44,6 +51,10 @@ abstract class ClientLevelMixin {
         if (windUp > 0.0F) {
             cir.setReturnValue(cir.getReturnValue().scale(1.0 - windUp));
         }
+        float daylight = RocheBurst.daylight((ClientLevel) (Object) this, partialTick);
+        if (daylight > 0.0F) {
+            cir.setReturnValue(cir.getReturnValue().lerp(RocheBurst.SKY, daylight));
+        }
     }
 
     @Inject(method = "getCloudColor(F)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true, require = 0)
@@ -58,8 +69,21 @@ abstract class ClientLevelMixin {
         if (windUp > 0.0F) {
             changed = changed.scale(1.0 - 0.9 * windUp);
         }
+        float daylight = RocheBurst.daylight((ClientLevel) (Object) this, partialTick);
+        if (daylight > 0.0F) {
+            changed = changed.lerp(new Vec3(1.0, 1.0, 1.0), daylight);
+        }
         if (changed != vanilla) {
             cir.setReturnValue(changed);
+        }
+    }
+
+    /** No stars in that daylight. */
+    @Inject(method = "getStarBrightness(F)F", at = @At("RETURN"), cancellable = true, require = 0)
+    private void ss05halley$daylightStars(float partialTick, CallbackInfoReturnable<Float> cir) {
+        float daylight = RocheBurst.daylight((ClientLevel) (Object) this, partialTick);
+        if (daylight > 0.0F) {
+            cir.setReturnValue(cir.getReturnValueF() * (1.0F - daylight));
         }
     }
 }

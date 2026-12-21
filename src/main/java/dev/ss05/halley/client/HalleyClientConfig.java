@@ -23,6 +23,7 @@ public final class HalleyClientConfig {
     private static final ModConfigSpec.BooleanValue SKY;
     private static final ModConfigSpec.BooleanValue DARKEN_LAND;
     private static final ModConfigSpec.BooleanValue EXTRA_EFFECTS;
+    private static final ModConfigSpec.BooleanValue ROCHE_RING_BAND;
     private static final ModConfigSpec.BooleanValue WORLD_FLASHES;
     private static final ModConfigSpec.BooleanValue COMET_MARKER;
     private static final ModConfigSpec.EnumValue<PackMode> SHADER_PACKS;
@@ -122,6 +123,9 @@ public final class HalleyClientConfig {
         TITLE_CARDS = b.comment("The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
                 "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
             .define("title_cards", true);
+        ROCHE_RING_BAND = b.comment("SA-03A Roche's ring is drawn as a solid band of ice with its pieces on it. false: only the pieces, as in",
+                "2.0.0 (if a shader pack draws the band wrong).")
+            .define("roche_ring_band", true);
         b.pop();
 
         b.comment("Your switches in the Stellar Remote's menu (H). They are saved here when you flip them there.").push("stellar_remote");
@@ -242,6 +246,11 @@ public final class HalleyClientConfig {
 
     public static void setExtraEffects(boolean on) {
         set(EXTRA_EFFECTS, on);
+    }
+
+    /** Whether Roche's ring has its band, or only its pieces (for a shader pack that draws the band wrong). */
+    public static boolean rocheRingBand() {
+        return get(ROCHE_RING_BAND);
     }
 
     public static boolean worldFlashes() {
