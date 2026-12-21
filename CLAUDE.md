@@ -78,6 +78,15 @@ on curseforge". (He thought nothing was on GitHub: it is, see below.)
   the new lines are comments, no TODOs, builds clean; weak spots: very large files (`ProximaCmeCosmos` 2,070 lines,
   `ProximaCmeHeavens` 1,885, `ProximaCmeFx` 1,341), comments full of dated history, numbers tuned by eye, ports squashed
   into a few huge commits.
+- **His picks (2026-12-21, clickable)**: **plan a 2.0.1** = merge `origin/main` (the release) into this PC's main, add the
+  three missing pieces (changelog page with a 2.0.1 entry and 2.0.0's note "out now", C26, C6), one harness run, a NeoForge
+  TEST jar for him first (into `NeoForge 1.21.1 (1)` on this PC, copy in `G:\My Drive\Shooting Star Addition\`), ports
+  after his test (the six branches are now GitHub's 2.0.0 heads above; Fabric 1.21.11/26.3 have no `BaldClouds`, mind C6
+  there). **Next work, all four, in this order unless he says otherwise**: fix bugs players find in 2.0.0 (none yet, his
+  answer); JuMBO's choice as an on-screen UI (previz of looks first, ask the collision's name); M1 the Moon crash (finish
+  `fable/M1`); the collision route (X1/X2). CurseForge jars: not downloaded (his "skip it": GitHub's and the Drive's are
+  the same files). No 2.0.0 bugs reported yet. This session's context was 82% when this was written: compact before the
+  2.0.1 merge.
 
 ## >>> PATCH QUEUE + 1.9.2 (Adam, 2026-12-16: "yes lets do it ... save this rn so we dont have to spend another few sessions to move back code") <<<
 
