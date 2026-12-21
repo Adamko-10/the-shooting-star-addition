@@ -18,6 +18,48 @@ Adam, 2026-12-21: "i released the 2.0 update without this patch ... its all in t
 it merge all the stuff like the notes of stuff i told it to write down" and "i also used gemini to port the thing and its all
 on curseforge". (He thought nothing was on GitHub: it is, see below.)
 
+- **>>> RESUME HERE (2026-12-21, before his compaction; his "write everything useful down and then i compact") <<<**
+  This session = coordinating `local_98e4ef79-d68c-4e13-9d85-c32fac552a13`. Usage at ~midday: 5-hour ~29%, weekly ~29%
+  (resets 2026-12-22 15:00 UTC). Nothing running, nothing pushed, code untouched today (only CLAUDE.md commits).
+  **Next = 2.0.1** (his pick "Plan a 2.0.1"), on local main, main version only:
+  1. `git merge origin/main` (f8418ff) into local main (f258fa8 + this note). Count then: 65 release commits to take in,
+     19 local ones GitHub lacks. **Files changed on both sides (expect conflicts)**: `HalleyAddon`, `client/AdditionPanel`,
+     `client/HalleyClientConfig`, `client/jumbo/JumboFx`, `compat/StarBridge`, `compat/StarLink`, `compat/tss/Spell`,
+     `compat/tss/StrikeFx`, `compat/tss/TssLink`, `compat/tss/client/JumboFxAdapter`, `compat/tss/client/StarClientBridge`,
+     `net/AddonNetwork`, `world/JumboStrike`, `lang/en_us.json`. Take the release's side for everything Fable/Gemini made
+     (CME, REPEL, films, settings) and re-add ours on top: the changelog page (`client/ChangelogPanel`, Tab, gold bar,
+     `changelog_seen`), C26 (`net/Widths` in `SettingsPayload`, skills' `power()` reads `ServerSettings.widths()`), C6
+     (`JumboJoinFx`, `JumboStrike.joined` on login/dimension change/respawn), the plate title fix (`fffad97`), the CI
+     Proxima test on `world=deep` (`4f6c40e`, dev/ci only). **Network version**: local "6", release "7": the merge
+     changes the payloads again, so make it **"8"** (older clients must not join with a wrong layout). CLAUDE.md: keep
+     ours (this file is newer).
+  2. **Wording**: the release says **REPEL** everywhere players read it (LET IT PASS is gone; ids/keys/classes keep
+     "pass"), "mass" not "lighter", SA-04A SOLAR FLARE / SA-04B CORONAL MASS EJECTION. Our `changelog.txt` and our plate
+     strings were written before that (e.g. "L on its card lets it pass"): reword them. The 2.0.0 entry: take its text
+     from the released changelog (`G:\My Drive\Fable\SA Series 2.0.0\changelogs\`, it has the CME and REPEL), drop
+     "> not out yet", add a **2.0.1** entry on top (changelog page, C26, C6 and whatever fixes go in). `mod_version=2.0.1`.
+  3. Build (JDK 21, `./gradlew --no-daemon build -x test`, pack check "verified N references"), one harness run
+     (`..\test scripts\autotest49.sh` style: the menu views `menu:halley+258` for the changelog, plus a JuMBO cast;
+     check `Get-Process javaw` first, never while he plays).
+  4. TEST jar `The Shooting Star Addition SA Series 2.0.1 TEST [NeoForge 1.21.1].jar` into `D:\ModrinthApp\profiles\
+     NeoForge 1.21.1 (1)\mods` (now holding `...2.0.0 JuMBO round 5 + changelog TEST...`: rename it `.disabled`; is the
+     released 2.0.0 jar in there too? check, only one SA jar enabled), zip check, copy in `..\test builds\<date> 2.0.1\`
+     and `G:\My Drive\Shooting Star Addition\`. His test list, then ports only after his OK (Fabric 1.21.11/26.3 have no
+     `BaldClouds`: C6's join path must not call it there), CI, release only on his word.
+  **After 2.0.1, his order (all four)**: bugs players report in 2.0.0 (none yet); JuMBO's choice as an on-screen UI
+  (previz of looks first, ask the collision's name); M1 the Moon crash (`fable/M1` aad80cc: **not fetched here**, it is in
+  `G:\My Drive\Fable\Fable project\work\RETURN\bundles\sa-fable.bundle`: `git fetch "<bundle>" "refs/heads/fable/*:refs/heads/fable/*"`,
+  review, 3 integration lines missing, never run); the collision route (X1 previz, X2 build).
+  **Worktrees now** (ask him before removing any): `..\ports\main-1.9.2` (`patch/1.9.2`, cancelled patch: 4 fix commits +
+  C26 half done uncommitted), `..\ports\released-2.0.0` (detached at f8418ff, a clean build of the release),
+  `..\ports\<branch>-1.9.1` x7 (the 1.9.1 release heads, done), `.claude\worktrees\agent-a5910a682ab95cf16` and
+  `agent-a75ee760c216355f8` (the Dec 16 agents' branches, already merged into main). **Drive cleanup to ask**: `G:\My
+  Drive\Fable\Fable handoff 2026-12-15 (failed upload).zip` and ~1 GB in `%LOCALAPPDATA%\Google\DriveFS\lost_and_found\`
+  (bin only on his yes). **Not answered by him yet**: his verdict on CME 9/10; whether to keep Fable's choices (REPEL's
+  spot in Kansas, JuMBO's BRAKE 380, 24 cracks, 10 tornadoes, clouds capped at 4 b/t, the wave from the west); the CME's
+  music; P41/P39/P38/P36. The TON 618 all-eight film (`fable/T1-film` daa4bed, `ton-fable.bundle`) is the TON session's
+  (noted in INBOX).
+
 - **Who built what**: **Fable 5.2** (his dad's account, his *second PC*, 2026-12-10 to 12-19, with Opus helpers) built every
   2.0.0 film and the CME on branches `fable/*` from base `658fd25`; then **Gemini 4 Neon** (from Fable's
   `FOR GEMINI - finish SA Series 2.0.0 (2026-12-20).md`) merged `fable/C3` (7886306) + `fable/R1` onto GitHub's main
