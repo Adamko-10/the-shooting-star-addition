@@ -100,6 +100,9 @@ public final class HalleyAddon {
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                // JuMBO's state again: a client decides on the push's effect when this packet comes, and one that was in
+                // another world when REPEL was pressed had put it aside
+                dev.ss05.halley.world.JumboStrike.joined(player);
                 dev.ss05.halley.world.BaldSky.tell(player);
                 // 2026-12-17 (Fable, C3): and what a CME left in its sky
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
@@ -108,6 +111,7 @@ public final class HalleyAddon {
         // (dying in one world and waking in another is not a change of world to the game)
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.JumboStrike.joined(player);
                 dev.ss05.halley.world.BaldSky.tell(player);
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
             }

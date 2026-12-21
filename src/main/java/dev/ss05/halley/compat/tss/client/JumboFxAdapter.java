@@ -131,7 +131,9 @@ final class JumboFxAdapter extends SpellFx {
 
     @Override
     public int duration() {
-        return this.fx.keep() ? Integer.MAX_VALUE : JumboPlan.DURATION;
+        // (the push's own effect, made for a player who came after the cast, has nothing left once JuMBO is gone: its clock
+        // would stand at the lock's tick, flash and shake, until the cast's whole length had passed in its own ticks)
+        return this.fx.keep() ? Integer.MAX_VALUE : this.late ? 0 : JumboPlan.DURATION;
     }
 
     @Override
