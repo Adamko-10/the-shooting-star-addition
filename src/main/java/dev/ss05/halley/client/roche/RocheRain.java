@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
- * SA-03A Roche's burning pieces on a client: coming down, landing (light, ice and rock thrown up, steam) and the steam that
- * vents from their bowls afterwards. Looks only. {@link RocheFx} says when: it calls {@link #tick} and {@link #landed} on the
+ * SA-03A Roche's burning pieces on a client: coming down, landing (light, ice and rock thrown up); what goes on in
+ * their bowls afterwards is {@link RocheAftermath}'s. Looks only. {@link RocheFx} says when: it calls {@link #tick} and {@link #landed} on the
  * strike's clock, {@link #cover} and {@link #render} every frame, and none of them in another world.
  *
  * <p>A piece is a solid boulder in a covering fire ({@link RocheStones}), with this class's light round it; it lands with one
@@ -40,7 +40,10 @@ final class RocheRain {
     /** Ice dust thrown up by a landing. */
     private static final int ICE_DUST = 0xCFE3F0;
     /** Particles further than this from the camera are not made: they would be smaller than a dot. */
-    private static final double SEEN = 140.0;
+    static final double SEEN = 140.0;
+    /** The lumps thrown out of heavy craters are seen further, being whole blocks big; and how many bits of them there may be in all. */
+    private static final double LUMPS_SEEN = 260.0;
+    private static final int MOST_LUMP_BITS = 2600;
     /** The wall of air: how long it runs, and how far out, in the crater's radii. */
     private static final double WALL_TICKS = 18.0;
     private static final double WALL_REACH = 3.0;
@@ -49,11 +52,13 @@ final class RocheRain {
     /** When the main piece starts down ({@link RochePlan#fireball}), and when its light is first seen in the ring before that. */
     private static final double MAIN_FALLS = RochePlan.IMPACT - RochePlan.FALL_TICKS;
     private static final double MAIN_LIGHT = MAIN_FALLS - 36.0;
-    private static final Vec3 EAST = new Vec3(1.0, 0.0, 0.0);
+    static final Vec3 EAST = new Vec3(1.0, 0.0, 0.0);
 
     private final RocheFx fx;
     private final RochePlan plan;
     private final RandomSource random;
+    private final RocheAftermath aftermath;
+    private int lumpBits;
     /** The plan's tick {@link #tick} was last called for. */
     private int before = Integer.MIN_VALUE;
 
@@ -61,6 +66,7 @@ final class RocheRain {
         this.fx = fx;
         this.plan = fx.plan;
         this.random = fx.random;
+        this.aftermath = new RocheAftermath(this, fx);
     }
 
     // ---- Sizes and times, for all of its looks. ----------------------------------------------------------------------
@@ -80,7 +86,7 @@ final class RocheRain {
     }
 
     /** What the hush leaves of the light of a piece that landed at {@code landed}: nothing after its first ticks. */
-    private static float hushed(int landed, double t) {
+    static float hushed(int landed, double t) {
         return landed >= RochePlan.HUSH ? 1.0F : 1.0F - (float) Mth.clamp((t - RochePlan.HUSH) / HUSHED, 0.0, 1.0);
     }
 
@@ -109,21 +115,12 @@ final class RocheRain {
 
     // ---- Particles, tick by tick. ----------------------------------------------------------------------------------
 
-    /** What goes on after the landings: the walls of air passing the camera, steam venting from the bowls. */
+    /** What goes on after the landings: the walls of air passing the camera, and all of {@link RocheAftermath}. */
     void tick(ClientLevel level, int t) {
         int from = this.before == Integer.MIN_VALUE ? t - 1 : this.before;
         this.before = t;
         this.passing(level, from, t);
-        // (no steam in the hush: a breath in, with nothing moving)
-        if (this.fx.beat(5) < 0 || t >= RochePlan.HUSH && t < RochePlan.IMPACT) {
-            return;
-        }
-        for (RochePlan.Impact c : this.plan.impacts()) {
-            int since = t - c.tick();
-            if (since > 0 && since < 300) {
-                this.steam(level, c, since);
-            }
-        }
+        this.aftermath.tick(level, t);
     }
 
     /** A landing's wall of air passing the camera: a jolt, and a gust of ice dust along with it. */
@@ -157,11 +154,14 @@ final class RocheRain {
         }
     }
 
-    /** A piece lands: the ice and rock thrown up, ice dust. */
+    /** A piece lands: the ice and rock thrown up, ice dust, lumps out of the heavy ones. */
     void landed(ClientLevel level, RochePlan.Impact c) {
         if (c.main()) {
             this.mainLanded(level, c);
             return;
+        }
+        if (this.plan.heavy(c) && !c.water()) {
+            this.lumps(c);
         }
         if (camera().distanceTo(c.at()) > SEEN + c.radius() * 1.5) {
             return;
@@ -260,15 +260,29 @@ final class RocheRain {
         }
     }
 
-    /** Steam venting from a bowl for about fifteen seconds after its landing, then thinning out. */
-    private void steam(ClientLevel level, RochePlan.Impact c, int since) {
-        float k = 1.0F - since / 300.0F;
-        int n = this.count((int) (k * (c.main() ? 6 : 2)));
+    /**
+     * Whole lumps of ice and rock thrown out of a heavy piece's crater, turning as they fly and crumbling where they come down
+     * (JuMBO's torn-off mountains, {@link WindParticles#lump}): one to three each, kept well under what those may take.
+     */
+    private void lumps(RochePlan.Impact c) {
+        if (camera().distanceTo(c.at()) > LUMPS_SEEN) {
+            return;
+        }
+        double r = c.radius();
+        int n = 1 + Math.floorMod(c.index(), 3);
         for (int i = 0; i < n; i++) {
-            double a = this.random.nextDouble() * Math.PI * 2.0;
-            double d = Math.sqrt(this.random.nextDouble()) * c.radius() * 0.8;
-            Vec3 p = c.at().add(Math.cos(a) * d, -c.depth() * 0.5, Math.sin(a) * d);
-            this.particle(level, ParticleTypes.CLOUD, p, 0.0, 0.08 + this.random.nextDouble() * 0.12, 0.0);
+            float size = (float) (2.0 + r / 20.0 + this.plan.noise(c.index(), i, 101) * 0.8);
+            // (as many bits as WindParticles makes of one this size, near by and with all particles on)
+            int bits = Math.round(5.0F * size * size);
+            if (this.lumpBits + bits > MOST_LUMP_BITS) {
+                return;
+            }
+            this.lumpBits += bits;
+            double a = (i + this.plan.noise(c.index(), i, 103)) / n * Math.PI * 2.0;
+            double out = 0.45 + 0.5 * this.plan.noise(c.index(), i, 105);
+            WindParticles.lump(c.x() + Math.cos(a) * r * 0.4, c.y() + 2.0, c.z() + Math.sin(a) * r * 0.4, size, Math.cos(a) * out,
+                1.0 + 0.6 * this.plan.noise(c.index(), i, 107), Math.sin(a) * out,
+                (i == 0 ? Blocks.PACKED_ICE : i == 1 ? Blocks.DEEPSLATE : Blocks.BLUE_ICE).defaultBlockState(), (int) this.plan.seed + c.index() * 8 + i);
         }
     }
 
@@ -286,7 +300,11 @@ final class RocheRain {
             return;
         }
         float day = RocheStones.day(level, partial);
-        RocheStones.draw(event, level, partial, out -> this.stones(out, event.getCamera().getPosition(), t, day));
+        RocheStones.draw(event, level, partial, out -> {
+            Vec3 eye = event.getCamera().getPosition();
+            this.stones(out, eye, t, day);
+            this.aftermath.floes(out, eye, t);
+        });
     }
 
     private void stones(RocheStones out, Vec3 eye, float t, float day) {
@@ -389,6 +407,7 @@ final class RocheRain {
                 mainBlast(world, glare, c, since);
             }
         }
+        this.aftermath.render(world, level, t);
     }
 
     private void farPiece(GlowBatch world, GlowBatch glare, ClientLevel level, RochePlan.Impact far, float t, boolean stones, float day,
@@ -561,20 +580,29 @@ final class RocheRain {
 
     // ---- Helpers. --------------------------------------------------------------------------------------------------
 
-    private static Vec3 camera() {
+    static double smooth(double x) {
+        double k = Mth.clamp(x, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    static Vec3 camera() {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 
-    private int count(int n) {
+    int count(int n) {
         return n <= 0 ? 0 : Math.max(1, Math.round(n * this.fx.particles));
     }
 
-    private double gauss(double scale) {
+    double next() {
+        return this.random.nextDouble();
+    }
+
+    double gauss(double scale) {
         return this.random.nextGaussian() * scale;
     }
 
     /** One of the game's particles, unless it is too far off to be seen. */
-    private void particle(ClientLevel level, ParticleOptions options, Vec3 at, double vx, double vy, double vz) {
+    void particle(ClientLevel level, ParticleOptions options, Vec3 at, double vx, double vy, double vz) {
         if (at.distanceToSqr(camera()) < SEEN * SEEN) {
             this.anywhere(level, options, at, vx, vy, vz);
         }
@@ -585,7 +613,7 @@ final class RocheRain {
     }
 
     /** A soft puff of ice dust going its own way (JuMBO's, {@link WindParticles}), {@code fall} faster down each tick; not too far off. */
-    private void dust(ClientLevel level, Vec3 at, float size, float alpha, int life, double vx, double vy, double vz, double fall) {
+    void dust(ClientLevel level, Vec3 at, float size, float alpha, int life, double vx, double vy, double vz, double fall) {
         if (at.distanceToSqr(camera()) < SEEN * SEEN) {
             WindParticles.Dust dust = WindParticles.dust(level, at.x, at.y, at.z, size, ICE_DUST, alpha, life);
             if (dust != null) {

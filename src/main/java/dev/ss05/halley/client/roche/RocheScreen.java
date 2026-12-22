@@ -35,6 +35,9 @@ final class RocheScreen {
     /** For each piece by its index: whether it has landed here, and whether its impact frames were let through. */
     private final boolean[] landed;
     private final boolean[] framed;
+    /** How far the frost had run at the last frame, and when its front last passed the camera. */
+    private double frost;
+    private float frostAt = Float.NEGATIVE_INFINITY;
 
     RocheScreen(RocheFx fx) {
         this.fx = fx;
@@ -157,8 +160,16 @@ final class RocheScreen {
                 screen.zoomBlur(0.45F * (float) Math.exp(-since * 2.0) * near);
                 screen.shake(window(since, 0.0F, 0.05F, 0.8F, 3.0F) * 0.85F * near);
             }
-            // the cold after it, fading over the aftermath
-            screen.vignette(RocheRain.ICE, 0.25F * near * (float) Math.exp(-since / 6.0));
+            // the cold after it, fading over the aftermath; the edge of the screen frosts over for a second as the frost's front
+            // passes the camera
+            double reach = this.plan.ground.frostReach(t);
+            double away = this.plan.horizontal(main, camera.x, camera.z);
+            if (this.frost < away && away <= reach && away > main.radius() && this.fx.arrival.seen(RochePlan.FROST[0])) {
+                this.frostAt = t;
+            }
+            this.frost = reach;
+            float iced = 0.45F * (1.0F - Mth.clamp((t - this.frostAt) / 24.0F, 0.0F, 1.0F));
+            screen.vignette(RocheRain.ICE, Math.max(iced, 0.25F * near * (float) Math.exp(-since / 6.0)));
             int[] modes = {9, 15, 10, 17, 9, 2, 15, 2};
             int step = (int) (since / 0.05F);
             if (seen && frames > 0.0F && step < modes.length) {
