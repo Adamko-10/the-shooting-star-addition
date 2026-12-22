@@ -60,17 +60,13 @@ final class RocheSpell extends Spell {
     }
 
     /**
-     * Its pieces land out to the farthest small crater and throw things out to 2.2 crater radii; its ice world is seen in
-     * the sky from much further off, so the effect goes out to at least the frost's edge and 1,500 blocks.
+     * Everyone in its world: its ice world, the break-up and the ring fill the whole sky, as JuMBO does (it was 1,500 blocks, or
+     * as far as its pieces and its frost reach). What only those near the mark see and hear is up to their game: the film, the
+     * music, the landings.
      */
     @Override
     protected double reach() {
-        RochePlan plan = this.strike.plan();
-        double far = plan.params.frostRadius();
-        for (RochePlan.Impact c : plan.impacts()) {
-            far = Math.max(far, Math.hypot(c.x() - plan.target.x, c.z() - plan.target.z) + c.radius() * 2.2);
-        }
-        return Math.max(1500.0, far);
+        return 1.0E7;
     }
 
     @Override
