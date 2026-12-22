@@ -15,6 +15,24 @@
 - Minecraft 1.20.1: no more solid squares round Proxima's star in the sky.
 - Minecraft 1.20.1: Stellar Convergence unlocks with Stellar Quartet, as elsewhere.
 - JuMBO's last texts say REPEL now.
+# (Check these after the test game: a line whose thing is not in the jar goes out.)
+### SA-03A · Roche, polished
+- Its film: new space shots, softer cuts, and you ride the main piece down.
+- It breaks into plates along its glowing cracks. Solid tumbling ice, not dots.
+- The film ends on the ring over the craters and fades out.
+- The break lights up the land and the sky, film or not.
+- A real ring: a banded arch from horizon to horizon.
+- The ring stays after you leave the world, and whoever joins sees it.
+- All sixty pieces fall at any render distance.
+- One clean shock wave for each hit, following the ground.
+- Roche's heart: a broken spire of rock and blue ice in the main crater.
+- Better craters, and frost that spreads as a front.
+- Louder music, new sounds, a real hush before the main hit.
+- Educational: short science notes and readouts in its film.
+- Its mass reads 1/44 of Earth's now: that fits where it breaks up.
+- /ssa ring clear takes its rings out of the sky.
+### All films
+- Captions have a soft dark strip behind them, easier to read over snow.
 
 ## 2.0.0
 > for The Shooting Star 1.6.1
