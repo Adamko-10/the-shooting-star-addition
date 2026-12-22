@@ -83,7 +83,7 @@ public final class RocheCosmos {
     private static ShaderInstance shader;
     @Nullable
     private static VertexBuffer bodyMesh;
-    /** The texture ids given mipmaps, so a reload (new ids) gets them again. */
+    /** The texture ids given mipmaps; forgotten at every reload ({@link #setShader}). */
     private static final int[] MIPMAPPED = {-1, -1, -1};
     /** Set when the scene threw: it is logged once and drawn no more this session. */
     private static boolean broken;
@@ -94,8 +94,15 @@ public final class RocheCosmos {
     /** Roche's own space shader (null until loaded, or if it failed: the film then goes without the plates and the ring's disc). */
     public static void setShader(@Nullable ShaderInstance loaded) {
         shader = loaded;
+        // (a reload makes the pictures anew, without their mipmaps, but under their old ids)
+        java.util.Arrays.fill(MIPMAPPED, -1);
         // the plates' shapes take a moment to work out: now, on another thread, not in the middle of a film
         Util.backgroundExecutor().execute(RochePlates::prepare);
+    }
+
+    /** How much of the ring has closed at film tick {@code ct}, 0 to 1: as it is drawn here, and as the film's captions say. */
+    static double closed(double ct) {
+        return clamp((ct - RING_SEEN) / (RING_ROUND - RING_SEEN));
     }
 
     /** Whether the film is in its space shots at film tick {@code ct}: the scene covers the world then. */
@@ -204,7 +211,7 @@ public final class RocheCosmos {
         RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
         ProximaCosmos.set(program, p, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, ProximaCmeOrbit.cloudMesh());
-        double closed = clamp((ct - RING_SEEN) / (RING_ROUND - RING_SEEN));
+        double closed = closed(ct);
         double thick = smooth((ct - RING_SEEN) / 120.0);
         if (own != null && closed > 0.0) {
             // (a hair over the clouds, so that the two never fight for a pixel)
@@ -705,6 +712,8 @@ public final class RocheCosmos {
             if (MIPMAPPED[i] != id) {
                 MIPMAPPED[i] = id;
                 GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 10);
+                // (the game allows a plain picture its largest level only: without this none of the smaller ones was ever used)
+                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 1000);
                 GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             }
             // (each frame: the sky's drawing may set its own filter on the first two)

@@ -125,6 +125,13 @@ public final class RocheHud {
         if (land <= 0.01F && ride > 0.01F) {
             g.fill(0, 0, w, h, (int) (ride * fade * 255.0F) << 24 | 0xEEF7FF);
         }
+        // the main hit's own flash hides the cut back to the rain shot; a viewer without world flashes gets a third of it and no impact
+        // frames, so for them this covers it, as the cuts above
+        float hit = HalleyClientConfig.worldFlashes() ? 0.0F
+            : smooth(ct - (RochePlan.IMPACT - 1.0F)) * (1.0F - smooth((ct - RochePlan.IMPACT) / 6.0F));
+        if (hit > 0.01F) {
+            g.fill(0, 0, w, h, (int) (hit * fade * 255.0F) << 24 | 0xEEF7FF);
+        }
         int bar = (int) (h * 0.055F * Mth.clamp(ct / 12.0F, 0.0F, 1.0F) * fade);
         if (bar > 0) {
             g.fill(0, 0, w, bar, (int) (a * 0.92F) << 24);
@@ -175,7 +182,7 @@ public final class RocheHud {
             double intact = p.intact(ct);
             read(out, 0, true, "INTACT", Math.round(100.0 * intact) + " %", intact < 0.99, fade);
         } else if (ct >= RocheShots.FILM_RING && ct < RocheShots.FILM_CLOSE) {
-            read(out, 0, true, "RING", Math.round(100.0 * closed(ct)) + " %", false, fade);
+            read(out, 0, true, "RING", Math.round(100.0 * RocheCosmos.closed(ct)) + " %", false, fade);
         }
         return out;
     }
@@ -220,11 +227,6 @@ public final class RocheHud {
             return null;
         }
         return new ProximaCmeHud.Label(text, fade * smooth((ct - from) / LABEL_FADE) * smooth((to - ct) / LABEL_FADE));
-    }
-
-    /** How much of the ring has closed (0 to 1). */
-    private static double closed(float ct) {
-        return Mth.clamp((ct - RochePlan.RING_FROM) / (double) (RochePlan.RING_CLOSED - RochePlan.RING_FROM), 0.0, 1.0);
     }
 
     /** One readout, the {@code row}-th from the top on its side: its label small and pale, its value under it (the CME's). */
@@ -275,7 +277,7 @@ public final class RocheHud {
             double mass = r * r * r * DENSITY;
             String width = Math.abs(r - 0.5) < 0.03 ? "HALF EARTH'S WIDTH" : String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH", r);
             caption = width + ", 1/" + Math.round(1.0 / mass) + " OF ITS MASS";
-            detail = String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH · %.2f× ITS MASS · ICE", r, mass);
+            detail = String.format(java.util.Locale.ROOT, "%.2f× EARTH'S WIDTH · %.3f× ITS MASS · ICE", r, mass);
         } else if (ct < CROSSED) {
             caption = "ROCHE LIMIT · " + distance(RochePlan.LIMIT_RADII * EARTH, miles);
             detail = "INSIDE THIS LINE EARTH'S TIDES BEAT ITS OWN GRAVITY";
@@ -294,7 +296,7 @@ public final class RocheHud {
             detail = "PIECES ADRIFT";
         } else if (ct < RocheShots.FILM_LAND) {
             caption = "THE STREAM WRAPS ROUND EARTH";
-            detail = String.format(Locale.ROOT, "RING  %d%% CLOSED", Math.round(100.0 * closed(ct)));
+            detail = String.format(Locale.ROOT, "RING  %d%% CLOSED", Math.round(100.0 * RocheCosmos.closed(ct)));
         } else if (ct < (firstFall(p) < RochePlan.IMPACT ? firstFall(p) : RochePlan.HUSH)) {
             // counted down to the strike's own first landing (Codex C27: with no small pieces it counted to one that never came)
             boolean rain = firstFall(p) < RochePlan.IMPACT;
@@ -313,7 +315,7 @@ public final class RocheHud {
         } else if (ct < RochePlan.IMPACT) {
             caption = "· · ·";
             detail = "";
-        } else if (ct < RocheStoryboard.RING_SEEN) {
+        } else if (!RocheStoryboard.ringSeen(ct)) {
             caption = "IMPACT";
             detail = "MAIN FRAGMENT · CRATER " + Math.round(p.main().radius() * 2.0) + " BLOCKS WIDE";
         } else {

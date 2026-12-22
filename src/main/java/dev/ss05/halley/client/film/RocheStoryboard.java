@@ -31,8 +31,10 @@ public final class RocheStoryboard {
      * never been away.
      */
     public static final int RIDE = RochePlan.HUSH - 5;
-    /** In the last shot the ring stands in the frame from here on, whichever way the caster faced (worked out for every side). */
+    /** In the last shot the ring stands in the frame from here on, whichever way the caster faced (worked out for every side; see {@link #ringSeen}). */
     public static final int RING_SEEN = 1060;
+    /** Whether the last shot of the film now running could turn as far as the ring: not where the land there isn't loaded. */
+    private static boolean ringInFrame = true;
     /** How far off a look-at point in the sky is put: a Pose looks at a world POINT, never along a direction. */
     private static final double FAR = 200.0;
     /** The last shot's camera ends at most this far round from where the ring stands straight behind the crater, in degrees. */
@@ -44,7 +46,13 @@ public final class RocheStoryboard {
     private RocheStoryboard() {
     }
 
+    /** Whether the last shot shows the ring at film tick {@code t} (for its caption). */
+    public static boolean ringSeen(double t) {
+        return t >= RING_SEEN && ringInFrame;
+    }
+
     public static List<Take> takes(RochePlan plan) {
+        ringInFrame = true;
         List<Take> takes = new ArrayList<>();
         Vec3 mark = plan.target;
         // 1. Uplink: over the shoulder, close on the remote in the hand; a slow push in.
@@ -238,7 +246,7 @@ public final class RocheStoryboard {
 
     /**
      * The ride (18 ticks): the camera tilts up out of the white onto the main piece, which hangs over the horizon through the
-     * first of the hush; then both fall, the camera beside its way, the lens opening, down to the mark.
+     * first of the hush; then both fall, the camera beside its way, down to the mark.
      */
     private static Pose ride(RochePlan plan, Vec3 stand, double t) {
         double high = Math.max(45.0, Math.min(plan.params.mainRadius() * 1.6, sight() * 0.6));
@@ -248,13 +256,15 @@ public final class RocheStoryboard {
         Vec3 piece = plan.fireball(plan.main(), t);
         Vec3 way = (piece == null ? plan.target : piece).subtract(pos);
         double flat = Math.max(1.0E-3, Math.hypot(way.x, way.z));
-        // the piece stands over the middle of the frame, the land under it; at first the lens is still on the land
+        // the piece stands high in the frame, the land under it; at first the lens is still on the land. While it hangs the lens is wide and
+        // looks at most 9 degrees up: then the lower third is land near enough to be loaded (it was sky down to 560 blocks off), and the
+        // piece, some 40 degrees up, is still well in
         double settled = smooth((t - RIDE) / 6.0);
-        double pitch = Math.toDegrees(Math.atan2(way.y, flat)) - (16.0 - 10.0 * smooth((t - 972.0) / 8.0)) - 24.0 * (1.0 - settled);
+        double pitch = Math.toDegrees(Math.atan2(way.y, flat)) - (16.0 - 10.0 * smooth((t - 972.0) / 8.0));
+        pitch = Math.min(pitch, l((float) smooth((t - 973.0) / 4.0), 9.0, 80.0)) - 24.0 * (1.0 - settled);
         double rad = Math.toRadians(Math.max(-80.0, pitch));
         Vec3 look = pos.add(new Vec3(way.x / flat * Math.cos(rad), Math.sin(rad), way.z / flat * Math.cos(rad)).scale(FAR));
-        double open = smooth((t - 971.0) / 9.0);
-        return new Pose(pos, look, (float) (66.0 - 6.0 * settled + 20.0 * open), (float) (-3.0 + 6.0 * fall));
+        return new Pose(pos, look, (float) (66.0 + 14.0 * settled), (float) (-3.0 + 6.0 * fall));
     }
 
     /** The last shot's way: worked out once, as it begins. */
@@ -262,11 +272,11 @@ public final class RocheStoryboard {
         private final Vec3 mark;
         /** From the mark: which way round (radians), how far out, how high; at the start and at the end. */
         private final double from;
-        private final double turn;
+        private double turn;
         private final double out0;
-        private final double out1;
+        private double out1;
         private final double high0;
-        private final double high1;
+        private double high1;
         /** How much higher the land under its way needs it. */
         private double lift;
         private final double pitch0;
@@ -280,15 +290,26 @@ public final class RocheStoryboard {
             this.pitch0 = Math.toDegrees(Math.atan2(10.0 - start.y, Math.max(1.0, this.out0)));
             Vec3 ring = plan.ringDirection(0.0, 0.0);
             double off = Math.IEEEremainder(Math.atan2(-ring.z, -ring.x) - this.from, Math.PI * 2.0);
-            this.turn = Math.signum(off) * Math.max(0.0, Math.abs(off) - Math.toRadians(OFF_RING));
+            double whole = Math.signum(off) * Math.max(0.0, Math.abs(off) - Math.toRadians(OFF_RING));
             double wanted = Math.max(50.0, Math.min(plan.params.mainRadius() * 2.4, sight() * 0.95));
-            double angle = this.from + this.turn;
-            Vec3 end = this.mark.add(Math.cos(angle) * wanted, wanted * 0.24, Math.sin(angle) * wanted);
-            // (drawn back toward the player where the land there is not loaded: then only as far out as that)
-            Vec3 kept = x.keep(end, feet);
-            boolean loaded = Math.hypot(kept.x - end.x, kept.z - end.z) < 1.0;
-            this.out1 = loaded ? wanted : Math.max(Math.min(wanted, 50.0), wanted * 0.6);
-            this.high1 = this.out1 * 0.24;
+            // all of its way has to lie over loaded land (with the mark far from the player it flew out over none, and the land was gone):
+            // nearer to the crater first, then not so far round; at the worst it only rises where the rain shot stood
+            boolean clearWay = false;
+            for (int cut = 0; cut <= 10 && !clearWay; cut++) {
+                this.turn = whole * (1.0 - cut / 10.0);
+                for (double out = wanted; out >= 49.0 && !clearWay; out = out > 50.0 ? Math.max(50.0, out * 0.85) : 0.0) {
+                    this.out1 = out;
+                    this.high1 = out * 0.24;
+                    clearWay = this.loaded(x, feet);
+                }
+            }
+            if (!clearWay) {
+                this.turn = 0.0;
+                this.out1 = this.out0;
+                this.high1 = this.high0 + this.out0 * 0.12;
+            }
+            // (the lens is some 115 degrees across: the arch is in it as long as its top is not much more than half of that to the side)
+            ringInFrame = Math.abs(off - this.turn) < Math.toRadians(70.0);
             // the hills and trees on its way: the highest of them lifts all of it, so that it never jumps over one
             for (int i = 1; i <= 16; i++) {
                 Vec3 at = this.at(i / 16.0);
@@ -297,6 +318,18 @@ public final class RocheStoryboard {
                     this.lift = Math.max(this.lift, clear.y - at.y);
                 }
             }
+        }
+
+        /** Whether the player's game has the land under the whole way (a place where it has not is drawn back toward the player). */
+        private boolean loaded(Stage x, Vec3 feet) {
+            for (int i = 1; i <= 16; i++) {
+                Vec3 at = this.at(i / 16.0);
+                Vec3 kept = x.keep(at, feet);
+                if (Math.hypot(kept.x - at.x, kept.z - at.z) >= 1.0) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private Vec3 at(double e) {

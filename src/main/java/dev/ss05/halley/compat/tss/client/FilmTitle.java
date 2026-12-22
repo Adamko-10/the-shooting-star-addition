@@ -549,8 +549,8 @@ final class FilmTitle {
         float cap = h * 0.065F;
         float scale = cap / CAP;
         float cx = w * 0.5F;
-        // (2026-12-22: low, as JuMBO's TIME LOCK, clear under the ring; it was printed across the front of it)
-        float base = h * 0.82F;
+        // (2026-12-22: low, clear under the ring, right over the caption; it was printed across the front of it)
+        float base = h * 0.86F;
         String word = "A NEW RING";
         float[] xs = new float[word.length()];
         float width = layout(g, word, scale, 3.0F, xs);

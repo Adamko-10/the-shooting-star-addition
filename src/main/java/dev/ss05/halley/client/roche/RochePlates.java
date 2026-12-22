@@ -31,7 +31,7 @@ final class RochePlates {
     static final int BREATH = 560;
 
     /**
-     * One way for the plates to lift. {@code core}: how bright the light inside; {@code breath}: how much of the lift the breath
+     * How the plates lift. {@code core}: how bright the light inside; {@code breath}: how much of the lift the breath
      * before the blast takes back; {@code far}, {@code near}: how far a plate rises (in the world's radii) on the side away from
      * Earth and on the side facing it; {@code spread}: how much that differs from plate to plate; {@code lag}, {@code jitter}: how
      * many ticks later the far side starts, and by chance; {@code rise}, {@code over}: how many ticks it takes, and how far it
@@ -42,18 +42,11 @@ final class RochePlates {
                         double over, double tip, double tipping, double lean) {
     }
 
-    /** The three ways of the moving sketch, in its order. */
-    private static final Lift[] LIFTS = {
-        // 1. It unzips from Earth's side: the plates nearest Earth pop first, the far side hardly moves until the blast
-        new Lift(1.15, 0.45, 0.04, 0.27, 0.50, 24.0, 9.0, 30.0, 1.4, 1.5, 34.0, 1.0),
-        // 2. Gentle: every plate a little, thin bright seams, still a world until the blast
-        new Lift(0.75, 0.50, 0.055, 0.055, 0.40, 0.0, 18.0, 58.0, 0.0, 0.9, 58.0, 0.0),
-        // 3. Strong: all plates far out and tipped, the light inside in full view
-        new Lift(1.50, 0.35, 0.36, 0.36, 0.55, 0.0, 26.0, 40.0, 1.4, 1.2, 50.0, 0.0),
-    };
-    /** Which of the three it is: 1, 2 or 3 (Adam's to choose, from the sketch). */
-    static final int CHOSEN = 1;
-    private static final Lift HOW = LIFTS[CHOSEN - 1];
+    /**
+     * It unzips from Earth's side: the plates nearest Earth pop first, the far side hardly moves until the blast (Adam's pick of the
+     * moving sketch's three, 2026-12-22; {@link RocheSky} goes by the same numbers for whoever watches from the land).
+     */
+    private static final Lift HOW = new Lift(1.15, 0.45, 0.04, 0.27, 0.50, 24.0, 9.0, 30.0, 1.4, 1.5, 34.0, 1.0);
 
     /** How many plates, how thick they are (in the world's radii), and how many cells one of their later pieces has. */
     private static final int PLATES = 80;

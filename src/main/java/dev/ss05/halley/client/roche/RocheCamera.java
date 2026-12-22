@@ -31,7 +31,10 @@ final class RocheCamera {
     private static final double INNER_FROM = RocheShots.FILM_RING - 22.0;
     private static final double INNER_TO = RocheShots.FILM_RING + 24.0;
     private static final double RISE_FROM = RocheShots.FILM_RING + 12.0;
-    private static final double RISE_TO = RocheShots.FILM_LAND - 16.0;
+    private static final double RISE_TO = RocheShots.FILM_LAND - 36.0;
+    /** The picture's own turn from the ice shot's upright (its ground) to the title's (the ring's plane), up to 137 degrees: over these. */
+    private static final double ROLL_FROM = 180.0;
+    private static final double ROLL_TO = 244.0;
 
     private final RochePlan plan;
     /** From Earth through where the world broke; the Sun's side of that; the film's up. */
@@ -122,12 +125,48 @@ final class RocheCamera {
         double gone = g < out ? start * (Math.exp(g) - 1.0) : way - 0.02 * (Math.exp(out + in - g) - 1.0);
         Vec3 eye = from.eye.lerp(to.eye, gone / way);
         // Earth is looked at as long as it fills the picture, then it goes to its place over the horizon
-        Pose p = join(new Pose(eye, Vec3.ZERO, from.up, from.fov, 0.0, 0.0, 0.0), moved(to, eye), smooth(through(k, 0.1, 1.0)));
+        Pose p = joinOneWay(new Pose(eye, Vec3.ZERO, from.up, from.fov, 0.0, 0.0, 0.0), moved(to, eye), smooth(through(k, 0.1, 1.0)), this.settledTurn());
         return new Pose(eye, p.look, p.up, p.fov, near(eye, w), 3000.0, Math.sin(Math.PI * clamp(k * 1.2)) * 0.9);
+    }
+
+    /** The turn from Earth's view to the ice's as the crossing ends: which way round every one before it goes too ({@link #joinOneWay}). */
+    private Quaterniond settledTurn() {
+        Pose from = this.orbit(CROSSED);
+        Pose to = this.surface(CROSSED);
+        return frame(new Pose(to.eye, Vec3.ZERO, from.up, from.fov, 0.0, 0.0, 0.0)).conjugate().mul(frame(to));
     }
 
     /** 3. A world of ice: gliding low over its sunlit plains, looking a little down, Earth a small blue ball just over its horizon. */
     private Pose surface(double ct) {
+        Pose p = this.ground(ct);
+        return new Pose(p.eye, p.look, this.rolled(p, ct), p.fov, p.near, p.far, p.warp);
+    }
+
+    /**
+     * What is up for a camera looking as {@code p} does, from the ice shot's last seconds to the title's first: the ice's own upright,
+     * carried along to where it looks, turning slowly and evenly over to the ring's normal. (It was all made up within the lift-off,
+     * at up to 190 degrees a second.)
+     */
+    private Vec3 rolled(Pose p, double ct) {
+        if (ct <= ROLL_FROM) {
+            return p.up;
+        }
+        if (ct >= ROLL_TO) {
+            return this.n;
+        }
+        Vec3 f = p.look.subtract(p.eye).normalize();
+        Pose low = this.ground(Math.min(ct, LIFT_TO));
+        Vec3 was = low.look.subtract(low.eye).normalize();
+        Quaterniond carry = new Quaterniond().rotationTo(was.x, was.y, was.z, f.x, f.y, f.z);
+        Vector3d c = carry.transform(new Vector3d(low.up.x, low.up.y, low.up.z));
+        Vec3 from = new Vec3(c.x, c.y, c.z);
+        from = safe(from.subtract(f.scale(from.dot(f))), this.v);
+        Vec3 to = safe(this.n.subtract(f.scale(this.n.dot(f))), from);
+        double left = Math.atan2(to.cross(from).dot(f), to.dot(from)) * (1.0 - smooth(through(ct, ROLL_FROM, ROLL_TO)));
+        return to.scale(Math.cos(left)).add(f.cross(to).scale(Math.sin(left)));
+    }
+
+    private Pose ground(double ct) {
         Vec3 w = this.body(ct);
         Vec3 toEarth = w.scale(-1.0).normalize();
         Vec3 sun = ProximaCosmos.SUN;
@@ -187,7 +226,12 @@ final class RocheCamera {
         Vec3 tilt = this.v.scale(dx).add(this.n.scale(dy)).normalize();
         tilt = safe(tilt.subtract(out.scale(tilt.dot(out))), this.v);
         Vec3 eye = w.add(out.scale(Math.cos(round) * dist)).add(tilt.scale(Math.sin(round) * dist));
-        return new Pose(eye, aim(eye, w, this.n, x * wide / this.aspect, y, fov, this.aspect), this.n, fov, 0.05, 3000.0, 0.0);
+        // (still rolling upright in its first second: the world is held where it is all the same)
+        Vec3 up = this.n;
+        for (int i = 0; i < 2 && ct < ROLL_TO; i++) {
+            up = this.rolled(new Pose(eye, aim(eye, w, up, x * wide / this.aspect, y, fov, this.aspect), up, fov, 0.05, 3000.0, 0.0), ct);
+        }
+        return new Pose(eye, aim(eye, w, up, x * wide / this.aspect, y, fov, this.aspect), up, fov, 0.05, 3000.0, 0.0);
     }
 
     /** 5. The line: from 20 degrees over the ring's plane, the ice world near, the limit drawn round Earth beyond; never quite still. */
@@ -323,6 +367,28 @@ final class RocheCamera {
         Quaterniond turn = frame(a).slerp(frame(b), k);
         Vector3d way = turn.transform(new Vector3d(0.0, 0.0, -1.0));
         Vector3d up = turn.transform(new Vector3d(0.0, 1.0, 0.0));
+        Vec3 eye = a.eye.lerp(b.eye, k);
+        return new Pose(eye, eye.add(way.x, way.y, way.z), new Vec3(up.x, up.y, up.z), lerp(a.fov, b.fov, k), lerp(a.near, b.near, k),
+            lerp(a.far, b.far, k), lerp(a.warp, b.warp, k));
+    }
+
+    /**
+     * As {@link #join}, for two poses whose turn into each other passes half a round as time goes on: the shorter way would change sides
+     * there, and the picture snap round in one frame (one cast in thirteen, 2026-12-22). So it always goes the way {@code settled} does.
+     */
+    private static Pose joinOneWay(Pose a, Pose b, double k, Quaterniond settled) {
+        Quaterniond from = frame(a);
+        Quaterniond turn = from.conjugate(new Quaterniond()).mul(frame(b));
+        if ((settled.w < 0.0 ? -1.0 : 1.0) * turn.dot(settled) < 0.0) {
+            turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+        }
+        double s = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
+        if (s > 1.0E-9) {
+            double angle = k * 2.0 * Math.atan2(s, turn.w);
+            from.mul(new Quaterniond().fromAxisAngleRad(turn.x / s, turn.y / s, turn.z / s, angle));
+        }
+        Vector3d way = from.transform(new Vector3d(0.0, 0.0, -1.0));
+        Vector3d up = from.transform(new Vector3d(0.0, 1.0, 0.0));
         Vec3 eye = a.eye.lerp(b.eye, k);
         return new Pose(eye, eye.add(way.x, way.y, way.z), new Vec3(up.x, up.y, up.z), lerp(a.fov, b.fov, k), lerp(a.near, b.near, k),
             lerp(a.far, b.far, k), lerp(a.warp, b.warp, k));

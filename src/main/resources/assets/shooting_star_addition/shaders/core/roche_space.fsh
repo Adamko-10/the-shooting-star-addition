@@ -181,13 +181,22 @@ vec3 skin(vec3 s, vec3 n, vec3 view, float glow, float fresh) {
     return c + vec3(0.20, 0.24, 0.30) * fresh * (0.35 + 0.65 * mu);
 }
 
-// how much ice the ring has at k (-1 its inner edge, 1 its outer): bands, one dark gap and a fainter one, soft edges
+// how much ice the ring has at k (-1 its inner edge, 1 its outer): the land's ring's own profile (RocheRingBand.PROFILE: place, density;
+// keep the two in step), with fine bands in it
+const vec2 PROFILE[19] = vec2[19](vec2(0.0, 0.0), vec2(0.05, 0.22), vec2(0.12, 0.34), vec2(0.22, 0.42), vec2(0.26, 0.8), vec2(0.36, 1.0),
+    vec2(0.43, 0.8), vec2(0.5, 1.0), vec2(0.58, 0.94), vec2(0.63, 0.86), vec2(0.65, 0.07), vec2(0.69, 0.05), vec2(0.71, 0.7), vec2(0.8, 0.76),
+    vec2(0.855, 0.62), vec2(0.87, 0.2), vec2(0.885, 0.58), vec2(0.95, 0.4), vec2(1.0, 0.0));
+
 float bands(float k) {
-    float b = 0.55 + 0.45 * vnoise(vec3(k * 9.0, 1.0, 0.0));
-    b *= mix(1.0, 0.72, smoothstep(0.3, 0.5, vnoise(vec3(k * 31.0, 5.0, 0.0))));
-    b *= 1.0 - 0.88 * smoothstep(0.060, 0.030, abs(k - 0.34));
-    b *= 1.0 - 0.50 * smoothstep(0.035, 0.015, abs(k + 0.52));
-    return b * smoothstep(1.0, 0.90, abs(k));
+    float v = clamp(k * 0.5 + 0.5, 0.0, 1.0);
+    float b = 0.0;
+    for (int i = 1; i < 19; i++) {
+        if (v <= PROFILE[i].x) {
+            b = mix(PROFILE[i - 1].y, PROFILE[i].y, (v - PROFILE[i - 1].x) / (PROFILE[i].x - PROFILE[i - 1].x));
+            break;
+        }
+    }
+    return b * mix(1.0, 0.82, smoothstep(0.3, 0.5, vnoise(vec3(k * 31.0, 5.0, 0.0))));
 }
 
 // how far the ring has come round at a (-1 to 1 from where it broke)
