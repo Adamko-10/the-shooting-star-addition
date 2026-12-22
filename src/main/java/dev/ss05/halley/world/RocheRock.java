@@ -32,13 +32,21 @@ final class RocheRock {
         double z = bz + 0.5;
         double k = this.plan.horizontal(c, x, z) / c.radius();
         double wide = Math.max(9.0, c.radius() * 0.24);
+        int sort = this.land.sort(c);
+        if (sort != RocheGround.ICE) {
+            return this.other(sort == RocheGround.ROCK, c, x, z, k, wide);
+        }
+        // its peak is rock from under the ice (at the mark, Roche's heart stands on it)
+        if (this.land.stepped(c) && k < 0.17 && !this.land.crack(x, z, 7.0, 1.2, 215)) {
+            return this.dark(x, z);
+        }
         // two nets of cracks, a wide one with blue ice deep in it and a fine one between
         if (this.land.crack(x, z, wide, 1.7, 213) || k < 0.8 && this.land.crack(x, z, 7.0, 0.8, 215)) {
             return Blocks.BLUE_ICE.defaultBlockState();
         }
         // dark rock, dragged outward: more of it toward the wall
-        double streak = this.land.outward(c, x, z, Math.max(18.0, c.radius() * 0.7), 217);
-        if (streak + 0.22 * (this.land.field(x, z, 5.0, 219) - 0.5) > 0.86 - 0.24 * RocheGround.smooth((k - 0.15) / 0.7)) {
+        double streak = this.land.outward(c, x, z, Math.max(24.0, c.radius() * 1.1), 217);
+        if (streak + 0.45 * (this.land.field(x, z, 4.0, 219) - 0.5) > 0.88 - 0.22 * RocheGround.smooth((k - 0.15) / 0.7)) {
             return this.dark(x, z);
         }
         // snow settles in drifts, out of the middle
@@ -47,6 +55,29 @@ final class RocheRock {
         }
         // the old deep ice shows in the middle, its edge in patches
         return (k < 0.42 * (0.5 + this.land.field(x, z, wide * 0.8, 223)) ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState();
+    }
+
+    /** The floor under a piece of dark rock (ice in its cracks and patches), or of old snow (ice under it, dirt dragged outward). */
+    private BlockState other(boolean rock, RochePlan.Impact c, double x, double z, double k, double wide) {
+        if (this.land.crack(x, z, wide, rock ? 2.2 : 1.6, 213) || rock && this.land.crack(x, z, 7.0, 0.8, 215)) {
+            return (rock && k < 0.7 ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState();
+        }
+        double patch = this.land.field(x, z, 9.0, 221);
+        if (rock) {
+            return patch > 0.74 ? Blocks.PACKED_ICE.defaultBlockState() : this.dark(x, z);
+        }
+        if (this.land.outward(c, x, z, Math.max(24.0, c.radius() * 1.1), 217) > 0.72 - 0.12 * k) {
+            return (this.land.field(x, z, 4.0, 219) < 0.5 ? Blocks.TUFF : Blocks.COBBLED_DEEPSLATE).defaultBlockState();
+        }
+        return (patch > 0.62 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK).defaultBlockState();
+    }
+
+    /** A block thrown out over the land along a crater's rays. */
+    BlockState thrown(RochePlan.Impact c, int x, int z) {
+        double lump = this.land.field(x + 0.5, z + 0.5, 3.0, 245);
+        boolean rock = this.land.sort(c) == RocheGround.ROCK;
+        return lump > 0.7 ? (rock ? Blocks.PACKED_ICE.defaultBlockState() : this.dark(x, z))
+            : lump > 0.42 ? (rock ? this.dark(x, z) : Blocks.PACKED_ICE.defaultBlockState()) : Blocks.SNOW_BLOCK.defaultBlockState();
     }
 
     /** A rim's block, {@code under} blocks under its top (0: the top itself): solid dark rock, with ice lying on it. */
@@ -60,10 +91,15 @@ final class RocheRock {
         return this.dark(x, z);
     }
 
+    /** Whether a block is of the dark rock (a rim's, or lying in a ray): the frost covers it only in its deepest drifts, or no rock would show. */
+    static boolean isDark(BlockState state) {
+        Block b = state.getBlock();
+        return b == Blocks.DEEPSLATE || b == Blocks.COBBLED_DEEPSLATE || b == Blocks.BASALT || b == Blocks.TUFF;
+    }
+
     /** Whether a block is one a bowl's floor is made of (so its bowl has been cut there). */
     static boolean isFloor(BlockState state) {
         Block b = state.getBlock();
-        return b == Blocks.PACKED_ICE || b == Blocks.BLUE_ICE || b == Blocks.SNOW_BLOCK || b == Blocks.DEEPSLATE || b == Blocks.COBBLED_DEEPSLATE
-            || b == Blocks.BASALT || b == Blocks.TUFF;
+        return b == Blocks.PACKED_ICE || b == Blocks.BLUE_ICE || b == Blocks.SNOW_BLOCK || isDark(state);
     }
 }

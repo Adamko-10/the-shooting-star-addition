@@ -140,10 +140,66 @@ public final class RocheGround {
         return 1.0 + rough * (0.6 * Math.sin(3.0 * a + this.wobbleA) + 0.4 * Math.sin(7.0 * a + this.wobbleB));
     }
 
-    /** How deep the bowl is under the ground at this column: the crater's depth in the middle, 0 at its edge. */
+    /** A big crater's bowl: terraces down its wall and a low peak in its middle, as real ones have (the main one and the heavy ones). */
+    public boolean stepped(RochePlan.Impact c) {
+        return c.main() || this.plan.heavy(c);
+    }
+
+    /** What a piece was made of: ice with rock in it, dark rock with ice in its cracks, or old dirty snow. */
+    public static final int ICE = 0;
+    public static final int ROCK = 1;
+    public static final int SNOW = 2;
+
+    /** Which of the three this piece was, by its index (the main one is of ice). */
+    public int sort(RochePlan.Impact c) {
+        float n = c.main() ? 0.0F : this.plan.noise(c.index(), 83, 1);
+        return n < 0.5F ? ICE : n < 0.78F ? ROCK : SNOW;
+    }
+
+    /**
+     * How deep the bowl is under the ground at this column: the crater's depth in the middle (less its peak), 0 at its edge. Its floor is
+     * uneven by up to a block, in swells, or its blocks lie in even rings like an amphitheatre's (2026-12-22).
+     */
     public double bowlDepth(RochePlan.Impact c, double x, double z) {
         double k = this.plan.horizontal(c, x, z) / (c.radius() * this.edge(c, x, z));
-        return k >= 1.0 ? 0.0 : c.depth() * (1.0 - k * k);
+        if (k >= 1.0) {
+            return 0.0;
+        }
+        double depth = c.depth() * (1.0 - k * k);
+        if (this.stepped(c)) {
+            // down the wall in slumped terraces: almost half of each flat, then steep to the next (the uppermost third is one slope)
+            double s = Mth.clamp((1.0 - k * k) * 3.0 + (this.field(x, z, c.radius() * 0.35, 233) - 0.5) * 0.8 * Math.min(1.0, (1.0 - k) * 5.0), 0.0, 3.0);
+            double step = Math.floor(Math.min(s, 2.999));
+            double in = s - step;
+            depth = c.depth() / 3.0 * (step < 1.0 ? s : step + smooth((in - 0.4) / 0.6));
+            depth -= c.depth() * 0.24 * smooth(1.0 - k / 0.22);
+        }
+        depth += (this.field(x, z, Math.max(6.0, c.radius() * 0.13), 231) - 0.5) * 2.0 * smooth((1.0 - k) / 0.3) * Math.min(1.0, c.depth() / 4.0);
+        // never so shallow near the edge that no block is cut there
+        return Math.max(depth, Math.min(Math.min(1.0, c.depth()), (1.0 - k) * 40.0));
+    }
+
+    /** Rays reach this many radii out from a crater's middle at most. */
+    public static final double RAYS = 2.6;
+
+    /**
+     * The rays of ice and snow thrown out over the land round a heavy crater and the main one: 0 between them, and on one from 1 at the
+     * crater's edge down to 0 at its tip. Each has its own length and narrows outward.
+     */
+    public double ray(RochePlan.Impact c, double x, double z) {
+        double r = this.plan.horizontal(c, x, z);
+        if (r < c.radius() || r > c.radius() * RAYS || !this.stepped(c)) {
+            return 0.0;
+        }
+        int rays = c.main() ? 17 : 9;
+        double turn = (Math.atan2(z - c.z(), x - c.x()) / (Math.PI * 2.0) + 0.5) * rays;
+        int i = Math.min(rays - 1, (int) turn);
+        double out = (r - c.radius()) / (c.radius() * (0.55 + (RAYS - 1.55) * this.plan.noise(c.index(), i, 241)));
+        if (out >= 1.0) {
+            return 0.0;
+        }
+        double off = (turn - i - 0.2 - 0.6 * this.plan.noise(c.index(), i, 243)) / rays * Math.PI * 2.0 * r;
+        return Math.abs(off) > 0.8 + (c.main() ? 3.4 : 2.2) * (1.0 - out) ? 0.0 : 1.0 - out;
     }
 
     /**
@@ -153,10 +209,11 @@ public final class RocheGround {
     public double rimHeight(RochePlan.Impact c, double x, double z) {
         double edge = c.radius() * this.edge(c, x, z);
         double r = this.plan.horizontal(c, x, z);
-        if (r < edge || r > edge * 1.45) {
+        // (the bowl's outermost blocks can be too shallow to be cut: the rim takes them, or a ring of grass was left between the two)
+        if (r > edge * 1.45 || r < edge && (r < edge * 0.9 || this.bowlDepth(c, x, z) >= 0.5)) {
             return 0.0;
         }
-        double k = 1.0 - (r - edge) / (edge * 0.45);
+        double k = Math.min(1.0, 1.0 - (r - edge) / (edge * 0.45));
         return c.rim() * k * k * (0.6 + 0.8 * this.field(x, z, Math.max(5.0, c.radius() * 0.22), 201));
     }
 
@@ -193,12 +250,29 @@ public final class RocheGround {
 
     // ---- The frost. ----------------------------------------------------------------------------------------------
 
-    /** How far frost has spread from the mark by tick {@code t} (frost round each crater comes with its landing). */
+    /** When the frost from the mark stands still, at its full radius. */
+    public static final int FROST_STILL = 1100;
+    /** How much of its radius the frost has run at each of {@link RochePlan#FROST}'s jolts, and at the end. */
+    private static final double[] FROST_SHARE = {0.0, 0.5, 0.75, 1.0};
+
+    /**
+     * How far out the frost's front is from the mark at tick {@code t} (frost round each crater comes with its landing): it leaps at each
+     * of the three jolts and slows until the next (2026-12-22: it stood at a half, three quarters and all of its radius, and the snow
+     * popped in by chunks). The land turns white right behind it (world/RocheLand), and the clients draw it at this same radius.
+     */
     public double frostReach(double t) {
         double f = this.plan.params.frostRadius();
-        if (t < RochePlan.FROST[0]) {
-            return 0.0;
+        if (t >= FROST_STILL) {
+            return f;
         }
-        return t < RochePlan.FROST[1] ? f * 0.5 : t < RochePlan.FROST[2] ? f * 0.75 : f;
+        for (int i = RochePlan.FROST.length - 1; i >= 0; i--) {
+            int from = RochePlan.FROST[i];
+            if (t >= from) {
+                double to = i + 1 < RochePlan.FROST.length ? RochePlan.FROST[i + 1] : FROST_STILL;
+                double left = 1.0 - (t - from) / (to - from);
+                return f * Mth.lerp(1.0 - left * left * Math.sqrt(left), FROST_SHARE[i], FROST_SHARE[i + 1]);
+            }
+        }
+        return 0.0;
     }
 }
