@@ -59,47 +59,60 @@ final class FilmTitle {
         boolean two = !c.detail().isEmpty();
         float wide = Math.max(TessType.width(g, TessType.Face.LABEL, c.caption(), scale, 2.5F),
             two ? TessType.width(g, TessType.Face.MONO, c.detail(), scale * 0.8F, 1.0F) : 0.0F);
-        strip(g, w * 0.5F, wide * 0.5F, h * 0.873F, h * (two ? 0.93F : 0.904F), h * 0.05F, STRIP * c.alpha());
+        // (2.0.1, after its test: full from over the capitals to under the last line's tails. Its soft edges lay across both lines)
+        strip(g, w * 0.5F, wide * 0.5F, h * 0.876F, h * (two ? 0.926F : 0.9F), h, STRIP * c.alpha());
         TessType.draw(g, TessType.Face.LABEL, c.caption(), w * 0.5F, y, 0.5F, scale, 2.5F,
             TessType.Paint.flat(0xFF000000 | ink), c.alpha(), 1.0F);
         TessType.draw(g, TessType.Face.MONO, c.detail(), w * 0.5F, y + h * 0.026F, 0.5F, scale * 0.8F, 1.0F,
             TessType.Paint.flat(0xFF000000 | pale), c.alpha() * 0.8F, 1.0F);
     }
 
-    /** How dark the captions' strip is in its middle. */
-    private static final float STRIP = 0.58F;
+    /** How dark the captions' strip is behind the letters: white snow becomes a dark grey (0.58 left it a mid grey). */
+    private static final float STRIP = 0.76F;
+    /** How far it fades out over and under the letters (under them only to the letterbox bar) and to the sides, of the frame's height. */
+    private static final float STRIP_OVER = 0.034F;
+    private static final float STRIP_UNDER = 0.019F;
+    private static final float STRIP_SIDE = 0.07F;
 
     /**
-     * A dark strip from {@code top} to {@code foot}, {@code half} to either side of {@code cx} and fading out over {@code soft}
-     * more; its upper and lower edges are soft too.
+     * A dark strip, as dark as {@code alpha} from {@code top} to {@code foot} and {@code half} to either side of {@code cx}; all of
+     * its fading lies outside that, so that no letter stands in it.
      */
-    private static void strip(GuiGraphics g, float cx, float half, float top, float foot, float soft, float alpha) {
-        int y0 = Math.round(top);
-        int y3 = Math.round(foot);
-        int edge = Math.max(1, Math.round((foot - top) * 0.3F));
-        int full = Math.round(alpha * 255.0F);
-        if (full <= 1 || y3 - y0 <= 2 * edge) {
-            return;
-        }
-        column(g, Math.round(cx - half), Math.round(cx + half), y0, y3, edge, full);
-        int steps = 14;
+    private static void strip(GuiGraphics g, float cx, float half, float top, float foot, int h, float alpha) {
+        column(g, cx - half, cx + half, top, foot, h, alpha);
+        int steps = 20;
+        float side = h * STRIP_SIDE / steps;
         for (int i = 0; i < steps; i++) {
-            float in = half + soft * i / steps;
-            float out = half + soft * (i + 1) / steps;
-            int a = Math.round(full * (1.0F - smooth((i + 0.5F) / steps)));
-            column(g, Math.round(cx - out), Math.round(cx - in), y0, y3, edge, a);
-            column(g, Math.round(cx + in), Math.round(cx + out), y0, y3, edge, a);
+            float in = half + side * i;
+            float a = alpha * (1.0F - smooth((i + 0.5F) / steps));
+            column(g, cx - in - side, cx - in, top, foot, h, a);
+            column(g, cx + in, cx + in + side, top, foot, h, a);
         }
     }
 
-    private static void column(GuiGraphics g, int x0, int x1, int y0, int y1, int edge, int alpha) {
-        if (alpha <= 1 || x1 <= x0) {
+    /** One upright slice of the strip, with its soft ends. */
+    private static void column(GuiGraphics g, float left, float right, float top, float foot, int h, float alpha) {
+        int x0 = Math.round(left);
+        int x1 = Math.round(right);
+        int y0 = Math.round(top);
+        int y1 = Math.round(foot);
+        if (x1 <= x0 || dark(alpha) == dark(0.0F)) {
             return;
         }
-        int dark = alpha << 24 | 0x05070A;
-        g.fillGradient(x0, y0, x1, y0 + edge, 0x0005070A, dark);
-        g.fill(x0, y0 + edge, x1, y1 - edge, dark);
-        g.fillGradient(x0, y1 - edge, x1, y1, dark, 0x0005070A);
+        g.fill(x0, y0, x1, y1, dark(alpha));
+        int parts = 3;
+        for (int i = 0; i < parts; i++) {
+            float near = (float) i / parts;
+            float far = (float) (i + 1) / parts;
+            int a = dark(alpha * (1.0F - smooth(near)));
+            int b = dark(alpha * (1.0F - smooth(far)));
+            g.fillGradient(x0, y0 - Math.round(h * STRIP_OVER * far), x1, y0 - Math.round(h * STRIP_OVER * near), b, a);
+            g.fillGradient(x0, y1 + Math.round(h * STRIP_UNDER * near), x1, y1 + Math.round(h * STRIP_UNDER * far), a, b);
+        }
+    }
+
+    private static int dark(float alpha) {
+        return Math.round(alpha * 255.0F) << 24 | 0x05070A;
     }
 
     // Halley: shot 4 (ticks 64-122), the telephoto of the comet over the horizon.
