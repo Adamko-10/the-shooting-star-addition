@@ -109,6 +109,11 @@ vec3 tipped(vec3 at, vec3 n, float height) {
     vec3 r2 = cross(n, dx);
     float det = dot(dx, r1);
     vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+    // toward the horizon the two steps from pixel to pixel run almost the same way over the ice: what lies between them is then a small
+    // difference of big numbers, wrong in every other pixel (dotted, stair-like lines there). The slope goes by how far apart they are,
+    // and is never steeper than ice gets
+    slope *= smoothstep(0.15, 0.65, abs(det) / max(1.0e-20, length(dx) * length(dy)));
+    slope *= min(1.0, 0.8 * abs(det) / max(1.0e-20, length(slope)));
     vec3 out1 = abs(det) * n - slope;
     return dot(out1, out1) < 1.0e-20 ? n : normalize(out1);
 }
@@ -129,21 +134,25 @@ vec3 skin(vec3 s, vec3 n, vec3 view, float glow, float fresh) {
     float shine = 0.0;
     float height = 0.0;
     if (close > 0.0) {
-        float rough = vnoise(s * 160.0) - 0.5;
+        // (each kind of detail goes before a pixel is as wide as it is, or the pixels pick out single grains of it: glitter)
+        float rough = (vnoise(s * 160.0) - 0.5) * (1.0 - smoothstep(0.0010, 0.0032, foot));
         float big = cells(s * 5.0 + vec3(2.0, 0.0, 0.0)) + 0.022 * rough;
         float mid = cells(s * 13.0 + vec3(-4.0, 0.0, 0.0)) + 0.03 * rough;
         float small = cells(s * 47.0 + 3.0 * rough * 0.05);
         float seeSmall = 1.0 - smoothstep(0.0006, 0.0022, foot);
         float grain = (1.0 - smoothstep(0.0002, 0.0011, foot)) * (fbm(s * 900.0) - 0.5);
         float hills = fbm(s * 24.0);
-        float ridge = 1.0 - abs(2.0 * fbm(s * 62.0 + 4.0) - 1.0);
-        float rubble = fbm(s * 260.0) - 0.5;
+        // (its crest is rounded over a pixel or two: a sharp one was seen by some pixels and missed by others, a dotted line along every crest)
+        float crest = 2.0 * fbm(s * 62.0 + 4.0) - 1.0;
+        float soft = 0.05 + 130.0 * foot;
+        float ridge = max(0.0, 1.0 - sqrt(crest * crest + soft * soft));
+        float rubble = (fbm(s * 260.0) - 0.5) * (1.0 - smoothstep(0.0004, 0.0018, foot));
         float near = max(clamp(1.0 - big / 0.06, 0.0, 1.0), 0.45 * clamp(1.0 - mid / 0.05, 0.0, 1.0));
         float line = clamp(1.0 - small / 0.07, 0.0, 1.0) * seeSmall;
         float up = 0.006 * hills + 0.0024 * ridge * ridge + 0.0007 * rubble + 0.00012 * grain
             + 0.0020 * smoothstep(0.24, 0.07, big) - 0.0052 * smoothstep(0.075, 0.0, big) - 0.0011 * smoothstep(0.08, 0.0, mid) - 0.00022 * line;
         // (toward the horizon a pixel holds many of these: they flatten out there instead of flickering)
-        height = up * close * (1.0 - 0.75 * smoothstep(0.0003, 0.0024, foot));
+        height = up * close * (1.0 - 0.85 * smoothstep(0.0003, 0.0024, foot));
         crack = mix(crack, near, close);
         // clean blue ice where it is low, old snow on the high ground, brown dust that has gathered in patches
         vec3 fine = mix(vec3(0.46, 0.62, 0.80), vec3(0.90, 0.94, 0.98), smoothstep(0.30, 0.62, hills + 0.25 * (ridge - 0.5) + 0.35 * rubble));

@@ -305,7 +305,13 @@ final class ConvergenceFilm {
         Vec3 ahead = new Vec3(over.x, 0.0, over.z).normalize();
         Vec3 home = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.position() : plan.target;
         double back = Math.min(60.0 + plan.params.mainRadius(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 12.0);
-        Vec3 pos = FilmLand.keep(plan.target.add(ahead.scale(-back)).add(0.0, 16.0, 0.0), home);
+        // (worked out once for a strike: asked anew each frame, a place lifted onto a hill fell as the hill was cut away)
+        if (rocheStand == null || rocheSeed != plan.seed) {
+            rocheStand = FilmLand.keep(plan.target.add(ahead.scale(-back)).add(0.0, 16.0, 0.0), home);
+            rocheSeed = plan.seed;
+        }
+        rocheStand = FilmLand.above(rocheStand);
+        Vec3 pos = rocheStand;
         // how high it looks: a little under the ice world and its ring (the land stays in the part), then the mark
         double sky = Math.toDegrees(Math.asin(body.y)) - 14.0;
         double down = ease((t - dev.ss05.halley.RochePlan.FIRST_FALL + 10.0) / 30.0);
@@ -319,9 +325,14 @@ final class ConvergenceFilm {
             pitch = 0.0;
         }
         double rad = Math.toRadians(pitch);
-        Vec3 look = pos.add(ahead.scale(200.0 * Math.cos(rad))).add(0.0, 200.0 * Math.sin(rad), 0.0);
+        // (a point right before the lens: RimuLib moves a camera past whatever stands between it and what it looks at)
+        Vec3 look = pos.add(ahead.scale(Math.cos(rad))).add(0.0, Math.sin(rad), 0.0);
         return new CameraPose(pos, look, 70.0F, 0.0F);
     }
+
+    /** Where {@link #rocheCamera} stands, and for which strike. */
+    private static Vec3 rocheStand;
+    private static long rocheSeed;
 
     private static double ease(double x) {
         double k = Mth.clamp(x, 0.0, 1.0);

@@ -86,7 +86,8 @@ final class RocheRingBand {
                 return 0.0;
             }
             double off = Math.sqrt(Math.max(0.0, RADIUS * RADIUS - along * along));
-            return this.dark * (1.0 - smooth((off - 0.88) / 0.24));
+            // (truly its edge is sharper still, but it looked as if the ring had been cut off there: some ten degrees of the sky now)
+            return this.dark * (1.0 - smooth((off - 0.58) / 0.7));
         }
     }
 
@@ -134,9 +135,10 @@ final class RocheRingBand {
                 Vec3 dir = on.scale(Math.cos(across)).add(normal.scale(Math.sin(across)));
                 double alpha = strength * fill * (1.0 + hot) * (j == 0 ? open : 1.0);
                 double shadow = look.shadow(dir.x, dir.y, dir.z);
-                alpha *= 1.0 - 0.9 * shadow;
-                // (the shadow's edge is lit through Earth's air, red-gold, as the Moon's is in an eclipse)
-                double gold = Math.max(look.gold(dir.y), 2.6 * shadow * (1.0 - shadow));
+                alpha *= 1.0 - 0.82 * shadow;
+                // (what light there is in the shadow came through Earth's air: copper red, as the Moon is in an eclipse)
+                double gold = Math.max(look.gold(dir.y), Math.min(1.0, 1.6 * shadow));
+                double red = smooth(shadow * 1.25);
                 int k = j * 9;
                 now[k] = (float) (dir.x * sky);
                 now[k + 1] = (float) (dir.y * sky);
@@ -146,8 +148,8 @@ final class RocheRingBand {
                 // at night a colder white, lit by the Sun alone; by day as pale as the sky lets it
                 double cold = 1.0 - look.day();
                 now[k + 5] = (float) Mth.lerp(gold, 1.0 - 0.1 * cold, 1.0);
-                now[k + 6] = (float) Mth.lerp(gold, 1.0 - 0.03 * cold, 0.82);
-                now[k + 7] = (float) (1.0 - 0.36 * gold);
+                now[k + 6] = (float) (Mth.lerp(gold, 1.0 - 0.03 * cold, 0.82) * (1.0 - 0.3 * red));
+                now[k + 7] = (float) ((1.0 - 0.36 * gold) * (1.0 - 0.4 * red));
                 now[k + 8] = (float) Mth.clamp(alpha, 0.0, 1.0);
             }
             if (i == 0) {

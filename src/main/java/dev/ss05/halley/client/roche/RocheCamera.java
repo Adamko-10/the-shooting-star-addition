@@ -215,8 +215,9 @@ final class RocheCamera {
         double far = w.length();
         double dist = lerp(3.25, 2.95, k);
         // where on the picture (-1 to 1) the world is held, and how far left and up of it Earth should be
+        // (as high as that so that the title's last letters, whose tops are at two thirds of the way down, stay clear of its lower edge)
         double x = 0.40;
-        double y = 0.04;
+        double y = 0.17;
         double dx = (x + 0.32) * tan * wide;
         double dy = 0.13 * tan;
         double apart = Math.atan(Math.hypot(dx, dy));

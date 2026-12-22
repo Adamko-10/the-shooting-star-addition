@@ -3,6 +3,7 @@ package dev.ss05.halley.client.roche;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RocheParams;
 import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.film.RocheStoryboard;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.render.CometVisuals;
 import dev.ss05.halley.client.render.GlowBatch;
@@ -138,6 +139,21 @@ public final class RocheFx {
         for (RocheFx fx : ACTIVE) {
             // (no film: its clock is NaN, which covers nothing)
             if (fx.filmWeight() > 0.5F && RocheCosmos.covers(fx.filmTime(partial))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether this client's screen is riding down with the main piece now (its film's {@link RocheStoryboard#RIDE}): that piece hangs
+     * over the cloud layer, and a cloud stood right in front of it, so none are drawn for this second (compat/mixin/LevelRendererCloudMixin).
+     * They go and come back under the white that hides the shot's two cuts.
+     */
+    public static boolean filmRides(float partial) {
+        for (RocheFx fx : ACTIVE) {
+            float t = fx.filmTime(partial);
+            if (fx.filmWeight() > 0.5F && t >= RocheStoryboard.RIDE && t < RochePlan.IMPACT) {
                 return true;
             }
         }

@@ -25,6 +25,9 @@ public final class RocheHud {
     /** The film's ink: ice blue, and pale for the readouts. */
     public static final int ICE = 0x8FD8FF;
     public static final int PALE = 0xE2F4FF;
+    /** Its caption's two lines, much brighter (2026-12-22): over a bright land the strip behind them is mid grey, and the ice blue sank into it. */
+    public static final int CAPTION = 0xDDF4FF;
+    public static final int DETAIL = 0xFFFFFF;
     /** Earth's radius in metres (the readouts' distances). */
     private static final double EARTH = 6_371_000.0;
     private static final double MILE = 1609.344;

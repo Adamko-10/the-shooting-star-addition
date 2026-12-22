@@ -460,7 +460,7 @@ public final class StarClientBridge {
             UiApi.overlay(graphics, () -> {
                 dev.ss05.halley.client.roche.RocheHud.film(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.caption(graphics, dev.ss05.halley.client.roche.RocheHud.caption(roche, partial), UiApi.width(graphics),
-                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.ICE, dev.ss05.halley.client.roche.RocheHud.PALE);
+                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.CAPTION, dev.ss05.halley.client.roche.RocheHud.DETAIL);
                 FilmTitle.roche(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 dev.ss05.halley.client.roche.RocheHud.last(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
