@@ -185,13 +185,13 @@ public final class JumboFx {
      * past: they are timed to end on its hit, so one started late would run on after it.
      */
     private boolean arrive(Minecraft minecraft, int t) {
-        net.minecraft.client.Camera view = minecraft.gameRenderer.getMainCamera();
-        if (minecraft.player == null || !view.isInitialized() || view.getEntity() == null || view.getEntity().level() != minecraft.level) {
+        net.minecraft.client.Camera view = minecraft.gameRenderer.mainCamera();
+        if (minecraft.player == null || !view.isInitialized() || view.entity() == null || view.entity().level() != minecraft.level) {
             return false;
         }
         this.arriving = false;
         this.joinedAt = t;
-        double ahead = view.getPosition().x - (this.origin.x + JumboPlan.front(t));
+        double ahead = view.position().x - (this.origin.x + JumboPlan.front(t));
         this.wallHeard = ahead <= WALL_HEARD_TICKS * JumboPlan.FRONT_SPEED;
         this.inhaled = ahead <= INHALE_TICKS * JumboPlan.FRONT_SPEED;
         this.frontPassed = ahead <= 0.0;

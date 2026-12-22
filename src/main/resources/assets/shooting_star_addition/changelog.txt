@@ -13,10 +13,8 @@
 - Joining a server during JuMBO: you see it coming now, with its wind and storm.
 - The same for Roche: whoever joins during it sees the rest of it.
 - Changing world while JuMBO is repelled no longer hides the push.
-- Minecraft 1.20.1: no more solid squares round Proxima's star in the sky.
-- Minecraft 1.20.1: Stellar Convergence unlocks with Stellar Quartet, as elsewhere.
 - JuMBO's last texts say REPEL now.
-- Fabulous graphics: no more dark squares round the two SA-04 gates.
+- Minecraft 26.3: the Ring Shard has its picture and its name in the inventory now.
 ### SA-03A · Roche, polished
 - Its film: new space shots, softer cuts, and you ride the main piece down.
 - It breaks into plates along its glowing cracks. Solid tumbling ice, not dots.
@@ -56,12 +54,12 @@
 - REPEL has its own film: a shock wave rolls round the world, the day turns again.
 - With Distant Horizons, its far land waits so the damage comes faster (a setting).
 ### SA-03: one row, two skills
-- Roche and JuMBO share one row and one key (V). G on its card switches them.
+- Roche and JuMBO share one row and one key (V). Z on its card switches them.
 - Each keeps its own sliders. The remote's screen shows SA-3A or SA-3B.
 ### SA-04B · Proxima CME
 - Proxima's Dyson sphere squeezes the star until it throws a coronal mass ejection.
 - It comes through a gate over your mark: a wall of fire, a shock wave, charred land.
-- Shares the SA-04 row with the solar flare. G on its card switches them.
+- Shares the SA-04 row with the solar flare. Z on its card switches them.
 - SA-04A's title card reads SOLAR FLARE now.
 ### Films
 - Extended cutscenes (;): the long cuts with extra shots.

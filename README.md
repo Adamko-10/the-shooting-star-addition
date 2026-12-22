@@ -233,7 +233,7 @@ the remote's menu and in Controls, unbound until you set it.
 Minecraft must be drawing with OpenGL (*Video Settings → Graphics API → Prefer OpenGL*), or The Shooting Star
 won't start.
 
-In game: hold the Stellar Remote, press **G** for Halley, **N** for Luna, **]** for Proxima or **B** for Stellar Convergence (or pick them
+In game: hold the Stellar Remote, press **G** for Halley, **N** for Luna, **V** for Roche or JuMBO, **]** for Proxima or **B** for Stellar Convergence (or pick them
 in the remote's menu, **H**),
 aim at the ground and right-click. The keys can be changed in Controls or from the remote's menu like the others.
 
