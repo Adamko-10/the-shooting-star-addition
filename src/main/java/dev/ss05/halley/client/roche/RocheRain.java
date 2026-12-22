@@ -125,7 +125,8 @@ final class RocheRain {
 
     /** A landing's wall of air passing the camera: a jolt, and a gust of ice dust along with it. */
     private void passing(ClientLevel level, int from, int t) {
-        if (RocheFx.filmInSpace(0.0F)) {
+        // (nor in the hush: a wall whose light is out already would still jolt the camera; none is left by the main hit)
+        if (RocheFx.filmInSpace(0.0F) || t >= RochePlan.HUSH && t < RochePlan.IMPACT) {
             return;
         }
         Vec3 camera = camera();
@@ -268,6 +269,13 @@ final class RocheRain {
         if (camera().distanceTo(c.at()) > LUMPS_SEEN) {
             return;
         }
+        // down again before the hush, which has to be empty: the later the piece, the lower they are thrown (they fly on the game's own
+        // ticks: 1.0 up is 49 of them, 1.3 is 61, 0.5 is 29), and none at all in the rain's last second and a half
+        double air = (RochePlan.HUSH - 8 - c.tick()) / (double) Math.max(0.1F, this.fx.host.speed());
+        if (air < 29.0) {
+            return;
+        }
+        double highest = 0.5 + (air - 29.0) * 0.025;
         double r = c.radius();
         int n = 1 + Math.floorMod(c.index(), 3);
         for (int i = 0; i < n; i++) {
@@ -281,7 +289,7 @@ final class RocheRain {
             double a = (i + this.plan.noise(c.index(), i, 103)) / n * Math.PI * 2.0;
             double out = 0.45 + 0.5 * this.plan.noise(c.index(), i, 105);
             WindParticles.lump(c.x() + Math.cos(a) * r * 0.4, c.y() + 2.0, c.z() + Math.sin(a) * r * 0.4, size, Math.cos(a) * out,
-                1.0 + 0.6 * this.plan.noise(c.index(), i, 107), Math.sin(a) * out,
+                Math.min(highest, 1.0 + 0.6 * this.plan.noise(c.index(), i, 107)), Math.sin(a) * out,
                 (i == 0 ? Blocks.PACKED_ICE : i == 1 ? Blocks.DEEPSLATE : Blocks.BLUE_ICE).defaultBlockState(), (int) this.plan.seed + c.index() * 8 + i);
         }
     }
@@ -296,15 +304,24 @@ final class RocheRain {
     void cover(RenderLevelStageEvent event, float partial, CometVisuals.Land land) {
         ClientLevel level = Minecraft.getInstance().level;
         float t = this.fx.time(partial);
-        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS || !RocheStones.shown()) {
+        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS || !RocheStones.shown() || this.beyond(event.getCamera().getPosition())) {
             return;
         }
         float day = RocheStones.day(level, partial);
         RocheStones.draw(event, level, partial, out -> {
             Vec3 eye = event.getCamera().getPosition();
             this.stones(out, eye, t, day);
-            this.aftermath.floes(out, eye, t);
+            this.aftermath.floes(out, level, eye, t);
         });
+    }
+
+    /**
+     * Whether the camera is so far from the mark that the rain is under its horizon: the effect is told to the whole world for its sky,
+     * and the brightest of the rain's lights show through whatever is before them, so they would shine through the walls of a cave
+     * thousands of blocks away. The far pieces come down to 1,800 blocks out, times the root of the power.
+     */
+    private boolean beyond(Vec3 eye) {
+        return Math.hypot(eye.x - this.plan.target.x, eye.z - this.plan.target.z) > 3000.0 * Math.max(1.0, Math.sqrt(this.plan.params.power()));
     }
 
     private void stones(RocheStones out, Vec3 eye, float t, float day) {
@@ -377,7 +394,7 @@ final class RocheRain {
     void render(GlowBatch world, GlowBatch glare, float partial, CometVisuals.Land land) {
         ClientLevel level = Minecraft.getInstance().level;
         float t = this.fx.time(partial);
-        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS) {
+        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS || this.beyond(world.camera())) {
             return;
         }
         boolean stones = RocheStones.shown();

@@ -63,7 +63,7 @@ final class GroundWall {
     /**
      * The first air over the ground at (x, z), under any tree; NaN where the land isn't loaded. A client is only told the
      * heights that count leaves (MOTION_BLOCKING_NO_LEAVES stays empty there), so this steps down through a tree's crown and
-     * trunk, as the CME's does.
+     * trunk and the air between them (which the CME's stops at, and so stands on the crown's underside).
      */
     static double ground(ClientLevel level, double x, double z) {
         int bx = Mth.floor(x);
@@ -76,9 +76,10 @@ final class GroundWall {
             return Double.NaN;
         }
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(bx, y - 1, bz);
-        for (int i = 0; i < 24 && at.getY() > level.getMinBuildHeight(); i++) {
+        for (int i = 0; i < 40 && at.getY() > level.getMinBuildHeight(); i++) {
             BlockState state = level.getBlockState(at);
-            if (!state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS)) {
+            if (!state.isAir() && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS)
+                && !(state.canBeReplaced() && state.getFluidState().isEmpty())) {
                 break;
             }
             at.move(0, -1, 0);

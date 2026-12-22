@@ -318,7 +318,7 @@ part) and `art/make_roche_music.sh`. Played by `client/roche/RocheSounds`. All f
 | Sound | Length (s) | LUFS | True peak (dBTP) | When it plays |
 |---|---|---|---|---|
 | roche_film | 57.00 | -16.4 | -1.2 | the caster's film, stereo, streamed |
-| roche_music | 51.36 | -18.0 | -1.3 | HUM 140, stereo, streamed; its drop at 42.0 s = tick 980 |
+| roche_music | 51.36 | -18.0 | -1.3 | HUM 140, stereo, streamed; its drop at 42.0 s = tick 980; silent from 47.4 s = tick 1087 |
 | roche_hum | 7.00 | -19.0 | -3.6 | HUM 140, +110, +220, +330: each laid over the end of the last |
 | roche_groan_1 | 5.00 | -16.2 | -1.3 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |
 | roche_groan_2 | 5.00 | -16.0 | -1.2 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |

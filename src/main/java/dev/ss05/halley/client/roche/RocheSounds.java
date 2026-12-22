@@ -45,8 +45,8 @@ final class RocheSounds {
     /** At most so many near landings start in one tick, and so many of Roche's sounds play at once (the game has 247 for everything). */
     private static final int LANDINGS_A_TICK = 3;
     private static final int MOST_VOICES = 90;
-    /** The main hit's own loudness: it is four sounds at once on top of its music's drop, so a little under whole. */
-    private static final float MAIN_HIT = 0.85F;
+    /** The main hit's own loudness: as loud as it always was from the film's camera (Adam: the hit stays exactly the same). */
+    private static final float MAIN_HIT = 0.65F;
     /** How long everything takes to fall silent at the hush, in ticks. */
     private static final int HUSH_FADE = 4;
     /** The plates coming loose: single cracks, faster and faster into the break-up (the film's own, in ticks before it). */
@@ -276,7 +276,8 @@ final class RocheSounds {
 
     /**
      * From the film's first tick, as SA-04A's (ProximaFx): a stream only plays from its start, so a film already well under way
-     * goes without it and the world's sounds play instead; it stops when the film ends or is skipped.
+     * goes without it and the world's sounds play instead; it stops when the film ends or is skipped. Nor at a speed a sound can't be
+     * played at (under half or over twice): it would run out of step with the picture, the break-up heard seconds before it is seen.
      */
     private void soundtrack() {
         if (this.soundtrackAsked) {
@@ -287,7 +288,7 @@ final class RocheSounds {
             return;
         }
         this.soundtrackAsked = true;
-        if (film < 10.0F) {
+        if (film < 10.0F && Math.abs(this.speed() - this.fx.host.speed()) < 0.01F) {
             this.soundtrack = StrikeMusic.film("roche_film", this.fx.host, 0, () -> this.fx.filmTime(0.0F),
                 () -> !this.fx.running() || Float.isNaN(this.fx.filmTime(0.0F)));
         }
@@ -342,7 +343,8 @@ final class RocheSounds {
         }
         List<Later> now = this.later.stream().filter(sound -> sound.due() <= t).toList();
         this.later.removeAll(now);
-        now.forEach(sound -> sound.play().run());
+        // (not what came due while this game was in another world)
+        now.stream().filter(sound -> this.fx.arrival.seen(sound.due())).forEach(sound -> sound.play().run());
     }
 
     /** Whether fewer than {@code most} of Roche's sounds are playing: the small and far ones give way first. */

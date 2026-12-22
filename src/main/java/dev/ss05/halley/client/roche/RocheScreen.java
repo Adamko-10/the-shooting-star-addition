@@ -52,7 +52,7 @@ final class RocheScreen {
         if (heavy || this.plan.middling(c)) {
             this.framed[c.index()] = this.getsFrames(c, camera());
             if (!RocheFx.filmInSpace(0.0F)) {
-                this.fx.host.shake(c.at(), heavy ? 0.6F : 0.32F, c.radius() * 30.0);
+                this.fx.host.shake(c.at(), heavy ? 0.6F : 0.32F, Math.min(NOTHING, c.radius() * 30.0));
             }
         }
         this.landed[c.index()] = true;
@@ -60,9 +60,10 @@ final class RocheScreen {
 
     // ---- Which landings get impact frames. ---------------------------------------------------------------------------
 
-    /** How near a landing is, for what it does to the screen: 1 on top of it, 0 out of its reach. */
+    /** How near a landing is, for what it does to the screen: 1 on top of it, 0 out of its reach (and, however big, past {@link #NOTHING}). */
     private float near(RochePlan.Impact c, Vec3 camera) {
-        return (float) Mth.clamp(1.0 - camera.distanceTo(c.at()) / (c.radius() * (this.plan.heavy(c) ? 45.0 : 30.0)), 0.0, 1.0);
+        double d = camera.distanceTo(c.at());
+        return (float) (Mth.clamp(1.0 - d / (c.radius() * (this.plan.heavy(c) ? 45.0 : 30.0)), 0.0, 1.0) * Mth.clamp((NOTHING - d) / 300.0, 0.0, 1.0));
     }
 
     private int[] frames(RochePlan.Impact c) {

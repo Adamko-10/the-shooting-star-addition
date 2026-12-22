@@ -13,7 +13,8 @@
 # 2026-12-22 (Fable, 2.0.1): it was 8 dB too quiet (-26.3 LUFS; Luna's and Proxima's are at -18): each aecho turns the whole down
 # (its first two numbers multiplied: -6.4 dB here), and nothing set the level again. Now it is brought to -18 LUFS after the
 # cut (its first minute-third at about -22, so there is still a build), peaks held under -1 dBTP; and its fade-out runs from 48 to
-# 50.5 s (was from 47), for the film's two seconds more. Nothing in the music itself is changed.
+# 50.5 s (was from 47). Nothing in the music itself is changed, so it is over before that: the theme's last bar has died away by
+# 47.4 s, tick 1087, and the film's last seconds (its fade to black is 1100 to 1140) have only the soundtrack's wind.
 # A source ending in .ogg is taken as 2.0.0's own roche_music.ogg (git show 184192d0:<its path>), for a PC without the .flac: the same
 # cut, only the level and the fade are still to do (that fade is undone first; it is a straight line, so that is exact). The file
 # shipped in 2.0.1 was made this way.

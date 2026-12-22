@@ -8,8 +8,11 @@ import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -150,7 +153,7 @@ final class RocheAftermath {
     // ---- Ice floating where a piece fell in water. --------------------------------------------------------------------
 
     /** Blocks of the piece's ice bobbing up out of the water a second after it went in, and melting away some 20 s later. */
-    void floes(RocheStones out, Vec3 eye, float t) {
+    void floes(RocheStones out, ClientLevel level, Vec3 eye, float t) {
         for (RochePlan.Impact c : this.plan.impacts()) {
             double since = t - c.tick();
             if (!c.water() || c.main() || since < 14.0 || since > 440.0 || eye.distanceTo(c.at()) > 220.0) {
@@ -161,6 +164,11 @@ final class RocheAftermath {
             for (int i = 0; i < n; i++) {
                 double a = this.plan.noise(c.index(), i, 91) * Math.PI * 2.0;
                 double d = c.radius() * (0.15 + 0.65 * this.plan.noise(c.index(), i, 93)) + since * 0.006;
+                // only where there is water under it, or the ice it froze to (a river's banks are nearer than that)
+                BlockState under = level.getBlockState(BlockPos.containing(c.x() + Math.cos(a) * d, c.y() - 0.5, c.z() + Math.sin(a) * d));
+                if (!under.getFluidState().is(FluidTags.WATER) && !under.is(BlockTags.ICE)) {
+                    continue;
+                }
                 double size = 0.7 + 1.7 * this.plan.noise(c.index(), i, 95);
                 double bob = 0.14 * Math.sin(t * 0.11 + i * 1.7);
                 // (its height is the first air over the water: the surface is a little under it)
@@ -192,7 +200,10 @@ final class RocheAftermath {
         float shown = this.frostShown(t);
         if (shown > 0.004F) {
             Vec3 mark = this.plan.target;
-            GroundWall.draw(world, level, mark.x, mark.z, this.plan.ground.frostReach(t), 6.0, 96, RocheRain.ICE, 0.6F * shown);
+            // (a piece of it every twelve blocks or so, or at a higher power it would cut through the hills)
+            double reach = this.plan.ground.frostReach(t);
+            int segments = Mth.clamp((int) (reach * Math.PI * 2.0 / 12.0), 96, 384);
+            GroundWall.draw(world, level, mark.x, mark.z, reach, 6.0, segments, RocheRain.ICE, 0.6F * shown);
         }
     }
 
