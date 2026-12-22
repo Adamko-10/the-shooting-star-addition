@@ -157,6 +157,12 @@ final class RocheLand {
         return load;
     }
 
+    /** The server stops: the budget remembers the blocks it threw, and through them the whole world. */
+    static void forget() {
+        load = new JumboLoad();
+        loadTick = Integer.MIN_VALUE;
+    }
+
     /** A crater has landed: the land round it follows once {@code carving} (its bowl) is cut. */
     void add(RochePlan.Impact crater, @Nullable Excavation carving) {
         Job job = new Job(crater, carving, this.level.getServer());
@@ -361,6 +367,9 @@ final class RocheLand {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         this.woods.fell(c, chunk, blocks, load);
         double out = c.radius() * this.round(c) + 2.0;
+        // the other bowls that reach into this chunk stay open: no rim, ray or snow of this crater on their floors
+        List<RochePlan.Impact> others = this.near(pos);
+        others.remove(c);
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
             for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
                 double r = this.plan.horizontal(c, x + 0.5, z + 0.5);
@@ -370,6 +379,9 @@ final class RocheLand {
                 double edge = c.radius() * this.ground.edge(c, x + 0.5, z + 0.5);
                 // the bowl: cut by its carving
                 if (r < edge && (r < edge * 0.9 || this.ground.bowlDepth(c, x + 0.5, z + 0.5) >= 0.5) || StarBridge.spares(this.level, x, z)) {
+                    continue;
+                }
+                if (!others.isEmpty() && this.inBowl(others, x + 0.5, z + 0.5)) {
                     continue;
                 }
                 double rim = this.ground.rimHeight(c, x + 0.5, z + 0.5);
@@ -460,12 +472,7 @@ final class RocheLand {
         double tx = this.plan.target.x;
         double tz = this.plan.target.z;
         // only the bowls that reach into this chunk are asked about each of its columns
-        List<RochePlan.Impact> here = new ArrayList<>();
-        for (RochePlan.Impact c : this.bowls) {
-            if (nearest(pos.x, pos.z, c.x(), c.z()) < c.radius() * 1.09 + 0.5) {
-                here.add(c);
-            }
-        }
+        List<RochePlan.Impact> here = this.near(pos);
         RochePlan.Impact mark = this.plan.main();
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
@@ -492,6 +499,17 @@ final class RocheLand {
     /** How deep the snow drifts here, 0 to 1: long drifts with ripples on them, and a slightly ragged edge. */
     private double drift(int x, int z) {
         return 0.08 + 0.66 * this.ground.field(x, z, 15.0, 251) + 0.26 * this.ground.field(x, z, 5.0, 253) + (this.plan.noise(x, 29, z) - 0.5) * 0.08;
+    }
+
+    /** The bowls that reach into this chunk. */
+    private List<RochePlan.Impact> near(ChunkPos pos) {
+        List<RochePlan.Impact> here = new ArrayList<>();
+        for (RochePlan.Impact c : this.bowls) {
+            if (nearest(pos.x, pos.z, c.x(), c.z()) < c.radius() * 1.09 + 0.5) {
+                here.add(c);
+            }
+        }
+        return here;
     }
 
     private boolean inBowl(List<RochePlan.Impact> here, double x, double z) {

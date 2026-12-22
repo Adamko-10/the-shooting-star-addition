@@ -83,8 +83,9 @@ public final class RocheStrike {
     }
 
     public void tick(int t, @Nullable ServerPlayer caster) {
-        // (and once just before the first piece: 870, the first of the thirties, came after five landings)
-        if (caster != null && (t == RochePlan.FIRST_FALL - 10 || t > RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && t % 30 == 0)) {
+        // (from just before the first piece, every ten ticks of the plan as the other skills': a ward lasts 40 of the server's, and at the
+        // slowest speed ten of the plan's are 34 of those)
+        if (caster != null && t >= RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && (t - RochePlan.FIRST_FALL + 10) % 10 == 0) {
             StarBridge.ward(caster);
         }
         for (RochePlan.Impact c : this.plan.impacts()) {
@@ -196,6 +197,7 @@ public final class RocheStrike {
 
     public static void clearLingering() {
         LINGERING.clear();
+        RocheLand.forget();
     }
 
     // ---- A piece landing. ------------------------------------------------------------------------------------------

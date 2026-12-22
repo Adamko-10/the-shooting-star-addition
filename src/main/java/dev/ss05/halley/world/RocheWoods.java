@@ -21,8 +21,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -37,6 +39,8 @@ final class RocheWoods {
     /** A tree bigger than this (in logs) is left alone: it may well be someone's build. */
     private static final int MAX_LOGS = 48;
     private static final int MAX_TREE = 520;
+    /** A tree's leaves are those this many steps from its own logs, through leaves (the game's own let go at seven, most grow within four). */
+    private static final int LEAF_STEPS = 5;
     /** Most pieces of trees one strike throws, and most trees heard breaking. */
     private static final int MAX_FLUNG = 160;
     private static final int MAX_CRACKS = 14;
@@ -101,60 +105,155 @@ final class RocheWoods {
                 }
             }
         }
+        // (done with: logs of trees felled already, and of those too big or built on, which would be searched anew for each of their crowns)
         Set<BlockPos> taken = new HashSet<>();
         for (BlockPos crown : crowns) {
             double k = this.plan.horizontal(c, crown.getX() + 0.5, crown.getZ() + 0.5) / c.radius();
             if (k > SNAPS || taken.contains(crown) || k > BARE && this.plan.noise(crown.getX(), 281, crown.getZ()) > 0.7F) {
                 continue;
             }
-            List<BlockPos> parts = this.tree(crown);
+            List<BlockPos> parts = this.tree(crown, taken);
             if (!parts.isEmpty()) {
                 taken.addAll(parts);
                 this.snap(c, crown, parts, blocks, load);
             }
         }
+        this.hanging(blocks);
+    }
+
+    /**
+     * What lay on or hung from the leaves and logs that go, goes with them: snow, vines, bee nests, cocoa, propagules. Nothing written here
+     * updates its neighbours, so all of it would stay in the air (as {@link JumboStrike} clears the snow off its trees).
+     */
+    private void hanging(Map<BlockPos, BlockState> blocks) {
+        ArrayDeque<BlockPos> gone = new ArrayDeque<>();
+        blocks.forEach((p, s) -> {
+            if (s.isAir()) {
+                gone.add(p);
+            }
+        });
+        while (!gone.isEmpty()) {
+            BlockPos p = gone.poll();
+            for (Direction way : Direction.values()) {
+                BlockPos at = p.relative(way);
+                BlockState s = this.soon(blocks, at);
+                if (s != null && !s.isAir() && this.falls(blocks, at, s, way) && !Protected.is(s) && !StarBridge.spares(this.level, at.getX(), at.getZ())) {
+                    blocks.put(at, Blocks.AIR.defaultBlockState());
+                    gone.add(at);
+                }
+            }
+        }
+    }
+
+    /** Whether {@code s} at {@code at} was held by its neighbour that is gone now ({@code way}: from that one to it). */
+    private boolean falls(Map<BlockPos, BlockState> blocks, BlockPos at, BlockState s, Direction way) {
+        if (s.is(Blocks.SNOW)) {
+            return way == Direction.UP;
+        }
+        if (s.is(Blocks.MANGROVE_PROPAGULE)) {
+            return way == Direction.DOWN;
+        }
+        if (s.is(Blocks.COCOA)) {
+            return s.getValue(CocoaBlock.FACING) == way.getOpposite();
+        }
+        if (s.is(Blocks.BEE_NEST)) {
+            for (Direction side : Direction.values()) {
+                BlockState by = this.soon(blocks, at.relative(side));
+                if (by == null || by.is(BlockTags.LOGS)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (s.is(Blocks.VINE)) {
+            BlockState over = this.soon(blocks, at.above());
+            if (over == null || over.is(Blocks.VINE)) {
+                return false;
+            }
+            for (Direction side : Direction.values()) {
+                if (side != Direction.DOWN && s.getValue(VineBlock.getPropertyForFace(side))) {
+                    BlockState by = this.soon(blocks, at.relative(side));
+                    if (by == null || !by.isAir() && !by.is(Blocks.VINE)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** What is at this spot once {@code blocks} is written; null where the land isn't loaded. */
+    @Nullable
+    private BlockState soon(Map<BlockPos, BlockState> blocks, BlockPos p) {
+        BlockState s = blocks.get(p);
+        return s != null ? s : this.stateNow(p);
     }
 
     private static boolean natural(BlockState leaves) {
         return !leaves.hasProperty(LeavesBlock.PERSISTENT) || !leaves.getValue(LeavesBlock.PERSISTENT);
     }
 
-    /** The whole tree a crown belongs to: its logs and natural leaves joined to them, or nothing if it is too big or part of a build. */
-    private List<BlockPos> tree(BlockPos crown) {
+    /**
+     * The whole tree a crown belongs to: its logs, then the natural leaves near them; or nothing if it is too big or part of a build (then
+     * its logs go into {@code done}). Never from a leaf on into another log: in a wood all crowns touch, and it was one tree with its
+     * neighbours, too big to fell (2026-12-22). Each of those falls by its own crown.
+     */
+    private List<BlockPos> tree(BlockPos crown, Set<BlockPos> done) {
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         Set<BlockPos> seen = new HashSet<>();
-        List<BlockPos> out = new ArrayList<>();
+        List<BlockPos> logs = new ArrayList<>();
         open.add(crown);
         seen.add(crown);
-        int logs = 0;
-        while (!open.isEmpty()) {
+        boolean fells = true;
+        // the logs reach their neighbours all round (branches)
+        while (!open.isEmpty() && logs.size() <= MAX_LOGS) {
             BlockPos p = open.poll();
             BlockState s = this.stateNow(p);
             if (s == null || built(s)) {
-                return List.of();
-            }
-            boolean log = s.is(BlockTags.LOGS);
-            if (!log && !(s.is(BlockTags.LEAVES) && natural(s)) || Protected.is(s)) {
+                fells = false;
                 continue;
             }
-            out.add(p);
-            if (log && ++logs > MAX_LOGS || out.size() > MAX_TREE) {
-                return List.of();
+            if (!s.is(BlockTags.LOGS) || Protected.is(s)) {
+                continue;
             }
-            // logs reach their neighbours all round (branches); leaves only spread to what they touch
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        if (!log && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) {
-                            continue;
-                        }
-                        BlockPos n = p.offset(dx, dy, dz);
-                        if (Math.hypot(n.getX() - crown.getX(), n.getZ() - crown.getZ()) <= 8.0 && seen.add(n)) {
-                            open.add(n);
-                        }
+            logs.add(p);
+            for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                if (Math.hypot(n.getX() - crown.getX(), n.getZ() - crown.getZ()) <= 8.0 && !seen.contains(n)) {
+                    BlockPos next = n.immutable();
+                    seen.add(next);
+                    open.add(next);
+                }
+            }
+        }
+        if (!fells || logs.size() > MAX_LOGS) {
+            done.addAll(logs);
+            return List.of();
+        }
+        // then its leaves, which only spread to what they touch, a step further out each round
+        List<BlockPos> out = new ArrayList<>(logs);
+        List<BlockPos> edge = logs;
+        Set<BlockPos> asked = new HashSet<>(logs);
+        for (int step = 0; step < LEAF_STEPS && !edge.isEmpty(); step++) {
+            List<BlockPos> next = new ArrayList<>();
+            for (BlockPos p : edge) {
+                for (Direction way : Direction.values()) {
+                    BlockPos n = p.relative(way);
+                    if (Math.hypot(n.getX() - crown.getX(), n.getZ() - crown.getZ()) > 8.0 || !asked.add(n)) {
+                        continue;
+                    }
+                    BlockState s = this.stateNow(n);
+                    if (s == null || built(s) || out.size() >= MAX_TREE) {
+                        done.addAll(logs);
+                        return List.of();
+                    }
+                    if (s.is(BlockTags.LEAVES) && natural(s) && !Protected.is(s)) {
+                        out.add(n);
+                        next.add(n);
                     }
                 }
             }
+            edge = next;
         }
         return out;
     }
