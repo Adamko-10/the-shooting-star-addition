@@ -445,7 +445,7 @@ public final class ProximaCmeHeavens {
         if (part == COVER_ONLY) {
             return;
         }
-        spaceAdditive();
+        additive();
         // the disc as SA-04A's (in over its 0.25 s once the mass is caught), going as the gate folds up
         double disc = ProximaCmePlan.smooth((t - at.CATCH) / 5.0) * g.open() * g.keep();
         ProximaCmeShapes.gateLight(space, f.pass(), g, seams, heat, at.gateHold(t), disc);
@@ -805,7 +805,7 @@ public final class ProximaCmeHeavens {
         double s = m.size() * k;
         ProximaCosmos.Pass p = pass(v, Vec3.ZERO);
         double phase = phase(sight.plan().at, sight.t());
-        spaceAdditive();
+        additive();
         // (after the impact its head is gone into the blast: dimmer while the rest of it runs in)
         ProximaCmeShapes.helix(space, p, c, m.way(), s, phase, m.solid() ? m.bright() : 0.6 * m.bright(), m.tail(), m.coil(), m.alpha());
         if (m.bow() > 0.01) {
@@ -1792,7 +1792,10 @@ public final class ProximaCmeHeavens {
         RenderSystem.depthMask(true);
     }
 
-    /** Light added; onto a card it leaves the alpha alone (the alpha is what covers the sky). */
+    /**
+     * Light added, by either shader (cme_heavens, proxima_space); onto a card it leaves the alpha alone (the alpha is what covers the sky).
+     * In the world the light's small alpha is added too, or Fabulous graphics would not show it ({@link ProximaCosmos#additive}).
+     */
     private static void additive() {
         RenderSystem.enableBlend();
         if (painting) {
@@ -1801,19 +1804,6 @@ public final class ProximaCmeHeavens {
         } else {
             RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         }
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
-    }
-
-    /**
-     * 2026-12-17 (Fable, C3, round 3): light added by SA-04A's shader (proxima_space), whose light comes with a full alpha: the alpha is left alone,
-     * on a card (where it is what covers the sky) and in the world (with Fabulous graphics this is drawn into a layer laid over the world by its
-     * alpha: a full one would make black squares of every glow).
-     */
-    private static void spaceAdditive() {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
-            GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
     }

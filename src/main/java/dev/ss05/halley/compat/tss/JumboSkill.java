@@ -5,6 +5,7 @@ import cyou.rimuru.rimulib.mc1201.skill.Skill;
 import dev.ss05.halley.CastTuning;
 import dev.ss05.halley.JumboConfig;
 import dev.ss05.halley.JumboPlan;
+import dev.ss05.halley.net.ServerSettings;
 import dev.ss05.halley.world.JumboInfo;
 
 /** SA-03B JuMBO as an entry on the Stellar Remote. The values themselves live in {@link JumboInfo} and its plan. */
@@ -45,7 +46,7 @@ public final class JumboSkill implements Skill {
     /** The power slider: how far round the caster the wind strips the land (0.1x to 10x). The hint shows it across, in blocks. */
     @Override
     public Power power() {
-        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, JumboConfig.tuning().windReach() * 2.0F);
+        return new Power(CastTuning.MIN_POWER, CastTuning.MAX_POWER, 1.0F, true, ServerSettings.widths().jumbo() * 2.0F);
     }
 
     @Override

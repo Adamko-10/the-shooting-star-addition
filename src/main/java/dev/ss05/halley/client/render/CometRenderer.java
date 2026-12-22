@@ -108,10 +108,12 @@ public final class CometRenderer {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
         }
-        // Roche's burning pieces coming down
+        // Roche's burning pieces coming down (first what has to cover the sky and the land behind it: that is drawn at once,
+        // the light of every strike only at the end)
         for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
-                fx.render(worldBatch, glareBatch, partial);
+                fx.cover(event, partial, land);
+                fx.render(worldBatch, glareBatch, partial, land);
             }
         }
         // JuMBO's shockwave: the ring across the sky and the pressure wall (2.0.0)
@@ -134,12 +136,15 @@ public final class CometRenderer {
         // model-view is back to identity after the particles), so it is put on the model-view for these two draws
         PoseStack view = RenderSystem.getModelViewStack();
         view.pushPose();
-        view.mulPoseMatrix(event.getPoseStack().last().pose());
-        RenderSystem.applyModelViewMatrix();
-        (pack ? HalleyRenderTypes.PACK_GLOW : HalleyRenderTypes.GLOW).end(world, RenderSystem.getVertexSorting());
-        (pack ? HalleyRenderTypes.PACK_GLARE : HalleyRenderTypes.GLARE).end(glare, RenderSystem.getVertexSorting());
-        view.popPose();
-        RenderSystem.applyModelViewMatrix();
+        try {
+            view.mulPoseMatrix(event.getPoseStack().last().pose());
+            RenderSystem.applyModelViewMatrix();
+            (pack ? HalleyRenderTypes.PACK_GLOW : HalleyRenderTypes.GLOW).end(world, RenderSystem.getVertexSorting());
+            (pack ? HalleyRenderTypes.PACK_GLARE : HalleyRenderTypes.GLARE).end(glare, RenderSystem.getVertexSorting());
+        } finally {
+            view.popPose();
+            RenderSystem.applyModelViewMatrix();
+        }
     }
 
     /**

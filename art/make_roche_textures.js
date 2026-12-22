@@ -1,6 +1,7 @@
 // SA-03A Roche's textures (2.0.0), all made by code, our own art:
-//   textures/roche/ice.png     512x256  the ice world's surface (equirectangular): pale ice, stains, dark cracks
-//   textures/roche/cracks.png  512x256  the same cracks as a glow mask (added on top while they light from inside)
+//   textures/roche/ice.png     1024x512 the ice world's surface (equirectangular): pale ice, stains, dark cracks
+//   textures/roche/cracks.png  1024x512 the same cracks as a glow mask (added on top while they light from inside)
+//   textures/roche/relief.png  1024x512 its heights, for light on the ridges in the film (shaders/core/roche_space.fsh)
 //   textures/roche/piece.png   32x32    one piece of the stream and ring: a soft point with a bright core
 //   textures/block/ring_shard.png 16x16 the Ring Shard block (pixel art: blue-white ice, a dark stone heart)
 //   shooting_star_demo .../skill/stellar_remote/roche.png 64x32: the skill's icon in the SA pixel style (a dithered
@@ -70,28 +71,36 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const clamp = v => Math.max(0, Math.min(1, v));
 
 // ---- the ice world ----
-const W = 512, H = 256;
-const surface = [], glow = [];
+// The big cracks run between the cells of worley(p * 5): the film's plates (client/roche/RochePlates) and its shader's close-up
+// cracks work out the same cells, so changing that number or hash3 here means changing it there too.
+// 2026-12-22: twice as wide and high, and the fine net at least a pixel and a half wide (it was a third of one: broken specks)
+const W = 1024, H = 512;
+const surface = [], glow = [], relief = [];
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const [sx, sy, sz] = sphere(x + 0.5, y + 0.5, W, H);
   const n1 = fbm(sx * 3 + 11, sy * 3, sz * 3, 5);
   const n2 = fbm(sx * 5 - 7, sy * 5 + 3, sz * 5, 4);
+  const n3 = fbm(sx * 21, sy * 21 + 4, sz * 21, 4);
   const [a1, b1] = worley(sx * 5 + 2, sy * 5, sz * 5);
   const [a2, b2] = worley(sx * 13 - 4, sy * 13, sz * 13);
   const big = b1 - a1, fine = b2 - a2;
-  let c = [0.88, 0.93, 0.98].map(v => v * (0.88 + 0.2 * n1));
+  let c = [0.88, 0.93, 0.98].map(v => v * (0.88 + 0.2 * n1) * (0.86 + 0.28 * n3));
   // old grey-blue stains of dust in the ice
   c = mix(c, [0.58, 0.67, 0.77], clamp((n2 - 0.52) * 4) * 0.8);
   // ridges along the big cracks, then the cracks themselves, dark
   c = mix(c, [1.0, 1.0, 1.0], clamp(1 - big / 0.16) * 0.25);
-  c = mix(c, [0.2, 0.27, 0.36], clamp(1 - big / 0.045));
-  c = mix(c, [0.42, 0.5, 0.6], clamp(1 - fine / 0.03) * 0.7);
+  c = mix(c, [0.2, 0.27, 0.36], clamp(1 - big / 0.055));
+  c = mix(c, [0.42, 0.5, 0.6], clamp(1 - fine / 0.12) * 0.5);
   surface.push([c[0] * 255, c[1] * 255, c[2] * 255, 255]);
-  const g = Math.max(clamp(1 - big / 0.07), clamp(1 - fine / 0.035) * 0.45);
+  const g = Math.max(clamp(1 - big / 0.07), clamp(1 - fine / 0.12) * 0.28);
   glow.push([255 * g, 255 * g, 255 * g, 255]);
+  const up = clamp(0.35 + 0.3 * clamp(1 - big / 0.2) - 0.6 * clamp(1 - big / 0.06) + 0.45 * (n3 - 0.5) + 0.25 * (n1 - 0.5)
+    - 0.15 * clamp(1 - fine / 0.12));
+  relief.push([255 * up, 255 * up, 255 * up, 255]);
 }
 png(path.join(OURS, 'roche', 'ice.png'), W, H, (x, y) => surface[y * W + x]);
 png(path.join(OURS, 'roche', 'cracks.png'), W, H, (x, y) => glow[y * W + x]);
+png(path.join(OURS, 'roche', 'relief.png'), W, H, (x, y) => relief[y * W + x]);
 
 // ---- one piece: a soft point with a bright core ----
 png(path.join(OURS, 'roche', 'piece.png'), 32, 32, (x, y) => {

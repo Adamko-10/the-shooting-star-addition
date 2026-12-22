@@ -19,6 +19,8 @@ public final class Ss05ClientTestMod {
         if (!HarnessParams.ACTIVE) {
             return;
         }
+        // the test runs log from INFO up: the addon's own debug lines too (Roche's landings, counted by tools and eyes)
+        org.apache.logging.log4j.core.config.Configurator.setLevel("dev.ss05.halley", org.apache.logging.log4j.Level.DEBUG);
         MinecraftForge.EVENT_BUS.addListener(Harness::onClientTick);
         // Register once the client ticks so screenshots run after every mod's end-of-frame drawing.
         boolean[] armed = {false};

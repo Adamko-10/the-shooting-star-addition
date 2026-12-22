@@ -15,15 +15,16 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 /**
- * The addon's own two small packets (Forge's SimpleChannel): the server's no-cooldown settings to each player, and
+ * The addon's own two small packets (Forge's SimpleChannel): the server's settings to each player (no cooldown, the skills' sizes), and
  * each player's own switch back. Optional both ways, so a game without the addon on the other side still connects.
  */
 public final class AddonNetwork {
     // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
     // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2026-12-17): and SA-04's (the solar flare or the CME);
-    // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte
+    // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte;
+    // 8 (2.0.1): SettingsPayload carries the skills' sizes (Codex C26)
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HalleyAddon.id("main"),
-        () -> "7", NetworkRegistry.acceptMissingOr("7"), NetworkRegistry.acceptMissingOr("7"));
+        () -> "8", NetworkRegistry.acceptMissingOr("8"), NetworkRegistry.acceptMissingOr("8"));
 
     private AddonNetwork() {
     }
@@ -33,7 +34,7 @@ public final class AddonNetwork {
             .encoder(SettingsPayload::write)
             .decoder(SettingsPayload::new)
             .consumerMainThread((payload, context) -> {
-                ServerSettings.received(payload.noCooldown(), payload.survival());
+                ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths());
                 context.get().setPacketHandled(true);
             })
             .add();
@@ -58,7 +59,8 @@ public final class AddonNetwork {
     public static void sendSettings(ServerPlayer player) {
         if (CHANNEL.isRemotePresent(player.connection.connection)) {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival()));
+                new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(),
+                    Widths.local()));
         }
     }
 

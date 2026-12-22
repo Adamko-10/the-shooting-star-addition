@@ -11,6 +11,7 @@ import dev.ss05.halley.client.roche.RocheFx;
 import dev.ss05.halley.compat.tss.TssLink;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 /** Turns {@link RocheStoryboard}'s takes into a cutscene for RimuLib's director (as ProximaCutscene does Proxima's). */
@@ -40,6 +41,16 @@ final class RocheCutscene {
             @Override
             public Vec3 keep(Vec3 pos, Vec3 home) {
                 return FilmLand.keep(pos, home);
+            }
+
+            @Override
+            public Vec3 above(Vec3 pos) {
+                return FilmLand.above(pos);
+            }
+
+            @Override
+            public double reach() {
+                return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0;
             }
         };
         List<Shot> shots = new ArrayList<>();

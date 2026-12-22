@@ -35,6 +35,10 @@ abstract class LevelRendererCloudMixin {
         target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
     private void ss05halley$clouds(LevelRenderer renderer, PoseStack pose, Matrix4f projection, float partial,
                                    double camX, double camY, double camZ) {
+        // 2.0.1: none while the screen rides down with Roche's main piece (it hangs over the cloud layer)
+        if (dev.ss05.halley.client.roche.RocheFx.filmRides(partial)) {
+            return;
+        }
         double shift = dev.ss05.halley.client.jumbo.JumboFx.cloudShift(partial);
         int cloudTicks = (int) Math.round(shift / 0.03);
         if (cloudTicks != 0 && !ss05halley$told) {

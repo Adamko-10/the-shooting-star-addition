@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -107,6 +108,7 @@ final class Harness {
                     log("skipping screen " + mc.screen.getClass().getName() + " (no human here to click through it)");
                 }
                 worldCreateRequested = true;
+                setGraphics(mc);
                 createWorld(mc);
             }
             return;
@@ -146,7 +148,20 @@ final class Harness {
             if ("third".equals(HarnessParams.VIEW)) {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
+            log("graphics: " + mc.options.graphicsMode().get() + ", particle layer (Fabulous): " + (mc.levelRenderer.getParticlesTarget() != null));
             cast(mc);
+        }
+    }
+
+    /** The options' graphics mode before {@link #setGraphics} changed it, put back at the end; null: not changed. */
+    @org.jetbrains.annotations.Nullable
+    private static GraphicsStatus graphicsBefore;
+
+    /** {@link HarnessParams#GRAPHICS}, set before the world is made (the game builds Fabulous graphics' layers as a world loads). */
+    private static void setGraphics(Minecraft mc) {
+        if (!HarnessParams.GRAPHICS.isEmpty()) {
+            graphicsBefore = mc.options.graphicsMode().get();
+            mc.options.graphicsMode().set(GraphicsStatus.valueOf(HarnessParams.GRAPHICS));
         }
     }
 
@@ -534,6 +549,10 @@ final class Harness {
         probeLand(mc);
         done = true;
         log("done");
+        if (graphicsBefore != null) {
+            mc.options.graphicsMode().set(graphicsBefore);
+            mc.options.save();
+        }
         mc.stop();
     }
 

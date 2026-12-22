@@ -446,7 +446,16 @@
     "subtitle": "subtitles.shooting_star_addition.roche_groan",
     "sounds": [
       {
-        "name": "shooting_star_addition:roche_groan"
+        "name": "shooting_star_addition:roche_groan_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_groan_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_groan_3"
+      },
+      {
+        "name": "shooting_star_addition:roche_groan_4"
       }
     ]
   },
@@ -454,7 +463,13 @@
     "subtitle": "subtitles.shooting_star_addition.roche_crack",
     "sounds": [
       {
-        "name": "shooting_star_addition:roche_crack"
+        "name": "shooting_star_addition:roche_crack_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_crack_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_crack_3"
       }
     ]
   },
@@ -478,7 +493,13 @@
     "subtitle": "subtitles.shooting_star_addition.roche_whistle",
     "sounds": [
       {
-        "name": "shooting_star_addition:roche_whistle"
+        "name": "shooting_star_addition:roche_whistle_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_whistle_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_whistle_3"
       }
     ]
   },
@@ -486,7 +507,16 @@
     "subtitle": "subtitles.shooting_star_addition.roche_hit",
     "sounds": [
       {
-        "name": "shooting_star_addition:roche_hit"
+        "name": "shooting_star_addition:roche_hit_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_3"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_4"
       }
     ]
   },
@@ -514,10 +544,122 @@
       }
     ]
   },
+  "roche_hit_heavy": {
+    "subtitle": "subtitles.shooting_star_addition.roche_hit_heavy",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_hit_heavy_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_heavy_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_heavy_3"
+      }
+    ]
+  },
+  "roche_hit_far": {
+    "subtitle": "subtitles.shooting_star_addition.roche_hit_far",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_hit_far_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_far_2"
+      },
+      {
+        "name": "shooting_star_addition:roche_hit_far_3"
+      }
+    ]
+  },
+  "roche_splash": {
+    "subtitle": "subtitles.shooting_star_addition.roche_splash",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_splash_1"
+      },
+      {
+        "name": "shooting_star_addition:roche_splash_2"
+      }
+    ]
+  },
+  "roche_impact_far": {
+    "subtitle": "subtitles.shooting_star_addition.roche_impact_far",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_impact_far"
+      }
+    ]
+  },
+  "roche_fall": {
+    "subtitle": "subtitles.shooting_star_addition.roche_fall",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_fall"
+      }
+    ]
+  },
+  "roche_rumble": {
+    "subtitle": "subtitles.shooting_star_addition.roche_rumble",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_rumble"
+      }
+    ]
+  },
+  "roche_buildup": {
+    "subtitle": "subtitles.shooting_star_addition.roche_buildup",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_buildup"
+      }
+    ]
+  },
+  "roche_inhale": {
+    "subtitle": "subtitles.shooting_star_addition.roche_inhale",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_inhale"
+      }
+    ]
+  },
+  "roche_burst": {
+    "subtitle": "subtitles.shooting_star_addition.roche_burst",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_burst"
+      }
+    ]
+  },
+  "roche_wind": {
+    "subtitle": "subtitles.shooting_star_addition.roche_wind",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_wind",
+        "stream": true
+      }
+    ]
+  },
+  "roche_shard": {
+    "subtitle": "subtitles.shooting_star_addition.roche_shard",
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_shard"
+      }
+    ]
+  },
   "roche_music": {
     "sounds": [
       {
         "name": "shooting_star_addition:roche_music",
+        "stream": true
+      }
+    ]
+  },
+  "roche_film": {
+    "sounds": [
+      {
+        "name": "shooting_star_addition:roche_film",
         "stream": true
       }
     ]
