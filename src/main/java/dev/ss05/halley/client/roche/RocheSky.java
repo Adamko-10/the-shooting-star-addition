@@ -57,8 +57,8 @@ public final class RocheSky {
     private static final int LAT = 28;
     private static final int LON = 56;
     /**
-     * Its plates lift off along its glowing cracks from here, light coming out from under them; the last ticks before the break they
-     * sink back a little (a breath), then the break throws them.
+     * Its plates lift off along its glowing cracks from here, from Earth's side round, as in the film ({@link RochePlates}), light coming
+     * out from under them; the last ticks before the break they sink back a little (a breath), then the break throws them.
      */
     private static final int LIFT = 480;
     private static final int BREATH = 560;
@@ -81,8 +81,15 @@ public final class RocheSky {
         failed = false;
     }
 
-    /** From inside the game's sky drawing; {@code pose}: the sky's camera turn. */
-    public static void draw(Matrix4f pose, float partial, Camera camera) {
+    /**
+     * From inside the game's sky drawing; {@code pose}: the sky's camera turn. Twice a frame, and only one of the two draws:
+     * {@code starsDone} false: before the game's stars, the only place a shader pack keeps it in its sky; true: after them, so that they
+     * do not shine through the ice world and the ring (they are added light). With a JuMBO in the sky too it stays behind that, as it was.
+     */
+    public static void draw(Matrix4f pose, float partial, Camera camera, boolean starsDone) {
+        if (starsDone == (ShaderPacks.active() || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty())) {
+            return;
+        }
         if (failed || RocheFx.active().isEmpty() && !RocheRings.any() || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
@@ -134,7 +141,7 @@ public final class RocheSky {
                 }
                 if (t >= LIFT && t < RochePlan.UNRAVEL + 8) {
                     BufferBuilder core = new BufferBuilder(CORE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                    core(plan, t, new SkyPass.Sky(core, pose, root));
+                    core(plan, t, lit, new SkyPass.Sky(core, pose, root));
                     SkyPass.drawMesh(core, FLASH, false);
                 }
                 SkyPass.drawMesh(body, ICE, false);
@@ -170,6 +177,11 @@ public final class RocheSky {
             RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
                 com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
                 com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
+            if (starsDone) {
+                // or, after them, as it is for its dark disc under the horizon, drawn next
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.disableBlend();
+            }
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
             RenderSystem.setShaderFogStart(fogStart);
         }
@@ -278,11 +290,14 @@ public final class RocheSky {
             if (!skin.faces(plate.middle, 0.06)) {
                 continue;
             }
-            // its own way out, all of it together: lifted a little, each at its own moment, then thrown
+            // its own way out, all of it together: lifted, first and furthest on the side it is pulled at (Adam, 2026-12-22: "Unzips";
+            // the film's numbers), hardly at all on the other, then thrown
             double own = plan.noise(i, 101, 5);
             double far = plan.noise(i, 103, 11);
-            Vec3 way = skin.turned(plate.middle).scale(rho * ((0.05 + 0.08 * far) * lifted * smooth((t - LIFT - 40.0 * own) / 40.0)
-                + (0.9 + 2.0 * far) * gone));
+            Vec3 out1 = skin.turned(plate.middle);
+            double e = out1.dot(axis);
+            double most = Mth.lerp(smooth((e + 0.75) / 1.6), 0.04, 0.27) * (0.75 + 0.5 * far);
+            Vec3 way = out1.scale(rho * (most * lifted * smooth((t - LIFT - 24.0 * (1.0 - e) - 9.0 * own) / 30.0) + (0.9 + 2.0 * far) * gone));
             // two of its triangles to a quad, round its middle
             for (int k = 0; k < RIM; k += 2) {
                 skin.corner(plate.middle, way, plate.u, plate.v);
@@ -349,9 +364,10 @@ public final class RocheSky {
 
     /**
      * What shines out from under its lifting plates: a disc as wide as it is, drawn before them, dim at first and blazing by the
-     * break. Its picture is the middle of the flash's, all white.
+     * break. Its picture is the middle of the flash's, all white. By day ({@code day}) it is nearly white from the start: less would be
+     * darker than the plates and the sky, and the gaps between them read as dark lines.
      */
-    private static void core(RochePlan plan, double t, VertexConsumer out) {
+    private static void core(RochePlan plan, double t, double day, VertexConsumer out) {
         double k = smooth((t - LIFT) / (double) (RochePlan.UNRAVEL - LIFT));
         Vec3 dir = direction(plan, t);
         double rho = SKY * Math.sin(capped(plan.angularRadius(t))) * 0.97;
@@ -360,7 +376,7 @@ public final class RocheSky {
         Vec3 across = dir.cross(longer).normalize().scale(rho);
         longer = longer.scale(rho * outline(plan.stretch(t)));
         Vec3 centre = dir.scale(SKY);
-        int alpha = channel(1.0 - smooth((t - RochePlan.UNRAVEL) / 8.0));
+        int alpha = channel(smooth((t - LIFT) / 10.0) * (1.0 - smooth((t - RochePlan.UNRAVEL) / 8.0)));
         int steps = 48;
         for (int i = 0; i < steps; i++) {
             for (int c = 0; c < 4; c++) {
@@ -370,7 +386,8 @@ public final class RocheSky {
                 Vec3 p = centre.add(longer.scale(Math.cos(a) * r)).add(across.scale(Math.sin(a) * r));
                 double g = (0.75 + 0.25 * k) * (1.0 - 0.15 * r);
                 out.addVertex((float) p.x, (float) p.y, (float) p.z).setUv(0.5F, 0.5F)
-                    .setColor(channel(g * Mth.lerp(k, 0.5, 0.88) * (1.0 - 0.3 * r)), channel(g * Mth.lerp(k, 0.88, 0.98)), channel(g), alpha);
+                    .setColor(channel(Mth.lerp(day, g * Mth.lerp(k, 0.5, 0.88) * (1.0 - 0.3 * r), 0.85)),
+                        channel(Mth.lerp(day, g * Mth.lerp(k, 0.88, 0.98), 0.97)), channel(Mth.lerp(day, g, 1.0)), alpha);
             }
         }
     }

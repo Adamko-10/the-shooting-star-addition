@@ -30,6 +30,13 @@ public final class RocheRingSky extends SavedData {
 
     /** The oldest first. */
     private final List<Ring> rings = new ArrayList<>();
+    /**
+     * Rings taken out of the sky ({@link #clear}) while their strike may still be running, not saved: a game that is sent that strike
+     * after the clearing would leave its ring in the sky as it ends, so it is told of them too.
+     */
+    private final List<Ring> cleared = new ArrayList<>();
+    /** How long after its ring closed a strike may still run, in the world's ticks (568 of the strike's own, at the slowest speed). */
+    private static final long STILL_RUNS = 2400L;
 
     private static RocheRingSky of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new Factory<>(RocheRingSky::new, RocheRingSky::load, null), NAME);
@@ -90,6 +97,11 @@ public final class RocheRingSky extends SavedData {
         for (Ring ring : sky.rings) {
             tell(player, ring);
         }
+        long now = level.getGameTime();
+        sky.cleared.removeIf(ring -> now - ring.formed > STILL_RUNS);
+        for (Ring ring : sky.cleared) {
+            tell(player, ring);
+        }
     }
 
     /**
@@ -102,9 +114,11 @@ public final class RocheRingSky extends SavedData {
         List<Ring> gone = List.copyOf(sky.rings);
         sky.rings.clear();
         sky.setDirty();
+        List<Ring> words = gone.stream().map(ring -> new Ring(ring.target, ring.seed, RocheParams.CLEARED, ring.formed)).toList();
+        sky.cleared.addAll(words);
         for (ServerPlayer player : level.players()) {
-            for (Ring ring : gone) {
-                tell(player, new Ring(ring.target, ring.seed, RocheParams.CLEARED, ring.formed));
+            for (Ring ring : words) {
+                tell(player, ring);
             }
         }
         return gone.size();

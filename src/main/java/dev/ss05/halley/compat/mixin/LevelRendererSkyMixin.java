@@ -20,10 +20,18 @@ abstract class LevelRendererSkyMixin {
         target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F", shift = At.Shift.AFTER))
     private void ss05halley$skyPass(Matrix4f frustum, Matrix4f projection, float partial, net.minecraft.client.Camera camera,
                                     boolean foggy, Runnable fogSetup, CallbackInfo ci) {
-        // 2.0.0: Roche's ice world, its pieces and the ring, with or without a pack (behind the clouds and the land)
-        dev.ss05.halley.client.roche.RocheSky.draw(frustum, partial, camera);
+        // 2.0.0: Roche's ice world, its pieces and the ring (behind the clouds and the land); without a pack after the stars, below
+        dev.ss05.halley.client.roche.RocheSky.draw(frustum, partial, camera, false);
         // SA-03B: the giant, frozen or not
         dev.ss05.halley.client.jumbo.JumboSky.draw(frustum, partial, camera);
         SkyPass.draw(frustum, partial, camera);
+    }
+
+    /** 2.0.1: Roche again, once the game's stars are drawn: before them they shone through the solid ice world and the ring. */
+    @Inject(method = "renderSky", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;getHorizonHeight(Lnet/minecraft/world/level/LevelHeightAccessor;)D"))
+    private void ss05halley$afterStars(Matrix4f frustum, Matrix4f projection, float partial, net.minecraft.client.Camera camera,
+                                       boolean foggy, Runnable fogSetup, CallbackInfo ci) {
+        dev.ss05.halley.client.roche.RocheSky.draw(frustum, partial, camera, true);
     }
 }

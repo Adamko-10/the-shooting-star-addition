@@ -311,7 +311,10 @@ public final class RocheRings {
         if (minecraft.level == null) {
             return;
         }
-        float daylight = event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
+        // (nor for a blinded player: that dark fog begins a few blocks off, and would turn the whole screen white)
+        boolean blind = event.getCamera().getEntity() instanceof net.minecraft.world.entity.LivingEntity living
+            && (living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || living.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
+        float daylight = !blind && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
             ? RocheBurst.daylight(minecraft.level, (float) event.getPartialTick()) : 0.0F;
         if (daylight > 0.0F) {
             event.setRed((float) Mth.lerp(daylight, event.getRed(), RocheBurst.SKY.x));
