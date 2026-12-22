@@ -26,4 +26,6 @@ ci_tests() {
   client_test proxima prodClientTest -Dss05.clienttest.skill=other -Dss05.clienttest.world=normal -Dss05.clienttest.time=6000 -Dss05.clienttest.shots=0,900 -Dss05.clienttest.film=true -Dss05.clienttest.hud=true -Dss05.clienttest.filmlog=true "-Dss05.clienttest.command=ssa strike proxima at 150 ~ 0"
   # SA-00 Stellar Convergence film (every default weapon), frames by film time: its panels must show the frozen shots
   client_test convergence prodClientTest -Dss05.clienttest.skill=other -Dss05.clienttest.world=normal -Dss05.clienttest.time=6000 -Dss05.clienttest.shots=0,900 -Dss05.clienttest.film=true -Dss05.clienttest.hud=true -Dss05.clienttest.filmlog=true "-Dss05.clienttest.command=ssa strike stellar_convergence at 150 ~ 0"
+  # SA-03A Roche's whole film (2.0.1) on deep flat land: space, the break-up, the rain, the crater
+  client_test roche prodClientTest -Dss05.clienttest.skill=other -Dss05.clienttest.world=deep -Dss05.clienttest.time=6000 -Dss05.clienttest.shots=0,1200 -Dss05.clienttest.film=true -Dss05.clienttest.hud=true -Dss05.clienttest.filmlog=true "-Dss05.clienttest.command=ssa strike roche at 150 ~ 0"
 }
