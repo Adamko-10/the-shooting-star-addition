@@ -50,7 +50,7 @@ public final class RochePlan {
     public static final int HUSH = 968;
     /** The main piece lands: the main crater. */
     public static final int IMPACT = 980;
-    /** Frost and snow spread from the mark in three jolts, out to a half, three quarters and all of the frost radius. */
+    /** Frost and snow spread from the mark in three surges: when each begins (it is all out at {@link RocheGround#FROST_STILL}). */
     public static final int[] FROST = {1000, 1032, 1068};
     /** The Roche limit for this ice world, in Earth radii (2.44 x the cube root of the density ratio: 4.3). */
     public static final double LIMIT_RADII = 4.3;
@@ -70,8 +70,8 @@ public final class RochePlan {
     /** The ice world's radius, in Earth radii (2.0.0 after his tests: 1.5, then 1.0, then 0.72, now half of Earth's). */
     // 2026-12-10 (Fable, Adam 12-04 "a bit smaller ... a bigger explosion"; his click on 12-10: "0.50"): 0.72 -> 0.50.
     // Still the ONE number for its size: the sky (angularRadius), the film (client/roche/RocheCosmos) and the film's
-    // card (client/roche/RocheHud, "HALF EARTH'S WIDTH, 1/24 OF ITS MASS") all work from it. Only the client reads it.
-    // The menu texts in lang/en_us.json ("half as wide as Earth (with about 1/24 of its mass)") are plain words: if
+    // card (client/roche/RocheHud, "HALF EARTH'S WIDTH, 1/44 OF ITS MASS") all work from it. Only the client reads it.
+    // The menu texts in lang/en_us.json ("half as wide as Earth (with about 1/44 of its mass)") are plain words: if
     // this number changes again, change them too.
     public static final double BODY_RADIUS = 0.50;
     /**
@@ -169,7 +169,7 @@ public final class RochePlan {
     /**
      * The biggest smaller pieces by rank, not by size alone, so that a cast has its few heavy ones wherever and at whatever power
      * it lands: the first {@link #HEAVY_PIECES} that are at least 22 blocks in radius (22 x the power below 1), then the next
-     * {@link #MIDDLING_PIECES}. Only the clients ask (sounds, looks, the film).
+     * {@link #MIDDLING_PIECES}. The clients ask for sounds, looks and the film, the server for the bowls' shapes.
      */
     private static int[] ranks(List<Impact> small) {
         int[] rank = new int[small.size()];

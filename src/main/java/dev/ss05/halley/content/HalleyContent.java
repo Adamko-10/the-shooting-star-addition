@@ -123,14 +123,14 @@ public final class HalleyContent {
 
     /**
      * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
-     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     * faint light inside (light 9), ticking now and then. A pickaxe takes it; it drops itself.
      */
     public static final DeferredBlock<RingShardBlock> RING_SHARD = BLOCKS.registerBlock("ring_shard", RingShardBlock::new,
         BlockBehaviour.Properties.of()
             .strength(2.5F, 6.0F)
             .mapColor(MapColor.ICE)
             .sound(SoundType.GLASS)
-            .lightLevel(state -> 6)
+            .lightLevel(state -> 9)
             .friction(0.98F)
             .requiresCorrectToolForDrops()
             .isValidSpawn((state, level, pos, type) -> false));

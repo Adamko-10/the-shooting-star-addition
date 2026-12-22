@@ -2,7 +2,6 @@ package dev.ss05.halley.content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -11,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Ring Shard: what SA-03A Roche leaves in its craters, a piece of the torn ice world. Blue-white ice that never melts,
- * with a dark stone heart and a faint light inside; it hums quietly and sheds frost now and then. A pickaxe takes it.
+ * with a dark stone heart and a faint light inside; it ticks quietly and sheds frost now and then. A pickaxe takes it.
  */
 public final class RingShardBlock extends Block {
     public RingShardBlock(Properties properties) {
@@ -33,8 +32,8 @@ public final class RingShardBlock extends Block {
                 pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.9, 0.0, 0.008 + random.nextDouble() * 0.012, 0.0);
         }
         if (random.nextInt(60) == 0) {
-            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
-                0.25F, 0.35F + random.nextFloat() * 0.2F, false);
+            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, HalleyContent.ROCHE_SHARD.get(), SoundSource.BLOCKS,
+                0.25F, 0.9F + random.nextFloat() * 0.2F, false);
         }
     }
 }

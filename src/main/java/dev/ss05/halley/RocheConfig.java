@@ -38,7 +38,7 @@ public final class RocheConfig {
             .defineInRange("main_crater_radius", RocheParams.MAIN, 4, 400);
         mainDepth = b.comment("How deep the main crater is in its middle, in blocks.")
             .defineInRange("main_crater_depth", RocheParams.DEPTH, 2, 80);
-        frostRadius = b.comment("Out to here frost and snow spread from the mark (in three jolts).")
+        frostRadius = b.comment("Out to here frost and snow spread from the mark (in three surges).")
             .defineInRange("frost_radius", RocheParams.FROST, 16, 2000);
         smallCraters = b.comment("Let the smaller pieces land round the main one (up to sixty; most leave a small crater).")
             .define("small_craters", true);
@@ -47,7 +47,8 @@ public final class RocheConfig {
         carveTerrain = b.comment("Change the land (the craters, the rims, the frost). If false Roche is purely visual and only",
                 "hurts creatures.")
             .define("carve_terrain", true);
-        ringShards = b.comment("Leave Ring Shards in the craters (one in each small one, a cluster in the main one, at the foot of Roche's heart).")
+        ringShards = b.comment("Leave Ring Shards in the craters (one in each small one, two in a heavy one, a cluster at the foot of Roche's",
+                "heart in the main one).")
             .define("ring_shards", true);
         playerKnockback = b.comment("The most an impact pushes a player (survival and adventure only; never the caster), in blocks",
                 "per tick. 0 = never.")
