@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -136,6 +137,7 @@ final class Harness {
                     log("skipping screen " + mc.gui.screen().getClass().getName() + " (no human here to click through it)");
                 }
                 worldCreateRequested = true;
+                setGraphics(mc);
                 createWorld(mc);
             }
             return;
@@ -178,6 +180,7 @@ final class Harness {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             castGameTime = mc.level.getGameTime();
+            log("graphics: " + mc.options.graphicsPreset().get());
             castAndMaybeRepositionCamera(mc);
             return;
         }
@@ -280,6 +283,16 @@ final class Harness {
         done = true;
         log("done");
         mc.stop();
+    }
+
+    /**
+     * {@link HarnessParams#GRAPHICS}, set before the world is made. (Minecraft 26.3 has presets of many options in place of one mode, so
+     * this run's own options stay that way afterwards.)
+     */
+    private static void setGraphics(Minecraft mc) {
+        if (!HarnessParams.GRAPHICS.isEmpty()) {
+            mc.options.applyGraphicsPreset(GraphicsPreset.valueOf(HarnessParams.GRAPHICS));
+        }
     }
 
     /** Whether this client has every chunk within {@link HarnessParams#LAND} blocks of the mark. */

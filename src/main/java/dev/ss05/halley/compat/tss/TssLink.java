@@ -132,6 +132,7 @@ public final class TssLink implements StarLink {
         RimuNet.s2c(JumboFissureFx.TYPE, JumboFissureFx.CODEC);
         RimuNet.s2c(BaldSkyFx.TYPE, BaldSkyFx.CODEC);
         RimuNet.s2c(ProximaCmeSkyFx.TYPE, ProximaCmeSkyFx.CODEC);
+        RimuNet.s2c(RocheRingFx.TYPE, RocheRingFx.CODEC);
         RimuNet.c2s(JumboChoiceFx.TYPE, JumboChoiceFx.CODEC);
         RimuNet.receive(JumboChoiceFx.TYPE, (choice, context) -> context.server().execute(() -> {
             if (context.player() != null) {
@@ -370,6 +371,18 @@ public final class TssLink implements StarLink {
         if (RimuNet.canSend(player, ProximaCmeSkyFx.TYPE)) {
             RimuNet.send(player, new ProximaCmeSkyFx(world, target, seed, params, since));
         }
+    }
+
+    @Override
+    public void rocheRing(ServerPlayer player, String world, Vec3 target, long seed, int ticks, long formed) {
+        if (RimuNet.canSend(player, RocheRingFx.TYPE)) {
+            RimuNet.send(player, new RocheRingFx(world, target, seed, ticks, formed));
+        }
+    }
+
+    @Override
+    public void changedWorld(ServerPlayer player) {
+        Spell.forget(player);
     }
 
     @Override

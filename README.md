@@ -101,6 +101,22 @@ drives deep into it, the crust buckling up against it, and comes to rest there w
 |---|---|---|
 | ![EARTH SYSTEM SHUT DOWN](docs/screenshots/13-luna-alarm.jpg) | ![The moon burning in](docs/screenshots/14-luna-fall.jpg) | ![The moon in its crater](docs/screenshots/15-luna-crater.jpg) |
 
+## Roche
+
+SA-03A calls in a rogue world of ice, half as wide as Earth. It crosses Earth's Roche limit, breaks apart along its
+glowing cracks, and its pieces become a ring. Then they rain down round your crosshair: up to sixty smaller ones, a
+hush, and the main piece on the mark.
+
+- **The land**: a main crater 120 blocks wide (at power 1) with **Roche's heart** in it, a broken spire of rock and blue
+  ice. Smaller craters lie round it, with frost over the land and Ring Shards to collect.
+- **The ring** stays in everyone's sky for three days, also after a rejoin. `ring_days` and `keep_ring` change that, and
+  operators can clear it with `/ssa ring clear`.
+- **You are safe from your own Roche**: its hits don't hurt the caster, and players standing where new land rises are lifted
+  on top of it. Other players in survival can still be killed by the hits.
+- Its own film (57 seconds), music and sounds. It shares one row and one key (**V** by default) with SA-03B JuMBO: **G** on
+  the card in the remote's menu switches between them.
+- Servers can set it up in the `[roche]`, `[roche_size]` and `[roche_world]` sections of the common config.
+
 ## SA-04 · Proxima
 
 Select Proxima with **]** (right bracket), aim at the ground and fire. The flash burns exposed creatures; the coronal
@@ -188,6 +204,8 @@ they can freeze or crash a server. `/ssa` alone shows the help. From the console
 
 `/ssa zones [list|clear]` lists Proxima's radiation zones in your world (where, how big, how long they have left) or
 clears them all.
+
+`/ssa ring clear` takes the rings Roche left out of your world's sky.
 
 ## Protected blocks and things
 
@@ -308,7 +326,7 @@ And your switches from the remote's menu (**H**), in the `[stellar_remote]` sect
 
 ## Your own music
 
-Luna's and Proxima's music can be swapped for your own. Put an Ogg Vorbis file (`.ogg`) in
+Luna's, Roche's and Proxima's music can be swapped for your own. Put an Ogg Vorbis file (`.ogg`) in
 `config/shooting_star_addition/music/` (the folder appears, with a README, once you've joined a world) under one of
 these names; it plays in place of ours from then on (no restart). Delete it to get ours back.
 
@@ -316,6 +334,7 @@ these names; it plays in place of ours from then on (no restart). Delete it to g
 |-----------------|--------------------------------|-----------------------|-----------------------|
 | `luna.ogg`      | SA-02 Luna                     | at the alarm          | 16.0 s (the impact)   |
 | `luna_epic.ogg` | SA-02 Luna in Epic mode        | at the alarm          | 20.0 s                |
+| `roche.ogg`     | SA-03A Roche                   | as the ice world grows in the sky | 42.0 s    |
 | `proxima.ogg`   | SA-04 Proxima                  | as the gate opens     | 22.5 s                |
 
 It is kept in step with the strike as it plays, follows the Speed slider and Minecraft's Music volume, and only plays
@@ -346,7 +365,7 @@ Shooting Star it knows, and uses the one for the version you have:
 
 ## Plans
 
-This is version 2.0.0. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
+This is version 2.0.1. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
 Shooting Star and keep improving it: more skills for the Stellar Remote, balancing and polish from your feedback,
 and versions for other loaders and Minecraft versions if there's demand. Bug reports, ideas and feedback are very
 welcome in the issues.

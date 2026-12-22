@@ -73,8 +73,37 @@ public final class JumboFx {
     private boolean soundtrackAsked;
     /** Whether the wall of wind's roar has been started for this camera (it is heard coming for its last 81 ticks). */
     private boolean wallHeard;
+    /** How long before the wind front reaches the camera its roar starts (the sound's length), and the breath drawn in before the hit. */
+    private static final double WALL_HEARD_TICKS = 81.0;
+    private static final double INHALE_TICKS = 13.0;
+    /**
+     * The plan tick from which this game shows JuMBO's one-time moments: every one of them for a cast (minus infinity).
+     * A player who came into its world after the cast has an effect that began part-way ({@link #arrive}): a moment that
+     * began before they were there (the sky stopping, the wall's hit, a blast, the lock) is not played to them, in whole
+     * or in part, as if it went off the instant they arrived. See {@link #seen}.
+     */
+    private double joinedAt = Double.NEGATIVE_INFINITY;
+    /**
+     * Begun part-way with the wind front already past this camera: its hit is never shown here. Settled once, on arrival
+     * (not by {@link #seen}: when the front reaches the camera changes as the camera moves).
+     */
+    private boolean frontMissed;
+    /**
+     * Begun part-way, and this game's view is not in JuMBO's world yet (the terrain is still loading: the camera stands
+     * where it last was, perhaps in another world). Nothing is played or drawn here until it is: see {@link #arrive}.
+     */
+    private boolean arriving;
 
     public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed) {
+        this(host, casterId, origin, seed, false);
+    }
+
+    /**
+     * {@code startedLate}: for a player who came into JuMBO's world after the cast, the host's clock already at the
+     * strike's tick (a cast's effect is never this: it takes every path as it is written).
+     */
+    public JumboFx(MoonFx.Host host, int casterId, Vec3 origin, long seed, boolean startedLate) {
+        this.arriving = startedLate;
         this.host = host;
         this.origin = origin;
         this.casterId = casterId;
@@ -138,6 +167,38 @@ public final class JumboFx {
         return this.host.clock(partial);
     }
 
+    /** The strike's seed: one JuMBO is told from another by it (0 for the push's own effect, which has no strike). */
+    public long seed() {
+        return this.seed;
+    }
+
+    /** Whether a one-time moment that begins at plan tick {@code start} is played here: not one from before this game came. */
+    private boolean seen(double start) {
+        return start >= this.joinedAt;
+    }
+
+    /**
+     * An effect begun part-way waits here, once a tick, until this game's view is in JuMBO's world: the camera's entity is
+     * of the world now shown (after a login or a change of world the camera still stands where it last was until the
+     * first frame of the new world is drawn, and everything below measures from it). Then {@code t} is the tick this
+     * game came at, and the wind front's three one-time sounds are marked as done where the front is already that near or
+     * past: they are timed to end on its hit, so one started late would run on after it.
+     */
+    private boolean arrive(Minecraft minecraft, int t) {
+        net.minecraft.client.Camera view = minecraft.gameRenderer.getMainCamera();
+        if (minecraft.player == null || !view.isInitialized() || view.getEntity() == null || view.getEntity().level() != minecraft.level) {
+            return false;
+        }
+        this.arriving = false;
+        this.joinedAt = t;
+        double ahead = view.getPosition().x - (this.origin.x + JumboPlan.front(t));
+        this.wallHeard = ahead <= WALL_HEARD_TICKS * JumboPlan.FRONT_SPEED;
+        this.inhaled = ahead <= INHALE_TICKS * JumboPlan.FRONT_SPEED;
+        this.frontPassed = ahead <= 0.0;
+        this.frontMissed = this.frontPassed;
+        return true;
+    }
+
     /** Whether The Shooting Star should keep it: while JuMBO is held or passing, or its timeline isn't over. */
     public boolean keep() {
         // retired once the server says a JuMBO ended after this one began (Codex C7: it came back after LET IT PASS)
@@ -167,6 +228,9 @@ public final class JumboFx {
 
     public void tick(Minecraft minecraft, ClientLevel level, int t) {
         this.nowT = t;
+        if (this.arriving && !this.arrive(minecraft, t)) {
+            return;
+        }
         // 2026-12-18 (Fable, sounds, review): The Shooting Star's clock can step more than one tick at a time (its speed slider;
         // MoonFxAdapter and ProximaCmeFx handle it the same way), so each cue starts when its tick is crossed, not only when it
         // is hit exactly, and once (a tick seen again, or the server's word setting the clock back, starts nothing twice)
@@ -509,7 +573,8 @@ public final class JumboFx {
         if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST - 40, t)) {
             this.play(HalleyContent.JUMBO_FLING, camera.add(0.0, 60.0, 20.0), 1.2F, 1.0F);
         }
-        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST, t)) {
+        // (the jolt belongs to the roar, which begins 40 ticks before: not for whoever came after it began)
+        if (this.crossed(dev.ss05.halley.JumboWeather.FLING_CLOSEST, t) && this.seen(dev.ss05.halley.JumboWeather.FLING_CLOSEST - 40)) {
             this.host.shake(camera, 0.7F, 1.0E9);
         }
         // the sea, drawing back and surging in (2026-12-08 round 5: sooner, and plain to see)
@@ -1254,7 +1319,8 @@ public final class JumboFx {
         int since = t - (JumboPlan.IMPACT + 4);
         int since2 = t - JumboPlan.JOLTS[1];
         double k = since >= 0 && since < 80 ? 1.0 - since / 80.0 : since2 >= 0 && since2 < 40 ? 0.6 * (1.0 - since2 / 40.0) : 0.0;
-        if (k <= 0.0) {
+        // (a quake already under way when this game came is left out whole: its shake in screen() is too)
+        if (k <= 0.0 || !this.seen(since >= 0 && since < 80 ? JumboPlan.IMPACT + 4 : JumboPlan.JOLTS[1])) {
             return;
         }
         if (since == 0 || since2 == 0) {
@@ -1387,7 +1453,7 @@ public final class JumboFx {
         double ahead = camera.x - front;
         // 2.0.0 round 2, the shockwave (Adam: "i need something epic with a shockwave", his pick "Full cinematic"): a
         // breath drawn in just before it reaches the camera, then the boom, a deep hit under it, and the hardest kick
-        if (!this.inhaled && ahead <= 13.0 * JumboPlan.FRONT_SPEED) {
+        if (!this.inhaled && ahead <= INHALE_TICKS * JumboPlan.FRONT_SPEED) {
             this.inhaled = true;
             this.play(HalleyContent.JUMBO_INHALE, camera, 1.0F, 1.0F);
         }
@@ -1402,7 +1468,7 @@ public final class JumboFx {
         // 2026-12-04 (Adam: "make the shockwave take a little longer to arrive and make it more epic"): its roar heard
         // coming, louder and deeper as it nears. 2026-12-18 (Fable, sounds): one sound, the film's, rising over its last
         // 81 ticks into the hush (the inhale above) and the hit
-        if (!this.wallHeard && ahead > 13.0 * JumboPlan.FRONT_SPEED && ahead <= 81.0 * JumboPlan.FRONT_SPEED) {
+        if (!this.wallHeard && ahead > INHALE_TICKS * JumboPlan.FRONT_SPEED && ahead <= WALL_HEARD_TICKS * JumboPlan.FRONT_SPEED) {
             this.wallHeard = true;
             this.play(HalleyContent.JUMBO_WALL, camera.add(-60.0, 4.0, 0.0), 1.6F, 1.0F);
         }
@@ -1557,6 +1623,9 @@ public final class JumboFx {
     // ---- The screen, frame by frame. ------------------------------------------------------------------------------
 
     public void screen(MoonFx.Screen screen, float partial) {
+        if (this.arriving) {
+            return;
+        }
         float t = this.host.clock(partial);
         if (this.pushing()) {
             this.push.screen(screen);
@@ -1566,10 +1635,10 @@ public final class JumboFx {
         // full (the camera kicks are in tick())
         float shake = 0.0F;
         // the lurch: the whole sky slides; a deep shake as it stops dead
-        if (t >= JumboPlan.LURCH && t < JumboPlan.IMPACT + 40) {
+        if (t >= JumboPlan.LURCH && t < JumboPlan.IMPACT + 40 && this.seen(JumboPlan.LURCH)) {
             shake = Math.max(shake, 0.7F * window(t, JumboPlan.LURCH, JumboPlan.LURCH + 20, JumboPlan.IMPACT, JumboPlan.IMPACT + 40));
         }
-        if (t >= JumboPlan.IMPACT && t < JumboPlan.IMPACT + 40) {
+        if (t >= JumboPlan.IMPACT && t < JumboPlan.IMPACT + 40 && this.seen(JumboPlan.IMPACT)) {
             float since = (t - JumboPlan.IMPACT) / 40.0F;
             shake = Math.max(shake, 1.3F * (1.0F - since));
             screen.vignette(0x302018, 0.3F * (1.0F - since));
@@ -1579,7 +1648,8 @@ public final class JumboFx {
         // the wind front reaching the camera
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         float sinceFront = (float) (t - this.frontReaches(camera.x)) / 30.0F;
-        if (JumboState.skyPhase() == JumboState.NONE && sinceFront >= 0.0F && sinceFront < 1.0F) {
+        // (the front's shake and its hit below: not where it had already passed when this game came)
+        if (JumboState.skyPhase() == JumboState.NONE && sinceFront >= 0.0F && sinceFront < 1.0F && !this.frontMissed) {
             shake = Math.max(shake, 2.4F * (1.0F - sinceFront) * (1.0F - sinceFront));
         }
         // round 2, the shockwave reaching the camera (his pick "Full cinematic"): the hush as it comes (the colour drains,
@@ -1592,7 +1662,7 @@ public final class JumboFx {
             screen.aberration(0.3F * k);
         }
         float hit = (float) (t - this.frontReaches(camera.x)) / 20.0F;
-        if (JumboState.skyPhase() == JumboState.NONE && hit >= 0.0F && hit < 1.2F) {
+        if (JumboState.skyPhase() == JumboState.NONE && hit >= 0.0F && hit < 1.2F && !this.frontMissed) {
             screen.stoppedWorld(window(hit, 0.0F, 0.03F, 0.7F, 1.1F), 8.0F);
             impactSequence(screen, hit, camera.add(-20.0, 2.0, 0.0), 1.0F, 0.05F, 3, 1, 3, 1, 3, 0, 1, 3);
             screen.flash(0xFFF6E8, 0.85F * Math.max(0.0F, 1.0F - hit / 0.7F));
@@ -1603,14 +1673,14 @@ public final class JumboFx {
         // strokes run out of a point low in front of the camera, where the land tears. A first guess, like its flash
         float split = (t - dev.ss05.halley.JumboWeather.SPLIT) / 20.0F;
         if (JumboState.skyPhase() == JumboState.NONE && split >= 0.0F && split < 0.8F
-            && dev.ss05.halley.JumboConfig.tuning().splitBeat()) {
+            && dev.ss05.halley.JumboConfig.tuning().splitBeat() && this.seen(dev.ss05.halley.JumboWeather.SPLIT)) {
             Vec3 ahead = Vec3.directionFromRotation(0.0F, Minecraft.getInstance().gameRenderer.mainCamera().yRot());
             impactSequence(screen, split, camera.add(ahead.scale(20.0)).add(0.0, -5.0, 0.0), 1.0F, 0.08F, 3, 1, 3, 0, 3);
             screen.flash(0xFFF6E8, split < 0.4F ? 0.0F : 0.4F * (1.0F - (split - 0.4F) / 0.4F));
         }
         for (int jolt : JumboPlan.JOLTS) {
             float since = (t - jolt) / 20.0F;
-            if (since >= 0.0F && since < 1.0F) {
+            if (since >= 0.0F && since < 1.0F && this.seen(jolt)) {
                 shake = Math.max(shake, 1.0F * (1.0F - since) * (1.0F - since));
             }
         }
@@ -1619,7 +1689,7 @@ public final class JumboFx {
             shake = Math.max(shake, 0.08F + 0.3F * (t - JumboPlan.OVERLOAD) / (JumboPlan.LOCK - JumboPlan.OVERLOAD));
         }
         // the lock: a hard stop, a pale flash, the colour drained for a moment
-        if (t >= JumboPlan.LOCK && t < JumboPlan.LOCK + 30) {
+        if (t >= JumboPlan.LOCK && t < JumboPlan.LOCK + 30 && this.seen(JumboPlan.LOCK)) {
             float since = (t - JumboPlan.LOCK) / 30.0F;
             shake = Math.max(shake, 1.0F * (1.0F - since) * (1.0F - since));
             screen.flash(PALE, (this.mine ? 0.85F : 0.5F) * (1.0F - since) * (1.0F - since));
@@ -1629,10 +1699,10 @@ public final class JumboFx {
         if (JumboState.skyPhase() == JumboState.NONE) {
             float quake = t - (JumboPlan.IMPACT + 4);
             float quake2 = t - JumboPlan.JOLTS[1];
-            if (quake >= 0.0F && quake < 80.0F) {
+            if (quake >= 0.0F && quake < 80.0F && this.seen(JumboPlan.IMPACT + 4)) {
                 shake = Math.max(shake, 0.9F * (1.0F - quake / 80.0F));
             }
-            if (quake2 >= 0.0F && quake2 < 40.0F) {
+            if (quake2 >= 0.0F && quake2 < 40.0F && this.seen(JumboPlan.JOLTS[1])) {
                 shake = Math.max(shake, 0.55F * (1.0F - quake2 / 40.0F));
             }
         }
@@ -1655,6 +1725,9 @@ public final class JumboFx {
      * camera, a band of churned dust low behind it. Far parts are pulled in along their line of sight (GlowBatch).
      */
     public void render(dev.ss05.halley.client.render.GlowBatch world, dev.ss05.halley.client.render.GlowBatch glare, float partial, ClientLevel level) {
+        if (this.arriving) {
+            return;
+        }
         float t = this.host.clock(partial);
         this.streaks(world, partial);
         if (JumboState.skyPhase() != JumboState.PASSING) {
@@ -1670,7 +1743,7 @@ public final class JumboFx {
         }
         Vec3 camera = world.camera();
         float since = t - JumboPlan.IMPACT;
-        if (since < 50.0F) {
+        if (since < 50.0F && this.seen(JumboPlan.IMPACT)) {
             this.skyRing(world, camera, since / 50.0F);
         }
         double front = this.origin.x + JumboPlan.front(t);

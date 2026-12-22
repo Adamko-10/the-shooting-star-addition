@@ -47,7 +47,7 @@ public final class HalleyClient implements ClientModInitializer {
         HalleyClientConfig.SPEC.load();
         // the server's no-cooldown settings, registered here (not AddonNetwork) so nothing client-only loads on a server
         ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) ->
-            context.client().execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival())));
+            context.client().execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths())));
         Families.clientSa03Jumbo = HalleyClientConfig::sa03Jumbo;
         Families.clientSa04Cme = HalleyClientConfig::sa04Cme;
         Families.clientTip = id -> Minecraft.getInstance().level != null && !askedByTheShootingStar()

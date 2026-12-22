@@ -25,6 +25,7 @@ public final class HalleyClientConfig {
     private static final ConfigFile.BoolValue SKY;
     private static final ConfigFile.BoolValue DARKEN_LAND;
     private static final ConfigFile.BoolValue EXTRA_EFFECTS;
+    private static final ConfigFile.BoolValue ROCHE_RING_BAND;
     private static final ConfigFile.BoolValue WORLD_FLASHES;
     private static final ConfigFile.BoolValue COMET_MARKER;
     private static final ConfigFile.EnumValue<PackMode> SHADER_PACKS;
@@ -44,6 +45,7 @@ public final class HalleyClientConfig {
     private static final ConfigFile.BoolValue EXTENDED_FILMS;
     private static final ConfigFile.BoolValue EDUCATIONAL;
     private static final ConfigFile.StringValue FAMILY_TIPS_SEEN;
+    private static final ConfigFile.StringValue CHANGELOG_SEEN;
     private static final ConfigFile.BoolValue EPIC_MODE;
     private static final ConfigFile.BoolValue IMPERIAL;
     private static final ConfigFile.BoolValue CLOSE_ON_PICK;
@@ -119,6 +121,9 @@ public final class HalleyClientConfig {
         TITLE_CARDS = b.define("title_cards", true,
             "The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
             "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.");
+        ROCHE_RING_BAND = b.define("roche_ring_band", true,
+            "SA-03A Roche's ring is drawn as a solid band of ice with its pieces on it. false: only the pieces, as in",
+            "2.0.0 (if a shader pack draws the band wrong).");
 
         b.section("stellar_remote", "Your switches in the Stellar Remote's menu (H). They are saved here when you flip them there.");
         LUNA_MUSIC = b.define("luna_music", true,
@@ -161,6 +166,8 @@ public final class HalleyClientConfig {
             "The ' key in the remote's menu.");
         FAMILY_TIPS_SEEN = b.define("family_tips_seen", "",
             "The skill rows whose 'two skills in one' page you have seen (written by the game).");
+        CHANGELOG_SEEN = b.define("changelog_seen", "",
+            "The newest version whose changelog you have opened (Tab in the remote's menu; written by the game).");
         EPIC_MODE = b.define("epic_mode", false,
             "Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
             "impact instead of 16; everyone watching sees it), with the long cut of her music. Z in the remote's menu.");
@@ -232,6 +239,11 @@ public final class HalleyClientConfig {
 
     public static void setExtraEffects(boolean on) {
         set(EXTRA_EFFECTS, on);
+    }
+
+    /** Whether Roche's ring has its band, or only its pieces (for a shader pack that draws the band wrong). */
+    public static boolean rocheRingBand() {
+        return get(ROCHE_RING_BAND);
     }
 
     public static boolean worldFlashes() {
@@ -519,6 +531,15 @@ public final class HalleyClientConfig {
         if (SPEC.isLoaded()) {
             SPEC.save();
         }
+    }
+
+    /** The newest version whose changelog has been opened here ("" for none). */
+    public static String changelogSeen() {
+        return CHANGELOG_SEEN.get();
+    }
+
+    public static void setChangelogSeen(String version) {
+        set(CHANGELOG_SEEN, version);
     }
 
     private static void set(ConfigFile.StringValue value, String text) {

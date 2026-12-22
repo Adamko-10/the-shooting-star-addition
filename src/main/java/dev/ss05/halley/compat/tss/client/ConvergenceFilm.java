@@ -242,7 +242,7 @@ final class ConvergenceFilm {
 
     /**
      * The split screen's camera on weapon {@code i} (Adam: "u cant even see the skill that its supposed to be in the split
-     * screen"): our own skills framed on their own thing (Halley's comet, Luna's moon, Proxima's gate and then its bowl),
+     * screen"): our own skills framed on their own thing (Halley's comet, Luna's moon, Proxima's gate and then its bowl, Roche's ring and rain),
      * zoomed to fit it; the others through their own film's camera, as the comic panels are.
      */
     private static CameraPose splitCamera(int i, float partial, Vec3 target, Vec3 forward, double reach, float k) {
@@ -273,6 +273,11 @@ final class ConvergenceFilm {
                     Vec3 at = gate ? dev.ss05.halley.client.proxima.ProximaCosmos.gatePosition(fx.plan) : fx.plan.target;
                     return lookAt(eye(fx.plan.target, forward, 110.0, 24.0), at, gate ? 130.0 : 60.0, 18.0F, 75.0F, fx.plan.target);
                 }
+            } else if (skill == TssLink.ROCHE) {
+                dev.ss05.halley.client.roche.RocheFx fx = newest(dev.ss05.halley.client.roche.RocheFx.active(), f -> f.mine);
+                if (fx != null) {
+                    return rocheCamera(fx.plan, fx.time(partial));
+                }
             }
         } catch (RuntimeException | LinkageError ignored) {
             // the framing can't be worked out: the weapon's own film camera below
@@ -288,6 +293,51 @@ final class ConvergenceFilm {
         Vec3 home = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.position() : mark;
         Vec3 pos = FilmLand.keep(mark.add(side.scale(70.0)).add(forward.scale(-40.0)).add(0.0, 14.0, 0.0), home);
         return new CameraPose(pos, mark.add(0.0, 26.0 + 30.0 * k, 0.0), 62.0F, 0.0F);
+    }
+
+    /**
+     * Roche in the split screen (2026-12-22): across the mark from where it stands in the sky, so that the ice world, its ring, the
+     * burning pieces and the mark are all in front of one camera that only tilts: on the ice world till it breaks, on the ring as
+     * it closes, down to the mark for the rain, up to the main piece in the hush and down with it to the hit.
+     */
+    private static CameraPose rocheCamera(dev.ss05.halley.RochePlan plan, double t) {
+        Vec3 body = plan.bodyDirection(Math.min(t, dev.ss05.halley.RochePlan.UNRAVEL));
+        Vec3 over = plan.bodyDirection(dev.ss05.halley.RochePlan.UNRAVEL);
+        Vec3 ahead = new Vec3(over.x, 0.0, over.z).normalize();
+        Vec3 home = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.position() : plan.target;
+        double back = Math.min(60.0 + plan.params.mainRadius(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 12.0);
+        // (worked out once for a strike: asked anew each frame, a place lifted onto a hill fell as the hill was cut away)
+        if (rocheStand == null || rocheSeed != plan.seed) {
+            rocheStand = FilmLand.keep(plan.target.add(ahead.scale(-back)).add(0.0, 16.0, 0.0), home);
+            rocheSeed = plan.seed;
+        }
+        rocheStand = FilmLand.above(rocheStand);
+        Vec3 pos = rocheStand;
+        // how high it looks: a little under the ice world and its ring (the land stays in the part), then the mark
+        double sky = Math.toDegrees(Math.asin(body.y)) - 14.0;
+        double down = ease((t - dev.ss05.halley.RochePlan.FIRST_FALL + 10.0) / 30.0);
+        double pitch = Mth.lerp(down, sky, 4.0);
+        Vec3 piece = plan.fireball(plan.main(), Math.min(t, dev.ss05.halley.RochePlan.IMPACT));
+        if (piece != null) {
+            Vec3 way = piece.subtract(pos);
+            double high = Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z))) - 10.0;
+            pitch = Mth.lerp(ease((t - dev.ss05.halley.RochePlan.HUSH + 12.0) / 12.0), pitch, Math.max(high, 0.0));
+        } else if (t > dev.ss05.halley.RochePlan.IMPACT) {
+            pitch = 0.0;
+        }
+        double rad = Math.toRadians(pitch);
+        // (a point right before the lens: RimuLib moves a camera past whatever stands between it and what it looks at)
+        Vec3 look = pos.add(ahead.scale(Math.cos(rad))).add(0.0, Math.sin(rad), 0.0);
+        return new CameraPose(pos, look, 70.0F, 0.0F);
+    }
+
+    /** Where {@link #rocheCamera} stands, and for which strike. */
+    private static Vec3 rocheStand;
+    private static long rocheSeed;
+
+    private static double ease(double x) {
+        double k = Mth.clamp(x, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
     }
 
     private static <T> T newest(List<T> active, java.util.function.Predicate<T> mine) {

@@ -42,17 +42,31 @@ final class RocheSpell extends Spell {
     }
 
     /**
-     * Its pieces land out to the farthest small crater and throw things out to 2.2 crater radii; its ice world is seen in
-     * the sky from much further off, so the effect goes out to at least the frost's edge and 1,500 blocks.
+     * Whoever comes into its world or its range while it runs (a login, a portal, a respawn, on foot) is sent the cast's
+     * effect again with the plan's tick it is at, so their game shows the ice world, its pieces and the falls from there on.
+     * That tick is {@code age}, the next one this spell runs: it counts at the remote's speed slider, as every client's
+     * effect does. Nothing once the ring is handed over: all that is left to see then is the ring, which
+     * world/RocheRingSky tells them of.
+     */
+    @Override
+    protected int[] lateTargets() {
+        return this.age < RochePlan.RING_KEPT ? this.strike.plan().params.encodeLate(this.age) : null;
+    }
+
+    /** A 2.0.0 game doesn't read the tick in the late packet: it would play the whole strike from its start. */
+    @Override
+    protected boolean lateFor(ServerPlayer player) {
+        return knowsLateStart(player);
+    }
+
+    /**
+     * Everyone in its world: its ice world, the break-up and the ring fill the whole sky, as JuMBO does (it was 1,500 blocks, or
+     * as far as its pieces and its frost reach). What only those near the mark see and hear is up to their game: the film, the
+     * music, the landings.
      */
     @Override
     protected double reach() {
-        RochePlan plan = this.strike.plan();
-        double far = plan.params.frostRadius();
-        for (RochePlan.Impact c : plan.impacts()) {
-            far = Math.max(far, Math.hypot(c.x() - plan.target.x, c.z() - plan.target.z) + c.radius() * 2.2);
-        }
-        return Math.max(1500.0, far);
+        return 1.0E7;
     }
 
     @Override
