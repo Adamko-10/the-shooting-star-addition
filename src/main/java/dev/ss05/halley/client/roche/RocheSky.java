@@ -12,8 +12,12 @@ import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.SkyPass;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,11 +49,23 @@ public final class RocheSky {
     private static final ByteBufferBuilder CRACK_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder PIECE_BYTES = new ByteBufferBuilder(1 << 18);
     private static final ByteBufferBuilder BAND_BYTES = new ByteBufferBuilder(1 << 17);
+    private static final ByteBufferBuilder CORE_BYTES = new ByteBufferBuilder(1 << 13);
     private static final ByteBufferBuilder LIGHT_BYTES = new ByteBufferBuilder(1 << 14);
     /** How far off (in blocks) the sky things are drawn: as the game's own sun and moon. */
     private static final double SKY = 100.0;
+    /** Its surface while it is whole: so many quads from pole to pole and round it. */
     private static final int LAT = 28;
     private static final int LON = 56;
+    /**
+     * Its plates lift off along its glowing cracks from here, light coming out from under them; the last ticks before the break they
+     * sink back a little (a breath), then the break throws them.
+     */
+    private static final int LIFT = 480;
+    private static final int BREATH = 560;
+    /** How far it still moves along its orbit in the land's sky before it breaks up, in radians (it hung quite still). */
+    private static final double DRIFT = Math.toRadians(8.0);
+    /** How far the way it is pulled is turned off the line of sight, toward the ring's: see {@link #axis}. */
+    private static final double TILT = Math.toRadians(60.0);
     /** The pieces that make the stream and the ring, and the finer dust between them. */
     private static final int PIECES = 420;
     private static final int DUST = 900;
@@ -112,15 +128,22 @@ public final class RocheSky {
                 Vec3 air = lit > 0.0 && t < RochePlan.GONE ? level.getSkyColor(camera.getPosition(), partial) : Vec3.ZERO;
                 body(plan, t, sun, lit, air, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(cracks, pose, root));
                 star(plan, t, day, new SkyPass.Sky(light, pose, root));
+                jets(plan, t, day, new SkyPass.Sky(light, pose, root));
                 if (fx.arrival.seen(RochePlan.UNRAVEL)) {
                     flash(plan, t, new SkyPass.Sky(light, pose, root));
+                }
+                if (t >= LIFT && t < RochePlan.UNRAVEL + 8) {
+                    BufferBuilder core = new BufferBuilder(CORE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                    core(plan, t, new SkyPass.Sky(core, pose, root));
+                    SkyPass.drawMesh(core, FLASH, false);
                 }
                 SkyPass.drawMesh(body, ICE, false);
                 SkyPass.drawMesh(cracks, CRACKS, true);
                 // once its ring is handed over it is drawn from RocheRings (below), as those are: rain hides it bit by bit until then
                 if (!fx.ringKept && !RocheRings.cleared(plan)) {
                     double settled = smooth((t - 1100.0) / 280.0);
-                    ring(plan, t, new RocheRingBand.Look(sun, day, 0.0, (float) (1.0 - rain * settled), small, 0.0), left, up, pose, root,
+                    ring(plan, t, new RocheRingBand.Look(sun, day, 0.0, (float) (1.0 - rain * settled), small,
+                        RocheRings.drift(plan, level, partial), settled, level.getGameTime() + partial), left, up, pose, root,
                         fx.arrival.seen(RochePlan.UNRAVEL));
                 }
                 SkyPass.drawMesh(light, FLASH, true);
@@ -135,7 +158,7 @@ public final class RocheSky {
                 double thin = ring.thin((long) now);
                 float keep = (float) ((1.0 - smooth((thin - 0.85) / 0.15)) * ring.shown(now) * (1.0 - rain));
                 ring(ring.plan(), RochePlan.RING_KEPT, new RocheRingBand.Look(sun, day, thin * 0.9, keep,
-                    HalleyClientConfig.megalophobia() ? 1.0 : 0.0, 0.0), left, up, pose, root, false);
+                    HalleyClientConfig.megalophobia() ? 1.0 : 0.0, RocheRings.drift(ring.plan(), level, partial), 1.0, now), left, up, pose, root, false);
             }
         } catch (RuntimeException | LinkageError broken) {
             failed = true;
@@ -180,75 +203,348 @@ public final class RocheSky {
     // ---- The ice world. ----------------------------------------------------------------------------------------------
 
     /**
-     * The ice world as a sphere {@link #SKY} blocks off, as wide as it looks: pulled long toward Earth, its patches
-     * going one by one from its near side as it unravels; its cracks glowing blue-white from inside, added on top. By day it is
-     * seen through the air: never darker than the sky ({@code air}, the sky's own colour), its shadows a soft blue.
+     * The way to it from the land. From when it is big enough to see move until it breaks up it goes on slowly along its orbit;
+     * the drift ends at the break, where {@link RochePlan#bodyDirection} has it: the ring's place and every landing go by that.
+     */
+    private static Vec3 direction(RochePlan plan, double t) {
+        Vec3 there = plan.bodyDirection(t);
+        double k = Mth.clamp((t - 360.0) / (RochePlan.UNRAVEL - 360.0), 0.0, 1.0);
+        double behind = DRIFT * smooth((t - 120.0) / 200.0) * (1.0 - Math.pow(k, 1.5));
+        return behind <= 0.0 ? there : there.scale(Math.cos(behind)).subtract(plan.ringSide().scale(Math.sin(behind)));
+    }
+
+    /**
+     * The way it is pulled long, as drawn here. Truly that is toward Earth's centre, only eight degrees off the line of sight, so
+     * from the land its stretch made its outline half a percent longer: nobody could see it. Drawn turned toward the ring's way it
+     * is a clear egg (1.19 long at {@link RochePlan#MAX_STRETCH}). The film, from the side, shows it as it is.
+     */
+    private static Vec3 axis(RochePlan plan, Vec3 dir) {
+        Vec3 side = plan.ringSide();
+        side = side.subtract(dir.scale(side.dot(dir))).normalize();
+        return dir.scale(-Math.cos(TILT)).add(side.scale(Math.sin(TILT)));
+    }
+
+    /**
+     * The ice world as a sphere {@link #SKY} blocks off, as wide as it looks: pulled long, its cracks glowing blue-white from
+     * inside, added on top; then its plates lift off along them ({@link #core} shining between), and the break throws them out,
+     * behind the flash. By day it is seen through the air: never darker than the sky ({@code air}, the sky's own colour), its
+     * shadows a soft blue.
      */
     private static void body(RochePlan plan, double t, Vec3 sun, double day, Vec3 air, VertexConsumer out, VertexConsumer glow) {
-        double intact = plan.intact(t);
-        if (t < RochePlan.VISIBLE || intact <= 0.001) {
+        double broken = t - RochePlan.UNRAVEL;
+        if (t < RochePlan.VISIBLE || broken > 26.0) {
             return;
         }
-        Vec3 dir = plan.bodyDirection(t);
-        // it shrinks as it comes apart (what is left is a smaller and smaller clump)
-        double rho = SKY * Math.sin(capped(plan.angularRadius(t))) * (0.5 + 0.5 * intact);
+        Vec3 dir = direction(plan, t);
+        double rho = SKY * Math.sin(capped(plan.angularRadius(t)));
         Vec3 centre = dir.scale(SKY);
-        Vec3 axis = plan.earthward(t);
-        double stretch = plan.stretch(t);
-        float fade = (float) smooth((t - RochePlan.VISIBLE) / 30.0);
-        float crack = (float) plan.crackGlow(t);
+        Vec3 axis = axis(plan, dir);
+        double pull = plan.stretch(t) - 1.0;
+        double fade = smooth((t - RochePlan.VISIBLE) / 30.0) * (1.0 - smooth((broken - 6.0) / 20.0));
+        // its cracks throb harder as it is pulled toward the break, as in the film (RocheCosmos.iceWorld)
+        double crack = plan.crackGlow(t) * fade * (1.0 + 0.45 * smooth((t - RochePlan.STRETCH_FROM)
+            / (double) (RochePlan.UNRAVEL - RochePlan.STRETCH_FROM)) * (0.5 + 0.5 * Math.sin(t * 0.75)));
         // by night lit by the Sun, a little more from the land's side than the Sun alone would (it never shows as a thin sliver); by
         // day mostly from the land's side, as JuMBO is (JumboSky.body): a world over the land by day must show whole
         Vec3 light = sun.add(dir.scale(-0.35)).normalize().lerp(sun.scale(0.55).subtract(dir).normalize(), day).normalize();
         // what its dark side is by day: the sky's own colour, a touch lighter, put back up by as much as its picture darkens it
         double[] shade = {dayShade(air.x), dayShade(air.y), dayShade(air.z)};
-        // its own frame: a pole across its axis, so it turns slowly
-        Vec3 pole = axis.cross(new Vec3(0.0, 1.0, 0.0));
-        pole = pole.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : pole.normalize();
+        // its own frame: a pole on its edge as seen from the land, across its axis; it turns slowly round that
+        Vec3 pole = axis.cross(dir).normalize();
         Vec3 east = pole.cross(axis).normalize();
-        double spin = t * 0.0009;
-        for (int i = 0; i < LAT; i++) {
-            double lat0 = Math.PI * ((double) i / LAT - 0.5);
-            double lat1 = Math.PI * ((double) (i + 1) / LAT - 0.5);
-            for (int j = 0; j < LON; j++) {
-                double lon0 = Math.PI * 2.0 * j / LON;
-                double lon1 = Math.PI * 2.0 * (j + 1) / LON;
-                Vec3 mid = unit(pole, axis, east, (lat0 + lat1) * 0.5, (lon0 + lon1) * 0.5);
-                Vec3 midAt = place(centre, mid, axis, rho, stretch);
-                // only the half facing the land (it is drawn over the sky, writing no depth)
-                if (mid.dot(midAt) > rho * 0.02) {
-                    continue;
+        double spin = t * 0.0009 * Math.PI * 2.0;
+        Vec3 fore = axis.scale(Math.cos(spin)).subtract(east.scale(Math.sin(spin)));
+        Vec3 aside = axis.scale(Math.sin(spin)).add(east.scale(Math.cos(spin)));
+        double alpha = fade * Mth.lerp(day, 1.0, 0.9);
+        Skin skin = new Skin(centre, dir, axis, pull, rho, pole, fore, aside, light, shade, day, crack, alpha, out, glow);
+        if (t < LIFT) {
+            for (int i = 0; i < LAT; i++) {
+                for (int j = 0; j < LON; j++) {
+                    if (skin.faces(point((i + 0.5) / LAT, (j + 0.5) / LON), 0.02)) {
+                        skin.corner(point((i + 1.0) / LAT, (double) j / LON), Vec3.ZERO, (double) j / LON, (i + 1.0) / LAT);
+                        skin.corner(point((i + 1.0) / LAT, (j + 1.0) / LON), Vec3.ZERO, (j + 1.0) / LON, (i + 1.0) / LAT);
+                        skin.corner(point((double) i / LAT, (j + 1.0) / LON), Vec3.ZERO, (j + 1.0) / LON, (double) i / LAT);
+                        skin.corner(point((double) i / LAT, (double) j / LON), Vec3.ZERO, (double) j / LON, (double) i / LAT);
+                    }
                 }
-                // it comes apart patch by patch, a little sooner on the side facing Earth (whole patches go: never a hollow shell)
-                float key = (float) ((1.0 - mid.dot(axis)) * 0.5 * 0.25 + plan.noise(i / 2, j / 2, 91) * 0.75);
-                if (key < 1.0 - intact) {
-                    continue;
+            }
+            return;
+        }
+        double lifted = 1.0 - 0.4 * smooth((t - BREATH) / 9.0);
+        double gone = broken <= 0.0 ? 0.0 : 1.0 - Math.exp(-broken / 12.0);
+        List<Plate> plates = PLATES.join();
+        for (int i = 0; i < plates.size(); i++) {
+            Plate plate = plates.get(i);
+            if (!skin.faces(plate.middle, 0.06)) {
+                continue;
+            }
+            // its own way out, all of it together: lifted a little, each at its own moment, then thrown
+            double own = plan.noise(i, 101, 5);
+            double far = plan.noise(i, 103, 11);
+            Vec3 way = skin.turned(plate.middle).scale(rho * ((0.05 + 0.08 * far) * lifted * smooth((t - LIFT - 40.0 * own) / 40.0)
+                + (0.9 + 2.0 * far) * gone));
+            // two of its triangles to a quad, round its middle
+            for (int k = 0; k < RIM; k += 2) {
+                skin.corner(plate.middle, way, plate.u, plate.v);
+                for (int c = 0; c <= 2; c++) {
+                    int at = (k + c) % RIM;
+                    skin.corner(plate.rim[at], way, plate.rimU[at], plate.rimV[at]);
                 }
-                double[][] corners = {{lat1, lon0}, {lat1, lon1}, {lat0, lon1}, {lat0, lon0}};
-                for (double[] c : corners) {
-                    Vec3 n = unit(pole, axis, east, c[0], c[1]);
-                    Vec3 at = place(centre, n, axis, rho, stretch);
-                    double lit = Math.max(0.0, n.dot(light));
-                    double night = 0.07 + 0.93 * lit;
-                    // a thin cold rim by day, so it reads as a globe and not as a hole in the blue
-                    double edge = 1.0 - Math.min(1.0, Math.max(0.0, -n.dot(dir)));
-                    double rim = 0.3 * edge * edge * edge;
-                    double sunlit = Math.sqrt(lit);
-                    float alpha = fade * (float) Mth.lerp(day, 1.0, 0.9);
-                    float u = (float) (c[1] / (Math.PI * 2.0) + spin);
-                    float v = (float) (c[0] / Math.PI + 0.5);
-                    out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
-                        .setColor(channel(Mth.lerp(day, 0.93 * night, Mth.lerp(sunlit, shade[0], 1.0) + rim * 0.8)),
-                            channel(Mth.lerp(day, 0.97 * night, Mth.lerp(sunlit, shade[1], 1.0) + rim * 0.95)),
-                            channel(Mth.lerp(day, night, Mth.lerp(sunlit, shade[2], 1.0) + rim)), Math.round(alpha * 255.0F));
-                    if (crack > 0.01F) {
-                        float g = crack * fade * (float) (0.55 + 0.45 * lit);
-                        glow.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v)
-                            .setColor(channel(0.45 * g), channel(0.85 * g), channel(1.0 * g), 255);
+            }
+        }
+    }
+
+    /** What every corner of its surface needs this frame: where it is, how it is lit; {@code out} its picture, {@code glow} its cracks. */
+    private record Skin(Vec3 centre, Vec3 dir, Vec3 axis, double pull, double rho, Vec3 pole, Vec3 fore, Vec3 aside, Vec3 light, double[] shade,
+                        double day, double crack, double alpha, VertexConsumer out, VertexConsumer glow) {
+        /** A point of its own frame ({@link #point}) as the sky has it now. */
+        Vec3 turned(Vec3 p) {
+            return new Vec3(this.pole.x * p.x + this.fore.x * p.y + this.aside.x * p.z, this.pole.y * p.x + this.fore.y * p.y + this.aside.y * p.z,
+                this.pole.z * p.x + this.fore.z * p.y + this.aside.z * p.z);
+        }
+
+        private Vec3 at(Vec3 n) {
+            double along = n.dot(this.axis) * this.pull;
+            return new Vec3(this.centre.x + (n.x + this.axis.x * along) * this.rho, this.centre.y + (n.y + this.axis.y * along) * this.rho,
+                this.centre.z + (n.z + this.axis.z * along) * this.rho);
+        }
+
+        /** Whether this point is on the half facing the land (it is drawn over the sky, writing no depth). */
+        boolean faces(Vec3 p, double past) {
+            Vec3 n = this.turned(p);
+            return n.dot(this.at(n)) <= this.rho * past;
+        }
+
+        void corner(Vec3 p, Vec3 way, double u, double v) {
+            Vec3 n = this.turned(p);
+            Vec3 at = this.at(n);
+            float x = (float) (at.x + way.x);
+            float y = (float) (at.y + way.y);
+            float z = (float) (at.z + way.z);
+            double lit = Math.max(0.0, n.dot(this.light));
+            double night = 0.07 + 0.93 * lit;
+            // a thin cold rim by day, so it reads as a globe and not as a hole in the blue
+            double edge = 1.0 - Math.min(1.0, Math.max(0.0, -n.dot(this.dir)));
+            double rim = 0.3 * edge * edge * edge;
+            double sunlit = Math.sqrt(lit);
+            this.out.addVertex(x, y, z).setUv((float) u, (float) v)
+                .setColor(channel(Mth.lerp(this.day, 0.93 * night, Mth.lerp(sunlit, this.shade[0], 1.0) + rim * 0.8)),
+                    channel(Mth.lerp(this.day, 0.97 * night, Mth.lerp(sunlit, this.shade[1], 1.0) + rim * 0.95)),
+                    channel(Mth.lerp(this.day, night, Mth.lerp(sunlit, this.shade[2], 1.0) + rim)), channel(this.alpha));
+            if (this.crack > 0.01 || this.day > 0.01) {
+                double g = this.crack * (0.55 + 0.45 * lit);
+                // by day there is air in front of its dark cracks too
+                double air = 0.45 * this.day * this.alpha;
+                this.glow.addVertex(x, y, z).setUv((float) u, (float) v)
+                    .setColor(channel(0.45 * g + air * this.shade[0]), channel(0.85 * g + air * this.shade[1]), channel(g + air * this.shade[2]), 255);
+            }
+        }
+    }
+
+    /** How long half its outline is from the land along the way it is pulled, in its own radii ({@link #axis}). */
+    private static double outline(double stretch) {
+        double s = Math.sin(TILT);
+        return Math.sqrt(1.0 + (stretch * stretch - 1.0) * s * s);
+    }
+
+    /**
+     * What shines out from under its lifting plates: a disc as wide as it is, drawn before them, dim at first and blazing by the
+     * break. Its picture is the middle of the flash's, all white.
+     */
+    private static void core(RochePlan plan, double t, VertexConsumer out) {
+        double k = smooth((t - LIFT) / (double) (RochePlan.UNRAVEL - LIFT));
+        Vec3 dir = direction(plan, t);
+        double rho = SKY * Math.sin(capped(plan.angularRadius(t))) * 0.97;
+        Vec3 axis = axis(plan, dir);
+        Vec3 longer = axis.subtract(dir.scale(axis.dot(dir))).normalize();
+        Vec3 across = dir.cross(longer).normalize().scale(rho);
+        longer = longer.scale(rho * outline(plan.stretch(t)));
+        Vec3 centre = dir.scale(SKY);
+        int alpha = channel(1.0 - smooth((t - RochePlan.UNRAVEL) / 8.0));
+        int steps = 48;
+        for (int i = 0; i < steps; i++) {
+            for (int c = 0; c < 4; c++) {
+                double a = Math.PI * 2.0 * (i + (c == 1 || c == 2 ? 1 : 0)) / steps;
+                // whiter toward the middle
+                double r = c < 2 ? 0.0 : 1.0;
+                Vec3 p = centre.add(longer.scale(Math.cos(a) * r)).add(across.scale(Math.sin(a) * r));
+                double g = (0.75 + 0.25 * k) * (1.0 - 0.15 * r);
+                out.addVertex((float) p.x, (float) p.y, (float) p.z).setUv(0.5F, 0.5F)
+                    .setColor(channel(g * Mth.lerp(k, 0.5, 0.88) * (1.0 - 0.3 * r)), channel(g * Mth.lerp(k, 0.88, 0.98)), channel(g), alpha);
+            }
+        }
+    }
+
+    /**
+     * Jets of vapour off its edge while it is pulled, five at the end it is pulled toward and two at the other: narrow at the foot,
+     * wider and gone at the tip, bending the way it is pulled (as the film's, RocheCosmos.scene).
+     */
+    private static void jets(RochePlan plan, double t, double day, VertexConsumer out) {
+        double stay = 1.0 - smooth((t - RochePlan.UNRAVEL) / 10.0);
+        if (t < RochePlan.GEYSERS || stay <= 0.0) {
+            return;
+        }
+        Vec3 dir = direction(plan, t);
+        double rho = SKY * Math.sin(capped(plan.angularRadius(t)));
+        Vec3 axis = axis(plan, dir);
+        Vec3 way = axis.subtract(dir.scale(axis.dot(dir))).normalize();
+        Vec3 across = dir.cross(way).normalize();
+        double half = outline(plan.stretch(t));
+        int steps = 8;
+        for (int j = 0; j < 7; j++) {
+            double grow = smooth((t - RochePlan.GEYSERS - j * 14.0) / 25.0) * stay;
+            if (grow <= 0.01) {
+                continue;
+            }
+            double a = (plan.noise(j, 71, 3) - 0.5) * 2.0 + (j < 5 ? 0.0 : Math.PI);
+            Vec3 off = way.scale(Math.cos(a)).add(across.scale(Math.sin(a)));
+            Vec3 aside = dir.cross(off).normalize();
+            double foot = 0.97 / Math.sqrt(Math.cos(a) * Math.cos(a) / (half * half) + Math.sin(a) * Math.sin(a));
+            double length = (0.45 + 0.4 * plan.noise(j, 73, 5)) * grow;
+            double flicker = 0.8 + 0.2 * Math.sin(t * 1.7 + j * 2.0) * Math.sin(t * 0.61 + j);
+            double light = 0.8 * grow * flicker * Mth.lerp(day, 1.0, 0.8);
+            Vec3 left = Vec3.ZERO;
+            Vec3 right = Vec3.ZERO;
+            double before = 0.0;
+            for (int s = 0; s <= steps; s++) {
+                double k = (double) s / steps;
+                Vec3 mid = dir.scale(SKY).add(off.scale(rho * (foot + length * k)))
+                    .add(way.scale(rho * 0.2 * k * k * grow * (j < 5 ? 1.0 : -1.0)));
+                Vec3 wide = aside.scale(rho * (0.045 + 0.13 * k));
+                Vec3 l = mid.subtract(wide);
+                Vec3 r = mid.add(wide);
+                double here = light * Math.pow(1.0 - k, 1.3);
+                if (s > 0) {
+                    vapour(out, left, 0.0F, before);
+                    vapour(out, right, 1.0F, before);
+                    vapour(out, r, 1.0F, here);
+                    vapour(out, l, 0.0F, here);
+                }
+                left = l;
+                right = r;
+                before = here;
+            }
+        }
+    }
+
+    private static void vapour(VertexConsumer out, Vec3 at, float u, double light) {
+        out.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, 0.5F)
+            .setColor(channel(0.84 * light), channel(0.94 * light), channel(light), 255);
+    }
+
+    // ---- Its plates. ----
+
+    /**
+     * A plate of its ice, in the world's own frame ({@link #point}): its middle, its edge round that, and where each is on the
+     * picture. The plates are the cells whose edges are the big cracks drawn on ice.png and cracks.png, so it comes apart along the
+     * lines that glow.
+     */
+    private record Plate(Vec3 middle, double u, double v, Vec3[] rim, double[] rimU, double[] rimV) {
+    }
+
+    /** Corners of a plate's edge (an even number: two of its triangles make one quad). */
+    private static final int RIM = 20;
+    /** Worked out once, on another thread, while the ice world is still far off: it takes some hundredths of a second. */
+    private static final CompletableFuture<List<Plate>> PLATES = CompletableFuture.supplyAsync(RocheSky::plates);
+
+    private static List<Plate> plates() {
+        int lat = 70;
+        int lon = 140;
+        Map<Long, Vec3> cells = new LinkedHashMap<>();
+        for (int i = 0; i < lat; i++) {
+            for (int j = 0; j < lon; j++) {
+                // (a row near a pole has as many points as the equator's: each counts for the room it has)
+                Vec3 p = point((i + 0.5) / lat, (j + 0.5) / lon);
+                cells.merge(cell(p), p.scale(Math.cos(Math.PI * ((i + 0.5) / lat - 0.5))), Vec3::add);
+            }
+        }
+        List<Plate> plates = new ArrayList<>();
+        cells.forEach((cell, sum) -> {
+            Vec3 middle = sum.normalize();
+            if (cell(middle) != cell) {
+                return;
+            }
+            Vec3 a = middle.cross(Math.abs(middle.x) < 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0)).normalize();
+            Vec3 b = middle.cross(a);
+            double u = pictureU(middle);
+            Vec3[] rim = new Vec3[RIM];
+            double[] rimU = new double[RIM];
+            double[] rimV = new double[RIM];
+            for (int k = 0; k < RIM; k++) {
+                double turn = Math.PI * 2.0 * k / RIM;
+                Vec3 way = a.scale(Math.cos(turn)).add(b.scale(Math.sin(turn)));
+                // out from its middle as far as the cell goes (it has no bays: halving finds its edge)
+                double in = 0.0;
+                double out = 0.45;
+                for (int s = 0; s < 10; s++) {
+                    double mid = (in + out) * 0.5;
+                    if (cell(middle.scale(Math.cos(mid)).add(way.scale(Math.sin(mid)))) == cell) {
+                        in = mid;
+                    } else {
+                        out = mid;
+                    }
+                }
+                rim[k] = middle.scale(Math.cos(in)).add(way.scale(Math.sin(in)));
+                // on the same side of the picture's seam as its middle (the picture repeats)
+                double ru = pictureU(rim[k]);
+                rimU[k] = ru - Math.round(ru - u);
+                rimV[k] = pictureV(rim[k]);
+            }
+            plates.add(new Plate(middle, u, pictureV(middle), rim, rimU, rimV));
+        });
+        return List.copyOf(plates);
+    }
+
+    /** The point of the unit sphere that its picture has at {@code v} down and {@code u} across: shares of its pole, fore and aside. */
+    private static Vec3 point(double v, double u) {
+        double la = Math.PI * (v - 0.5);
+        double lo = Math.PI * 2.0 * u;
+        return new Vec3(Math.sin(la), Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo));
+    }
+
+    private static double pictureU(Vec3 p) {
+        return Math.atan2(p.z, p.y) / (Math.PI * 2.0);
+    }
+
+    private static double pictureV(Vec3 p) {
+        return Math.asin(Mth.clamp(p.x, -1.0, 1.0)) / Math.PI + 0.5;
+    }
+
+    /**
+     * The cell a point of its surface is in, by the same sum the pictures' big cracks are drawn with (sphere(), worley() and hash3()
+     * in art/make_roche_textures.js, five cells to a radius): a crack runs wherever two of these cells meet. Should the pictures be
+     * made anew with other cells, the plates still lift, only no longer along the drawn lines.
+     */
+    private static long cell(Vec3 p) {
+        double x = p.y * 5.0 + 2.0;
+        double y = p.x * 5.0;
+        double z = p.z * 5.0;
+        int xi = Mth.floor(x);
+        int yi = Mth.floor(y);
+        int zi = Mth.floor(z);
+        double best = Double.MAX_VALUE;
+        long cell = 0L;
+        for (int cx = xi - 1; cx <= xi + 1; cx++) {
+            for (int cy = yi - 1; cy <= yi + 1; cy++) {
+                for (int cz = zi - 1; cz <= zi + 1; cz++) {
+                    double px = cx + hash(cx, cy, cz) - x;
+                    double py = cy + hash(cx + 17, cy, cz) - y;
+                    double pz = cz + hash(cx, cy + 31, cz) - z;
+                    double d = px * px + py * py + pz * pz;
+                    if (d < best) {
+                        best = d;
+                        cell = cx + 64L << 32 | cy + 64L << 16 | cz + 64L;
                     }
                 }
             }
         }
+        return cell;
+    }
+
+    private static double hash(int x, int y, int z) {
+        int h = (int) (x * 374761393L + y * 668265263L + z * 2147483647L);
+        h = (h ^ h >>> 13) * 1274126177;
+        return ((h ^ h >>> 16) & 0xFFFFFFFFL) / 4294967296.0;
     }
 
     /** The day shade of its dark side for one channel of the sky's colour (its picture is about 0.85 bright on average). */
@@ -260,17 +556,6 @@ public final class RocheSky {
     private static double capped(double radius) {
         double half = cap * 0.5;
         return cap >= Math.PI || radius <= half ? radius : half + half * (1.0 - Math.exp(-(radius - half) / half));
-    }
-
-    /** A point on the unit sphere in the ice world's own frame (its pole across its axis toward Earth). */
-    private static Vec3 unit(Vec3 pole, Vec3 axis, Vec3 east, double lat, double lon) {
-        double c = Math.cos(lat);
-        return pole.scale(Math.sin(lat)).add(axis.scale(c * Math.cos(lon))).add(east.scale(c * Math.sin(lon)));
-    }
-
-    /** Where a point of its surface is, the sphere pulled {@code stretch} times as long along its axis toward Earth. */
-    private static Vec3 place(Vec3 centre, Vec3 n, Vec3 axis, double rho, double stretch) {
-        return centre.add(n.add(axis.scale(n.dot(axis) * (stretch - 1.0))).scale(rho));
     }
 
     private static int channel(double v) {
@@ -291,7 +576,7 @@ public final class RocheSky {
             return;
         }
         k *= Mth.lerp(day, 1.0, 0.85) * (0.92 + 0.08 * Math.sin(t * 0.9) * Math.sin(t * 0.23));
-        Vec3 dir = plan.bodyDirection(t);
+        Vec3 dir = direction(plan, t);
         double glow = SKY * (Math.toRadians(1.1) + r * 1.6);
         facing(out, dir, 0.0, glow, glow, 0.72 * k, 0.9 * k, k);
         for (int i = 0; i < 2; i++) {
@@ -312,7 +597,8 @@ public final class RocheSky {
         }
         double r = flashRadius(plan, t);
         Vec3 dir = plan.bodyDirection(RochePlan.UNRAVEL);
-        facing(out, dir, 0.0, r, r, boom, boom, boom * 1.1);
+        // (ice-blue where it is thin, as the ring of light that runs out of it)
+        facing(out, dir, 0.0, r, r, boom * 0.8, boom * 0.92, boom * 1.1);
         if (cap >= Math.PI && RochePlan.BURST_SCALE > 1.0F) {
             // brighter in the middle: a second, smaller flash added over the first
             double hot = boom * Math.min(1.0, RochePlan.burstGain(1.0) - 1.0);
@@ -372,6 +658,10 @@ public final class RocheSky {
         Pieces p = Pieces.of(plan);
         Vec3 sun = look.sun();
         double widest = cap >= Math.PI ? 1.0 : Math.sin(cap);
+        double cos0 = Math.cos(look.drift());
+        double sin0 = Math.sin(look.drift());
+        double cos1 = Math.cos(look.drift() - 2.0 * RocheRingBand.SPAN);
+        double sin1 = Math.sin(look.drift() - 2.0 * RocheRingBand.SPAN);
         double thrown = cap >= Math.PI ? 0.5 * RochePlan.burstGain(0.6) : 0.5;
         for (int i = 0; i < PIECES + DUST; i++) {
             // thinning: the band empties from its inner edge
@@ -384,8 +674,10 @@ public final class RocheSky {
             double across = (p.place[i] * 2.0 - 1.0) * RocheRingBand.HALF * (dust ? 1.0 : 0.8) * look.narrow();
             double near = Math.cos(across);
             double off = Math.sin(across);
-            double a = p.cos[i] * near;
-            double b = p.sin[i] * near;
+            // (gone round with the ring: what leaves the band at one end, under the horizon, comes in at the other)
+            boolean round = p.along[i] + look.drift() > RocheRingBand.SPAN;
+            double a = (p.cos[i] * (round ? cos1 : cos0) - p.sin[i] * (round ? sin1 : sin0)) * near;
+            double b = (p.sin[i] * (round ? cos1 : cos0) + p.cos[i] * (round ? sin1 : sin0)) * near;
             double x = p.top.x * a + p.side.x * b + p.normal.x * off;
             double y = p.top.y * a + p.side.y * b + p.normal.y * off;
             double z = p.top.z * a + p.side.z * b + p.normal.z * off;
@@ -418,7 +710,17 @@ public final class RocheSky {
             double size = SKY * Math.toRadians(dust ? 0.12 + 0.1 * u2 : plate ? Mth.lerp(k, 0.9, 0.6) : 0.28 + 0.4 * u2);
             double lit = 0.45 + 0.55 * Math.max(0.0, 0.5 - 0.5 * (x * sun.x + y * sun.y + z * sun.z));
             double strength = gain * lit * (dust ? 0.35 : 0.9) * smooth((t - p.release[i]) / 8.0);
-            double gold = look.gold(y);
+            if (!dust) {
+                // each turns in the light at its own pace, and now and then one glints
+                strength *= 0.86 + 0.14 * Math.sin(look.clock() * 0.07 * (0.5 + u2) + i);
+                double turn = Mth.frac(look.clock() / (300.0 + 260.0 * u2) + p.place[i] * 7.0) / 0.02;
+                if (turn < 1.0) {
+                    strength *= 1.0 + 1.3 * Math.sin(Math.PI * turn);
+                }
+            }
+            double shadow = look.shadow(x, y, z);
+            strength *= 1.0 - 0.94 * shadow;
+            double gold = Math.max(look.gold(y), 2.6 * shadow * (1.0 - shadow));
             quad(out, x * SKY, y * SKY, z * SKY, left, up, size, channel(strength), channel(strength * (0.97 - 0.15 * gold)),
                 channel(Math.min(1.0, strength * 1.05) * (1.0 - 0.35 * gold)));
         }
@@ -436,6 +738,7 @@ public final class RocheSky {
         final Vec3 top;
         final Vec3 side;
         final Vec3 normal;
+        final float[] along = new float[PIECES + DUST];
         final float[] cos = new float[PIECES + DUST];
         final float[] sin = new float[PIECES + DUST];
         /** Across the band, 0 at its inner edge to 1 at its outer one. */
@@ -466,13 +769,14 @@ public final class RocheSky {
                 if (i >= PIECES) {
                     release = Math.max(release, RochePlan.RING_FROM - 120.0 + 120.0 * far);
                 }
+                this.along[i] = (float) along;
                 this.cos[i] = (float) Math.cos(along);
                 this.sin[i] = (float) Math.sin(along);
                 this.place[i] = u1;
                 this.size[i] = u2;
                 this.release[i] = (float) release;
                 this.travel[i] = (float) Math.min(70.0 + 150.0 * far, RochePlan.RING_CLOSED - release);
-                Vec3 at = plan.bodyDirection(release);
+                Vec3 at = direction(plan, release);
                 Vec3 jitter = new Vec3(u1 - 0.5, u2 - 0.5, u0 - 0.5);
                 Vec3 off = jitter.subtract(at.scale(jitter.dot(at)));
                 this.spread[i] = (float) Math.sin(plan.angularRadius(release));

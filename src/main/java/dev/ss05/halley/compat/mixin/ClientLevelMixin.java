@@ -20,7 +20,9 @@ abstract class ClientLevelMixin {
     @Inject(method = "getSkyDarken(F)F", at = @At("RETURN"), cancellable = true, require = 0)
     private void ss05halley$darkenLand(float partialTick, CallbackInfoReturnable<Float> cir) {
         float vanilla = cir.getReturnValueF();
-        float darkened = HalleySky.skyDarken(vanilla);
+        // Roche's ring at night: a little of its light on the land (0.2 is the game's darkest night, 1 its day)
+        float ring = vanilla < 0.99F ? dev.ss05.halley.client.roche.RocheRings.glow((ClientLevel) (Object) this, partialTick) : 0.0F;
+        float darkened = HalleySky.skyDarken(ring > 0.0F ? vanilla + 0.07F * ring * Mth.clamp((1.0F - vanilla) / 0.8F, 0.0F, 1.0F) : vanilla);
         // Roche's ring: the land in its shadow while the sun is behind it
         float shade = dev.ss05.halley.client.roche.RocheRings.shade((ClientLevel) (Object) this, partialTick);
         if (shade > 0.0F) {

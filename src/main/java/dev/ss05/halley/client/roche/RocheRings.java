@@ -2,6 +2,7 @@ package dev.ss05.halley.client.roche;
 
 import dev.ss05.halley.RocheParams;
 import dev.ss05.halley.RochePlan;
+import dev.ss05.halley.client.HalleyClientConfig;
 import dev.ss05.halley.client.render.GlowBatch;
 import dev.ss05.halley.client.render.Shapes;
 import java.util.ArrayList;
@@ -70,6 +71,42 @@ public final class RocheRings {
         return false;
     }
 
+    /** How far the rings go round in a tick, in radians: a little slower than the Sun, so the sky is never quite still. */
+    private static final double DRIFT = Math.toRadians(0.0125);
+
+    /**
+     * How far round a strike's ring has gone since it closed: by the world's clock, whoever draws it now (so nothing jumps at the
+     * handover, whatever the speed slider). None before the ring is known here.
+     */
+    static double drift(RochePlan plan, ClientLevel level, float partial) {
+        for (Ring ring : active(level)) {
+            if (ring.plan.seed == plan.seed) {
+                return Math.max(0.0, level.getGameTime() - ring.from + partial) * DRIFT % (2.0 * RocheRingBand.SPAN);
+            }
+        }
+        return 0.0;
+    }
+
+    /**
+     * How much light the rings throw on the land, 0 to 1: a soft light at night, growing as a ring closes, less as it thins, none
+     * through rain clouds (compat/mixin/ClientLevelMixin; only what is seen: monsters go by the server's own light).
+     */
+    public static float glow(ClientLevel level, float partial) {
+        double most = 0.0;
+        for (RocheFx fx : RocheFx.active()) {
+            if (fx.arrival.here() && !fx.ringKept && !cleared(fx.plan)) {
+                most = Math.max(most, smooth((fx.time(partial) - 620.0) / (RochePlan.RING_CLOSED - 620.0)));
+            }
+        }
+        if (!RINGS.isEmpty()) {
+            double now = level.getGameTime() + partial;
+            for (Ring ring : active(level)) {
+                most = Math.max(most, (1.0 - ring.thin((long) now)) * ring.shown(now));
+            }
+        }
+        return (float) (most * (1.0 - level.getRainLevel(partial)) * (HalleyClientConfig.megalophobia() ? 0.5 : 1.0));
+    }
+
     /** From the server: a ring in {@code world}'s sky that formed at game time {@code formed}, or that it is gone. */
     public static void received(String world, Vec3 target, long seed, int ticks, long formed) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -125,6 +162,8 @@ public final class RocheRings {
 
     /** A meteor is tried every this many ticks (about four in five come). */
     private static final int SLOT = 12;
+    /** A ring's first night (its first day of game time): this many are tried each time, a real meteor shower; one after that. */
+    private static final int SHOWER = 3;
     private static final int HEAD = 0xFFF0D8;
     private static final int TRAIL = 0xCFE6FF;
     private static final int FIRE = 0xFF9A4A;
@@ -148,8 +187,8 @@ public final class RocheRings {
 
     /**
      * The meteors: bits of the ring burning up as they fall out of it, streaking down across the sky from its band, a
-     * few big bright ones with a glow round them; fewer as the ring thins. Looks only, the same for every player (from
-     * the world's clock and the strike's seed).
+     * few big bright ones with a glow round them; a shower of them in its first night, then fewer and
+     * fewer as it thins. Looks only, the same for every player (from the world's clock and the strike's seed).
      */
     public static void renderMeteors(GlowBatch world, GlowBatch glare, ClientLevel level, float partial) {
         if (!meteorsNow(level)) {
@@ -169,8 +208,11 @@ public final class RocheRings {
                 continue;
             }
             double keep = 1.0 - ring.thin((long) now);
-            for (long slot = (long) Math.floor((now - 60.0) / SLOT); slot <= (long) Math.floor(now / SLOT); slot++) {
-                long h = mix(slot ^ ring.plan().seed * 0x9E3779B97F4A7C15L);
+            long tries = now - ring.from() < 24000.0 ? SHOWER : 1;
+            long first = (long) Math.floor((now - 60.0) / SLOT);
+            for (long n = first * tries; n < ((long) Math.floor(now / SLOT) + 1) * tries; n++) {
+                long slot = Math.floorDiv(n, tries);
+                long h = mix(slot ^ ring.plan().seed * 0x9E3779B97F4A7C15L ^ Math.floorMod(n, tries) << 48);
                 if (unit(h, 0) > 0.8 * keep * night) {
                     continue;
                 }
@@ -205,8 +247,8 @@ public final class RocheRings {
 
     /**
      * How deep the land is in a ring's shadow now (0: none): once a day the sun passes behind the ring's band and the
-     * daylight dims for about a minute, softly in and out, less as the ring thins (read by compat/mixin/ClientLevelMixin
-     * for the land's light, the sky and the clouds, and by {@link #fog} for the fog).
+     * daylight dims for about half a minute, flickering through the ring's gaps, less long as the ring thins (read by
+     * compat/mixin/ClientLevelMixin for the land's light, the sky and the clouds, and by {@link #fog} for the fog).
      */
     public static float shade(ClientLevel level, float partial) {
         if (RINGS.isEmpty()) {
@@ -224,10 +266,16 @@ public final class RocheRings {
                 continue;
             }
             Vec3 normal = ring.plan().bodyDirection(RochePlan.UNRAVEL).cross(ring.plan().ringSide()).normalize();
-            double off = Math.toDegrees(Math.asin(Math.min(1.0, Math.abs(sun.dot(normal)))));
-            double half = RochePlan.RING_WIDTH * 0.5;
-            double k = 1.0 - smooth((off - half * 0.4) / (half * 1.2));
-            best = Math.max(best, k * (1.0 - ring.thin(now)) * Math.min(1.0, sun.y * 5.0));
+            double off = Math.toDegrees(Math.asin(Mth.clamp(sun.dot(normal), -1.0, 1.0)));
+            double wide = RochePlan.RING_WIDTH * (HalleyClientConfig.megalophobia() ? 0.4 : 1.0);
+            double thin = ring.thin(now) * 0.9;
+            double covered = 0.0;
+            // what is in front of the Sun's middle, averaged over a small disc: its light flickers through the bands and the gap
+            for (int i = -2; i <= 2; i++) {
+                double v = 0.5 + (off + i * 0.22) / wide;
+                covered += v < thin ? 0.0 : RocheRingBand.density(v) * 0.2;
+            }
+            best = Math.max(best, covered * ring.shown(now) * Math.min(1.0, sun.y * 5.0));
         }
         // (behind rain clouds there is no Sun to cover)
         return (float) (best * 0.6 * (1.0 - level.getRainLevel(partial)));
