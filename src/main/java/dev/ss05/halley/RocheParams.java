@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
  *
  * @param mainRadius  the main crater's radius at the crosshair, in blocks
  * @param mainDepth   its depth in the middle, in blocks
- * @param frostRadius out to here frost and snow spread from the mark (in three jolts)
+ * @param frostRadius out to here frost and snow spread from the mark (in three surges)
  * @param power100    the power slider, times 100
  * @param ringTicks   how long the new ring stays in the sky after the strike, in game ticks ({@link #FOREVER}: for good)
  * @param craters     the small craters, four ints each: x and z from the mark, the ground's height there, the radius

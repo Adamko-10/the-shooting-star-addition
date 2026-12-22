@@ -12,28 +12,31 @@
 - The plate's title no longer runs into "collapse".
 - Joining a server during JuMBO: you see it coming now, with its wind and storm.
 - Changing world while JuMBO is repelled no longer hides the push.
+- The same for Roche: whoever joins during it sees the rest of it.
 - Minecraft 1.20.1: no more solid squares round Proxima's star in the sky.
 - Minecraft 1.20.1: Stellar Convergence unlocks with Stellar Quartet, as elsewhere.
 - JuMBO's last texts say REPEL now.
 - Fabulous graphics: no more dark squares round the two SA-04 gates.
-# (Check these after the test game: a line whose thing is not in the jar goes out.)
 ### SA-03A · Roche, polished
 - Its film: new space shots, softer cuts, and you ride the main piece down.
 - It breaks into plates along its glowing cracks. Solid tumbling ice, not dots.
-- The film ends on the ring over the craters and fades out.
+- The film ends over the big crater, the ring in the sky behind it.
 - The break lights up the land and the sky, film or not.
 - A real ring: a banded arch from horizon to horizon.
-- The ring stays after you leave the world, and whoever joins sees it.
+- The ring stays for three days, also after a rejoin, and whoever joins sees it.
 - Up to sixty pieces fall now, at low render distances too.
 - One clean shock wave for each hit, following the ground.
-- Roche's heart: a broken spire of rock and blue ice in the main crater.
+- The main crater is 120 blocks wide. In it stands Roche's heart, a broken spire.
 - Better craters, and frost that spreads as a front. Trees snap, animals run.
+- Your own Roche can't kill you or bury you in rock any more.
+- Whoever stands where new land rises is lifted on top of it.
+- At any speed, each hit comes once (some were missing or came twice).
 - Louder music, new sounds, a real hush before the main hit.
 - Educational: short science notes and readouts in its film.
 - Its mass reads 1/44 of Earth's now: that fits where it breaks up.
 - /ssa ring clear takes its rings out of the sky.
 ### All films
-- Captions have a soft dark strip behind them, easier to read over snow.
+- Captions have a soft dark strip behind them: easy to read over snow and ice too.
 
 ## 2.0.0
 > for The Shooting Star 1.6.1
