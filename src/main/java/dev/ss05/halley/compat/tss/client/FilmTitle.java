@@ -524,7 +524,7 @@ final class FilmTitle {
      * What a film shows with the viewer's Educational setting on: its corner readouts and its label, in the CME's lettering
      * (CmeTitle draws its own the same way, privately).
      */
-    private static void lessons(GuiGraphicsExtractor g, java.util.List<JumboFilmHud.Readout> readouts, @Nullable ProximaCmeHud.Label label,
+    private static void lessons(GuiGraphicsExtractor g, java.util.List<JumboFilmHud.Readout> readouts, ProximaCmeHud.@Nullable Label label,
                                 int ink, int w, int h) {
         for (JumboFilmHud.Readout r : readouts) {
             TessType.draw(g, r.number() ? TessType.Face.MONO : TessType.Face.LABEL, r.text(), w * r.x(), h * r.y(), r.align(),

@@ -435,7 +435,7 @@ final class RocheFooting {
         }
 
         private static final Codec<Lands> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Land.CODEC.listOf().optionalFieldOf("lands", List.of()).forGetter(saved -> saved.lands)
+            Land.CODEC.listOf().optionalFieldOf("lands", List.of()).forGetter(saved -> List.copyOf(saved.lands))
         ).apply(instance, Lands::new));
         private static final SavedDataType<Lands> TYPE = new SavedDataType<>(HalleyAddon.id("roche_lands"), Lands::new, CODEC, null);
 

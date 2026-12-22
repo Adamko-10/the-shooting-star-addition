@@ -191,8 +191,7 @@ public final class RocheHud {
     }
 
     /** The educational label this frame, or null (none now, or the viewer has Educational off). None under the title cards. */
-    @Nullable
-    public static ProximaCmeHud.Label label(RocheFx fx, float partial) {
+    public static ProximaCmeHud.@Nullable Label label(RocheFx fx, float partial) {
         float ct = fx.filmTime(partial);
         float fade = shown(fx);
         if (Float.isNaN(ct) || fade <= 0.01F || !HalleyClientConfig.educational()) {

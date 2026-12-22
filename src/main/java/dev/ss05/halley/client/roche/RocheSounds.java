@@ -377,7 +377,7 @@ final class RocheSounds {
     private void press(Vec3 at) {
         SoundEvent press = this.fx.host.remoteSound(true);
         if (press != null) {
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(press.getLocation(), SoundSource.PLAYERS, 0.06F * 16.0F, this.speed(),
+            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(press.location(), SoundSource.PLAYERS, 0.06F * 16.0F, this.speed(),
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false));
         }
     }

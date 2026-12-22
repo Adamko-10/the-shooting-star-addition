@@ -35,7 +35,7 @@ public final class RocheRingSky extends SavedData {
     }
 
     private static final Codec<RocheRingSky> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        Ring.CODEC.listOf().optionalFieldOf("rings", List.of()).forGetter(sky -> sky.rings)
+        Ring.CODEC.listOf().optionalFieldOf("rings", List.of()).forGetter(sky -> List.copyOf(sky.rings))
     ).apply(instance, RocheRingSky::new));
     private static final SavedDataType<RocheRingSky> TYPE = new SavedDataType<>(HalleyAddon.id("roche_rings"), RocheRingSky::new, CODEC, null);
 
