@@ -92,7 +92,7 @@ public final class CometRenderer {
         // the light of every strike only at the end)
         for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
-                fx.cover(event, partial, land);
+                fx.cover(context, partial, land);
                 fx.render(worldBatch, glareBatch, partial, land);
             }
         }
@@ -184,7 +184,7 @@ public final class CometRenderer {
             }
             for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
                 if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
-                    fx.render(world, glare, partial);
+                    fx.render(world, glare, partial, land);
                 }
             }
             for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {

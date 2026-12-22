@@ -1,24 +1,30 @@
 package dev.ss05.halley.client.roche;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.ss05.halley.HalleyAddon;
+import dev.ss05.halley.client.render.DynamicMesh;
+import dev.ss05.halley.client.render.HalleyPipelines;
 import dev.ss05.halley.client.render.ShaderPacks;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
 
 /**
  * What of Roche's rain covers what is behind it, for one frame: the solid boulders ({@link RocheChunk}, lit here face by face)
@@ -31,6 +37,8 @@ import org.joml.Vector3f;
 final class RocheStones implements RocheChunk.Out {
     private static final ByteBufferBuilder SOLID_BYTES = new ByteBufferBuilder(1 << 16);
     private static final ByteBufferBuilder COVER_BYTES = new ByteBufferBuilder(1 << 16);
+    private static final DynamicMesh SOLID_MESH = new DynamicMesh("SA-03A Roche boulders");
+    private static final DynamicMesh COVER_MESH = new DynamicMesh("SA-03A Roche fire");
     private static final int ROUND = 14;
     /** Its ice, and the dark rock in it. */
     private static final int ICE = 0xA6CDE6;
@@ -49,8 +57,8 @@ final class RocheStones implements RocheChunk.Out {
     private final Vec3 sun;
     private final float sunlight;
     private final float ambient;
-    private final BufferBuilder solid = new BufferBuilder(SOLID_BYTES, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-    private final BufferBuilder cover = new BufferBuilder(COVER_BYTES, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+    private final BufferBuilder solid = new BufferBuilder(SOLID_BYTES, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+    private final BufferBuilder cover = new BufferBuilder(COVER_BYTES, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
     private final Quaternionf turn = new Quaternionf();
     // the boulder whose faces are coming in now
     private int key;
@@ -58,20 +66,26 @@ final class RocheStones implements RocheChunk.Out {
     private Vec3 front = Vec3.ZERO;
     private float heat;
 
-    private RocheStones(RenderLevelStageEvent event, ClientLevel level, float partial) {
-        Camera camera = event.getCamera();
-        Vector3f left = camera.getLeftVector();
-        Vector3f above = camera.getUpVector();
-        this.eye = camera.getPosition();
-        this.right = new Vec3(-left.x, -left.y, -left.z);
-        this.up = new Vec3(above.x, above.y, above.z);
+    private RocheStones(LevelRenderContext frame, ClientLevel level, float partial) {
+        CameraRenderState state = frame.levelState().cameraRenderState;
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Vector3fc left = camera.leftVector();
+        Vector3fc above = camera.upVector();
+        this.eye = state.pos;
+        this.right = new Vec3(-left.x(), -left.y(), -left.z());
+        this.up = new Vec3(above.x(), above.y(), above.z());
         // (the same distance CometRenderer pulls its light in to)
-        this.far = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.9;
-        double a = level.getTimeOfDay(partial) * Math.PI * 2.0;
+        this.far = state.depthFar * 0.9;
+        double a = camera.attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
         this.sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
-        float light = level.getSkyDarken(partial);
+        float light = daylight(partial);
         this.sunlight = 0.65F * day(level, partial);
         this.ambient = 0.06F + 0.36F * light;
+    }
+
+    /** How light the sky makes the land now (main's getSkyDarken): about 0.2 at night, 1 by day, with all that dims or lights it. */
+    private static float daylight(float partial) {
+        return Minecraft.getInstance().gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, partial);
     }
 
     /** Whether the boulders and the covering fire are drawn: not with a shader pack on. */
@@ -81,7 +95,7 @@ final class RocheStones implements RocheChunk.Out {
 
     /** How bright the day is: 0 at night, 1 in full daylight. */
     static float day(ClientLevel level, float partial) {
-        double k = Mth.clamp((level.getSkyDarken(partial) - 0.3) / 0.55, 0.0, 1.0);
+        double k = Mth.clamp((daylight(partial) - 0.3) / 0.55, 0.0, 1.0);
         return (float) (k * k * (3.0 - 2.0 * k));
     }
 
@@ -89,10 +103,10 @@ final class RocheStones implements RocheChunk.Out {
         void draw(RocheStones out);
     }
 
-    /** Draws a frame's boulders and fire, and leaves the render state as the game had it. */
-    static void draw(RenderLevelStageEvent event, ClientLevel level, float partial, Scene scene) {
+    /** Draws a frame's boulders and fire, in a pass of its own on the main target (as {@code CometRenderer}'s light, just before it). */
+    static void draw(LevelRenderContext frame, ClientLevel level, float partial, Scene scene) {
         try {
-            RocheStones out = new RocheStones(event, level, partial);
+            RocheStones out = new RocheStones(frame, level, partial);
             scene.draw(out);
             out.upload();
         } catch (RuntimeException failed) {
@@ -102,35 +116,34 @@ final class RocheStones implements RocheChunk.Out {
     }
 
     private void upload() {
-        MeshData stones = this.solid.build();
-        MeshData fire = this.cover.build();
-        if (stones == null && fire == null) {
+        // (both before the pass opens: nothing may be uploaded inside one)
+        boolean stones = SOLID_MESH.upload(this.solid.build());
+        boolean fire = COVER_MESH.upload(this.cover.build());
+        if (!stones && !fire) {
             return;
         }
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableCull();
-        try {
-            if (stones != null) {
-                RenderSystem.disableBlend();
-                RenderSystem.depthMask(true);
-                BufferUploader.drawWithShader(stones);
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(),
+            new Vector4f(1.0F, 1.0F, 1.0F, 1.0F));
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "SA-03A Roche boulders",
+            target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            if (stones) {
+                pass.setPipeline(RenderSystem.getCompiledPipeline(HalleyPipelines.STONES));
+                SOLID_MESH.draw(pass);
             }
-            if (fire != null) {
-                RenderSystem.enableBlend();
-                // (the alpha apart, as the game does: with Fabulous graphics this is drawn into a layer laid over the world by it)
-                RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-                RenderSystem.depthMask(false);
-                BufferUploader.drawWithShader(fire);
+            if (fire) {
+                pass.setPipeline(RenderSystem.getCompiledPipeline(HalleyPipelines.STONES_FIRE));
+                COVER_MESH.draw(pass);
             }
-        } finally {
-            RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableBlend();
         }
+    }
+
+    /** Leaving a world: the GPU buffers go (they come back with the next strike). */
+    static void release() {
+        SOLID_MESH.close();
+        COVER_MESH.close();
     }
 
     // ---- Boulders. ---------------------------------------------------------------------------------------------------

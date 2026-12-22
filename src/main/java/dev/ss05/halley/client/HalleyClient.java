@@ -85,10 +85,14 @@ public final class HalleyClient implements ClientModInitializer {
             ProximaCmeFx.tickAfter();
         });
         // once every mod's client has started, The Shooting Star's effect handling is in place to be hooked
-        ClientLifecycleEvents.CLIENT_STARTED.register(client -> StarBridge.installClient());
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            StarBridge.installClient();
+            RocheCosmos.prepare();
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             HalleyClientConfig.SPEC.load();
             ProximaCosmos.preload();
+            RocheCosmos.preload();
             // the folder for players' own music (with its README), there to find once a world has been joined
             StrikeMusic.ensureFolder();
         });

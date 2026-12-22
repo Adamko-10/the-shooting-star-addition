@@ -1,5 +1,6 @@
 package dev.ss05.halley.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
@@ -56,6 +57,16 @@ public final class HalleyPipelines {
     public static final RenderPipeline MOON_BLEND = moon("moon_blend", BLEND, false);
     /** The seams' extra glow and heat shell, additive, depth-tested but not written (they ride on the base). */
     public static final RenderPipeline MOON_EMISSIVE = moon("moon_emissive", ADD, false);
+    /**
+     * Added light by its alpha too (main's SRC_ALPHA, ONE), for the sky's things whose pictures are plain white with their shape in the alpha
+     * (Roche's pieces and flash, JuMBO's mark) or whose corners fade by it: {@link #MOON_EMISSIVE} adds the whole square.
+     */
+    public static final RenderPipeline SKY_LIGHT = moon("sky_light",
+        new ColorTargetState(Optional.of(BlendFunction.LIGHTNING), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR), false);
+    /** Roche's boulders (client/roche/RocheStones): solid, plain vertex colours, hiding what is behind them. */
+    public static final RenderPipeline STONES = stones("stones", OPAQUE, true);
+    /** The fire round them: laid over what is behind it, writing no depth. */
+    public static final RenderPipeline STONES_FIRE = stones("stones_fire", BLEND, false);
 
     /** The sky's values for the frame (HalleySky in halley_sky.fsh). */
     public static final BindGroupLayout SKY_UNIFORMS = BindGroupLayout.builder().withUniform("HalleySky", UniformType.UNIFORM_BUFFER).build();
@@ -75,10 +86,17 @@ public final class HalleyPipelines {
     private static final ColorTargetState PROXIMA_DARKEN = new ColorTargetState(
         Optional.of(new BlendFunction(BlendFactor.ZERO, BlendFactor.SRC_COLOR)), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
 
-    /** Proxima / CME space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit][blend: 0..7][topology: 0=QUADS, 1=TRIANGLES]. */
-    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[3][8][2];
-    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit"};
-    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit"};
+    /** SA-03A Roche's own space shader: what ProximaScene has, and the ice world's and the ring's own values. */
+    private static final BindGroupLayout ROCHE_UNIFORMS = BindGroupLayout.builder()
+        .withUniform("RocheScene", UniformType.UNIFORM_BUFFER).build();
+
+    /**
+     * Proxima / CME / Roche space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit, 3=roche_space][blend: 0..7]
+     * [topology: 0=QUADS, 1=TRIANGLES].
+     */
+    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[4][8][2];
+    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit", "core/roche_space"};
+    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit", "roche_space"};
 
     public static RenderPipeline proxima(int blend, PrimitiveTopology topology) {
         return proxima(0, blend, topology);
@@ -98,9 +116,11 @@ public final class HalleyPipelines {
                 .withVertexShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withFragmentShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                .withBindGroupLayout(PROXIMA_UNIFORMS);
+                .withBindGroupLayout(kind == 3 ? ROCHE_UNIFORMS : PROXIMA_UNIFORMS);
             if (kind == 0) {
                 b.withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1);
+            } else if (kind == 3) {
+                b.withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2);
             }
             PROXIMA[kind][blend][shape] = b
                 .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL)
@@ -111,6 +131,31 @@ public final class HalleyPipelines {
                 .build();
         }
         return PROXIMA[kind][blend][shape];
+    }
+
+    /** The game's own answer for a shader that did not compile is to try again at every draw: asked once, and again after a world is left. */
+    private static Boolean rocheCompiles;
+
+    /** Whether Roche's own space shader compiled: its film goes without the plates and the ring's disc if not. */
+    public static boolean rocheCompiles() {
+        if (rocheCompiles == null) {
+            Throwable why = null;
+            try {
+                rocheCompiles = RenderSystem.getCompiledPipelineNullable(proxima(3, 0, PrimitiveTopology.TRIANGLES)) != null;
+            } catch (RuntimeException failed) {
+                rocheCompiles = false;
+                why = failed;
+            }
+            if (!rocheCompiles) {
+                HalleyAddon.LOG.error("SA-03A Roche's space shader didn't compile, so its film goes without the plates and the ring's disc", why);
+            }
+        }
+        return rocheCompiles;
+    }
+
+    /** Leaving a world. */
+    public static void tryAgain() {
+        rocheCompiles = null;
     }
 
     /** Proxima CME heavens pipelines: [blend: 0=opaque, 1=add, 2=translucent, 3=add no depth, 4=translucent no depth][topology]. */
@@ -159,6 +204,23 @@ public final class HalleyPipelines {
             b.withShaderDefine("BAKE");
         }
         return b.build();
+    }
+
+    /** Triangles in the game's own plain vertex colours. */
+    private static RenderPipeline stones(String name, ColorTargetState target, boolean write) {
+        return RenderPipeline.builder()
+            .withLocation(HalleyAddon.id("pipeline/roche_" + name))
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withColorTargetState(target)
+            .withDepthStencilState(Optional.of(write ? TEST_AND_WRITE : TEST_ONLY))
+            .withCull(false)
+            .build();
     }
 
     private static RenderPipeline moon(String name, ColorTargetState target, boolean write) {

@@ -149,7 +149,7 @@ public final class RocheHud {
     }
 
     /** Over everything else of the film's overlay, its captions and cards too: the last shot's fade to black, as JuMBO's. */
-    public static void last(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
+    public static void last(GuiGraphicsExtractor g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         if (Float.isNaN(ct)) {
             return;

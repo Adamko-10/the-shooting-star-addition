@@ -265,7 +265,7 @@ public final class JumboSky {
                 target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
-            pass.setPipeline(RenderSystem.getCompiledPipeline(add ? HalleyPipelines.MOON_EMISSIVE : HalleyPipelines.MOON_BLEND));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(add ? HalleyPipelines.SKY_LIGHT : HalleyPipelines.MOON_BLEND));
             pass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
             SKY_MESH.draw(pass);
         }

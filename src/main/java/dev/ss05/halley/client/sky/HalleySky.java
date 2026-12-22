@@ -21,6 +21,9 @@ import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.render.BakedTexture;
 import dev.ss05.halley.client.render.HalleyPipelines;
 import dev.ss05.halley.client.render.ShaderPacks;
+import dev.ss05.halley.client.roche.RocheBurst;
+import dev.ss05.halley.client.roche.RocheFx;
+import dev.ss05.halley.client.roche.RocheRings;
 import java.nio.ByteBuffer;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -485,24 +488,45 @@ public final class HalleySky {
      */
     public static void addLayers(EnvironmentAttributeSystem.Builder layers) {
         layers.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR, (value, tick) -> {
-            float out = value;
+            // Roche's ring at night: a little of its light on the land (a quarter is the game's darkest night, 1 its day)
+            ClientLevel level = Minecraft.getInstance().level;
+            float ring = level != null && value < 0.99F ? RocheRings.glow(level, 0.0F) : 0.0F;
+            float out = ring > 0.0F ? value + 0.07F * ring * Mth.clamp((1.0F - value) / 0.8F, 0.0F, 1.0F) : value;
             float dark = darkLand();
             if (dark > 0.0F) {
                 out = Mth.lerp(dark, out, Math.min(out, NIGHT_LIGHT));
             }
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level != null) {
-                float shade = dev.ss05.halley.client.roche.RocheRings.shade(mc.level, 0.0F);
-                if (shade > 0.0F) {
-                    out *= 1.0F - shade;
-                }
+            // Roche's ring: the land in its shadow while the sun is behind it (as dark as on the main version)
+            float shade = ringShade();
+            if (shade > 0.0F) {
+                out *= 1.0F - 0.55F * shade;
             }
             float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
             if (windUp > 0.0F) {
                 out *= 1.0F - windUp;
             }
+            // Roche's break-up does the opposite for half a second: cold daylight, whatever the time
+            float daylight = burstLight();
+            return daylight > 0.0F ? Mth.lerp(daylight, out, Math.max(out, 1.0F)) : out;
+        });
+        layers.addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR, (value, tick) -> {
+            Vector3f out = new Vector3f(value);
+            float shade = ringShade();
+            if (shade > 0.0F) {
+                out.mul(1.0F - 0.5F * shade, 1.0F - 0.45F * shade, 1.0F - 0.3F * shade);
+            }
+            float windUp = dev.ss05.halley.client.jumbo.JumboFx.windUpDim();
+            if (windUp > 0.0F) {
+                out.mul(1.0F - windUp);
+            }
+            float daylight = burstLight();
+            if (daylight > 0.0F) {
+                out.lerp(new Vector3f((float) RocheBurst.SKY.x, (float) RocheBurst.SKY.y, (float) RocheBurst.SKY.z), daylight);
+            }
             return out;
         });
+        // no stars in that daylight
+        layers.addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (value, tick) -> value * (1.0F - burstLight()));
         layers.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_COLOR, (value, tick) -> {
             Vector3f out = new Vector3f(value);
             float dark = darkLand();
@@ -517,6 +541,10 @@ public final class HalleySky {
             if (windUp > 0.0F) {
                 out.mul(1.0F - windUp);
             }
+            float daylight = burstLight();
+            if (daylight > 0.0F) {
+                out.lerp(new Vector3f(1.0F, 1.0F, 1.0F), daylight);
+            }
             return out;
         });
         layers.addTimeBasedLayer(EnvironmentAttributes.CLOUD_COLOR, (value, tick) -> {
@@ -530,8 +558,29 @@ public final class HalleySky {
             if (windUp > 0.0F) {
                 c.mul(1.0F - windUp);
             }
-            return c.setComponent(3, value.w());
+            float shade = ringShade();
+            if (shade > 0.0F) {
+                c.mul(1.0F - 0.45F * shade);
+            }
+            float daylight = burstLight();
+            if (daylight > 0.0F) {
+                c.lerp(new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), daylight);
+            }
+            // (with Roche's film riding down on the main piece a cloud stood right in front of it: the game draws none that are quite clear)
+            return c.setComponent(3, RocheFx.filmRides(0.0F) ? 0.0F : value.w());
         });
+    }
+
+    /** How deep the land is in the shadow of Roche's ring now. */
+    private static float ringShade() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? 0.0F : RocheRings.shade(level, 0.0F);
+    }
+
+    /** How much Roche's break-up lights this world now (0: not at all). */
+    private static float burstLight() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? 0.0F : RocheBurst.daylight(level, 0.0F);
     }
 
     /** How far the land's daylight is turned down under the dark sky. */

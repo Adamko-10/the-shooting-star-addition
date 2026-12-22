@@ -1,31 +1,27 @@
 package dev.ss05.halley.client.roche;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.film.RocheShots;
 import dev.ss05.halley.client.proxima.ProximaCmeOrbit;
 import dev.ss05.halley.client.proxima.ProximaCosmos;
-import javax.annotation.Nullable;
-import net.minecraft.Util;
+import dev.ss05.halley.client.proxima.ProximaRender;
+import dev.ss05.halley.client.render.HalleyPipelines;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL30;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SA-03A Roche's film, its space shots (the approved previz, docs/2.0.0-PLAN.md): a scene of its own drawn over the
@@ -47,9 +43,9 @@ import org.lwjgl.opengl.GL30;
  * </ul>
  */
 public final class RocheCosmos {
-    private static final ResourceLocation MOON = HalleyAddon.id("textures/luna/surface.png");
+    private static final Identifier MOON = HalleyAddon.id("textures/luna/surface.png");
     /** The ice world's heights, for light on its ridges (art/make_roche_textures.js). */
-    private static final ResourceLocation RELIEF = HalleyAddon.id("textures/roche/relief.png");
+    private static final Identifier RELIEF = HalleyAddon.id("textures/roche/relief.png");
     /** Proxima's shader's lit-body material (client/proxima's proxima_space.fsh, mode 12). */
     private static final int BODY = 12;
     // Roche's own shader's materials (roche_space.fsh)
@@ -79,25 +75,31 @@ public final class RocheCosmos {
     /** The film's ring shows from here, growing round Earth both ways, and has closed just before the land sees it closed. */
     private static final int RING_SEEN = 600;
     private static final int RING_ROUND = RochePlan.RING_CLOSED - 20;
-    @Nullable
-    private static ShaderInstance shader;
-    @Nullable
-    private static VertexBuffer bodyMesh;
-    /** The texture ids given mipmaps; forgotten at every reload ({@link #setShader}). */
-    private static final int[] MIPMAPPED = {-1, -1, -1};
+    private static ProximaCosmos.@Nullable Mesh bodyMesh;
     /** Set when the scene threw: it is logged once and drawn no more this session. */
     private static boolean broken;
 
     private RocheCosmos() {
     }
 
-    /** Roche's own space shader (null until loaded, or if it failed: the film then goes without the plates and the ring's disc). */
-    public static void setShader(@Nullable ShaderInstance loaded) {
-        shader = loaded;
-        // (a reload makes the pictures anew, without their mipmaps, but under their old ids)
-        java.util.Arrays.fill(MIPMAPPED, -1);
-        // the plates' shapes take a moment to work out: now, on another thread, not in the middle of a film
+    /** The plates' shapes take a moment to work out: as the game has started, on another thread, not in the middle of a film. */
+    public static void prepare() {
         Util.backgroundExecutor().execute(RochePlates::prepare);
+    }
+
+    /** On joining a world: the ice's pictures with their mipmaps, ahead of the first cast (the land's sky draws with them too). */
+    public static void preload() {
+        ProximaRender.mipmap(RocheSky.ICE);
+        ProximaRender.mipmap(RocheSky.CRACKS);
+        ProximaRender.mipmap(RELIEF);
+    }
+
+    /** On leaving one: the GPU buffers go (they come back with the next film). */
+    public static void release() {
+        if (bodyMesh != null) {
+            bodyMesh.geometry().close();
+            bodyMesh = null;
+        }
     }
 
     /** How much of the ring has closed at film tick {@code ct}, 0 to 1: as it is drawn here, and as the film's captions say. */
@@ -140,60 +142,56 @@ public final class RocheCosmos {
     // ---- The scene, frame by frame. ---------------------------------------------------------------------------------
 
     /** From the film's overlay pass, before its captions: the space shots, over everything (only while the film shows). */
-    public static void render(GuiGraphics graphics, RocheFx fx, float partial) {
-        ShaderInstance program = ProximaCosmos.shader();
+    public static void render(GuiGraphicsExtractor graphics, RocheFx fx, float partial) {
+        ProximaRender program = ProximaCosmos.shader();
         float ct = fx.filmTime(partial);
-        if (broken || program == null || Float.isNaN(ct) || !covers(ct) || fx.filmWeight() <= 0.5F || !FilmView.shows(FilmView.ROCHE)) {
+        if (broken || Float.isNaN(ct) || !covers(ct) || fx.filmWeight() <= 0.5F || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
-        graphics.flush();
         RochePlan plan = fx.plan;
         Ring ring = ring(plan);
         Window window = Minecraft.getInstance().getWindow();
         double aspect = (double) window.getWidth() / Math.max(1, window.getHeight());
         RocheCamera.Pose cam = RocheCamera.at(plan, ring, ct, aspect);
 
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.disableCull();
         try {
-            ProximaCosmos.textures();
-            textures();
-            scene(program, shader, pass(cam, aspect, ct), cam, plan, ring, ct, RocheCamera.at(plan, ring, RochePlan.UNRAVEL, aspect).eye());
+            preload();
+            program.beginFilm(window.getWidth(), window.getHeight());
+            // (Roche's own materials, or null if their shader did not compile: the film then goes without the plates and the ring's disc)
+            ProximaRender own = HalleyPipelines.rocheCompiles() ? program : null;
+            scene(program, own, pass(program, cam, aspect, ct), cam, plan, ring, ct,
+                RocheCamera.at(plan, ring, RochePlan.UNRAVEL, aspect).eye());
+            program.present(graphics);
         } catch (RuntimeException | LinkageError failed) {
             broken = true;
             HalleyAddon.LOG.error("SA-03A Roche's space shots stopped drawing", failed);
         } finally {
             ProximaCosmos.backdropFrame(ProximaCosmos.UP, 0.0);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableCull();
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableBlend();
         }
     }
 
-    private static ProximaCosmos.Pass pass(RocheCamera.Pose cam, double aspect, double ct) {
+    private static ProximaCosmos.Pass pass(ProximaRender program, RocheCamera.Pose cam, double aspect, double ct) {
         Vec3 forward = cam.look().subtract(cam.eye()).normalize();
         Vec3 right = safe(forward.cross(cam.up()), EAST);
         Vec3 up = right.cross(forward).normalize();
-        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(cam.fov()), (float) aspect, (float) cam.near(), (float) cam.far());
+        // (26.3 draws with reversed depth: near and far change places)
+        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(cam.fov()), (float) aspect, (float) cam.far(), (float) cam.near(),
+            RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
         // (along the way it looks, not at a point: a hundred radii out the eye and a point just before it round to the same numbers)
         Matrix4f view = new Matrix4f().lookAlong((float) forward.x, (float) forward.y, (float) forward.z, (float) up.x, (float) up.y, (float) up.z)
             .translate((float) -cam.eye().x, (float) -cam.eye().y, (float) -cam.eye().z);
-        return new ProximaCosmos.Pass(view, proj, cam.eye(), right, up, (float) (ct / 20.0));
+        return new ProximaCosmos.Pass(view, program.projection(proj), cam.eye(), right, up, (float) (ct / 20.0));
     }
 
     /** {@code own}: Roche's shader, or null if it did not load; {@code atBreak}: where the camera is at the blast. */
-    private static void scene(ShaderInstance program, @Nullable ShaderInstance own, ProximaCosmos.Pass p, RocheCamera.Pose cam, RochePlan plan,
+    private static void scene(ProximaRender program, @Nullable ProximaRender own, ProximaCosmos.Pass p, RocheCamera.Pose cam, RochePlan plan,
                               Ring ring, double ct, Vec3 atBreak) {
         ProximaCosmos.backdropFrame(cam.look().subtract(cam.eye()).normalize(), cam.warp());
         ProximaCosmos.backdrop(program, p, 0.0F, 0.8F);
 
         // Earth, as in Proxima's film, turned so that Kansas lies under the spot (the CME's)
         ProximaCosmos.opaque();
-        RenderSystem.setShaderTexture(0, ProximaCosmos.EARTH_DAY);
-        RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
+        program.textures(ProximaCosmos.EARTH_DAY, ProximaCosmos.EARTH_DETAIL);
         ProximaCosmos.set(program, p, ProximaCosmos.EARTH, 1.0F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, ProximaCmeOrbit.earthMesh());
 
@@ -208,7 +206,7 @@ public final class RocheCosmos {
 
         // Earth's clouds and air over it, the ring's shadow lying on them
         ProximaCosmos.blended();
-        RenderSystem.setShaderTexture(1, ProximaCosmos.EARTH_DETAIL);
+        program.tex1 = ProximaCosmos.EARTH_DETAIL;
         ProximaCosmos.set(program, p, ProximaCosmos.CLOUDS, 0.0F, 0.0F, 0.0F, 0.0F);
         ProximaCosmos.draw(program, p, ProximaCmeOrbit.cloudMesh());
         double closed = closed(ct);
@@ -230,7 +228,7 @@ public final class RocheCosmos {
         limit(program, p, plan, ring, ct);
         jets(program, p, plan, ring, ct);
         if (own != null && ct >= RochePlates.LIFT && ct < RochePlan.UNRAVEL + 4) {
-            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
             RochePlates.sheets(b, plan, ct, p.eye());
             set(own, p, SHEET, 0.0F, 0.0F, 0.0F, 0.0F, Vec3.ZERO, ring.u, ring, 1.0);
             ProximaCosmos.draw(own, p, b);
@@ -244,7 +242,7 @@ public final class RocheCosmos {
      * breaks is {@link RochePlates}' alone; nothing else of the scene knows. Without Roche's own shader it stays one ball in
      * Proxima's old material and is gone, patch by patch, inside the flash.
      */
-    private static void iceWorld(ShaderInstance program, @Nullable ShaderInstance own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct,
+    private static void iceWorld(ProximaRender program, @Nullable ProximaRender own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct,
                                  Vec3 atBreak) {
         double s = ct - RochePlan.UNRAVEL;
         Vec3 w = body(plan, Math.min(ct, RochePlan.UNRAVEL));
@@ -262,9 +260,8 @@ public final class RocheCosmos {
             return;
         }
         ProximaCosmos.opaque();
-        RenderSystem.setShaderTexture(0, RocheSky.ICE);
-        RenderSystem.setShaderTexture(1, RocheSky.CRACKS);
-        RenderSystem.setShaderTexture(2, RELIEF);
+        own.textures(RocheSky.ICE, RocheSky.CRACKS);
+        own.tex2 = RELIEF;
         if (ct < RochePlates.LIFT) {
             ProximaCosmos.Pass here = around(p, w, RochePlan.BODY_RADIUS, toEarth, stretch);
             set(own, here, ICE, (float) glow, 0.0F, 0.0F, 0.0F, Vec3.ZERO, toEarth, ring, 1.0);
@@ -278,7 +275,7 @@ public final class RocheCosmos {
             ProximaCosmos.draw(own, here, bodyMesh());
         }
         RochePlates.place(plan, ring, ct, p.eye(), atBreak);
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.TRIANGLES);
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.TRIANGLES);
         RochePlates.plates(b, p.eye(), s > 0.0);
         set(own, p, PLATE, (float) glow, (float) (0.30 * smooth(s / 40.0)), (float) RochePlates.light(ct), 0.0F, w, toEarth, ring,
             RochePlan.BODY_RADIUS);
@@ -292,7 +289,7 @@ public final class RocheCosmos {
      * lit by the Sun, dark in Earth's shadow. Every seventh slips off the side facing Earth before the blast, the rest are
      * thrown by it; all are carried round Earth to their places on the ring, those going farthest last.
      */
-    private static void chunks(ShaderInstance program, @Nullable ShaderInstance own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
+    private static void chunks(ProximaRender program, @Nullable ProximaRender own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
         if (ct < RochePlates.LIFT) {
             return;
         }
@@ -302,7 +299,7 @@ public final class RocheCosmos {
         double least = RochePlates.least(ct);
         double after = Math.max(0.0, ct - RochePlan.UNRAVEL);
         double height = height(ct);
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.TRIANGLES);
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.TRIANGLES);
         Faces faces = new Faces(b, p.eye());
         Quaternionf turn = new Quaternionf();
         for (int i = 0; i < CHUNKS; i++) {
@@ -409,12 +406,12 @@ public final class RocheCosmos {
     }
 
     /** The dust between the pieces: small faint lights, thrown and carried round as they are; none in front of the globe. */
-    private static void dust(ShaderInstance program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
+    private static void dust(ProximaRender program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
         if (ct < RochePlan.UNRAVEL) {
             return;
         }
         double height = height(ct);
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
         for (int i = CHUNKS; i < CHUNKS + DUST; i++) {
             float u0 = plan.noise(i, 41, 7);
             float u1 = plan.noise(i, 43, 9);
@@ -457,8 +454,8 @@ public final class RocheCosmos {
     // ---- The ring, the limit, the jets, the blast. ------------------------------------------------------------------
 
     /** The ring itself: a flat disc of ice in bands round Earth, closing both ways from where the world broke. */
-    private static void disc(ShaderInstance program, @Nullable ShaderInstance own, ProximaCosmos.Pass p, Ring ring, double closed, double thick) {
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+    private static void disc(ProximaRender program, @Nullable ProximaRender own, ProximaCosmos.Pass p, Ring ring, double closed, double thick) {
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
         if (own == null) {
             // Roche's shader did not load: two faint bands, as it was drawn before it had one
             Vec3[] circle = ProximaCosmos.circle(Vec3.ZERO, ring.u, ring.v, ring.radius, 192);
@@ -483,7 +480,7 @@ public final class RocheCosmos {
     }
 
     /** The Roche limit, drawn round Earth while the world comes up to it: as its edge touches the line, it turns red from there round. */
-    private static void limit(ShaderInstance program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
+    private static void limit(ProximaRender program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
         double shown = smooth((ct - RocheShots.FILM_LINE + 10.0) / 24.0) * (1.0 - smooth((ct - RocheShots.FILM_STRETCH) / 24.0));
         if (shown <= 0.002) {
             return;
@@ -496,7 +493,7 @@ public final class RocheCosmos {
             double width = layer == 0 ? 0.05 : layer == 1 ? 0.035 : 0.24;
             boolean soft = layer == 2;
             double bright = layer == 0 ? 1.0 : layer == 1 ? 0.55 : 0.4;
-            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
             if (red < Math.PI - 1.0E-3) {
                 ProximaCosmos.band(b, p, arc(ring, touch + red, touch + Math.PI * 2.0 - red), width, soft ? 0x3F8FD8 : 0x9FD8FF,
                     (float) (shown * bright), 1.0);
@@ -511,7 +508,7 @@ public final class RocheCosmos {
         // the touch itself, and the two sparks that run round from it
         if (ct >= TOUCH) {
             float spark = (float) (0.8 * (1.0 - smooth((ct - TOUCH - 30.0) / 14.0)));
-            BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+            BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
             ProximaCosmos.glow(b, p, ring.at(touch, RochePlan.LIMIT_RADII, 0.0), 0.9, 0xFF8A70, (float) (0.8 * Math.exp(-(ct - TOUCH) / 12.0)));
             ProximaCosmos.glow(b, p, ring.at(touch - red, RochePlan.LIMIT_RADII, 0.0), 0.34, 0xFFC0B0, spark);
             ProximaCosmos.glow(b, p, ring.at(touch + red, RochePlan.LIMIT_RADII, 0.0), 0.34, 0xFFC0B0, spark);
@@ -531,7 +528,7 @@ public final class RocheCosmos {
     }
 
     /** Jets of vapour standing off its near side, bending toward Earth: three soft bands each, widening, fading to nothing, flickering. */
-    private static void jets(ShaderInstance program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
+    private static void jets(ProximaRender program, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
         if (ct < RochePlan.GEYSERS || ct > RochePlan.UNRAVEL + 6) {
             return;
         }
@@ -539,7 +536,7 @@ public final class RocheCosmos {
         Vec3 toEarth = w.scale(-1.0).normalize();
         Vec3 side = safe(toEarth.cross(ring.n), EAST);
         double r = RochePlan.BODY_RADIUS;
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
         for (int j = 0; j < 7; j++) {
             double grow = smooth((ct - RochePlan.GEYSERS - j * 18.0) / 25.0) * (1.0 - smooth((ct - RochePlan.UNRAVEL) / 6.0));
             if (grow <= 0.01) {
@@ -588,7 +585,7 @@ public final class RocheCosmos {
      * RochePlan.BURST_SCALE times as wide (so the shell also races out that much faster), fading longer (burstFlash), a little
      * brighter, with sparks. These sizes are his: they did not change on 2026-12-22.
      */
-    private static void blast(ShaderInstance program, @Nullable ShaderInstance own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
+    private static void blast(ProximaRender program, @Nullable ProximaRender own, ProximaCosmos.Pass p, RochePlan plan, Ring ring, double ct) {
         Vec3 w = body(plan, Math.min(ct, RochePlan.UNRAVEL));
         double open = own == null ? 0.0 : smooth((ct - RochePlates.LIFT) / (double) (RochePlates.BREATH - RochePlates.LIFT))
             * (1.0 - smooth((ct - RochePlan.UNRAVEL) / 4.0));
@@ -599,7 +596,7 @@ public final class RocheCosmos {
         double big = RochePlan.burstGain(1.0);
         double s = Math.max(0.0, ct - RochePlan.UNRAVEL);
         double r = RochePlan.BODY_RADIUS;
-        BufferBuilder b = ProximaCosmos.begin(VertexFormat.Mode.QUADS);
+        BufferBuilder b = ProximaCosmos.begin(PrimitiveTopology.QUADS);
         if (open > 0.0) {
             float light = (float) (open * Math.min(1.0, RochePlates.core(Math.min(ct, RochePlan.UNRAVEL)) * 0.32));
             ProximaCosmos.glow(b, p, w.add(w.normalize().scale(-r * 0.55)), r * 4.2, 0x3F9CFF, light);
@@ -651,7 +648,7 @@ public final class RocheCosmos {
 
     // ---- Helpers. ---------------------------------------------------------------------------------------------------
 
-    private static VertexBuffer bodyMesh() {
+    private static ProximaCosmos.Mesh bodyMesh() {
         if (bodyMesh == null) {
             bodyMesh = ProximaCosmos.upload(ProximaCosmos.sphere(1.0, 96, 192, 0.0));
         }
@@ -659,14 +656,15 @@ public final class RocheCosmos {
     }
 
     /** What Roche's own shader is told; {@code core}: the light inside, {@code axis}: from the ice world toward Earth, {@code size}: see there. */
-    private static void set(ShaderInstance own, ProximaCosmos.Pass p, int mode, float a, float b, float c, float d, Vec3 core, Vec3 axis, Ring ring,
+    private static void set(ProximaRender own, ProximaCosmos.Pass p, int mode, float a, float b, float c, float d, Vec3 core, Vec3 axis, Ring ring,
                             double size) {
+        // (one renderer for both shaders here: ProximaCosmos.set turns it back to Proxima's, so Roche's comes after it)
         ProximaCosmos.set(own, p, mode, a, b, c, d);
-        own.safeGetUniform("Core").set((float) core.x, (float) core.y, (float) core.z);
-        own.safeGetUniform("Axis").set((float) axis.x, (float) axis.y, (float) axis.z);
-        own.safeGetUniform("RingU").set((float) ring.u.x, (float) ring.u.y, (float) ring.u.z);
-        own.safeGetUniform("RingV").set((float) ring.v.x, (float) ring.v.y, (float) ring.v.z);
-        own.safeGetUniform("Size").set((float) size);
+        own.kind = ProximaRender.KIND_ROCHE;
+        own.core.set((float) core.x, (float) core.y, (float) core.z, (float) size);
+        own.axis = axis;
+        own.ringU = ring.u;
+        own.ringV = ring.v;
     }
 
     /**
@@ -692,37 +690,19 @@ public final class RocheCosmos {
     }
 
     /** A lit body in Proxima's mode-12 material: the Moon, and the ice world too if Roche's own shader did not load. */
-    private static void drawBody(ShaderInstance program, ProximaCosmos.Pass p, Vec3 centre, double radius, @Nullable Vec3 axis,
-                                 double stretch, ResourceLocation surface, ResourceLocation glow, float glowGain, float intact, float rim,
+    private static void drawBody(ProximaRender program, ProximaCosmos.Pass p, Vec3 centre, double radius, @Nullable Vec3 axis,
+                                 double stretch, Identifier surface, Identifier glow, float glowGain, float intact, float rim,
                                  float seams) {
         ProximaCosmos.Pass here = around(p, centre, radius, axis, stretch);
         ProximaCosmos.opaque();
-        RenderSystem.setShaderTexture(0, surface);
-        RenderSystem.setShaderTexture(1, glow);
+        program.textures(surface, glow);
         ProximaCosmos.set(program, here, BODY, glowGain, intact, rim, seams);
-        ProximaCosmos.draw(program, here, bodyMesh());
-    }
-
-    /** The ice world's pictures, smooth close up and mipmapped from afar; the Moon's smooth. */
-    private static void textures() {
-        ResourceLocation[] images = {RocheSky.ICE, RocheSky.CRACKS, RELIEF};
-        for (int i = 0; i < images.length; i++) {
-            int id = Minecraft.getInstance().getTextureManager().getTexture(images[i]).getId();
-            RenderSystem.bindTexture(id);
-            if (MIPMAPPED[i] != id) {
-                MIPMAPPED[i] = id;
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 10);
-                // (the game allows a plain picture its largest level only: without this none of the smaller ones was ever used)
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 1000);
-                GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-            }
-            // (each frame: the sky's drawing may set its own filter on the first two)
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        program.linear = surface == MOON;
+        try {
+            ProximaCosmos.draw(program, here, bodyMesh());
+        } finally {
+            program.linear = false;
         }
-        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(MOON).getId());
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
     }
 
     private static int channel(double v) {

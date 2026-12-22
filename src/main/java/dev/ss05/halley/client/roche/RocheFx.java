@@ -9,13 +9,13 @@ import dev.ss05.halley.client.render.CometVisuals;
 import dev.ss05.halley.client.render.GlowBatch;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * SA-03A Roche on a client: what is heard and seen on the land (docs/2.0.0-PLAN.md, stage 1). The ice world, its
@@ -147,7 +147,7 @@ public final class RocheFx {
 
     /**
      * Whether this client's screen is riding down with the main piece now (its film's {@link RocheStoryboard#RIDE}): that piece hangs
-     * over the cloud layer, and a cloud stood right in front of it, so none are drawn for this second (compat/mixin/LevelRendererCloudMixin).
+     * over the cloud layer, and a cloud stood right in front of it, so none are drawn for this second (client/sky/HalleySky.addLayers: with clear clouds the game skips them).
      * They go and come back under the white that hides the shot's two cuts.
      */
     public static boolean filmRides(float partial) {
@@ -220,9 +220,9 @@ public final class RocheFx {
     // ---- Frame by frame. -------------------------------------------------------------------------------------------
 
     /** Before any of the world's added light is drawn (client/render/CometRenderer): what has to cover what is behind it. */
-    public void cover(RenderLevelStageEvent event, float partial, CometVisuals.Land land) {
+    public void cover(LevelRenderContext frame, float partial, CometVisuals.Land land) {
         if (this.arrival.here()) {
-            this.rain.cover(event, partial, land);
+            this.rain.cover(frame, partial, land);
         }
     }
 

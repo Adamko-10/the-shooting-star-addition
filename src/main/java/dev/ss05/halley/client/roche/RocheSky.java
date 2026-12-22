@@ -1,32 +1,47 @@
 package dev.ss05.halley.client.roche;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.client.FilmView;
 import dev.ss05.halley.client.HalleyClientConfig;
+import dev.ss05.halley.client.proxima.ProximaRender;
+import dev.ss05.halley.client.render.DynamicMesh;
+import dev.ss05.halley.client.render.HalleyPipelines;
 import dev.ss05.halley.client.render.ShaderPacks;
-import dev.ss05.halley.client.render.SkyPass;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SA-03A Roche in the land's sky, for everyone in its world (docs/2.0.0-PLAN.md): the ice world as a cold bright star that
@@ -35,24 +50,20 @@ import org.lwjgl.opengl.GL11;
  * of bright pieces that arcs across the sky and closes into a ring from horizon to horizon ({@link RocheRingBand}, with the
  * pieces on it). Where it is and how big comes from {@link RochePlan} (the previz's orbit hung in the land's sky).
  *
- * <p>Drawn inside the game's own sky drawing (compat/mixin/LevelRendererSkyMixin, where the stars are drawn), with the
- * game's textured sky shader: so it is behind the clouds and the land with or without a shader pack (a pack swaps in
- * its own sky program and keeps it in its sky). Solid where lit, so packs keep it (one pass, no glow needed).
+ * <p>Fabric 26.3: the game draws its sky in a pass of its own that nothing of ours can be put into, so this is drawn at the end of the
+ * world's main pass ({@link #render}), just inside the far plane: the land hides it, and the game's stars lie under it. With a shader
+ * pack on it is handed to the game as plain geometry instead ({@link #submitForShaderPack}).
  */
 public final class RocheSky {
-    static final ResourceLocation ICE = HalleyAddon.id("textures/roche/ice.png");
-    static final ResourceLocation CRACKS = HalleyAddon.id("textures/roche/cracks.png");
-    private static final ResourceLocation PIECE = HalleyAddon.id("textures/roche/piece.png");
+    static final Identifier ICE = HalleyAddon.id("textures/roche/ice.png");
+    static final Identifier CRACKS = HalleyAddon.id("textures/roche/cracks.png");
+    private static final Identifier PIECE = HalleyAddon.id("textures/roche/piece.png");
     /** One soft light, 256 pixels wide: the flash, the star it is at first (art/make_roche_ring.js). */
-    private static final ResourceLocation FLASH = HalleyAddon.id("textures/roche/flash.png");
-    private static final ByteBufferBuilder BODY_BYTES = new ByteBufferBuilder(1 << 18);
-    private static final ByteBufferBuilder CRACK_BYTES = new ByteBufferBuilder(1 << 18);
-    private static final ByteBufferBuilder PIECE_BYTES = new ByteBufferBuilder(1 << 18);
-    private static final ByteBufferBuilder BAND_BYTES = new ByteBufferBuilder(1 << 17);
-    private static final ByteBufferBuilder CORE_BYTES = new ByteBufferBuilder(1 << 13);
-    private static final ByteBufferBuilder LIGHT_BYTES = new ByteBufferBuilder(1 << 14);
-    /** How far off (in blocks) the sky things are drawn: as the game's own sun and moon. */
-    private static final double SKY = 100.0;
+    private static final Identifier FLASH = HalleyAddon.id("textures/roche/flash.png");
+    private static final ByteBufferBuilder BYTES = new ByteBufferBuilder(1 << 18);
+    private static final DynamicMesh SKY_MESH = new DynamicMesh("SA-03A Roche sky");
+    /** How far off (in blocks) the sky things are drawn: just inside the far plane, so that the land hides them. */
+    private static double SKY = 100.0;
     /** Its surface while it is whole: so many quads from pole to pole and round it. */
     private static final int LAT = 28;
     private static final int LON = 56;
@@ -81,15 +92,53 @@ public final class RocheSky {
         failed = false;
     }
 
-    /**
-     * From inside the game's sky drawing; {@code pose}: the sky's camera turn. Twice a frame, and only one of the two draws:
-     * {@code starsDone} false: before the game's stars, the only place a shader pack keeps it in its sky; true: after them, so that they
-     * do not shine through the ice world and the ring (they are added light). With a JuMBO in the sky too it stays behind that, as it was.
-     */
-    public static void draw(Matrix4f pose, float partial, Camera camera, boolean starsDone) {
-        if (starsDone == (ShaderPacks.active() || !dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty())) {
-            return;
+    /** When the world is left: the GPU buffers go (they come back with the next strike). */
+    public static void release() {
+        SKY_MESH.close();
+        RocheStones.release();
+        HalleyPipelines.tryAgain();
+    }
+
+    /** Fabric's {@code LevelRenderEvents.END_MAIN}: the main pass is over and no render pass is open. */
+    public static void render(LevelRenderContext context) {
+        if (!ShaderPacks.active()) {
+            draw(context, (texture, added, fill) -> {
+                BufferBuilder b = new BufferBuilder(BYTES, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                fill.accept(new Quads((x, y, z, u, v, r, g, l, alpha) -> b.addVertex(x, y, z).setUv(u, v).setColor(r, g, l, alpha), false));
+                drawMesh(b, texture, added);
+            });
         }
+    }
+
+    /**
+     * Fabric's {@code LevelRenderEvents.COLLECT_SUBMITS}, while a shader pack is on: the same, handed to Minecraft as geometry of its own
+     * kinds, which the pack then draws with its programs (what covers as a beacon's beam, light as glowing eyes).
+     */
+    public static void submitForShaderPack(LevelRenderContext context) {
+        if (ShaderPacks.active()) {
+            // (each in an order of its own: within one, the game keeps its kinds of geometry in no order at all)
+            int[] order = {0};
+            draw(context, (texture, added, fill) -> context.submitNodeCollector().order(order[0]++).submitCustomGeometry(context.poseStack(),
+                added ? RenderTypes.eyes(texture) : RenderTypes.beaconBeam(texture, true), (pose, out) -> fill.accept(new Quads((x, y, z, u, v, r, g, l, alpha) -> {
+                    VertexConsumer corner = out.addVertex(pose, x, y, z).setColor(r, g, l, alpha).setUv(u, v);
+                    if (added) {
+                        corner.setOverlay(OverlayTexture.NO_OVERLAY);
+                    }
+                    corner.setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
+                }, true))));
+        }
+    }
+
+    /** Where a layer of the sky goes: its picture, whether it is light added or covers what is behind it, and what fills it. */
+    private interface Layers {
+        void layer(Identifier texture, boolean added, Consumer<VertexConsumer> fill);
+    }
+
+    /**
+     * A frame's ice worlds and rings, layer by layer from the back. (What fills a layer may be asked for only later in the frame, with a
+     * shader pack, so it is given its numbers here: {@link #cap} is set again as it runs.)
+     */
+    private static void draw(LevelRenderContext context, Layers out) {
         if (failed || RocheFx.active().isEmpty() && !RocheRings.any() || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
@@ -97,26 +146,20 @@ public final class RocheSky {
         if (level == null) {
             return;
         }
-        float fogStart = RenderSystem.getShaderFogStart();
-        float[] colour = RenderSystem.getShaderColor().clone();
-        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.depthMask(false);
-        RenderSystem.disableCull();
-        boolean root = ShaderPacks.active();
+        float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        SKY = Math.max(100.0, context.levelState().cameraRenderState.depthFar * 0.85);
         try {
-            // the Sun's way from the land (the game turns its sky round the x axis with the time of day)
-            double a = level.getTimeOfDay(partial) * Math.PI * 2.0;
-            Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+            Vec3 sun = sun(camera, partial);
             // how much of a day sky is behind it: by day its dark side is sky
             double day = Mth.clamp((sun.y + 0.15) / 0.35, 0.0, 1.0);
-            Vector3f left = camera.getLeftVector();
-            Vector3f up = camera.getUpVector();
+            Vector3f left = new Vector3f(camera.leftVector());
+            Vector3f up = new Vector3f(camera.upVector());
             double rain = level.getRainLevel(partial);
-            // its own small maps are filtered smoothly here too (they were only once a film had asked for it)
+            // its own small maps are filtered smoothly here too (loaded so as the world was joined: RocheCosmos.preload)
             if (!RocheFx.active().isEmpty()) {
-                smooth(ICE);
-                smooth(CRACKS);
+                ProximaRender.mipmap(ICE);
+                ProximaRender.mipmap(CRACKS);
             }
             for (RocheFx fx : RocheFx.active()) {
                 if (fx.finished(partial) || !fx.arrival.here()) {
@@ -126,64 +169,196 @@ public final class RocheSky {
                 double t = fx.time(partial);
                 // megalophobia mode, eased in as the film ends (the films show everything at its size)
                 double small = HalleyClientConfig.megalophobia() ? 1.0 - Mth.clamp(fx.filmWeight(), 0.0F, 1.0F) : 0.0;
-                cap = small > 0.5 ? Math.toRadians(5.0) : Math.PI;
-                BufferBuilder body = new BufferBuilder(BODY_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                BufferBuilder cracks = new BufferBuilder(CRACK_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                BufferBuilder light = new BufferBuilder(LIGHT_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                double widest = small > 0.5 ? Math.toRadians(5.0) : Math.PI;
                 // (its own flash turns the night behind it to day for a moment: then it is lit as by day)
                 double lit = Math.max(day, RocheBurst.daylight(level, partial));
-                Vec3 air = lit > 0.0 && t < RochePlan.GONE ? level.getSkyColor(camera.getPosition(), partial) : Vec3.ZERO;
-                body(plan, t, sun, lit, air, new SkyPass.Sky(body, pose, root), new SkyPass.Sky(cracks, pose, root));
-                star(plan, t, day, new SkyPass.Sky(light, pose, root));
-                jets(plan, t, day, new SkyPass.Sky(light, pose, root));
-                if (fx.arrival.seen(RochePlan.UNRAVEL)) {
-                    flash(plan, t, new SkyPass.Sky(light, pose, root));
-                }
+                Vector3fc sky = camera.attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partial);
+                Vec3 air = lit > 0.0 && t < RochePlan.GONE
+                    ? new Vec3(sky.x(), sky.y(), sky.z()) : Vec3.ZERO;
                 if (t >= LIFT && t < RochePlan.UNRAVEL + 8) {
-                    BufferBuilder core = new BufferBuilder(CORE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-                    core(plan, t, lit, new SkyPass.Sky(core, pose, root));
-                    SkyPass.drawMesh(core, FLASH, false);
+                    layer(out, widest, FLASH, false, b -> core(plan, t, lit, b));
                 }
-                SkyPass.drawMesh(body, ICE, false);
-                SkyPass.drawMesh(cracks, CRACKS, true);
+                layer(out, widest, ICE, false, b -> body(plan, t, sun, lit, air, b, null));
+                layer(out, widest, CRACKS, true, b -> body(plan, t, sun, lit, air, null, b));
                 // once its ring is handed over it is drawn from RocheRings (below), as those are: rain hides it bit by bit until then
                 if (!fx.ringKept && !RocheRings.cleared(plan)) {
                     double settled = smooth((t - 1100.0) / 280.0);
-                    ring(plan, t, new RocheRingBand.Look(sun, day, 0.0, (float) (1.0 - rain * settled), small,
-                        RocheRings.drift(plan, level, partial), settled, level.getGameTime() + partial), left, up, pose, root,
+                    ring(out, widest, plan, t, new RocheRingBand.Look(sun, day, 0.0, (float) (1.0 - rain * settled), small,
+                        RocheRings.drift(plan, level, partial), settled, level.getGameTime() + partial), left, up,
                         fx.arrival.seen(RochePlan.UNRAVEL));
                 }
-                SkyPass.drawMesh(light, FLASH, true);
+                boolean flash = fx.arrival.seen(RochePlan.UNRAVEL);
+                layer(out, widest, FLASH, true, b -> {
+                    star(plan, t, day, b);
+                    jets(plan, t, day, b);
+                    if (flash) {
+                        flash(plan, t, b);
+                    }
+                });
             }
             // the rings left after their strikes: thinning from the inner edge, fading at the end
             double now = level.getGameTime() + partial;
-            cap = HalleyClientConfig.megalophobia() ? Math.toRadians(5.0) : Math.PI;
+            double widest = HalleyClientConfig.megalophobia() ? Math.toRadians(5.0) : Math.PI;
             for (RocheRings.Ring ring : RocheRings.active(level)) {
                 if (RocheRings.drawnByStrike(ring, partial)) {
                     continue;
                 }
                 double thin = ring.thin((long) now);
                 float keep = (float) ((1.0 - smooth((thin - 0.85) / 0.15)) * ring.shown(now) * (1.0 - rain));
-                ring(ring.plan(), RochePlan.RING_KEPT, new RocheRingBand.Look(sun, day, thin * 0.9, keep,
-                    HalleyClientConfig.megalophobia() ? 1.0 : 0.0, RocheRings.drift(ring.plan(), level, partial), 1.0, now), left, up, pose, root, false);
+                ring(out, widest, ring.plan(), RochePlan.RING_KEPT, new RocheRingBand.Look(sun, day, thin * 0.9, keep,
+                    HalleyClientConfig.megalophobia() ? 1.0 : 0.0, RocheRings.drift(ring.plan(), level, partial), 1.0, now), left, up, false);
             }
         } catch (RuntimeException | LinkageError broken) {
+            fail(broken);
+        }
+    }
+
+    private static void layer(Layers out, double widest, Identifier texture, boolean added, Consumer<VertexConsumer> fill) {
+        out.layer(texture, added, b -> {
+            cap = widest;
+            try {
+                fill.accept(b);
+            } catch (RuntimeException | LinkageError broken) {
+                fail(broken);
+            }
+        });
+    }
+
+    private static void fail(Throwable broken) {
+        if (!failed) {
             failed = true;
             HalleyAddon.LOG.error("SA-03A Roche's ice world stopped drawing in the sky", broken);
-        } finally {
-            // as the game left it for its stars, drawn next (added light; it writes no depth in its sky)
-            RenderSystem.enableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
-            if (starsDone) {
-                // or, after them, as it is for its dark disc under the horizon, drawn next
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.disableBlend();
+        }
+    }
+
+    /** The Sun's way from the land (the game turns its sky round the x axis with the time of day). */
+    static Vec3 sun(Camera camera, float partial) {
+        double a = camera.attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
+        return new Vec3(-Math.sin(a), Math.cos(a), 0.0);
+    }
+
+    private static void drawMesh(BufferBuilder b, Identifier image, boolean added) {
+        if (!SKY_MESH.upload(b.build())) {
+            return;
+        }
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(image);
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(),
+            new Vector4f(1.0F, 1.0F, 1.0F, 1.0F));
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "SA-03A Roche sky",
+                target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(added ? HalleyPipelines.SKY_LIGHT : HalleyPipelines.MOON_BLEND));
+            pass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+            SKY_MESH.draw(pass);
+        }
+    }
+
+    /**
+     * Takes the corners four at a time (position, uv, colour, in that order) and passes each quad on. One that reaches out past the far
+     * plane (the flash is wide, and flat) is pulled in whole along the line of sight: the same on the screen, and still behind all land.
+     * {@code bothSides}: passed on with both windings, for kinds of geometry that leave out what is seen from behind.
+     */
+    private static final class Quads implements VertexConsumer {
+        interface Corner {
+            void at(float x, float y, float z, float u, float v, int r, int g, int b, int a);
+        }
+
+        private final Corner out;
+        private final boolean bothSides;
+        private final double most = SKY * 1.1;
+        private final float[] at = new float[4 * 5];
+        private final int[] rgba = new int[4 * 4];
+        private float x;
+        private float y;
+        private float z;
+        private float u;
+        private float v;
+        private int n;
+
+        Quads(Corner out, boolean bothSides) {
+            this.out = out;
+            this.bothSides = bothSides;
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            this.u = u;
+            this.v = v;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int r, int g, int b, int a) {
+            int i = this.n * 5;
+            this.at[i] = this.x;
+            this.at[i + 1] = this.y;
+            this.at[i + 2] = this.z;
+            this.at[i + 3] = this.u;
+            this.at[i + 4] = this.v;
+            int c = this.n * 4;
+            this.rgba[c] = r;
+            this.rgba[c + 1] = g;
+            this.rgba[c + 2] = b;
+            this.rgba[c + 3] = a;
+            if (++this.n == 4) {
+                this.n = 0;
+                this.quad();
             }
-            RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
-            RenderSystem.setShaderFogStart(fogStart);
+            return this;
+        }
+
+        private void quad() {
+            double far = 0.0;
+            for (int i = 0; i < 20; i += 5) {
+                far = Math.max(far, Math.sqrt(this.at[i] * this.at[i] + this.at[i + 1] * this.at[i + 1] + this.at[i + 2] * this.at[i + 2]));
+            }
+            float k = far > this.most ? (float) (this.most / far) : 1.0F;
+            for (int j = 0; j < (this.bothSides ? 8 : 4); j++) {
+                int i = (j < 4 ? j : 7 - j) * 5;
+                int c = (j < 4 ? j : 7 - j) * 4;
+                this.out.at(this.at[i] * k, this.at[i + 1] * k, this.at[i + 2] * k, this.at[i + 3], this.at[i + 4], this.rgba[c], this.rgba[c + 1],
+                    this.rgba[c + 2], this.rgba[c + 3]);
+            }
+        }
+
+        @Override
+        public VertexConsumer setColor(int argb) {
+            return this.setColor(argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF, argb >>> 24);
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv3(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(float width) {
+            return this;
         }
     }
 
@@ -193,23 +368,11 @@ public final class RocheSky {
     }
 
     /** The ring at plan tick {@code t}: its band, then its pieces on it. {@code flash}: with the sparks of the break-up. */
-    private static void ring(RochePlan plan, double t, RocheRingBand.Look look, Vector3f left, Vector3f up, Matrix4f pose, boolean root,
-                             boolean flash) {
+    private static void ring(Layers out, double widest, RochePlan plan, double t, RocheRingBand.Look look, Vector3f left, Vector3f up, boolean flash) {
         if (HalleyClientConfig.rocheRingBand()) {
-            BufferBuilder band = new BufferBuilder(BAND_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            RocheRingBand.draw(plan, t, look, SKY, new SkyPass.Sky(band, pose, root));
-            SkyPass.drawMesh(band, RocheRingBand.TEXTURE, false);
+            layer(out, widest, RocheRingBand.TEXTURE, false, b -> RocheRingBand.draw(plan, t, look, SKY, b));
         }
-        BufferBuilder pieces = new BufferBuilder(PIECE_BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        pieces(plan, t, look, left, up, new SkyPass.Sky(pieces, pose, root), flash);
-        SkyPass.drawMesh(pieces, PIECE, true);
-    }
-
-    /** A picture filtered smoothly: the small ice maps show their pixels as blocks otherwise (as RocheCosmos does in the film). */
-    private static void smooth(ResourceLocation image) {
-        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(image).getId());
-        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        com.mojang.blaze3d.platform.GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        layer(out, widest, PIECE, true, b -> pieces(plan, t, look, left, up, b, flash));
     }
 
     // ---- The ice world. ----------------------------------------------------------------------------------------------
@@ -242,7 +405,8 @@ public final class RocheSky {
      * behind the flash. By day it is seen through the air: never darker than the sky ({@code air}, the sky's own colour), its
      * shadows a soft blue.
      */
-    private static void body(RochePlan plan, double t, Vec3 sun, double day, Vec3 air, VertexConsumer out, VertexConsumer glow) {
+    private static void body(RochePlan plan, double t, Vec3 sun, double day, Vec3 air, @Nullable VertexConsumer out,
+                             @Nullable VertexConsumer glow) {
         double broken = t - RochePlan.UNRAVEL;
         if (t < RochePlan.VISIBLE || broken > 26.0) {
             return;
@@ -309,9 +473,9 @@ public final class RocheSky {
         }
     }
 
-    /** What every corner of its surface needs this frame: where it is, how it is lit; {@code out} its picture, {@code glow} its cracks. */
+    /** What every corner of its surface needs this frame: where it is, how it is lit; {@code out} its picture, {@code glow} its cracks (one of the two). */
     private record Skin(Vec3 centre, Vec3 dir, Vec3 axis, double pull, double rho, Vec3 pole, Vec3 fore, Vec3 aside, Vec3 light, double[] shade,
-                        double day, double crack, double alpha, VertexConsumer out, VertexConsumer glow) {
+                        double day, double crack, double alpha, @Nullable VertexConsumer out, @Nullable VertexConsumer glow) {
         /** A point of its own frame ({@link #point}) as the sky has it now. */
         Vec3 turned(Vec3 p) {
             return new Vec3(this.pole.x * p.x + this.fore.x * p.y + this.aside.x * p.z, this.pole.y * p.x + this.fore.y * p.y + this.aside.y * p.z,
@@ -342,11 +506,13 @@ public final class RocheSky {
             double edge = 1.0 - Math.min(1.0, Math.max(0.0, -n.dot(this.dir)));
             double rim = 0.3 * edge * edge * edge;
             double sunlit = Math.sqrt(lit);
-            this.out.addVertex(x, y, z).setUv((float) u, (float) v)
-                .setColor(channel(Mth.lerp(this.day, 0.93 * night, Mth.lerp(sunlit, this.shade[0], 1.0) + rim * 0.8)),
-                    channel(Mth.lerp(this.day, 0.97 * night, Mth.lerp(sunlit, this.shade[1], 1.0) + rim * 0.95)),
-                    channel(Mth.lerp(this.day, night, Mth.lerp(sunlit, this.shade[2], 1.0) + rim)), channel(this.alpha));
-            if (this.crack > 0.01 || this.day > 0.01) {
+            if (this.out != null) {
+                this.out.addVertex(x, y, z).setUv((float) u, (float) v)
+                    .setColor(channel(Mth.lerp(this.day, 0.93 * night, Mth.lerp(sunlit, this.shade[0], 1.0) + rim * 0.8)),
+                        channel(Mth.lerp(this.day, 0.97 * night, Mth.lerp(sunlit, this.shade[1], 1.0) + rim * 0.95)),
+                        channel(Mth.lerp(this.day, night, Mth.lerp(sunlit, this.shade[2], 1.0) + rim)), channel(this.alpha));
+            }
+            if (this.glow != null && (this.crack > 0.01 || this.day > 0.01)) {
                 double g = this.crack * (0.55 + 0.45 * lit);
                 // by day there is air in front of its dark cracks too
                 double air = 0.45 * this.day * this.alpha;

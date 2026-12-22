@@ -3,7 +3,7 @@ package dev.ss05.halley.client.roche;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class RocheRingBand {
     /** Made by art/make_roche_ring.js: round the ring from left to right (it repeats), the inner edge at the top. */
-    static final ResourceLocation TEXTURE = HalleyAddon.id("textures/roche/ring.png");
+    static final Identifier TEXTURE = HalleyAddon.id("textures/roche/ring.png");
     /** How far round it is drawn each way from its highest point: a little under the horizon, for whoever stands high up. */
     static final double SPAN = Math.toRadians(106.0);
     /** How far from Earth's centre it is, in Earth radii: where the ice world broke up (RochePlan's HOLD). */

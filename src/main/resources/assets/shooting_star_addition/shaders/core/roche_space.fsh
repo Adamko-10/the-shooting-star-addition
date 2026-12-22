@@ -1,4 +1,5 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
 // SA-03A Roche's film in space (client/roche/RocheCosmos): the materials Proxima's shared space shader does not have, one
 // for each Mode. Earth, the Moon, the sky, glows and bands stay that shader's.
@@ -17,23 +18,33 @@
 uniform sampler2D Sampler0; // 0, 1: ice.png
 uniform sampler2D Sampler1; // 0, 1: cracks.png
 uniform sampler2D Sampler2; // 0, 1: relief.png
-uniform float Mode;
-uniform float Time;
-uniform vec3 CamPos;
-uniform vec3 SunDir;
-uniform vec4 Param;
-uniform vec3 Core;
-uniform vec3 Axis;  // from the ice world toward Earth
-uniform vec3 RingU;
-uniform vec3 RingV;
-uniform float Size; // 0, 1: the world's radius in this draw's units; 6: the ring's
+// Core: the light inside; Size: 0, 1: the world's radius in this draw's units; 6: the ring's; Axis: from the ice world toward Earth
+layout(std140) uniform RocheScene {
+    mat4 ModelViewMat;
+    vec4 CameraTime;
+    vec4 SunMode;
+    vec4 Param;
+    vec4 CoreSize;
+    vec4 AxisWay;
+    vec4 RingUWay;
+    vec4 RingVWay;
+};
+#define CamPos CameraTime.xyz
+#define Time CameraTime.w
+#define SunDir SunMode.xyz
+#define Mode SunMode.w
+#define Core CoreSize.xyz
+#define Size CoreSize.w
+#define Axis AxisWay.xyz
+#define RingU RingUWay.xyz
+#define RingV RingVWay.xyz
 
-in vec3 pos;
-in vec2 uv;
-in vec4 color;
-in vec3 normal;
+layout(location = 0) in vec3 pos;
+layout(location = 1) in vec2 uv;
+layout(location = 2) in vec4 color;
+layout(location = 3) in vec3 normal;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 const float PI = 3.14159265;
 

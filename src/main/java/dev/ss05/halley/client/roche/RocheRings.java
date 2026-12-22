@@ -95,7 +95,7 @@ public final class RocheRings {
 
     /**
      * How much light the rings throw on the land, 0 to 1: a soft light at night, growing as a ring closes, less as it thins, none
-     * through rain clouds (compat/mixin/ClientLevelMixin; only what is seen: monsters go by the server's own light).
+     * through rain clouds (client/sky/HalleySky's layers; only what is seen: monsters go by the server's own light).
      */
     public static float glow(ClientLevel level, float partial) {
         double most = 0.0;
@@ -254,13 +254,15 @@ public final class RocheRings {
     /**
      * How deep the land is in a ring's shadow now (0: none): once a day the sun passes behind the ring's band and the
      * daylight dims for about half a minute, flickering through the ring's gaps, less long as the ring thins (read by
-     * compat/mixin/ClientLevelMixin for the land's light, the sky and the clouds, and by {@link #fog} for the fog).
+     * client/sky/HalleySky for the land's light, the sky and the clouds, and by {@link #fogColor} for the fog).
      */
     public static float shade(ClientLevel level, float partial) {
         if (RINGS.isEmpty()) {
             return 0.0F;
         }
-        double a = Minecraft.getInstance().gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
+        // (from the level, not from the camera's probe: the land's light, the sky and the clouds ask this while that probe is working one of
+        // them out, and it can't take a second question then; the Sun moves too little in a tick to matter)
+        double a = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) * Mth.DEG_TO_RAD;
         Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
         if (sun.y <= 0.0) {
             return 0.0F;

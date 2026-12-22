@@ -5,6 +5,7 @@ import dev.ss05.halley.client.jumbo.WindParticles;
 import dev.ss05.halley.client.render.CometVisuals;
 import dev.ss05.halley.client.render.GlowBatch;
 import dev.ss05.halley.client.render.Shapes;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -14,7 +15,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * SA-03A Roche's burning pieces on a client: coming down, landing (light, ice and rock thrown up); what goes on in
@@ -298,18 +298,18 @@ final class RocheRain {
 
     /**
      * What has to cover what is behind it, drawn before any of {@link #render}'s light (which only ever adds): the solid
-     * boulders, and the fire's orange, which light alone turns white over a day sky. {@link RocheStones} sets its own render
-     * state and puts it back; with a shader pack on there is none of it.
+     * boulders, and the fire's orange, which light alone turns white over a day sky. {@link RocheStones} draws it at once,
+     * in a pass of its own; with a shader pack on there is none of it.
      */
-    void cover(RenderLevelStageEvent event, float partial, CometVisuals.Land land) {
+    void cover(LevelRenderContext frame, float partial, CometVisuals.Land land) {
         ClientLevel level = Minecraft.getInstance().level;
         float t = this.fx.time(partial);
-        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS || !RocheStones.shown() || this.beyond(event.getCamera().getPosition())) {
+        if (level == null || t < RochePlan.FAR_FROM - RochePlan.FALL_TICKS || !RocheStones.shown() || this.beyond(frame.levelState().cameraRenderState.pos)) {
             return;
         }
         float day = RocheStones.day(level, partial);
-        RocheStones.draw(event, level, partial, out -> {
-            Vec3 eye = event.getCamera().getPosition();
+        RocheStones.draw(frame, level, partial, out -> {
+            Vec3 eye = frame.levelState().cameraRenderState.pos;
             this.stones(out, eye, t, day);
             this.aftermath.floes(out, level, eye, t);
         });

@@ -21,7 +21,7 @@ public final class RocheBurst {
     private static final double FULL = 2.0;
     private static final double HALF = 10.0;
     private static final double GONE = 70.0;
-    /** The sky's colour in it (compat/mixin/ClientLevelMixin; the fog's too). */
+    /** The sky's colour in it (client/sky/HalleySky; the fog's too). */
     public static final Vec3 SKY = new Vec3(0.80, 0.90, 1.0);
     /** The ring of light crosses the sky in this many ticks (as JuMBO's). */
     private static final double RING = 50.0;
@@ -38,7 +38,7 @@ public final class RocheBurst {
 
     /**
      * How much the break-ups running in {@code level} light it now (0: none, 1: full cold daylight), for
-     * compat/mixin/ClientLevelMixin, which asks a few times a frame (the land, the sky, the clouds, the stars), and for the fog.
+     * client/sky/HalleySky, which asks a few times a frame (the land, the sky, the clouds, the stars), and for the fog.
      * One that broke up before this game came does not light anything ({@link RocheArrival#seen}).
      */
     public static float daylight(ClientLevel level, float partial) {
