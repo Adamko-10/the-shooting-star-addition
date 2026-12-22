@@ -47,7 +47,7 @@ public final class JumboCasting {
         }
         strike.letPass(player);
         player.level().getServer().getPlayerList().broadcastSystemMessage(
-            Component.literal("[SA Series] " + player.getGameProfile().name() + " let JuMBO pass. The day turns again."), false);
+            Component.literal("[SA Series] " + player.getGameProfile().name() + " repelled JuMBO. The day turns again."), false);
         return true;
     }
 

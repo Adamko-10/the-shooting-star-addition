@@ -36,6 +36,16 @@ public final class MoonStoryboard {
         default Vec3 keep(Vec3 pos, Vec3 home) {
             return pos;
         }
+
+        /** {@code pos}, lifted over the top of the land, the trees and the water of its own column if it is under it. */
+        default Vec3 above(Vec3 pos) {
+            return pos;
+        }
+
+        /** How far off this game draws land at all, in blocks (its fog closes over the last tenth of that). */
+        default double reach() {
+            return 192.0;
+        }
     }
 
     @FunctionalInterface

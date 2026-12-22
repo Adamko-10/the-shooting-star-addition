@@ -48,6 +48,9 @@ final class HarnessParams {
     /** Whether the HUD stays on in the views filmed from a fixed spot (it is hidden there by default). */
     static final boolean HUD = Boolean.parseBoolean(System.getProperty(PREFIX + ".hud", "false"));
 
+    /** "fast", "fancy" or "fabulous": the graphics mode for this run (blank: as the run's options.txt has it). */
+    static final String GRAPHICS = System.getProperty(PREFIX + ".graphics", "").trim().toUpperCase(Locale.ROOT);
+
     /** {@code dx,dy,dz,lx,ly,lz}: a fixed camera at the mark plus (dx, dy, dz) looking at the mark plus (lx, ly, lz). */
     static final String CAM = System.getProperty(PREFIX + ".cam", "");
 

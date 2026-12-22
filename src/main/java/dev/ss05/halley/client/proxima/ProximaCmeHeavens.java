@@ -451,7 +451,7 @@ public final class ProximaCmeHeavens {
         if (part == COVER_ONLY) {
             return;
         }
-        spaceAdditive();
+        additive();
         // the disc as SA-04A's (in over its 0.25 s once the mass is caught), going as the gate folds up
         double disc = ProximaCmePlan.smooth((t - at.CATCH) / 5.0) * g.open() * g.keep();
         ProximaCmeShapes.gateLight(space, f.pass(), g, seams, heat, at.gateHold(t), disc);
@@ -811,7 +811,7 @@ public final class ProximaCmeHeavens {
         double s = m.size() * k;
         ProximaCosmos.Pass p = pass(v, Vec3.ZERO);
         double phase = phase(sight.plan().at, sight.t());
-        spaceAdditive();
+        additive();
         // (after the impact its head is gone into the blast: dimmer while the rest of it runs in)
         ProximaCmeShapes.helix(space, p, c, m.way(), s, phase, m.solid() ? m.bright() : 0.6 * m.bright(), m.tail(), m.coil(), m.alpha());
         if (m.bow() > 0.01) {
@@ -1563,15 +1563,16 @@ public final class ProximaCmeHeavens {
         ProximaCosmos.opaque();
     }
 
+    /**
+     * Light added, by either shader (cme_heavens, proxima_space); onto a card it leaves the alpha alone (the alpha is what covers the sky).
+     * In the world the light's small alpha is added too, or Fabulous graphics would not show it ({@link ProximaCosmos#additive}).
+     */
     private static void additive() {
         shader.blend = 1;
         ProximaCosmos.additive();
     }
 
-    private static void spaceAdditive() {
-        ProximaCosmos.additive();
-    }
-
+    /** Laid over what is there; onto a card its colour comes out multiplied by its alpha, as the sky pass draws covers. */
     private static void blended() {
         shader.blend = 2;
         ProximaCosmos.blended();

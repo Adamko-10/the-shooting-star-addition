@@ -131,6 +131,7 @@ public final class TssLink implements StarLink {
         NetApi.toClient(JumboFissureFx.TYPE, JumboFissureFx.CODEC);
         NetApi.toClient(BaldSkyFx.TYPE, BaldSkyFx.CODEC);
         NetApi.toClient(ProximaCmeSkyFx.TYPE, ProximaCmeSkyFx.CODEC);
+        NetApi.toClient(RocheRingFx.TYPE, RocheRingFx.CODEC);
         NetApi.toServer(JumboChoiceFx.TYPE, JumboChoiceFx.CODEC);
         NetApi.receive(JumboChoiceFx.TYPE, (choice, context) -> context.server().execute(() -> {
             if (context.player() != null) {
@@ -369,6 +370,18 @@ public final class TssLink implements StarLink {
         if (NetApi.canSend(player, ProximaCmeSkyFx.TYPE)) {
             NetApi.send(player, new ProximaCmeSkyFx(world, target, seed, params, since));
         }
+    }
+
+    @Override
+    public void rocheRing(ServerPlayer player, String world, Vec3 target, long seed, int ticks, long formed) {
+        if (NetApi.canSend(player, RocheRingFx.TYPE)) {
+            NetApi.send(player, new RocheRingFx(world, target, seed, ticks, formed));
+        }
+    }
+
+    @Override
+    public void changedWorld(ServerPlayer player) {
+        Spell.forget(player);
     }
 
     @Override

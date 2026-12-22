@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The fog takes on the strike's sky at the horizon, JuMBO's dust haze / red tint, and Roche's ring shadow dim.
+ * The fog takes on the strike's sky at the horizon, JuMBO's dust haze / red tint, Roche's ring shadow dim and the daylight of its break-up.
  */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
@@ -24,6 +24,6 @@ abstract class FogRendererMixin {
         Vector4f fog = cir.getReturnValue();
         HalleySky.fogColor(fog);
         JumboFx.fogColor(fog, camera, partialTicks);
-        RocheRings.fogColor(fog, partialTicks);
+        RocheRings.fogColor(fog, camera, partialTicks);
     }
 }

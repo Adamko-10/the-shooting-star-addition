@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.DestFactor;
 import com.mojang.blaze3d.platform.SourceFactor;
 import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ss05.halley.HalleyAddon;
@@ -66,15 +67,36 @@ public final class HalleyPipelines {
     /** The heat shell over its leading face and the glow round its rim: {@code glow.png}, additive. */
     public static final RenderPipeline MOON_HEAT = moon("moon_heat", false, false);
 
+    /**
+     * Light added in the sky by a picture whose shape is in its alpha (SA-03A Roche's flash, star, jets and pieces): weighted by that alpha,
+     * as the main version's. {@link #MOON_HEAT} adds the plain colour, which drew each of 2.0.0's pieces as a little solid square.
+     */
+    public static final RenderPipeline SKY_LIGHT = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+        .withLocation(HalleyAddon.id("pipeline/roche_sky_light"))
+        .withVertexShader(HalleyAddon.id("core/halley_moon"))
+        .withFragmentShader(HalleyAddon.id("core/halley_moon"))
+        .withSampler("Sampler0")
+        .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+        .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+        .withDepthWrite(false)
+        .withCull(false)
+        .withBlend(BlendFunction.LIGHTNING)
+        .withColorWrite(true, false)
+        .build();
+    /** Roche's boulders: solid, plain vertex colours, hiding and hidden like any block of the world. */
+    public static final RenderPipeline STONES = stones("roche_stones", true);
+    /** The fire painted round them, laid over what is behind it. */
+    public static final RenderPipeline STONE_FIRE = stones("roche_stone_fire", false);
+
     /** The dome over the vanilla sky. */
     public static final RenderPipeline SKY = sky("sky", false);
     /** The dome painted onto textures for shader packs. */
     public static final RenderPipeline SKY_PAINT = sky("sky_paint", true);
 
-    /** Proxima / CME space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit][blend: 0..7][topology: 0=QUADS, 1=TRIANGLES]. */
-    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[3][8][2];
-    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit"};
-    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit"};
+    /** Proxima / CME space scene pipelines: [kind: 0=proxima_space, 1=cme_deep, 2=cme_orbit, 3=roche_space][blend: 0..7][topology: 0=QUADS, 1=TRIANGLES]. */
+    private static final RenderPipeline[][][] PROXIMA = new RenderPipeline[4][8][2];
+    private static final String[] PROXIMA_SHADER = {"core/proxima_space", "core/cme_deep", "core/cme_orbit", "core/roche_space"};
+    private static final String[] PROXIMA_NAME = {"proxima", "cme_deep", "cme_orbit", "roche_space"};
 
     public static RenderPipeline proxima(int blend, VertexFormat.Mode topology) {
         return proxima(0, blend, topology);
@@ -89,12 +111,15 @@ public final class HalleyPipelines {
                 .withVertexShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withFragmentShader(HalleyAddon.id(PROXIMA_SHADER[kind]))
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
-                .withUniform("ProximaScene", UniformType.UNIFORM_BUFFER)
+                .withUniform(kind == 3 ? "RocheScene" : "ProximaScene", UniformType.UNIFORM_BUFFER)
                 .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, topology)
                 .withDepthTestFunction(noDepth ? DepthTestFunction.NO_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withDepthWrite(blend == 0).withCull(false).withColorWrite(true, false);
-            if (kind == 0) {
+            if (kind == 0 || kind == 3) {
                 b.withSampler("Sampler0").withSampler("Sampler1");
+            }
+            if (kind == 3) {
+                b.withSampler("Sampler2");
             }
             if (blend == 1 || blend == 7) {
                 // Main's scene shader already weights its light by alpha.
@@ -111,6 +136,11 @@ public final class HalleyPipelines {
             PROXIMA[kind][blend][shape] = b.build();
         }
         return PROXIMA[kind][blend][shape];
+    }
+
+    /** Whether Roche's own space shader compiled (asked once a frame of its film; the game keeps the answer until the next reload). */
+    public static boolean rocheCompiles() {
+        return RenderSystem.getDevice().precompilePipeline(proxima(3, 0, VertexFormat.Mode.TRIANGLES)).isValid();
     }
 
     /** Proxima CME heavens pipelines: [blend: 0=opaque, 1=add, 2=translucent, 3=add no depth, 4=translucent no depth][topology]. */
@@ -184,6 +214,19 @@ public final class HalleyPipelines {
             b.withBlend(BlendFunction.ADDITIVE).withColorWrite(true, false);
         }
         return b.build();
+    }
+
+    private static RenderPipeline stones(String name, boolean solid) {
+        RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(HalleyAddon.id("pipeline/" + name))
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(solid)
+            .withCull(false)
+            .withColorWrite(true, false);
+        return (solid ? b.withoutBlend() : b.withBlend(BlendFunction.TRANSLUCENT)).build();
     }
 
     private static RenderPipeline sky(String name, boolean paint) {

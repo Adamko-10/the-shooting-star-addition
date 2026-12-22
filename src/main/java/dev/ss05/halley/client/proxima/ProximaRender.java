@@ -39,6 +39,8 @@ public final class ProximaRender implements AutoCloseable {
     public static final int KIND_PROXIMA = 0;
     public static final int KIND_CME_DEEP = 1;
     public static final int KIND_CME_ORBIT = 2;
+    /** SA-03A Roche's own materials (roche_space): a bigger block of values, a third picture. */
+    public static final int KIND_ROCHE = 3;
 
     private static final Identifier IMAGE = HalleyAddon.id("proxima_film_frame");
     private static final Identifier[] EARTH = {
@@ -46,6 +48,8 @@ public final class ProximaRender implements AutoCloseable {
     };
     // Model-view, camera/time, sun/mode, parameters: the ProximaScene shader block.
     private static final int UNIFORM_SIZE = 64 + 3 * 16;
+    // The same, then Core with Size, Axis, RingU, RingV: the RocheScene shader block.
+    private static final int ROCHE_SIZE = UNIFORM_SIZE + 4 * 16;
     public int kind;
     public int mode;
     public int blend;
@@ -53,7 +57,17 @@ public final class ProximaRender implements AutoCloseable {
     public final Vector4f params = new Vector4f();
     public Identifier tex0 = EARTH[0];
     public Identifier tex1 = EARTH[1];
+    /** Only {@link #KIND_ROCHE}'s: its third picture, and the values its shader has besides the others' (see roche_space.fsh). */
+    public Identifier tex2 = EARTH[1];
+    public Vec3 core = Vec3.ZERO;
+    public Vec3 axis = Vec3.ZERO;
+    public Vec3 ringU = Vec3.ZERO;
+    public Vec3 ringV = Vec3.ZERO;
+    public float size = 1.0F;
+    /** The first two pictures read smoothly whatever their own filter (for one draw: the Moon in Roche's film; Luna keeps its own look). */
+    public boolean linear;
     private GpuBuffer uniforms;
+    private GpuBuffer rocheUniforms;
     private PerspectiveProjectionMatrixBuffer projection;
     private Scene scene;
     private boolean world;
@@ -94,16 +108,28 @@ public final class ProximaRender implements AutoCloseable {
 
     public void draw(DynamicMesh mesh, VertexFormat.Mode topology, Matrix4f view, GpuBufferSlice proj, Vec3 eye, float time) {
         var device = RenderSystem.getDevice();
+        boolean roche = this.kind == KIND_ROCHE;
         if (this.uniforms == null || this.uniforms.isClosed()) {
             this.uniforms = device.createBuffer(() -> "SA-04 Proxima scene", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
                 UNIFORM_SIZE);
         }
+        if (roche && (this.rocheUniforms == null || this.rocheUniforms.isClosed())) {
+            this.rocheUniforms = device.createBuffer(() -> "SA-03A Roche scene", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
+                ROCHE_SIZE);
+        }
+        GpuBuffer values = roche ? this.rocheUniforms : this.uniforms;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            var data = Std140Builder.onStack(stack, UNIFORM_SIZE).putMat4f(view)
+            var block = Std140Builder.onStack(stack, roche ? ROCHE_SIZE : UNIFORM_SIZE).putMat4f(view)
                 .putVec4((float) eye.x, (float) eye.y, (float) eye.z, time)
                 .putVec4((float) this.sun.x, (float) this.sun.y, (float) this.sun.z, this.mode)
-                .putVec4(this.params).get();
-            device.createCommandEncoder().writeToBuffer(this.uniforms.slice(), data);
+                .putVec4(this.params);
+            if (roche) {
+                block.putVec4((float) this.core.x, (float) this.core.y, (float) this.core.z, this.size)
+                    .putVec4((float) this.axis.x, (float) this.axis.y, (float) this.axis.z, 0.0F)
+                    .putVec4((float) this.ringU.x, (float) this.ringU.y, (float) this.ringU.z, 0.0F)
+                    .putVec4((float) this.ringV.x, (float) this.ringV.y, (float) this.ringV.z, 0.0F);
+            }
+            device.createCommandEncoder().writeToBuffer(values.slice(), block.get());
         }
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         GpuTextureView color = this.world ? main.getColorTextureView() : this.scene.getTextureView();
@@ -112,12 +138,18 @@ public final class ProximaRender implements AutoCloseable {
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
             pass.setPipeline(HalleyPipelines.proxima(this.kind, this.blend, topology));
             pass.setUniform("Projection", proj);
-            pass.setUniform("ProximaScene", this.uniforms);
-            if (this.kind == KIND_PROXIMA) {
+            pass.setUniform(roche ? "RocheScene" : "ProximaScene", values);
+            if (this.kind == KIND_PROXIMA || roche) {
                 AbstractTexture t0 = Minecraft.getInstance().getTextureManager().getTexture(this.tex0);
                 AbstractTexture t1 = Minecraft.getInstance().getTextureManager().getTexture(this.tex1);
-                pass.bindTexture("Sampler0", t0.getTextureView(), t0.getSampler());
-                pass.bindTexture("Sampler1", t1.getTextureView(), t1.getSampler());
+                GpuSampler smooth = this.linear ? RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.REPEAT,
+                    FilterMode.LINEAR, FilterMode.LINEAR, false) : null;
+                pass.bindTexture("Sampler0", t0.getTextureView(), smooth != null ? smooth : t0.getSampler());
+                pass.bindTexture("Sampler1", t1.getTextureView(), smooth != null ? smooth : t1.getSampler());
+            }
+            if (roche) {
+                AbstractTexture t2 = Minecraft.getInstance().getTextureManager().getTexture(this.tex2);
+                pass.bindTexture("Sampler2", t2.getTextureView(), t2.getSampler());
             }
             mesh.draw(pass);
         }
@@ -149,6 +181,10 @@ public final class ProximaRender implements AutoCloseable {
         if (this.uniforms != null) {
             this.uniforms.close();
             this.uniforms = null;
+        }
+        if (this.rocheUniforms != null) {
+            this.rocheUniforms.close();
+            this.rocheUniforms = null;
         }
         if (this.projection != null) {
             this.projection.close();

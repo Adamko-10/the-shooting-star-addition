@@ -88,10 +88,12 @@ public final class CometRenderer {
                 fx.render(worldBatch, glareBatch, partial, level);
             }
         }
-        // Roche's burning pieces coming down
+        // Roche's burning pieces coming down (first what has to cover the sky and the land behind it: that is drawn at once,
+        // the light of every strike only at the end)
         for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
             if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
-                fx.render(worldBatch, glareBatch, partial);
+                fx.cover(partial, land);
+                fx.render(worldBatch, glareBatch, partial, land);
             }
         }
         // JuMBO's shockwave: the ring across the sky and the pressure wall (2.0.0)
@@ -179,7 +181,7 @@ public final class CometRenderer {
             }
             for (dev.ss05.halley.client.roche.RocheFx fx : dev.ss05.halley.client.roche.RocheFx.active()) {
                 if (!fx.finished(partial) && dev.ss05.halley.client.FilmView.shows(dev.ss05.halley.client.FilmView.ROCHE)) {
-                    fx.render(world, glare, partial);
+                    fx.render(world, glare, partial, land);
                 }
             }
             for (dev.ss05.halley.client.jumbo.JumboFx fx : dev.ss05.halley.client.jumbo.JumboFx.active()) {

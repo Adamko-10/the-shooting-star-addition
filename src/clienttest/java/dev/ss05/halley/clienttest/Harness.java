@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -133,6 +134,7 @@ public final class Harness {
                     log("skipping screen " + mc.screen.getClass().getName() + " (no human here to click through it)");
                 }
                 worldCreateRequested = true;
+                setGraphics(mc);
                 createWorld(mc);
             }
             return;
@@ -175,6 +177,7 @@ public final class Harness {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             castGameTime = mc.level.getGameTime();
+            log("graphics: " + mc.options.graphicsPreset().get() + ", particle layer (Fabulous): " + (mc.levelRenderer.getParticlesTarget() != null));
             castAndMaybeRepositionCamera(mc);
             return;
         }
@@ -272,6 +275,10 @@ public final class Harness {
         }
         done = true;
         log("done");
+        if (graphicsBefore != null) {
+            mc.options.applyGraphicsPreset(graphicsBefore);
+            mc.options.save();
+        }
         mc.stop();
     }
 
@@ -300,6 +307,19 @@ public final class Harness {
             keyPress.invoke(mc.keyboardHandler, mc.getWindow().handle(), action, new net.minecraft.client.input.KeyEvent(key, 0, 0));
         } catch (ReflectiveOperationException | RuntimeException failed) {
             log("couldn't press key " + key + ": " + failed);
+        }
+    }
+
+    /** The options' graphics mode before {@link #setGraphics} changed it, put back at the end; null: not changed. */
+    @org.jetbrains.annotations.Nullable
+    private static GraphicsPreset graphicsBefore;
+
+    /** {@link HarnessParams#GRAPHICS}, set before the world is made (the game builds Fabulous graphics' layers as a world loads). */
+    private static void setGraphics(Minecraft mc) {
+        if (!HarnessParams.GRAPHICS.isEmpty()) {
+            // 1.21.11: presets, each setting several options (Fabulous: "improved transparency")
+            graphicsBefore = mc.options.graphicsPreset().get();
+            mc.options.applyGraphicsPreset(GraphicsPreset.valueOf(HarnessParams.GRAPHICS));
         }
     }
 

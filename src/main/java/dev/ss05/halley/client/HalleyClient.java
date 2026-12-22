@@ -82,10 +82,14 @@ public final class HalleyClient implements ClientModInitializer {
             ProximaCmeFx.tickAfter();
         });
         // once every mod's client has started, The Shooting Star's effect handling is in place to be hooked
-        ClientLifecycleEvents.CLIENT_STARTED.register(client -> StarBridge.installClient());
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            StarBridge.installClient();
+            RocheCosmos.prepare();
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             HalleyClientConfig.SPEC.load();
             ProximaCosmos.preload();
+            RocheCosmos.preload();
             // the folder for players' own music (with its README), there to find once a world has been joined
             StrikeMusic.ensureFolder();
         });
@@ -114,7 +118,7 @@ public final class HalleyClient implements ClientModInitializer {
         });
         // (missing on this branch since 1.5.0: the plate never heard the server, so its switches never reached it)
         ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) ->
-            ServerSettings.received(payload.noCooldown(), payload.survival()));
+            ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths()));
         // once the server has said what it allows, tell it this player's own no-cooldown switch
         ServerSettings.onReceived = AdditionPanel::sendChoice;
     }

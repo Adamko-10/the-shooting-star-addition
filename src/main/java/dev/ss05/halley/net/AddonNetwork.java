@@ -12,7 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The addon's own two small packets (Fabric's networking): the server's no-cooldown settings to each player, and
+ * The addon's own two small packets (Fabric's networking): the server's settings to each player (no cooldown, the skills' sizes), and
  * each player's own switches back. Optional both ways, so a game without the addon on the other side still connects.
  */
 public final class AddonNetwork {
@@ -34,7 +34,8 @@ public final class AddonNetwork {
     /** Tells a player the server's settings (as they join, and whenever the config file changes). */
     public static void sendSettings(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, SettingsPayload.TYPE)) {
-            ServerPlayNetworking.send(player, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival()));
+            ServerPlayNetworking.send(player, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(),
+                Widths.local()));
         }
     }
 
