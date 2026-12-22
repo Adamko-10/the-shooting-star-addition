@@ -129,8 +129,10 @@ final class RocheScreen {
             }
             boolean heavy = this.plan.heavy(c);
             float near = this.near(c, camera);
+            // the hush is still: what the last pieces left goes with their light
+            float left = near * RocheRain.hushed(c.tick(), t);
             // (2026-12-01, his words: "more screenshake") every piece shakes the screen by how near it landed
-            screen.shake((heavy ? 1.0F : this.plan.middling(c) ? 0.65F : 0.45F) * near * (1.0F - since / 24.0F));
+            screen.shake((heavy ? 1.0F : this.plan.middling(c) ? 0.65F : 0.45F) * left * (1.0F - since / 24.0F));
             // the heavy pieces: a punchy run of impact frames each, its own, wherever they land in sight; the middling
             // ones two frames when they land near (2026-12-01, his words: "not enough cool impact frames")
             int[] run = this.frames(c);
@@ -139,8 +141,8 @@ final class RocheScreen {
                 screen.impact((heavy ? Math.min(1.0F, 0.4F + near) * 0.85F : near * 0.6F) * frames, run[step], c.at());
             }
             if (heavy && since < 8.0F) {
-                screen.flash(0xEAF6FF, 0.35F * near * (1.0F - since / 8.0F) * flashes);
-                screen.zoomBlur(0.2F * near * (1.0F - since / 8.0F));
+                screen.flash(0xEAF6FF, 0.35F * left * (1.0F - since / 8.0F) * flashes);
+                screen.zoomBlur(0.2F * left * (1.0F - since / 8.0F));
             }
         }
         RochePlan.Impact main = this.plan.main();

@@ -51,6 +51,12 @@ public final class RocheGround {
         double mainReach = params.mainRadius() * 1.45;
         List<double[]> picked = new ArrayList<>();
         List<Integer> out = new ArrayList<>();
+        // the film's rain shot looks at the mark from the caster's side (RocheStoryboard, rainStand): no piece of either pass on its lens
+        double main = params.mainRadius();
+        Vec3 back = new Vec3(spared.x - target.x, 0.0, spared.z - target.z);
+        back = back.lengthSqr() < 1.0 ? Vec3.ZERO : back.normalize();
+        double lensX = target.x + back.x * Math.max(95.0, main * 1.9) - back.z * 18.0;
+        double lensZ = target.z + back.z * Math.max(95.0, main * 1.9) + back.x * 18.0;
         for (int tries = 0; tries < TRIES && picked.size() < RocheParams.SMALL; tries++) {
             float kind = random.nextFloat();
             double r = (kind < 0.14F ? 28.0 + 12.0 * random.nextDouble()
@@ -59,7 +65,8 @@ public final class RocheGround {
             double a = random.nextDouble() * Math.PI * 2.0;
             double x = target.x + Math.cos(a) * d;
             double z = target.z + Math.sin(a) * d;
-            if (Math.hypot(x - spared.x, z - spared.z) < 30.0 * Math.max(1.0, p) + r * 1.45 || d < mainReach + r * 1.45 + 4.0) {
+            if (Math.hypot(x - spared.x, z - spared.z) < 30.0 * Math.max(1.0, p) + r * 1.45 || d < mainReach + r * 1.45 + 4.0
+                || Math.hypot(x - lensX, z - lensZ) < 30.0 + r * 1.45) {
                 continue;
             }
             boolean clear = true;
@@ -78,13 +85,8 @@ public final class RocheGround {
             picked.add(new double[] {x, z, r});
             add(out, target, bx, bz, ground.applyAsInt(bx, bz), r, kindOfSpot == 2);
         }
-        // the second pass; the film's rain shot looks at the mark from the caster's side (RocheStoryboard, take 10): none on its lens
+        // the second pass
         double small = Math.min(1.0, p);
-        double main = params.mainRadius();
-        Vec3 back = new Vec3(spared.x - target.x, 0.0, spared.z - target.z);
-        back = back.lengthSqr() < 1.0 ? Vec3.ZERO : back.normalize();
-        double lensX = target.x + back.x * Math.max(95.0, main * 1.9) - back.z * 18.0;
-        double lensZ = target.z + back.z * Math.max(95.0, main * 1.9) + back.x * 18.0;
         for (int tries = 0; tries < MORE_TRIES && picked.size() < RocheParams.SMALL; tries++) {
             // little land is loaded at a short render distance: toward the end smaller pieces, closer together, so that all find a place
             double ease = Mth.clamp((tries - (MORE_TRIES - EASING)) / (double) EASING, 0.0, 1.0);

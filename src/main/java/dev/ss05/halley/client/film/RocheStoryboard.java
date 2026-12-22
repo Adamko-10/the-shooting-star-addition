@@ -250,9 +250,17 @@ public final class RocheStoryboard {
      */
     private static Pose ride(RochePlan plan, Vec3 stand, double t) {
         double high = Math.max(45.0, Math.min(plan.params.mainRadius() * 1.6, sight() * 0.6));
+        double low = high * 0.4;
+        // from about power 3.5 the solid piece (RocheRain.bodyRadius) is as big as the way the land lets the camera stand off: it stays
+        // over it then (no higher than it must: the land would be in the fog), or the last of the ride is inside the rock
+        double body = (14.0 + plan.params.mainRadius() * 0.3) * 0.8;
+        if (body > 60.0) {
+            low = Math.max(low, 1.35 * body);
+            high = Math.max(high, Math.max(low, Math.min(low * 1.4, sight())));
+        }
         double fall = Math.min(1.0, Math.max(0.0, (t - RochePlan.HUSH) / (RochePlan.IMPACT - RochePlan.HUSH)));
         double tremble = 0.8 * fall * fall;
-        Vec3 pos = stand.add(Math.sin(t * 3.7) * tremble, high * (1.0 - 0.6 * Math.pow(fall, 1.6)) + Math.sin(t * 2.9) * tremble, 0.0);
+        Vec3 pos = stand.add(Math.sin(t * 3.7) * tremble, high + (low - high) * Math.pow(fall, 1.6) + Math.sin(t * 2.9) * tremble, 0.0);
         Vec3 piece = plan.fireball(plan.main(), t);
         Vec3 way = (piece == null ? plan.target : piece).subtract(pos);
         double flat = Math.max(1.0E-3, Math.hypot(way.x, way.z));
