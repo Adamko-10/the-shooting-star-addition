@@ -25,8 +25,8 @@ public final class RocheConfig {
     }
 
     static void define(ModConfigSpec.Builder b) {
-        b.comment("SA-03A Roche: a rogue ice world bigger than Earth crosses Earth's Roche limit and is torn apart; a new ring",
-                "forms and burning ice-rock rains on your crosshair: one big crater and up to twenty-two small ones, with frost.").push("roche");
+        b.comment("SA-03A Roche: a rogue ice world half as wide as Earth crosses Earth's Roche limit and is torn apart; a new ring",
+                "forms and burning ice-rock rains on your crosshair: one big crater and up to sixty small ones, with frost.").push("roche");
         enabled = b.comment("Allow Roche at all. If false the remote refuses it.")
             .define("enabled", true);
         cooldownSeconds = b.comment("Seconds before Roche can be called again. Creative mode always uses 1 second, like the other skills.")
@@ -40,14 +40,14 @@ public final class RocheConfig {
             .defineInRange("main_crater_depth", RocheParams.DEPTH, 2, 80);
         frostRadius = b.comment("Out to here frost and snow spread from the mark (in three jolts).")
             .defineInRange("frost_radius", RocheParams.FROST, 16, 2000);
-        smallCraters = b.comment("Let the twelve smaller pieces land round the main one (each leaves a small crater).")
+        smallCraters = b.comment("Let the smaller pieces land round the main one (up to sixty; most leave a small crater).")
             .define("small_craters", true);
         b.pop();
         b.comment("What Roche does to the world and to creatures.").push("roche_world");
         carveTerrain = b.comment("Change the land (the craters, the rims, the frost). If false Roche is purely visual and only",
                 "hurts creatures.")
             .define("carve_terrain", true);
-        ringShards = b.comment("Leave Ring Shards in the craters (one in each small one, a cluster in the main one).")
+        ringShards = b.comment("Leave Ring Shards in the craters (one in each small one, a cluster in the main one, at the foot of Roche's heart).")
             .define("ring_shards", true);
         playerKnockback = b.comment("The most an impact pushes a player (survival and adventure only; never the caster), in blocks",
                 "per tick. 0 = never.")
