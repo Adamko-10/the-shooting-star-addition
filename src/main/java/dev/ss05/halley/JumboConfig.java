@@ -54,7 +54,7 @@ public final class JumboConfig {
         mobPush = b.defineInRange("mob_push", 1.0, 0.0, 4.0,
             "How hard the wind pushes mobs, as a multiple of the usual. 0 = never.");
         timeOutSeconds = b.defineInRange("time_out_seconds", 600, 30, 36000,
-            "With no choice made, JuMBO lets itself pass this many seconds after it is frozen in time.");
+            "With no choice made, JuMBO is repelled by itself this many seconds after it is frozen in time.");
         keepInSky = b.define("keep_in_sky", false,
             "After the crash, keep JuMBO in the sky for good (else it fades after 3 game days).");
         // 2026-12-03, the rework (Adam: "i want it to destroy mountains so like above a certain y level blocks just get

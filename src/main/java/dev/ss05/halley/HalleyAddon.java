@@ -11,6 +11,7 @@ import dev.ss05.halley.world.MoonStrike;
 import dev.ss05.halley.world.ProximaCmeSky;
 import dev.ss05.halley.world.ProximaCmeStrike;
 import dev.ss05.halley.world.ProximaStrike;
+import dev.ss05.halley.world.RocheRingSky;
 import dev.ss05.halley.world.RocheStrike;
 import dev.ss05.halley.world.SolarFlares;
 import net.fabricmc.api.ModInitializer;
@@ -102,17 +103,26 @@ public final class HalleyAddon implements ModInitializer {
             JumboStrike.joined(handler.player);
             BaldSky.tell(handler.player);
             ProximaCmeSky.tell(handler.player);
+            RocheRingSky.tell(handler.player);
+            RocheStrike.joined(handler.player);
         });
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            StarBridge.changedWorld(player);
+            // JuMBO's state again: a client decides on the push's effect when this packet comes, and one that was in
+            // another world when REPEL was pressed had put it aside
+            JumboStrike.joined(player);
             BaldSky.tell(player);
             // 2026-12-17 (Fable, C3): and what a CME left in its sky
             ProximaCmeSky.tell(player);
+            RocheRingSky.tell(player);
         });
         // (dying in one world and waking in another is not a change of world to the game)
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            JumboStrike.joined(newPlayer);
             BaldSky.tell(newPlayer);
             ProximaCmeSky.tell(newPlayer);
+            RocheRingSky.tell(newPlayer);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             NoCooldown.forget(handler.player);

@@ -54,6 +54,9 @@ abstract class LevelRendererCloudMixin {
         target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
     private void ss05halley$baldSpot(LevelRenderer renderer, PoseStack pose, Matrix4f projection, float partial,
                                      double camX, double camY, double camZ, Operation<Void> original) {
+        if (dev.ss05.halley.client.roche.RocheFx.filmRides(partial)) {
+            return;
+        }
         if (!dev.ss05.halley.client.jumbo.BaldClouds.draw(pose, projection, this.ticks, partial, camX, camY, camZ)) {
             original.call(renderer, pose, projection, partial, camX, camY, camZ);
         }

@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
  *
  * @param mainRadius  the main crater's radius at the crosshair, in blocks
  * @param mainDepth   its depth in the middle, in blocks
- * @param frostRadius out to here frost and snow spread from the mark (in three jolts)
+ * @param frostRadius out to here frost and snow spread from the mark (in three surges)
  * @param power100    the power slider, times 100
  * @param ringTicks   how long the new ring stays in the sky after the strike, in game ticks ({@link #FOREVER}: for good)
  * @param craters     the small craters, four ints each: x and z from the mark, the ground's height there, the radius
@@ -32,6 +32,13 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     private static final int VERSION = 2;
     /** The ring never fades ({@code keep_ring} in the server's config). */
     public static final int FOREVER = -1;
+    /** In a ring's packet, in place of how long it stays: this ring is gone from the sky ({@code /ssa ring clear}). */
+    public static final int CLEARED = -2;
+    /** At most this many rings in a world's sky at once, the oldest goes (Codex C14: each one is drawn every frame). */
+    public static final int MAX_RINGS = 3;
+    /** Marks the two ints a late effect packet has after {@link #encode}'s: this, then the plan's tick ({@link #encodeLate}). */
+    private static final int LATE = 0x4C415445;
+    private static final int LATE_INTS = 2;
 
     /** The sizes at this power from the server's config ({@link RocheConfig}), with no small craters picked yet. */
     public static RocheParams of(float power) {
@@ -45,6 +52,16 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
     /** The same sizes with these small craters. */
     public RocheParams withCraters(int[] craters) {
         return new RocheParams(this.mainRadius, this.mainDepth, this.frostRadius, this.power100, this.ringTicks, craters);
+    }
+
+    /** The game time a ring that formed at {@code formed} is gone at ({@link Long#MAX_VALUE}: never). */
+    public static long ringUntil(long formed, int ringTicks) {
+        return ringTicks == FOREVER ? Long.MAX_VALUE : formed + Math.max(20, ringTicks);
+    }
+
+    /** For a ring that stayed after its strike: only its time in the sky is known then, the sizes are power 1's. */
+    public static RocheParams ofRing(int ringTicks) {
+        return new RocheParams(MAIN, DEPTH, FROST, 100, ringTicks, new int[0]);
     }
 
     public float power() {
@@ -66,6 +83,24 @@ public record RocheParams(int mainRadius, int mainDepth, int frostRadius, int po
         out[6] = this.ringTicks;
         System.arraycopy(this.craters, 0, out, 7, this.craters.length);
         return out;
+    }
+
+    /**
+     * The same for a player who comes while the strike is running, with the plan's tick it is at now after the rest
+     * ({@link #startTick}). {@link #decode} reads whole craters (four ints) only, so it passes over these two.
+     */
+    public int[] encodeLate(int tick) {
+        int[] sizes = this.encode();
+        int[] out = java.util.Arrays.copyOf(sizes, sizes.length + LATE_INTS);
+        out[sizes.length] = LATE;
+        out[sizes.length + 1] = tick;
+        return out;
+    }
+
+    /** The plan's tick this game's effect starts at: 0 for a cast, the strike's tick then for a player who came after it. */
+    public static int startTick(int[] data) {
+        int n = data == null ? 0 : data.length;
+        return n >= 7 + LATE_INTS && data[0] == MAGIC && data[n - LATE_INTS] == LATE ? Math.max(0, data[n - 1]) : 0;
     }
 
     /** Reads what {@link #encode()} wrote; anything unexpected falls back to the default sizes (and no small craters). */

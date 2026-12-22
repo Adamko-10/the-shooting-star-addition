@@ -14,8 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The addon's own two small packets (the old Fabric networking API, plain {@link net.minecraft.resources.ResourceLocation}
- * channels): the server's no-cooldown settings to each player, and each player's own switch back. Optional both ways,
- * so a game without the addon on the other side still connects ({@code canSend} is checked before every send).
+ * channels): the server's settings to each player (no cooldown, the skills' sizes), and each player's own switch back.
+ * Optional both ways, so a game without the addon on the other side still connects ({@code canSend} is checked before every send).
  *
  * <p>The client's receiver (for {@link SettingsPayload}) is registered separately, from the client entrypoint
  * ({@code HalleyClient}), so nothing client-only loads on a dedicated server.
@@ -42,9 +42,17 @@ public final class AddonNetwork {
     public static void sendSettings(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, SettingsPayload.ID)) {
             FriendlyByteBuf buf = PacketByteBufs.create();
-            SettingsPayload.write(buf, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival()));
+            SettingsPayload.write(buf, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(),
+                Widths.local()));
             ServerPlayNetworking.send(player, SettingsPayload.ID, buf);
         }
+    }
+
+    /**
+     * Whether this player's addon is 2.0.1 or newer: only it listens on the settings' present channel ({@link SettingsPayload#ID}).
+     */
+    public static boolean knowsSizes(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, SettingsPayload.ID);
     }
 
     public static void sendSettingsToAll(MinecraftServer server) {

@@ -44,7 +44,7 @@ abstract class FogRendererMixin {
             fogBlue = rgb[2];
             changed = true;
         }
-        rgb = RocheRings.fogColor(partialTicks, fogRed, fogGreen, fogBlue);
+        rgb = RocheRings.fogColor(camera, partialTicks, fogRed, fogGreen, fogBlue);
         if (rgb != null) {
             fogRed = rgb[0];
             fogGreen = rgb[1];

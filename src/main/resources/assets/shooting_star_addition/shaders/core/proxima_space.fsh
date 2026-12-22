@@ -72,6 +72,15 @@ vec3 tone(vec3 c) {
     return vec3(1.0) - exp(-c * 1.15);
 }
 
+// added light for the modes drawn in the world too (3, 4, 8). With Fabulous graphics they land in the particle layer, which
+// the game lays over the world as world * (1 - alpha) + light, skipping every pixel whose alpha is 0 (its transparency.fsh):
+// a full alpha blacks out the whole quad, none loses the light. So the least alpha an 8-bit layer can hold, and only where
+// the light itself is enough to show in it. Everywhere else this alpha is not read
+vec4 added(vec3 c) {
+    float brightest = max(c.r, max(c.g, c.b));
+    return vec4(c, brightest >= 0.5 / 255.0 ? 1.0 / 255.0 : 0.0);
+}
+
 // one layer of stars on the sky: a star in some cells of a grid round the camera
 vec3 stars(vec3 d, float scale, float density, float size) {
     vec3 p = d * scale;
@@ -209,7 +218,7 @@ void main() {
     } else if (mode == 3) {
         float r = length(uv * 2.0 - 1.0);
         float g = exp(-r * r * 14.0) * 0.55 + 0.45 * pow(max(0.0, 1.0 - r), 3.0);
-        fragColor = vec4(color.rgb * color.a * g * Param.x, 1.0);
+        fragColor = added(color.rgb * color.a * g * Param.x);
     } else if (mode == 4) {
         float across = 1.0 - abs(uv.x * 2.0 - 1.0);
         float k = pow(across, 1.6);
@@ -219,7 +228,7 @@ void main() {
         if (Param.z > 0.0) {
             k *= step(0.82, fract(uv.y * Param.z - Time * 0.6));
         }
-        fragColor = vec4(color.rgb * color.a * k * Param.x, 1.0);
+        fragColor = added(color.rgb * color.a * k * Param.x);
     } else if (mode == 5) {
         // Sampler0: the day side (rgb) and its water (a); Sampler1: the land's relief (rg), city lights (b), clouds (a)
         vec3 n = normalize(pos);
@@ -280,7 +289,7 @@ void main() {
         float swirl = fbm(vec3(cos(a + r * 4.0 - Time * 2.0) * 2.0, sin(a + r * 4.0 - Time * 2.0) * 2.0, r * 3.0 - Time));
         float edge = smoothstep(1.0, 0.85, r);
         vec3 c = mix(vec3(0.9, 0.12, 0.25), vec3(1.3, 1.0, 1.15), pow(swirl, 3.0) * 2.0) * swirl * edge * (0.25 + 0.75 * r);
-        fragColor = vec4(c * Param.x, 1.0);
+        fragColor = added(c * Param.x);
     } else if (mode == 12) {
         // a lit body that isn't Earth (SA-03A Roche's ice world, the Moon), drawn as a unit sphere on its own origin:
         // Sampler0 its surface, Sampler1's red a glow added in ice blue (Param.x: how bright, more on its night side);

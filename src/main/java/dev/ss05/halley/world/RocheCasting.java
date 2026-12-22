@@ -1,11 +1,12 @@
 package dev.ss05.halley.world;
 
 import dev.ss05.halley.CastTuning;
+import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.HalleyConfig;
 import dev.ss05.halley.NoCooldown;
 import dev.ss05.halley.RocheConfig;
+import dev.ss05.halley.RocheGround;
 import dev.ss05.halley.RocheParams;
-import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.compat.StarBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -47,12 +48,31 @@ public final class RocheCasting {
             // height), on the ground as it is now; a piece over water comes down in it (2026-12-01, his pick "water hits":
             // a blast of steam and waves, no crater), never in lava
             int fallback = (int) Math.floor(target.y);
-            params = params.withCraters(RochePlan.pickCraters(target, player.position(), seed, params,
-                at -> !level.hasChunk(at[0] >> 4, at[1] >> 4) ? 0 : dry(level, at[0], at[1]) ? 1 : water(level, at[0], at[1]) ? 2 : 0,
+            // the land this player can see: main takes their render distance or the server's, whichever is shorter (2026-12-22);
+            // 1.20.1's server does not keep a player's own, so with a shorter one a far bowl may land out of their sight
+            Vec3 from = player.position();
+            double seen = level.getServer().getPlayerList().getViewDistance() * 16.0 + 8.0;
+            params = params.withCraters(RocheGround.pickCraters(target, from, seed, params,
+                seen + Math.hypot(target.x - from.x, target.z - from.z),
+                at -> at[2] > 0 && !(Math.hypot(at[0] - from.x, at[1] - from.z) + at[2] < seen && loaded(level, at[0], at[1], at[2]))
+                    || !level.hasChunk(at[0] >> 4, at[1] >> 4) ? 0 : dry(level, at[0], at[1]) ? 1 : water(level, at[0], at[1]) ? 2 : 0,
                 (x, z) -> !level.hasChunk(x >> 4, z >> 4) ? fallback : water(level, x, z)
                     ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) : ProximaStrike.groundAt(level, x, z)));
         }
+        HalleyAddon.LOG.debug("Roche: {} pieces placed at power {}", params.smallCount(), params.power());
         StarBridge.startRoche(player, target, seed, params, cast);
+        return true;
+    }
+
+    /** Whether a whole bowl's land is loaded (its middle's is not enough: a bowl with a chunk missing is never finished being cut). */
+    private static boolean loaded(ServerLevel level, int x, int z, int reach) {
+        for (int cx = x - reach >> 4; cx <= x + reach >> 4; cx++) {
+            for (int cz = z - reach >> 4; cz <= z + reach >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) {
+                    return false;
+                }
+            }
+        }
         return true;
     }
 

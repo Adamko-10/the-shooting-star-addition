@@ -18,6 +18,8 @@ public final class Ss05ClientTestMod implements ClientModInitializer {
         if (!HarnessParams.ACTIVE) {
             return;
         }
+        // the test runs log from INFO up: the addon's own debug lines too (Roche's landings, counted by tools and eyes)
+        org.apache.logging.log4j.core.config.Configurator.setLevel("dev.ss05.halley", org.apache.logging.log4j.Level.DEBUG);
         dev.ss05.halley.config.ConfigFileCheck.run();
         ClientTickEvents.END_CLIENT_TICK.register(client -> Harness.onClientTick());
         ServerTickEvents.END_SERVER_TICK.register(Harness::onServerTick);

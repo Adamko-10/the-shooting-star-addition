@@ -24,6 +24,7 @@ import dev.ss05.halley.client.render.GlowAtlas;
 import dev.ss05.halley.client.render.HalleyRenderTypes;
 import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.WorldFrame;
+import dev.ss05.halley.client.roche.RocheCosmos;
 import dev.ss05.halley.client.roche.RocheFx;
 import dev.ss05.halley.client.roche.RocheRings;
 import dev.ss05.halley.client.sky.HalleySky;
@@ -131,6 +132,12 @@ public final class HalleyClient implements ClientModInitializer {
             cmeShader(context, "cme_heavens", ProximaCmeHeavens::setShader);
             cmeShader(context, "cme_deep", ProximaCmeCosmos::setShader);
             cmeShader(context, "cme_orbit", ProximaCmeOrbit::setShader);
+            try {
+                context.register(HalleyAddon.id("roche_space"), DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, RocheCosmos::setShader);
+            } catch (Exception failed) {
+                HalleyAddon.LOG.error("SA-03A Roche's space shader didn't load, so its film goes without the plates and the ring's disc", failed);
+                RocheCosmos.setShader(null);
+            }
         });
         // the moon sphere among the entities, solid and depth-tested, so the glow drawn later tests against its depth
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
@@ -173,10 +180,10 @@ public final class HalleyClient implements ClientModInitializer {
         });
         // once the server has said what it allows, tell it this player's own no-cooldown switch
         ServerSettings.onReceived = AdditionPanel::sendChoice;
-        // the server's no-cooldown settings (client-only receiver, so nothing of this loads on a dedicated server)
+        // the server's settings (client-only receiver, so nothing of this loads on a dedicated server)
         ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.ID, (client, handler, buf, responseSender) -> {
             SettingsPayload payload = SettingsPayload.read(buf);
-            client.execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival()));
+            client.execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths()));
         });
     }
 

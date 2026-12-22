@@ -530,29 +530,10 @@ fi
 # Roche (SA-03A, 2.0.0): the approved previz's sound notes (`..\previz\previz-2.0.0\NOTES.md`): cold and low, ice under
 # strain far off, single cracks "like gunshots under water", one long tearing roar falling in pitch, a glassy ringing
 # as the ring closes, then on the land tearing whistles, hard crack-thumps with hissing steam, and the main piece: a
-# falling sub thump, a wide crack, a long roar with ice shattering on top. Played by client/roche/RocheFx.
+# falling sub thump, a wide crack, a long roar with ice shattering on top. Played by client/roche/RocheSounds.
+# (2026-12-22: the hum, groans, cracks, ring, whistles and the smaller pieces' landings are made by art/make_roche_film.sh now, with
+# the film's soundtrack. What is left here is unchanged: the tear, the main hit, the steam, the frost.)
 # ======================================================================================================================
-if want roche_hum; then   # HUM (and twice more): a very low hum from the ice world's side of the sky, felt more than heard
-  L "$TENSION_DRONE" 0 7.0 0 0 "$(rate 0.5),lowpass=f=500"
-  L "$SPACESHIP" 0 7.0 -5 0 "lowpass=f=300"
-  L "$DEATH_DRONE" 0 7.0 -14 0.5 "$(rate 0.5),lowpass=f=700"
-  make roche_hum 7.0 -19 "afade=t=in:d=1.5,afade=t=out:st=5.0:d=2.0"
-fi
-
-if want roche_groan; then   # being pulled long: ice groaning under strain, deep and slow, a crack at its end
-  L "$ICE_FIELD" 0 5.0 0 0 "$(rate 0.5),lowpass=f=1800"
-  L "$METAL_BOWED" 0 5.0 -8 0.2 "$(rate 0.5),lowpass=f=1200"
-  L "$ICE_SNAP" 0 1.5 -4 3.6 "$(rate 0.55),lowpass=f=2500"
-  make roche_groan 5.5 -16 "afade=t=in:d=0.6,afade=t=out:st=4.6:d=0.9"
-fi
-
-if want roche_crack; then   # a single crack heard from far off, late, like a gunshot under water, with a thunder roll
-  L "$ICE_SNAP" 0 1.2 0 0 "$(rate 0.55),lowpass=f=2200"
-  L "$THUNDER" 0 3.5 -6 0.05 "$(rate 0.8),lowpass=f=450"
-  L "$WATER_HIT" 0 1.5 -9 0 "$(rate 0.6),lowpass=f=900"
-  make roche_crack 3.6 -15 "afade=t=out:st=2.8:d=0.8"
-fi
-
 if want roche_tear; then   # UNRAVEL: one long tearing roar falling in pitch, a rockslide of ice heard through a wall
   L "$ICE_FISSURE" 0 3.0 0 0 "$(rate 0.4),lowpass=f=1600"
   L "$STORM_CRASH" 3.5 8.0 -3 0.4 "lowpass=f=700"
@@ -560,29 +541,6 @@ if want roche_tear; then   # UNRAVEL: one long tearing roar falling in pitch, a 
   L "$TONEDOWN" 0 6.0 -6 0 "lowpass=f=600"
   L "$ICE_CRUSH" 0.1 2.7 -6 1.5 "$(rate 0.5),lowpass=f=1500"
   make roche_tear 8.0 -13 "afade=t=in:d=0.3,volume='exp(-0.12*t)':eval=frame,afade=t=out:st=6.4:d=1.6"
-fi
-
-if want roche_ring; then   # the ring closing: the roar thins to a high glassy ringing, ice ticking
-  L "$SHIMMER" 0 6.0 0 0 "lowpass=f=9000"
-  L "$MAGIC_LIGHT" 0 3.0 -8 0.5 "$(rate 0.7)"
-  L "$ICE_SNAP" 0 0.6 -14 1.8 "$(rate 1.5),highpass=f=1500"
-  L "$ICE_SNAP" 0 0.6 -16 3.4 "$(rate 1.8),highpass=f=1500"
-  make roche_ring 6.0 -18 "afade=t=in:d=1.0,afade=t=out:st=4.2:d=1.8"
-fi
-
-if want roche_whistle; then   # a burning piece coming down: a tearing whistle growing
-  L "$FIRE_WHOOSH" 0 2.2 0 0 "$(rate 0.8)"
-  L "$WIND_RUSH" 0 2.2 -4 0 "$(rate 1.2),highpass=f=600"
-  L "$GLASS_SHARDS" 0 1.5 -10 0.6 "$(rate 0.8)"
-  make roche_whistle 2.2 -15 "afade=t=in:d=1.2,afade=t=out:st=1.95:d=0.25"
-fi
-
-if want roche_hit; then   # a smaller piece landing: a hard crack-thump, ice thrown up, a hiss of steam
-  L "$ICE_SHATTER" 0 1.8 0 0 "$(rate 0.75)"
-  L "$FIREWORKS" 18.28 1.2 -3 0 "$(rate 0.6),lowpass=f=1500"
-  L "$METAL_THUD" 0 1.5 -6 0 "$(rate 0.7),lowpass=f=700"
-  L "$FIRE_OUT" 1.5 2.0 -9 0.4 "highpass=f=1500"
-  make roche_hit 3.2 -12.5 "highpass=f=35,volume='exp(-0.5*t)':eval=frame,afade=t=out:st=2.4:d=0.8"
 fi
 
 if want roche_impact; then   # IMPACT: the main piece: a falling sub thump, a wide crack, a long roar, ice shattering on top

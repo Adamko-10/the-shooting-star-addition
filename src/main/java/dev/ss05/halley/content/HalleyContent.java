@@ -114,14 +114,14 @@ public final class HalleyContent {
 
     /**
      * What SA-03A Roche leaves in its craters: a piece of the torn ice world that never melts, a dark stone heart and a
-     * faint light inside (light 6), humming now and then. A pickaxe takes it; it drops itself.
+     * faint light inside (light 9), ticking now and then. A pickaxe takes it; it drops itself.
      */
     public static final Block RING_SHARD = Registry.register(BuiltInRegistries.BLOCK, HalleyAddon.id("ring_shard"),
         new RingShardBlock(BlockBehaviour.Properties.of()
             .strength(2.5F, 6.0F)
             .mapColor(MapColor.ICE)
             .sound(SoundType.GLASS)
-            .lightLevel(state -> 6)
+            .lightLevel(state -> 9)
             .friction(0.98F)
             .requiresCorrectToolForDrops()
             .isValidSpawn((state, level, pos, type) -> false)));
@@ -205,7 +205,7 @@ public final class HalleyContent {
     public static final SoundEvent MOON_BUILDUP = sound("luna_buildup");
     /** The air drawn in, after the hush and just before the impact. */
     public static final SoundEvent MOON_INHALE = sound("luna_inhale");
-    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh; most of them since 2.0.1 art/make_roche_film.sh): its sky, its pieces landing, its craters. */
     public static final SoundEvent ROCHE_HUM = sound("roche_hum");
     public static final SoundEvent ROCHE_GROAN = sound("roche_groan");
     public static final SoundEvent ROCHE_CRACK = sound("roche_crack");
@@ -216,6 +216,22 @@ public final class HalleyContent {
     public static final SoundEvent ROCHE_IMPACT = sound("roche_impact");
     public static final SoundEvent ROCHE_STEAM = sound("roche_steam");
     public static final SoundEvent ROCHE_FROST = sound("roche_frost");
+    /**
+     * 2026-12-22 (Fable, 2.0.1): Roche's own in place of those it borrowed from Luna, and one sound for each kind of landing (its film's
+     * soundtrack, roche_film, is in sounds.json only, streamed by StrikeMusic). client/roche/RocheSounds plays them.
+     */
+    public static final SoundEvent ROCHE_HIT_HEAVY = sound("roche_hit_heavy");
+    public static final SoundEvent ROCHE_HIT_FAR = sound("roche_hit_far");
+    public static final SoundEvent ROCHE_SPLASH = sound("roche_splash");
+    public static final SoundEvent ROCHE_IMPACT_FAR = sound("roche_impact_far");
+    public static final SoundEvent ROCHE_FALL = sound("roche_fall");
+    public static final SoundEvent ROCHE_RUMBLE = sound("roche_rumble");
+    public static final SoundEvent ROCHE_BUILDUP = sound("roche_buildup");
+    public static final SoundEvent ROCHE_INHALE = sound("roche_inhale");
+    public static final SoundEvent ROCHE_BURST = sound("roche_burst");
+    public static final SoundEvent ROCHE_WIND = sound("roche_wind");
+    /** A Ring Shard ticking, now and then (content/RingShardBlock). */
+    public static final SoundEvent ROCHE_SHARD = sound("roche_shard");
     public static final SoundEvent PROXIMA_FLASH = sound("proxima_flash");
     public static final SoundEvent PROXIMA_IMPACT = sound("proxima_impact");
     public static final SoundEvent PROXIMA_WAVE = sound("proxima_wave");
