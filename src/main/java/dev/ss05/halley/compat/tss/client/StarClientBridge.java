@@ -86,8 +86,10 @@ public final class StarClientBridge {
                     // joins while JuMBO is already on its way)
                     if (dev.ss05.halley.JumboState.pushed() && dev.ss05.halley.JumboState.skyPhase() == dev.ss05.halley.JumboState.PASSING
                         && dev.ss05.halley.client.jumbo.JumboFx.active().isEmpty()) {
-                        // whoever joined while it was held never had the strike's effect, and the push is drawn by it
-                        FxManager.add(JumboFxAdapter.late());
+                        // whoever has no effect of the strike here (they came once it was passing, or their game lost it)
+                        // gets the push's own: the push is drawn by an effect. One who came while JuMBO was on its way or
+                        // held has the strike's whole effect by now (startJumbo), and it draws the push itself
+                        FxManager.add(JumboFxAdapter.pushOnly());
                     }
                     if (state.phase() == dev.ss05.halley.JumboState.PASSING && state.film() && state.sincePass() < 5) {
                         JumboPassCutscene.start();
@@ -97,6 +99,8 @@ public final class StarClientBridge {
                 () -> dev.ss05.halley.client.jumbo.BaldClouds.received(sky.world(), sky.x(), sky.z(), sky.wide(), sky.age())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.ProximaCmeSkyFx.PACKET, (sky, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.client.proxima.ProximaCmeAfter.received(sky.world(), sky.target(), sky.seed(), sky.params(), sky.since())));
+            NetClientApi.receive(dev.ss05.halley.compat.tss.RocheRingFx.PACKET, (ring, context) -> Minecraft.getInstance().execute(
+                () -> rocheRing(ring)));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;
             AdditionPanel.onVariantSa04 = StarClientBridge::switchSa04;
@@ -250,11 +254,56 @@ public final class StarClientBridge {
 
     /** SA-03A's effects (and its film, for the caster, or everyone near it when the caster plays it for everyone). */
     private static void startRoche(StrikeFx strike) {
+        if (dev.ss05.halley.RocheParams.startTick(strike.targets()) > 0) {
+            joinRoche(strike);
+            return;
+        }
         RocheFxAdapter fx = new RocheFxAdapter(strike);
         FxManager.add(fx);
-        if (films(fx.roche().mine, strike)) {
+        if (films(fx.roche().mine, strike) && (fx.roche().mine || near(strike))) {
             CutsceneDirector.play(RocheCutscene.of(fx));
         }
+    }
+
+    /**
+     * SA-03A for a player who came into its world or range after the cast: its effects from the tick the server names, and
+     * no film. One this game still shows goes on as it is.
+     */
+    private static void joinRoche(StrikeFx strike) {
+        boolean shown = showsRoche(strike.seed());
+        HalleyAddon.LOG.info("SA-03A Roche was sent to a player who came after its cast, at plan tick {}: {}",
+            dev.ss05.halley.RocheParams.startTick(strike.targets()), shown ? "this game still shows it" : "its effects start there");
+        if (!shown) {
+            FxManager.add(new RocheFxAdapter(strike));
+        }
+    }
+
+    /**
+     * Whether this game still shows the Roche of this seed (two casters' are told apart by it): it is in both the remote's
+     * list, which ticks it, and ours, which draws it. As in {@link #joinJumbo}, one a change of world left in only one of
+     * them (it would stand still, or sound unseen) is taken out.
+     */
+    private static boolean showsRoche(long seed) {
+        List<dev.ss05.halley.client.roche.RocheFx> drawn = dev.ss05.halley.client.roche.RocheFx.active();
+        // (an older Roche may still be out of the remote's list for its overlays: see newestHudsOnly)
+        allHuds();
+        List<Object> list = running();
+        if (list == null) {
+            // the remote's effect list was not found: our own has to do
+            return drawn.stream().anyMatch(fx -> fx.plan.seed == seed);
+        }
+        if (list.stream().anyMatch(fx -> fx instanceof RocheFxAdapter on && on.roche().plan.seed == seed && drawn.contains(on.roche()))) {
+            return true;
+        }
+        list.removeIf(fx -> fx instanceof RocheFxAdapter old && old.roche().plan.seed == seed);
+        List.copyOf(drawn).stream().filter(fx -> fx.plan.seed == seed).forEach(dev.ss05.halley.client.roche.RocheFx::removed);
+        return false;
+    }
+
+    /** A ring Roche left in this world's sky, from the server; a stray effect of its strike must not hold its place. */
+    private static void rocheRing(dev.ss05.halley.compat.tss.RocheRingFx ring) {
+        showsRoche(ring.seed());
+        dev.ss05.halley.client.roche.RocheRings.received(ring.world(), ring.target(), ring.seed(), ring.ticks(), ring.formed());
     }
 
     /**
@@ -264,6 +313,10 @@ public final class StarClientBridge {
      * {@link #startRoche} does. NOT RUN IN A GAME (written on a PC without The Shooting Star's jars).
      */
     private static void startJumbo(StrikeFx strike) {
+        if (JumboFxAdapter.startTick(strike) > 0) {
+            joinJumbo(strike);
+            return;
+        }
         JumboFxAdapter fx = new JumboFxAdapter(strike);
         FxManager.add(fx);
         jumboFilm = fx;
@@ -273,7 +326,36 @@ public final class StarClientBridge {
     }
 
     /**
-     * A JuMBO strike is sent to the whole dimension: someone else's film plays only when the cast is within this
+     * SA-03B for a player who came into its world after the cast (the server sends the strike again with the plan tick
+     * it is at): its effects from that tick on, and no film (a film would begin at its first shot). The server sends it
+     * again after a respawn or a trip through another world, so a JuMBO this game still shows goes on as it is (told
+     * from another by its seed). Shown means in both lists: the remote's running effects, which tick it, and
+     * JumboFx.active(), which draws it. What the remote does with its effects when the world changes is not known, so one
+     * left in only one of the two (it would stand still, or sound unseen) is taken out before the new one starts. Which
+     * of the two happened is logged (it happens once per arrival).
+     */
+    private static void joinJumbo(StrikeFx strike) {
+        List<dev.ss05.halley.client.jumbo.JumboFx> drawn = dev.ss05.halley.client.jumbo.JumboFx.active();
+        List<Object> list = running();
+        // (list null: the remote's effect list was not found, our own has to do)
+        boolean shown = list == null ? drawn.stream().anyMatch(fx -> fx.seed() == strike.seed())
+            : list.stream().anyMatch(fx -> fx instanceof JumboFxAdapter jumbo && jumbo.seed() == strike.seed() && drawn.contains(jumbo.jumbo()));
+        if (shown) {
+            HalleyAddon.LOG.info("SA-03B JuMBO was sent again at plan tick {}: this game still shows it, nothing new is started.",
+                JumboFxAdapter.startTick(strike));
+            return;
+        }
+        HalleyAddon.LOG.info("SA-03B JuMBO was already under way when this game came: its effects start at plan tick {}.",
+            JumboFxAdapter.startTick(strike));
+        if (list != null) {
+            list.removeIf(fx -> fx instanceof JumboFxAdapter jumbo && jumbo.seed() == strike.seed());
+            List.copyOf(drawn).stream().filter(fx -> fx.seed() == strike.seed()).forEach(dev.ss05.halley.client.jumbo.JumboFx::removed);
+        }
+        FxManager.add(JumboFxAdapter.startedLate(strike));
+    }
+
+    /**
+     * A JuMBO strike is sent to the whole dimension (a Roche far too): someone else's film plays only when the cast is within this
      * client's render distance less a chunk, the margin FilmLand.keep uses (the film's land reaches past the cast, and
      * keep pulls in any camera over land that is still not loaded).
      * 2026-12-12 (Fable, second check): was the full render distance, measured to the cast only (VERIFY-flat VB1).
@@ -377,9 +459,10 @@ public final class StarClientBridge {
             UiApi.overlay(graphics, () -> {
                 dev.ss05.halley.client.roche.RocheHud.film(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.caption(graphics, dev.ss05.halley.client.roche.RocheHud.caption(roche, partial), UiApi.width(graphics),
-                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.ICE, dev.ss05.halley.client.roche.RocheHud.PALE);
+                    UiApi.height(graphics), dev.ss05.halley.client.roche.RocheHud.CAPTION, dev.ss05.halley.client.roche.RocheHud.DETAIL);
                 FilmTitle.roche(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
                 FilmTitle.ring(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
+                dev.ss05.halley.client.roche.RocheHud.last(graphics, roche, partial, UiApi.width(graphics), UiApi.height(graphics));
             });
         }
         renderCmeHud(graphics, partial);

@@ -18,7 +18,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.SimpleChannel;
 
 /**
- * The addon's own two small packets (Forge's networking): the server's no-cooldown settings to each player, and
+ * The addon's own two small packets (Forge's networking): the server's settings to each player (no cooldown, the skills' sizes), and
  * each player's own switch back. Optional both ways, so a game without the addon on the other side still connects.
  */
 public final class AddonNetwork {
@@ -30,9 +30,10 @@ public final class AddonNetwork {
     public static void register(IEventBus modBus) {
         // 2: ChoicePayload carries the evac switch too; 3: and Epic mode; 4: and whether Stellar Quartet is installed;
         // 5 (2.0.0): and SA-03's pick (Roche or JuMBO); 6 (2026-12-17): and SA-04's (the solar flare or the CME);
-        // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte
+        // 7 (2026-12-17 (Fable, C3)): and "Extended cutscenes" (the CME's 102 s clock instead of 59 s), all seven as one byte;
+        // 8 (2.0.1): SettingsPayload carries the skills' sizes (Codex C26)
         CHANNEL = ChannelBuilder.named(HalleyAddon.id("addon"))
-            .networkProtocolVersion(7)
+            .networkProtocolVersion(8)
             .optional()
             .simpleChannel();
 
@@ -40,7 +41,7 @@ public final class AddonNetwork {
             .direction(PacketFlow.CLIENTBOUND)
             .encoder(SettingsPayload::write)
             .decoder(SettingsPayload::read)
-            .consumerMainThread((payload, context) -> ServerSettings.received(payload.noCooldown(), payload.survival()))
+            .consumerMainThread((payload, context) -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths()))
             .add();
 
         CHANNEL.messageBuilder(ChoicePayload.class, NetworkProtocol.PLAY)
@@ -59,10 +60,16 @@ public final class AddonNetwork {
             .add();
     }
 
+    /** Whether this player's game has our channel, in our version (see Spell.knowsLateStart). */
+    public static boolean remotePresent(ServerPlayer player) {
+        return CHANNEL.isRemotePresent(player.connection.getConnection());
+    }
+
     /** Tells a player the server's settings (as they join, and whenever the config file changes). */
     public static void sendSettings(ServerPlayer player) {
-        if (CHANNEL.isRemotePresent(player.connection.getConnection())) {
-            CHANNEL.send(new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival()), PacketDistributor.PLAYER.with(player));
+        if (remotePresent(player)) {
+            CHANNEL.send(new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(), Widths.local()),
+                PacketDistributor.PLAYER.with(player));
         }
     }
 

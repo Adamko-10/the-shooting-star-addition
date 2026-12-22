@@ -154,6 +154,13 @@ public final class HalleyClient {
         cmeShader(event, "cme_heavens", dev.ss05.halley.client.proxima.ProximaCmeHeavens::setShader);
         cmeShader(event, "cme_deep", dev.ss05.halley.client.proxima.ProximaCmeCosmos::setShader);
         cmeShader(event, "cme_orbit", dev.ss05.halley.client.proxima.ProximaCmeOrbit::setShader);
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), HalleyAddon.id("roche_space"),
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), dev.ss05.halley.client.roche.RocheCosmos::setShader);
+        } catch (IOException failed) {
+            HalleyAddon.LOG.error("SA-03A Roche's space shader didn't load, so its film goes without the plates and the ring's disc", failed);
+            dev.ss05.halley.client.roche.RocheCosmos.setShader(null);
+        }
     }
 
     private static void cmeShader(RegisterShadersEvent event, String name, java.util.function.Consumer<ShaderInstance> set) {

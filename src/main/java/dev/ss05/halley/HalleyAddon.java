@@ -99,21 +99,30 @@ public final class HalleyAddon {
                 dev.ss05.halley.world.JumboStrike.joined(player);
                 dev.ss05.halley.world.BaldSky.tell(player);
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
+                dev.ss05.halley.world.RocheRingSky.tell(player);
+                dev.ss05.halley.world.RocheStrike.joined(player);
             }
         });
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                StarBridge.changedWorld(player);
+                // JuMBO's state again: a client decides on the push's effect when this packet comes, and one that was in
+                // another world when REPEL was pressed had put it aside
+                dev.ss05.halley.world.JumboStrike.joined(player);
                 dev.ss05.halley.world.BaldSky.tell(player);
                 // 2026-12-17 (Fable, C3): and what a CME left in its sky
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
+                dev.ss05.halley.world.RocheRingSky.tell(player);
             }
         });
         // (dying in one world and waking in another is not a change of world to the game)
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                dev.ss05.halley.world.JumboStrike.joined(player);
                 dev.ss05.halley.world.BaldSky.tell(player);
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
+                dev.ss05.halley.world.RocheRingSky.tell(player);
             }
         });
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent.Post event) -> {

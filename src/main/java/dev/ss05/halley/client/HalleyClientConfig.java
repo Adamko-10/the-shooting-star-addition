@@ -23,6 +23,7 @@ public final class HalleyClientConfig {
     private static final ForgeConfigSpec.BooleanValue SKY;
     private static final ForgeConfigSpec.BooleanValue DARKEN_LAND;
     private static final ForgeConfigSpec.BooleanValue EXTRA_EFFECTS;
+    private static final ForgeConfigSpec.BooleanValue ROCHE_RING_BAND;
     private static final ForgeConfigSpec.BooleanValue WORLD_FLASHES;
     private static final ForgeConfigSpec.BooleanValue COMET_MARKER;
     private static final ForgeConfigSpec.EnumValue<PackMode> SHADER_PACKS;
@@ -42,6 +43,7 @@ public final class HalleyClientConfig {
     private static final ForgeConfigSpec.BooleanValue EXTENDED_FILMS;
     private static final ForgeConfigSpec.BooleanValue EDUCATIONAL;
     private static final ForgeConfigSpec.ConfigValue<String> FAMILY_TIPS_SEEN;
+    private static final ForgeConfigSpec.ConfigValue<String> CHANGELOG_SEEN;
     private static final ForgeConfigSpec.BooleanValue EPIC_MODE;
     private static final ForgeConfigSpec.BooleanValue IMPERIAL;
     private static final ForgeConfigSpec.BooleanValue CLOSE_ON_PICK;
@@ -121,6 +123,9 @@ public final class HalleyClientConfig {
         TITLE_CARDS = b.comment("The skills' title cards in their films (SA-01 HALLEY, SA-02 LUNA, and Proxima's PROXIMA CENTAURI,",
                 "DYSON SPHERE, SOLAR FLARE, CORONAL MASS EJECTION and SA-04 PROXIMA). Shown with RimuLib's legacy film style too.")
             .define("title_cards", true);
+        ROCHE_RING_BAND = b.comment("SA-03A Roche's ring is drawn as a solid band of ice with its pieces on it. false: only the pieces, as in",
+                "2.0.0 (if a shader pack draws the band wrong).")
+            .define("roche_ring_band", true);
         b.pop();
 
         b.comment("Your switches in the Stellar Remote's menu (H). They are saved here when you flip them there.").push("stellar_remote");
@@ -166,6 +171,8 @@ public final class HalleyClientConfig {
             .define("educational_mode", false);
         FAMILY_TIPS_SEEN = b.comment("The skill rows whose 'two skills in one' page you have seen (written by the game).")
             .define("family_tips_seen", "");
+        CHANGELOG_SEEN = b.comment("The newest version whose changelog you have opened (Tab in the remote's menu; written by the game).")
+            .define("changelog_seen", "");
         EPIC_MODE = b.comment("Luna's Epic mode: the moon you call down falls slower and more ominously (20 s from the alarm to the",
                 "impact instead of 16; everyone watching sees it), with the long cut of her music. G in the remote's menu.")
             .define("epic_mode", false);
@@ -239,6 +246,11 @@ public final class HalleyClientConfig {
 
     public static void setExtraEffects(boolean on) {
         set(EXTRA_EFFECTS, on);
+    }
+
+    /** Whether Roche's ring has its band, or only its pieces (for a shader pack that draws the band wrong). */
+    public static boolean rocheRingBand() {
+        return get(ROCHE_RING_BAND);
     }
 
     public static boolean worldFlashes() {
@@ -512,7 +524,15 @@ public final class HalleyClientConfig {
         }
     }
 
-    /** Sets and saves a switch (kept for this session if the config isn't loaded). */
+    /** The newest version whose changelog has been opened here ("" for none). */
+    public static String changelogSeen() {
+        return get(CHANGELOG_SEEN);
+    }
+
+    public static void setChangelogSeen(String version) {
+        set(CHANGELOG_SEEN, version);
+    }
+
     private static <T> void set(ForgeConfigSpec.ConfigValue<T> value, T on) {
         if (!SPEC.isLoaded()) {
             return;

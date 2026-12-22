@@ -37,6 +37,10 @@ abstract class LevelRendererCloudMixin {
         remap = false))
     private void ss05halley$clouds(LevelRenderer renderer, PoseStack pose, Matrix4f frustum, Matrix4f projection, float partial,
                                    double camX, double camY, double camZ) {
+        // 2.0.1: no clouds in the way while the camera rides Roche's main piece down
+        if (dev.ss05.halley.client.roche.RocheFx.filmRides(net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true))) {
+            return;
+        }
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double shift = dev.ss05.halley.client.jumbo.JumboFx.cloudShift(pt);
         int cloudTicks = (int) Math.round(shift / 0.03);
