@@ -83,6 +83,8 @@ final class RocheLand {
     private boolean whole;
     private int rest;
     private int sinceSweep;
+    /** How far from the mark any of its land is made. */
+    private final double extent;
 
     /** The budget every Roche shares this server tick (C20). */
     private static JumboLoad load = new JumboLoad();
@@ -141,6 +143,7 @@ final class RocheLand {
         this.middleX = middle.x;
         this.middleZ = middle.z;
         this.rings = (int) Math.ceil(plan.params.frostRadius() / 16.0) + 1;
+        this.extent = RocheFooting.reach(plan);
     }
 
     /** What Roche may spend on the world this server tick: begun by the first to ask, shared by all of them. */
@@ -165,6 +168,9 @@ final class RocheLand {
 
     /** A crater has landed: the land round it follows once {@code carving} (its bowl) is cut. */
     void add(RochePlan.Impact crater, @Nullable Excavation carving) {
+        if (this.jobs.isEmpty()) {
+            RocheFooting.remember(this.level, this.plan);
+        }
         Job job = new Job(crater, carving, this.level.getServer());
         double reach = crater.radius() * this.round(crater) + 2.0;
         int r = (int) Math.ceil(reach / 16.0) + 1;
@@ -239,7 +245,15 @@ final class RocheLand {
                 this.round(job, sweep, budget.deadline());
             }
         }
+        if (!this.jobs.isEmpty()) {
+            RocheFooting.sweep(this.level, this.plan, this.extent);
+        }
         budget.end();
+    }
+
+    /** Whether the main bowl is still being cut (with one of its chunks not loaded: for as long as the others take). */
+    boolean cutting() {
+        return this.main != null && !this.main.ready();
     }
 
     /** The land round one crater, as far as it goes before {@code deadline}. */
@@ -258,16 +272,35 @@ final class RocheLand {
             }
             this.shards(job);
         }
+        List<ChunkPos> held = null;
         while (!job.todo.isEmpty() && System.nanoTime() < deadline) {
             ChunkPos pos = job.todo.poll();
             LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) {
                 job.waiting.add(pos);
+            } else if (RocheFooting.waits(this.level, chunk, (x, z) -> this.rimTop(job.crater, x, z))) {
+                (held = held == null ? new ArrayList<>() : held).add(pos);
             } else {
                 this.crater(job.crater, chunk);
                 job.open.remove(pos.toLong());
             }
         }
+        if (held != null) {
+            // first again next tick
+            held.forEach(job.todo::addFirst);
+        }
+    }
+
+    /** How high this crater's rim will be in a column (its top's upper side); below the world where it raises nothing. */
+    private double rimTop(RochePlan.Impact c, int x, int z) {
+        double rim = this.ground.rimHeight(c, x + 0.5, z + 0.5);
+        if (rim < 0.5 || StarBridge.spares(this.level, x, z)) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        List<RochePlan.Impact> others = this.near(new ChunkPos(x >> 4, z >> 4));
+        others.remove(c);
+        return this.inBowl(others, x + 0.5, z + 0.5) ? Double.NEGATIVE_INFINITY
+            : ProximaStrike.groundAt(this.level, x, z) + 1 + (int) Math.round(rim);
     }
 
     /**
@@ -400,7 +433,7 @@ final class RocheLand {
             }
         }
         if (!blocks.isEmpty()) {
-            StarBridge.paint(this.level, blocks);
+            RocheFooting.paint(this.level, blocks);
         }
     }
 
@@ -423,7 +456,7 @@ final class RocheLand {
             return true;
         });
         if (!blocks.isEmpty()) {
-            StarBridge.paint(this.level, blocks);
+            RocheFooting.paint(this.level, blocks);
         }
     }
 
@@ -492,7 +525,7 @@ final class RocheLand {
             }
         }
         if (!blocks.isEmpty()) {
-            StarBridge.paint(this.level, blocks);
+            RocheFooting.paint(this.level, blocks);
         }
     }
 

@@ -4,18 +4,14 @@ import dev.ss05.halley.HalleyAddon;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.compat.StarBridge;
 import dev.ss05.halley.content.HalleyContent;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -75,7 +71,7 @@ final class RocheHeart {
             heart.shards(level, x, z);
         }
         if (!heart.out.isEmpty()) {
-            StarBridge.paint(level, heart.out);
+            RocheFooting.paint(level, heart.out);
         }
         HalleyAddon.LOG.debug("SA-03A Roche: its heart set down at {} {} {}, {} blocks", x, floor, z, stone);
         return true;
@@ -171,26 +167,14 @@ final class RocheHeart {
         return (u * u + v * v < 0.2 ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState();
     }
 
-    /** Leaves out what may not be built over: anything but air, plants, water and the bowl's own floor, and where a player stands. */
+    /** Leaves out what may not be built over: anything but air, plants, water and the bowl's own floor. (Whoever is there: {@link RocheFooting}.) */
     private int keepClear(ServerLevel level) {
-        List<AABB> players = new ArrayList<>();
-        for (ServerPlayer player : level.players()) {
-            players.add(player.getBoundingBox().inflate(0.3));
-        }
         this.out.keySet().removeIf(at -> {
             if (level.isOutsideBuildHeight(at) || StarBridge.spares(level, at.getX(), at.getZ())) {
                 return true;
             }
             BlockState was = level.getBlockState(at);
-            if (!was.isAir() && !was.canBeReplaced() && !RocheRock.isFloor(was)) {
-                return true;
-            }
-            for (AABB player : players) {
-                if (player.intersects(new AABB(at))) {
-                    return true;
-                }
-            }
-            return false;
+            return !was.isAir() && !was.canBeReplaced() && !RocheRock.isFloor(was);
         });
         return this.out.size();
     }
