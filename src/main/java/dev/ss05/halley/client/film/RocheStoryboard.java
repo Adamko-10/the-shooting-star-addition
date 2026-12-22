@@ -104,6 +104,7 @@ public final class RocheStoryboard {
         int close = RocheShots.FILM_CLOSE;
         final double[] along = {Double.NaN};
         final Vec3[] over = new Vec3[1];
+        final double[] tilted = {Double.NaN};
         Path land = (x, p, k) -> {
             if (Double.isNaN(along[0])) {
                 along[0] = facing(plan, x.forward());
@@ -112,14 +113,14 @@ public final class RocheStoryboard {
             Vec3 pos = shoulder(x, p, over);
             Vec3 ring = plan.ringDirection(along[0] + Math.toRadians(0.1 * (t - RocheShots.FILM_LAND)), 0.0);
             double down = smooth((t - RocheShots.FILM_LAND - 16.0) / 25.0);
-            return toward(pos, pos.add(turn(ring, mark.add(0.0, 8.0, 0.0).subtract(pos), down)), 74.0 - 12.0 * down, 0.0F);
+            return toward(pos, pos.add(turn(ring, mark.add(0.0, 8.0, 0.0).subtract(pos), down, tilted)), 74.0 - 12.0 * down, 0.0F);
         };
         takes.add(Take.cut(RocheShots.FILM_LAND, close, land));
         // 10a. (2.0.0, Adam: "a significantly more cinematic cutscene") One piece coming in: low beside where it lands, the
         //      camera on the piece itself all the way down its fall, then a jolt and a punch as it slams in. (2026-12-22: it looked
         //      along the fall at a made-up height, mostly at clouds, and stood nearly twice as far off.) Picked as the shot begins:
         //      a heavy one landing late in the shot if there is one, on land this game has loaded, better dry than in water.
-        final RochePlan.Impact[] pick = new RochePlan.Impact[1];
+        final Close[] pick = new Close[1];
         final boolean[] picked = {false};
         final Stand low = new Stand(plan);
         Path piece = (x, p, k) -> {
@@ -127,11 +128,11 @@ public final class RocheStoryboard {
                 picked[0] = true;
                 pick[0] = closePiece(plan, x, x.feet(p));
             }
-            RochePlan.Impact near = pick[0];
-            if (near == null) {
+            if (pick[0] == null) {
                 // no smaller pieces: the land shot runs on to the rain shot
                 return toward(shoulder(x, p, over), mark.add(0.0, 8.0, 0.0), 62.0, 0.0F);
             }
+            RochePlan.Impact near = pick[0].piece();
             double t = x.time(p);
             Vec3 at = near.at();
             // the piece where it is a moment later, so that the camera is on the ground just before it
@@ -140,9 +141,9 @@ public final class RocheStoryboard {
             double since = t - near.tick();
             float roll = since >= 0.0 && since < 12.0 ? (float) (2.2 * Math.sin(since * 2.4) * (1.0 - since / 12.0)) : 0.0F;
             double fov = since >= 0.0 && since < 8.0 ? 70.0 + 10.0 * Math.exp(-since / 3.0) : 70.0;
-            return toward(low.at(x, x.feet(p), () -> beside(plan, near, x.forward())), look, fov, roll);
+            return toward(low.at(x, x.feet(p), () -> beside(plan, near, x.forward(), pick[0].side())), look, fov, roll);
         };
-        takes.add(Take.cut(close, RocheShots.FILM_RAIN, swept(close, land, piece)));
+        takes.add(Take.cut(close, RocheShots.FILM_RAIN, swept(plan, close, land, piece)));
         // 10. Debris rain: low on the land, 95 blocks from the mark (on the caster's side), looking at it, the sky full of
         //     burning pieces; a jolt at each landing, a harder one for the heavy ones. The hush (the lens slowly closing
         //     in), then the main piece (it punches back out). (2026-12-22: swept into; from RIDE to the impact the camera is with
@@ -168,7 +169,7 @@ public final class RocheStoryboard {
             double punch = t >= RochePlan.IMPACT ? Math.exp(-(t - RochePlan.IMPACT) / 8.0) : 0.0;
             return toward(pos, mark.add(0.0, 10.0 + 14.0 * (1.0 - k), 0.0), l(k, 68.0, 74.0) - 12.0 * hush + 14.0 * punch, roll);
         };
-        takes.add(Take.cut(RocheShots.FILM_RAIN, RocheShots.FILM_AFTER, swept(RocheShots.FILM_RAIN, piece, rain)));
+        takes.add(Take.cut(RocheShots.FILM_RAIN, RocheShots.FILM_AFTER, swept(plan, RocheShots.FILM_RAIN, piece, rain)));
         // 11. Afterwards (2026-12-22): from where the rain shot stood the camera rises and goes round the crater until a leg of the ring
         //     stands behind it, the crater whole and the field round it filling the lower 45 % of the picture all the way; then only
         //     a slow rise, as the picture fades (RocheHud.last). It starts on the rain shot's own last frame, so there is no cut at all.
@@ -208,39 +209,135 @@ public final class RocheStoryboard {
 
         Vec3 at(Stage x, Vec3 feet, Supplier<Vec3> wanted) {
             if (this.at == null) {
-                Vec3 pos = x.keep(wanted.get(), feet);
-                // (over the rims to come as well, so that none thrown up under it lifts it in the middle of its shot)
-                double high = pos.y;
-                for (RochePlan.Impact c : this.plan.impacts()) {
-                    double rim = this.plan.digs(c) && this.plan.horizontal(c, pos.x, pos.z) >= c.radius() ? this.plan.ground.rimHeight(c, pos.x, pos.z) : 0.0;
-                    if (rim > 0.0) {
-                        high = Math.max(high, Math.max(c.y(), x.above(new Vec3(pos.x, c.y(), pos.z)).y) + rim + 1.6);
-                    }
-                }
-                this.at = new Vec3(pos.x, high, pos.z);
+                this.at = place(this.plan, x, feet, wanted.get());
             }
             this.at = x.above(this.at);
             return this.at;
         }
+
+        /** Where a camera wanting to stand at {@code wanted} stands: over the land, and over the rims to come as well, so that none
+         *  thrown up under it lifts it in the middle of its shot. */
+        static Vec3 place(RochePlan plan, Stage x, Vec3 feet, Vec3 wanted) {
+            Vec3 pos = x.keep(wanted, feet);
+            double high = pos.y;
+            for (RochePlan.Impact c : plan.impacts()) {
+                double rim = rim(plan, c, pos.x, pos.z);
+                if (rim > 0.0) {
+                    high = Math.max(high, Math.max(c.y(), x.above(new Vec3(pos.x, c.y(), pos.z)).y) + rim + 1.6);
+                }
+            }
+            return new Vec3(pos.x, high, pos.z);
+        }
+    }
+
+    /** How high the rim of {@code c}'s bowl is at a column, 0 where there is none. */
+    private static double rim(RochePlan plan, RochePlan.Impact c, double x, double z) {
+        return plan.digs(c) && plan.horizontal(c, x, z) >= c.radius() ? plan.ground.rimHeight(c, x, z) : 0.0;
+    }
+
+    /**
+     * How much higher a moving camera flies than its plain way, for the hills and trees under it: worked out once, from the land along
+     * the whole way, as the move begins. (Lifted over each column as it came to it, it hopped from one tree's top to the next: up to 19
+     * blocks from one frame to the next.) A smooth curve that is high enough before each of them, from nothing at the start, and either
+     * back to nothing at the end or never down again.
+     */
+    private static final class Arch {
+        /** How sharply the highest of the swells wins over the others: they are joined without a corner, a little over the highest. */
+        private static final double JOIN = 8.0;
+        /** When (0 to 1 of the move) and how high: each swell is highest right over what it is for. */
+        private final List<double[]> swells = new ArrayList<>();
+        private final boolean back;
+
+        /** {@code needs}: how much higher the way has to be, at even steps of time from 0 to 1 (an end where it is back at nothing is left as it is). */
+        Arch(double[] needs, boolean back) {
+            this.back = back;
+            int last = needs.length - 1;
+            for (int n = 0; n < 40; n++) {
+                int worst = 0;
+                double most = 0.0;
+                for (int i = 1; i < last || i == last && !back; i++) {
+                    double missing = needs[i] <= 0.0 ? 0.0 : needs[i] - this.at(i / (double) last);
+                    if (missing > most) {
+                        most = missing;
+                        worst = i;
+                    }
+                }
+                if (worst == 0) {
+                    return;
+                }
+                this.swells.add(new double[] {worst / (double) last, needs[worst] + 0.5});
+            }
+        }
+
+        double at(double s) {
+            if (s <= 0.0 || this.back && s >= 1.0) {
+                return 0.0;
+            }
+            double sum = 0.0;
+            for (double[] swell : this.swells) {
+                double part = s < swell[0] ? smooth(s / swell[0]) : this.back ? smooth((1.0 - s) / (1.0 - swell[0])) : 1.0;
+                sum += Math.pow(swell[1] * part, JOIN);
+            }
+            return Math.pow(sum, 1.0 / JOIN);
+        }
+    }
+
+    /** How high a camera has to be at a column and {@code round} blocks to all sides of it, at least. (Very low where no land is loaded.) */
+    private static double over(Stage x, Vec3 at, double round) {
+        double high = x.above(new Vec3(at.x, -1.0E4, at.z)).y;
+        for (double dx = -round; round > 0.0 && dx <= round; dx += round * 0.5) {
+            for (double dz = -round; dz <= round; dz += round * 0.5) {
+                high = Math.max(high, x.above(new Vec3(at.x + dx, -1.0E4, at.z + dz)).y);
+            }
+        }
+        return high;
     }
 
     /**
      * The quick sweep from one shot into the next, {@link RocheShots#FILM_SWEEP} ticks from {@code start}. (RimuLib's own blend went
      * straight through hills, and with the look-at points tipped the camera up at the sky on its way.)
      */
-    private static Path swept(int start, Path from, Path to) {
+    private static Path swept(RochePlan plan, int start, Path from, Path to) {
+        final Arch[] arch = new Arch[1];
+        final double[] round = {Double.NaN};
         return (x, p, k) -> {
             Pose b = to.pose(x, p, k);
-            double e = smooth((x.time(p) - start) / (double) RocheShots.FILM_SWEEP);
+            double s = (x.time(p) - start) / (double) RocheShots.FILM_SWEEP;
+            double e = smooth(s);
             if (e >= 1.0) {
                 return b;
             }
             Pose a = from.pose(x, p, 1.0F);
-            Vec3 way = a.position().lerp(b.position(), e);
+            if (arch[0] == null) {
+                arch[0] = new Arch(needs(plan, x, start, a.position(), b.position()), true);
+            }
+            Vec3 way = a.position().lerp(b.position(), e).add(0.0, arch[0].at(s), 0.0);
+            // (only for what was not there as it began)
             Vec3 pos = e <= 0.0 ? way : x.above(way);
-            return toward(pos, pos.add(turn(a.look().subtract(a.position()), b.look().subtract(b.position()), e)), l((float) e, a.fov(), b.fov()),
+            return toward(pos, pos.add(turn(a.look().subtract(a.position()), b.look().subtract(b.position()), e, round)), l((float) e, a.fov(), b.fov()),
                 (float) l((float) e, a.roll(), b.roll()));
         };
+    }
+
+    /** What the land under a sweep needs it higher by, looked over at every block or less: the rims thrown up meanwhile too. */
+    private static double[] needs(RochePlan plan, Stage x, int start, Vec3 a, Vec3 b) {
+        // (it is one and a half times as fast in its middle as on average)
+        int steps = Math.min(600, 40 + (int) (Math.hypot(b.x - a.x, b.z - a.z) * 1.5));
+        double[] needs = new double[steps + 1];
+        for (int i = 1; i < steps; i++) {
+            double s = i / (double) steps;
+            Vec3 at = a.lerp(b, smooth(s));
+            // (right at its ends only its own column: a wall beside the caster is not on its way)
+            double high = over(x, at, s > 0.2 && s < 0.8 ? 1.0 : 0.0);
+            double rim = 0.0;
+            for (RochePlan.Impact c : plan.impacts()) {
+                if (c.tick() >= start - 10 && c.tick() <= start + RocheShots.FILM_SWEEP) {
+                    rim = Math.max(rim, rim(plan, c, at.x, at.z));
+                }
+            }
+            needs[i] = high + rim - at.y;
+        }
+        return needs;
     }
 
     /** Over the caster's shoulder, looking past them. {@code over}: how far the land had it moved as the shot began (it stays so). */
@@ -272,35 +369,103 @@ public final class RocheStoryboard {
         return best;
     }
 
+    /** The piece the close shot is on, and on which side of it the camera stands (1 or -1). */
+    private record Close(RochePlan.Impact piece, int side) {
+    }
+
     /** Where the close shot stands for a piece: 1.8 of its radii off, to the side and behind where it will come down. */
-    private static Vec3 beside(RochePlan plan, RochePlan.Impact near, Vec3 forward) {
+    private static Vec3 beside(RochePlan plan, RochePlan.Impact near, Vec3 forward, int which) {
         Vec3 from = level(plan.fallDirection(near), forward);
-        Vec3 side = new Vec3(-from.z, 0.0, from.x);
+        Vec3 side = new Vec3(-from.z, 0.0, from.x).scale(which);
         double r = Math.max(6.0, near.radius());
         return near.at().add(side.scale(r * 1.45)).add(from.scale(-r * 1.05)).add(0.0, r * 0.35 + 2.0, 0.0);
     }
 
     /** The piece the close shot is on, or null when there are no smaller ones. */
-    private static RochePlan.Impact closePiece(RochePlan plan, Stage x, Vec3 feet) {
-        RochePlan.Impact pick = null;
+    private static Close closePiece(RochePlan plan, Stage x, Vec3 feet) {
+        Falling falling = new Falling(plan);
+        Vec3 next = Stand.place(plan, x, feet, rainStand(plan, x, feet));
+        Close pick = null;
         double best = Double.MAX_VALUE;
         for (RochePlan.Impact c : plan.impacts()) {
             if (c.main()) {
                 continue;
             }
             boolean fits = c.tick() >= RocheShots.FILM_CLOSE + 12 && c.tick() <= RocheShots.FILM_RAIN - 6;
-            Vec3 at = beside(plan, c, x.forward());
-            Vec3 kept = x.keep(at, feet);
-            // (drawn back means that its land is not loaded here)
-            boolean loaded = Math.hypot(kept.x - at.x, kept.z - at.z) < 1.0;
-            double score = Math.abs(c.tick() - (RocheShots.FILM_RAIN - 10)) + (fits ? 0.0 : 4000.0) + (loaded ? 0.0 : 2000.0)
-                + (plan.heavy(c) ? 0.0 : 1000.0) + (c.water() ? 1500.0 : 0.0);
-            if (score < best) {
-                best = score;
-                pick = c;
+            double base = Math.abs(c.tick() - (RocheShots.FILM_RAIN - 10)) + (fits ? 0.0 : 4000.0) + (plan.heavy(c) ? 0.0 : 1000.0)
+                + (c.water() ? 1500.0 : 0.0);
+            for (int side = 1; side >= -1 && base < best; side -= 2) {
+                Vec3 at = beside(plan, c, x.forward(), side);
+                Vec3 stand = Stand.place(plan, x, feet, at);
+                // (drawn back means that its land is not loaded here)
+                boolean loaded = Math.hypot(stand.x - at.x, stand.z - at.z) < 1.0;
+                // (2026-12-22: no other piece may fall through the camera, there or on its way to the rain shot, nor land right under it; and
+                // rather not at the foot of a cliff, which the sweeps would have to come down)
+                double score = base + (loaded ? 0.0 : 2000.0) + (falling.hits(c, stand, next) ? 3000.0 : 0.0)
+                    + (falling.under(c, stand) ? 1800.0 : 0.0) + (over(x, stand, 4.0) > stand.y + 6.0 ? 500.0 : 0.0);
+                if (score < best) {
+                    best = score;
+                    pick = new Close(c, side);
+                }
             }
         }
         return pick;
+    }
+
+    /** Where every smaller piece is at each tick of the close shot and of the sweep after it (worked out once: there are many to compare). */
+    private static final class Falling {
+        private static final int FROM = RocheShots.FILM_CLOSE;
+        private static final int TICKS = RocheShots.FILM_RAIN + RocheShots.FILM_SWEEP - FROM;
+        private final RochePlan plan;
+        private final Vec3[][] at;
+
+        Falling(RochePlan plan) {
+            this.plan = plan;
+            this.at = new Vec3[plan.impacts().size()][TICKS + 1];
+            for (int i = 0; i < this.at.length; i++) {
+                for (int t = 0; t <= TICKS; t++) {
+                    this.at[i][t] = plan.fireball(plan.impacts().get(i), FROM + t);
+                }
+            }
+        }
+
+        /** Whether another piece than {@code own} comes through a camera at {@code stand} that sweeps on to {@code next}, or very close to it. */
+        boolean hits(RochePlan.Impact own, Vec3 stand, Vec3 next) {
+            for (int i = 0; i < this.at.length; i++) {
+                RochePlan.Impact c = this.plan.impacts().get(i);
+                if (c == own || c.main()) {
+                    continue;
+                }
+                // (between the solid piece and its ball of fire, RocheRain.bodyRadius, and a few blocks of air)
+                double clear = (5.0 + c.radius() * 0.6) * 0.8 + 4.0;
+                for (int t = 0; t < TICKS; t++) {
+                    if (this.at[i][t] == null || this.at[i][t + 1] == null) {
+                        continue;
+                    }
+                    Vec3 a = this.at[i][t].subtract(camera(stand, next, t));
+                    Vec3 way = this.at[i][t + 1].subtract(camera(stand, next, t + 1)).subtract(a);
+                    double k = Math.min(1.0, Math.max(0.0, -a.dot(way) / Math.max(1.0E-6, way.lengthSqr())));
+                    if (a.add(way.scale(k)).lengthSqr() < clear * clear) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static Vec3 camera(Vec3 stand, Vec3 next, int t) {
+            return stand.lerp(next, smooth((FROM + t - RocheShots.FILM_RAIN) / (double) RocheShots.FILM_SWEEP));
+        }
+
+        /** Whether another piece has landed, or lands before the camera has left, where it stands: it would hang over a fresh bowl. */
+        boolean under(RochePlan.Impact own, Vec3 stand) {
+            for (RochePlan.Impact c : this.plan.impacts()) {
+                if (c != own && !c.main() && c.tick() <= RocheShots.FILM_RAIN + 5 && this.plan.horizontal(c, stand.x, stand.z) < c.radius() * 1.2) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
@@ -374,7 +539,7 @@ public final class RocheStoryboard {
         private final double high0;
         private double high1;
         /** How much higher the land under its way needs it. */
-        private double lift;
+        private final Arch lift;
         private final double pitch0;
         /** How far off the land ends in front of the camera, along its way. */
         private final double[] edge = new double[STEPS + 1];
@@ -422,14 +587,19 @@ public final class RocheStoryboard {
             this.turn = bestTurn;
             this.out1 = bestOut > 0.0 ? bestOut : this.out0;
             this.high1 = bestOut > 0.0 ? height(bestOut, clear) : this.high0 + this.out0 * 0.12;
-            // the hills and trees on its way: the highest of them lifts all of it, so that it never jumps over one
             for (int i = 0; i <= STEPS; i++) {
-                Vec3 at = this.at(i / (double) STEPS);
                 this.edge[i] = this.ahead(x, feet, i / (double) STEPS);
-                if (i > 0) {
-                    this.lift = Math.max(this.lift, x.above(at).y - at.y);
-                }
             }
+            // the hills and trees on its way, looked over at every block or less, and once it is on its way 4 blocks round it too: a crown or
+            // a cliff right beside the lens fills the picture
+            int steps = Math.min(900, 60 + (int) ((Math.abs(this.turn) * Math.max(this.out0, this.out1) + Math.abs(this.out1 - this.out0)) * 1.5));
+            double[] needs = new double[steps + 1];
+            for (int i = 1; i <= steps; i++) {
+                double s = i / (double) steps;
+                Vec3 at = this.at(smooth(s));
+                needs[i] = s * CRANE < 14.0 ? over(x, at, 0.0) - at.y : over(x, at, 4.0) + 0.6 - at.y;
+            }
+            this.lift = new Arch(needs, false);
         }
 
         /** How high it ends: well over the crater's rim, to look into the bowl, but not so high that the land's end comes far up the picture. */
@@ -498,7 +668,7 @@ public final class RocheStoryboard {
         Pose pose(double t) {
             double since = t - RocheShots.FILM_AFTER;
             double e = smooth(since / CRANE);
-            Vec3 pos = this.at(e).add(0.0, this.lift * smooth(since / 14.0) + 0.05 * Math.max(0.0, since - 40.0), 0.0);
+            Vec3 pos = this.at(e).add(0.0, this.lift.at(since / CRANE) + 0.05 * Math.max(0.0, since - 40.0), 0.0);
             double fov = l((float) e, 74.0, 84.0);
             int i = Math.min(STEPS - 1, (int) (e * STEPS));
             double end = l((float) (e * STEPS - i), this.edge[i], this.edge[i + 1]);
@@ -527,10 +697,16 @@ public final class RocheStoryboard {
         return flat.lengthSqr() < 1.0E-6 ? or : flat.normalize();
     }
 
-    /** From looking along {@code a} to looking along {@code b}, {@code k} of the way: round the shorter way and up or down, never over the top. */
-    private static Vec3 turn(Vec3 a, Vec3 b, double k) {
+    /**
+     * From looking along {@code a} to looking along {@code b}, {@code k} of the way: round and up or down, never over the top. Round the way
+     * that was the shorter one as the turn began ({@code held}: how far round it was the last time, NaN at first): the two may move, and
+     * where they are opposite to each other the shorter way changes sides, which turned the view round from one frame to the next.
+     */
+    private static Vec3 turn(Vec3 a, Vec3 b, double k, double[] held) {
         double yaw = Math.atan2(a.z, a.x);
-        double round = Math.IEEEremainder(Math.atan2(b.z, b.x) - yaw, Math.PI * 2.0);
+        double before = Double.isNaN(held[0]) ? 0.0 : held[0];
+        double round = before + Math.IEEEremainder(Math.atan2(b.z, b.x) - yaw - before, Math.PI * 2.0);
+        held[0] = round;
         double up = l((float) k, Math.atan2(a.y, Math.hypot(a.x, a.z)), Math.atan2(b.y, Math.hypot(b.x, b.z)));
         double way = yaw + round * k;
         return new Vec3(Math.cos(way) * Math.cos(up), Math.sin(up), Math.sin(way) * Math.cos(up));
