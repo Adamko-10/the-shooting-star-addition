@@ -27,6 +27,11 @@ public final class RingShardBlock extends Block {
             level.addParticle(ParticleTypes.SNOWFLAKE, x, y, z, (random.nextDouble() - 0.5) * 0.1, random.nextDouble() * 0.04,
                 (random.nextDouble() - 0.5) * 0.1);
         }
+        // a glint now and then, so that it is found among the ice it lies in (2026-12-22)
+        if (random.nextInt(14) == 0) {
+            level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.9, pos.getY() + 1.05 + random.nextDouble() * 0.3,
+                pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.9, 0.0, 0.008 + random.nextDouble() * 0.012, 0.0);
+        }
         if (random.nextInt(60) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
                 0.25F, 0.35F + random.nextFloat() * 0.2F, false);

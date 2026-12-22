@@ -1,75 +1,92 @@
 package dev.ss05.halley.world;
 
+import dev.ss05.halley.HalleyConfig;
+import dev.ss05.halley.RocheGround;
 import dev.ss05.halley.RochePlan;
 import dev.ss05.halley.compat.StarBridge;
 import dev.ss05.halley.content.HalleyContent;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.Fluids;
 
 /**
- * Roche's land round its craters, chunk by chunk, once each crater's bowl is cut: the raised rim of rubble (rock and
- * packed ice), the Ring Shards in the bowls, frost round each crater out to 1.9 radii; then, after the main piece, frost
- * spreading from the mark in three jolts (snow layers on the ground, patchy and thinning out; water to ice; snow on the
- * leaves). Only loaded land is touched, never loaded for it: the rest is done as it loads ({@link RocheStrike#tickLingering}).
- * Each chunk is written in one go through the remote's carver (relit and resent once; protected blocks never written).
+ * Roche's land round its craters, chunk by chunk, once each crater's bowl is cut: the trees round it snapped ({@link RocheWoods}), the
+ * raised rim of dark rock with ice lying on it, rays of ice and snow over the grass round the heavy ones, frost out to 1.9 radii, the
+ * Ring Shards, and in the main one Roche's heart ({@link RocheHeart}); then the frost from the mark, running out over the land in three
+ * surges ({@link RocheGround#frostReach}; snow in drifts, thinning out, water to ice). Only loaded land is touched, never loaded for it:
+ * the rest is done as it loads ({@link RocheStrike#tickLingering}). Each chunk is written in one go through the remote's carver (relit
+ * and resent once; protected blocks never written), and none where another mod's shield keeps the strikes off.
  *
- * <p>The frost from the mark is never listed whole (Codex C5: a big frost radius made millions of chunks at the cast):
- * passes walk out from the mark ring by ring, only loaded chunks are read, and each remembers how far out it is frosted,
- * so a chunk the frost's edge crosses gets the rest at the next jolt (C1), and the strike counts as done when a pass at
- * the full reach finds nothing left on loaded land (C3). Every Roche shares one budget a server tick (C20).
+ * <p>The frost is never listed whole (Codex C5: a big frost radius made millions of chunks at the cast): passes walk out from the mark
+ * ring by ring, as the Proxima CME's scorch does ({@link ProximaCmeLand}; 2026-12-22), and each chunk is written once, when the front the
+ * clients draw has passed right over it, so that the white shows up behind the front and not in squares ahead of it.
+ *
+ * <p>Every Roche shares one budget a server tick (C20), and since 2026-12-22 it is JuMBO's ({@link JumboLoad}): the bowls are cut out of
+ * it too, and it shrinks while the rest of the server is slow.
  */
 final class RocheLand {
-    /** Server-thread time a tick may spend here. */
-    private static final long BUDGET_NS = 12_000_000L;
+    /** How long a bowl gets to be cut before the land round it is done all the same (and a big one some more, {@link Job}). */
+    private static final int CUT_TICKS = 60;
     /** How long it waits for its land to load, after the strike: 20 minutes. */
     private static final long LINGER = 24_000L;
+    /** The land round a crater is worked on this many of its radii out. */
+    private static final double ROUND = 1.9;
 
     private final ServerLevel level;
     private final RochePlan plan;
-    private final BlockPos spared;
+    private final RocheGround ground;
+    private final RocheRock rock;
+    private final RocheWoods woods;
     private final boolean shards;
     private final long madeAt;
     private final List<Job> jobs = new ArrayList<>();
-    /** How far out from the mark each loaded chunk it reached is frosted (by ChunkPos.toLong). */
-    private final Long2DoubleOpenHashMap frosted = new Long2DoubleOpenHashMap();
+    /** The main crater's, once it has landed. */
+    @Nullable
+    private Job main;
+    /** The landings the frost leaves open. */
+    private final List<RochePlan.Impact> bowls;
+
     private final int middleX;
     private final int middleZ;
     /** The last square ring of chunks round the mark's that holds land within the frost's full radius. */
     private final int rings;
-    /** The pass under way: its ring and place in it, the reach it works to (-1: none), what it found. */
-    private int walkRing;
-    private int walkStep;
-    private double walkReach = -1.0;
-    private boolean walkWorked;
-    private boolean walkSawUnloaded;
-    private int walkCount;
-    /** The reach of the last pass that found no loaded chunk left to frost. */
-    private double cleanReach = -1.0;
-    /** Chunks within the full frost (-1 until a pass at the full reach has counted them) and how many are fully frosted. */
-    private int frostTotal = -1;
-    private int frostFull;
+    /** Chunks the frost has been laid in. */
+    private final LongOpenHashSet frosted = new LongOpenHashSet();
+    /** The frost's pass under way: its ring, its place in it, the reach it works to (below 0: none), what it found. */
+    private int ring;
+    private int step;
+    private double reach = -1.0;
+    private boolean worked;
+    private boolean sawUnloaded;
+    private boolean sawWaiting;
+    /** The reach of the last pass that found nothing left to do on loaded land, and whether all of it was loaded. */
+    private double clean = -1.0;
+    private boolean whole;
     private int rest;
     private int sinceSweep;
-    private double now;
+
     /** The budget every Roche shares this server tick (C20). */
-    private static int budgetTick = Integer.MIN_VALUE;
-    private static long budgetEnd;
+    private static JumboLoad load = new JumboLoad();
+    private static int loadTick = Integer.MIN_VALUE;
 
     /** One crater's land: its chunks, once its bowl is cut. */
     private static final class Job {
@@ -78,205 +95,241 @@ final class RocheLand {
         final Excavation carving;
         final ArrayDeque<ChunkPos> todo = new ArrayDeque<>();
         final List<ChunkPos> waiting = new ArrayList<>();
-        /** Where the main crater's Ring Shards lie (x, z pairs), or the one in the middle of a small one. */
-        final List<long[]> shardSpots = new ArrayList<>();
+        /** The chunks of the two lists above, for the frost, which comes after the rim. */
+        final LongOpenHashSet open = new LongOpenHashSet();
+        /** Where a small crater's Ring Shards go (x, z, how high the spike under it is); each goes from the list once it is set. */
+        final List<int[]> shardSpots = new ArrayList<>();
+        /** Whether Roche's heart is still to be set down (the main crater only). */
+        boolean heart;
+        boolean looked;
+        /** The server tick by which every loaded chunk of its bowl is cut. */
+        private final int cutBy;
+        private final MinecraftServer server;
 
-        Job(RochePlan.Impact crater, @Nullable Excavation carving) {
+        Job(RochePlan.Impact crater, @Nullable Excavation carving, MinecraftServer server) {
             this.crater = crater;
             this.carving = carving;
+            this.server = server;
+            double across = crater.radius() / 8.0 + 2.0;
+            this.cutBy = server.getTickCount() + CUT_TICKS + (int) (across * across / Math.max(1, HalleyConfig.chunksPerTick()));
         }
 
-        boolean ready() {
+        boolean cut() {
             return this.carving == null || this.carving.done();
+        }
+
+        /**
+         * Its bowl is cut, or all of it that is loaded: one chunk that isn't held back the rim, the shards and all the frost of a mark
+         * near the edge of the loaded land (2026-12-22).
+         */
+        boolean ready() {
+            return this.cut() || this.server.getTickCount() >= this.cutBy;
         }
     }
 
-    RocheLand(ServerLevel level, RochePlan plan, BlockPos spared, boolean shards) {
+    RocheLand(ServerLevel level, RochePlan plan, boolean shards) {
         this.level = level;
         this.plan = plan;
-        this.spared = spared;
+        this.ground = plan.ground;
         this.shards = shards;
+        this.rock = new RocheRock(plan);
+        this.woods = new RocheWoods(level, plan);
+        // (a piece that digs nothing where the main bowl will be has no bowl for the frost to leave out; one in water keeps its hole in the ice)
+        this.bowls = plan.impacts().stream().filter(c -> c.water() || plan.digs(c)).toList();
         this.madeAt = level.getGameTime();
         ChunkPos middle = new ChunkPos(BlockPos.containing(plan.target));
         this.middleX = middle.x;
         this.middleZ = middle.z;
         this.rings = (int) Math.ceil(plan.params.frostRadius() / 16.0) + 1;
-        this.frosted.defaultReturnValue(-1.0);
-        if (plan.params.frostRadius() <= 0) {
-            // no frost from the mark: nothing to walk
-            this.cleanReach = 0.0;
-            this.frostTotal = 0;
-        }
     }
 
-    /** This server tick's end for all of Roche's land work. */
-    private static long deadline(ServerLevel level) {
+    /** What Roche may spend on the world this server tick: begun by the first to ask, shared by all of them. */
+    static JumboLoad load(ServerLevel level) {
         int tick = level.getServer().getTickCount();
-        if (tick != budgetTick) {
-            budgetTick = tick;
-            budgetEnd = System.nanoTime() + BUDGET_NS;
+        if (tick != loadTick) {
+            if (tick != loadTick + 1) {
+                // none ran for a while: its own share of the server's ticks, as it remembers it, is long out of date
+                load = new JumboLoad();
+            }
+            loadTick = tick;
+            load.begin(level.getServer());
         }
-        return budgetEnd;
+        return load;
     }
 
-    /** A crater has landed: its rim, shards and frost follow once {@code carving} (its bowl) is done. */
+    /** A crater has landed: the land round it follows once {@code carving} (its bowl) is cut. */
     void add(RochePlan.Impact crater, @Nullable Excavation carving) {
-        Job job = new Job(crater, carving);
-        double reach = crater.radius() * 1.9 + 2.0;
+        Job job = new Job(crater, carving, this.level.getServer());
+        double reach = crater.radius() * this.round(crater) + 2.0;
         int r = (int) Math.ceil(reach / 16.0) + 1;
         ChunkPos middle = new ChunkPos(BlockPos.containing(crater.x(), 0, crater.z()));
         List<ChunkPos> chunks = new ArrayList<>();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 ChunkPos pos = new ChunkPos(middle.x + dx, middle.z + dz);
-                if (this.nearest(pos, crater.x(), crater.z()) <= reach) {
+                if (nearest(pos.x, pos.z, crater.x(), crater.z()) <= reach) {
                     chunks.add(pos);
+                    job.open.add(pos.toLong());
                 }
             }
         }
-        chunks.sort(Comparator.comparingDouble(pos -> this.nearest(pos, crater.x(), crater.z())));
+        chunks.sort(Comparator.comparingDouble(pos -> nearest(pos.x, pos.z, crater.x(), crater.z())));
         job.todo.addAll(chunks);
-        if (this.shards) {
-            if (crater.main()) {
-                // five to seven at the bottom of the main crater
-                int n = 5 + (int) (this.plan.noise(crater.index(), 1, 2) * 3.0F);
-                for (int i = 0; i < n; i++) {
-                    double a = this.plan.noise(i, 3, 4) * Math.PI * 2.0;
-                    double d = crater.radius() * 0.28 * Math.sqrt(this.plan.noise(i, 5, 6));
-                    job.shardSpots.add(new long[] {(long) Math.floor(crater.x() + Math.cos(a) * d), (long) Math.floor(crater.z() + Math.sin(a) * d)});
-                }
-            } else {
-                job.shardSpots.add(new long[] {(long) Math.floor(crater.x()), (long) Math.floor(crater.z())});
-            }
+        if (crater.main()) {
+            job.heart = true;
+            this.main = job;
+        } else if (this.shards) {
+            this.spots(job);
         }
         this.jobs.add(job);
     }
 
-    private double nearest(ChunkPos pos, double cx, double cz) {
-        double x = Math.max(pos.getMinBlockX(), Math.min(cx, pos.getMaxBlockX() + 1));
-        double z = Math.max(pos.getMinBlockZ(), Math.min(cz, pos.getMaxBlockZ() + 1));
-        return Math.hypot(x - cx, z - cz);
+    /** One Ring Shard in a small bowl, now and then away from its middle; in a heavy one two, on spikes, at the foot of its peak. */
+    private void spots(Job job) {
+        RochePlan.Impact c = job.crater;
+        int n = this.plan.heavy(c) ? 2 : 1;
+        for (int i = 0; i < n; i++) {
+            double a = (this.plan.noise(c.index(), 3 + i, 271) * 0.7 + i * 0.5) * Math.PI * 2.0;
+            double out = n > 1 ? 0.26 + 0.1 * this.plan.noise(c.index(), i, 273)
+                : this.plan.noise(c.index(), i, 275) < 0.4F ? 0.15 + 0.25 * this.plan.noise(c.index(), i, 273) : 0.0;
+            job.shardSpots.add(new int[] {Mth.floor(c.x() + Math.cos(a) * out * c.radius()), Mth.floor(c.z() + Math.sin(a) * out * c.radius()),
+                n > 1 ? 3 - i : 1});
+        }
     }
 
-    private double farthest(ChunkPos pos, double cx, double cz) {
-        double x = Math.max(Math.abs(pos.getMinBlockX() - cx), Math.abs(pos.getMaxBlockX() + 1 - cx));
-        double z = Math.max(Math.abs(pos.getMinBlockZ() - cz), Math.abs(pos.getMaxBlockZ() + 1 - cz));
+    /** How many of its radii out the land round a crater is worked on: the rays of a heavy one reach further. (The main one's go with the frost.) */
+    private double round(RochePlan.Impact c) {
+        return this.ground.stepped(c) && !c.main() ? RocheGround.RAYS : ROUND;
+    }
+
+    private static double nearest(int cx, int cz, double px, double pz) {
+        double x = Math.max(cx * 16, Math.min(px, cx * 16 + 16));
+        double z = Math.max(cz * 16, Math.min(pz, cz * 16 + 16));
+        return Math.hypot(x - px, z - pz);
+    }
+
+    private static double farthest(int cx, int cz, double px, double pz) {
+        double x = Math.max(Math.abs(cx * 16 - px), Math.abs(cx * 16 + 16 - px));
+        double z = Math.max(Math.abs(cz * 16 - pz), Math.abs(cz * 16 + 16 - pz));
         return Math.hypot(x, z);
     }
 
-    /** The work tick {@code t} of the strike allows (after the strike: {@link Double#MAX_VALUE}, everything), for up to {@link #BUDGET_NS}. */
+    /** The work tick {@code t} of the strike allows (after the strike: {@link Double#MAX_VALUE}, everything), while the tick's budget lasts. */
     void tick(double t) {
-        this.now = t;
-        long deadline = deadline(this.level);
+        JumboLoad budget = load(this.level);
         boolean sweep = ++this.sinceSweep >= 20;
         if (sweep) {
             this.sinceSweep = 0;
         }
+        // the main crater first, then the frost that runs out from it (both are watched), then what is left of the small ones
+        if (this.main != null) {
+            this.round(this.main, sweep, budget.deadline());
+            if (this.main.ready()) {
+                this.walk(this.ground.frostReach(Math.min(t, 1.0E9)), budget.until(0.7));
+            }
+        }
         for (Job job : this.jobs) {
-            if (sweep && !job.waiting.isEmpty()) {
-                job.todo.addAll(job.waiting);
-                job.waiting.clear();
-            }
-            if (!job.ready()) {
-                continue;
-            }
-            while (!job.todo.isEmpty() && System.nanoTime() < deadline) {
-                ChunkPos pos = job.todo.poll();
-                if (this.level.hasChunk(pos.x, pos.z)) {
-                    this.crater(job, pos);
-                } else {
-                    job.waiting.add(pos);
-                }
+            if (job != this.main) {
+                this.round(job, sweep, budget.deadline());
             }
         }
-        // the frost from the mark waits for the main crater's bowl (it lies over its rim)
-        Job main = this.mainJob();
-        if (main == null || !main.ready() || !main.todo.isEmpty()) {
-            return;
-        }
-        this.walk(this.plan.ground.frostReach(Math.min(t, 1.0E9)), deadline);
+        budget.end();
     }
 
-    /** The frost's passes, ring by ring out from the mark, up to {@code reach}, until {@code deadline}. */
-    private void walk(double reach, long deadline) {
-        if (reach <= 0.0) {
+    /** The land round one crater, as far as it goes before {@code deadline}. */
+    private void round(Job job, boolean sweep, long deadline) {
+        if (sweep && !job.waiting.isEmpty()) {
+            job.todo.addAll(job.waiting);
+            job.waiting.clear();
+        }
+        if (!job.ready()) {
+            return;
+        }
+        if (sweep || !job.looked) {
+            job.looked = true;
+            if (job.heart && RocheHeart.place(this.level, this.plan, this.rock, this.shards, job.cut())) {
+                job.heart = false;
+            }
+            this.shards(job);
+        }
+        while (!job.todo.isEmpty() && System.nanoTime() < deadline) {
+            ChunkPos pos = job.todo.poll();
+            LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk == null) {
+                job.waiting.add(pos);
+            } else {
+                this.crater(job.crater, chunk);
+                job.open.remove(pos.toLong());
+            }
+        }
+    }
+
+    /**
+     * Frosts the loaded chunks the front has passed right over ({@code front} blocks out), once each. The passes are the Proxima CME's
+     * ({@link ProximaCmeLand#tick}): ring by ring of chunks out from the mark.
+     */
+    private void walk(double front, long deadline) {
+        if (front <= 0.0) {
             return;
         }
         double full = this.plan.params.frostRadius();
         double cx = this.plan.target.x;
         double cz = this.plan.target.z;
-        if (this.walkReach < 0.0) {
-            // a new pass: at once when the frost has reached further, else every second while land waits to load
-            boolean further = reach > this.cleanReach;
-            if (!further && (this.frostTotal >= 0 && this.frostFull >= this.frostTotal || --this.rest > 0)) {
-                return;
-            }
-            this.walkReach = reach;
-            this.walkRing = 0;
-            this.walkStep = 0;
-            this.walkWorked = false;
-            this.walkSawUnloaded = false;
-            this.walkCount = 0;
-        }
-        int lastRing = Math.min(this.rings, (int) Math.ceil(this.walkReach / 16.0) + 1);
+        // at its edge it stops: there everything under it is past
+        double to = front >= full ? Double.MAX_VALUE : front;
         // the clock is read after every chunk frosted (real work) and every 32 skipped ones (cheap)
         int cheap = 0;
         while (cheap != 0 || System.nanoTime() < deadline) {
-            cheap = (cheap + 1) & 31;
-            if (this.walkRing > lastRing) {
-                // the pass is over
-                if (!this.walkWorked) {
-                    this.cleanReach = Math.max(this.cleanReach, this.walkReach);
+            cheap = cheap + 1 & 31;
+            if (this.reach < 0.0) {
+                // a new pass: at once when the frost has run on, else once a second while land waits to load
+                if (to <= this.clean && (this.whole && this.clean == Double.MAX_VALUE || --this.rest > 0)) {
+                    return;
                 }
-                if (this.walkReach >= full && this.frostTotal < 0) {
-                    this.frostTotal = this.walkCount;
+                this.reach = to;
+                this.ring = 0;
+                this.step = 0;
+                this.worked = false;
+                this.sawUnloaded = false;
+                this.sawWaiting = false;
+            }
+            if (this.ring > this.rings || (this.ring - 1) * 16 > this.reach) {
+                if (!this.worked) {
+                    this.clean = this.reach;
+                    this.whole = !this.sawUnloaded && !this.sawWaiting;
                 }
-                this.walkReach = -1.0;
+                this.reach = -1.0;
                 this.rest = 20;
                 return;
             }
-            int d = this.walkRing;
-            int side = d == 0 ? 0 : this.walkStep / (2 * d);
-            int off = d == 0 ? 0 : this.walkStep % (2 * d);
-            int dx = side == 0 ? -d + off : side == 1 ? d : side == 2 ? d - off : -d;
-            int dz = side == 0 ? -d : side == 1 ? -d + off : side == 2 ? d : d - off;
-            if (++this.walkStep >= Math.max(1, 8 * d)) {
-                this.walkStep = 0;
-                this.walkRing++;
+            int d = this.ring;
+            int side = d == 0 ? 0 : this.step / (2 * d);
+            int off = d == 0 ? 0 : this.step % (2 * d);
+            int x = this.middleX + (side == 0 ? -d + off : side == 1 ? d : side == 2 ? d - off : -d);
+            int z = this.middleZ + (side == 0 ? -d : side == 1 ? -d + off : side == 2 ? d : d - off);
+            if (++this.step >= Math.max(1, 8 * d)) {
+                this.step = 0;
+                this.ring++;
             }
-            ChunkPos pos = new ChunkPos(this.middleX + dx, this.middleZ + dz);
-            if (this.nearest(pos, cx, cz) > this.walkReach) {
+            long key = ChunkPos.asLong(x, z);
+            if (nearest(x, z, cx, cz) > full || this.frosted.contains(key)) {
                 continue;
             }
-            this.walkCount++;
-            long key = pos.toLong();
-            double done = this.frosted.get(key);
-            double whole = Math.min(full, this.farthest(pos, cx, cz));
-            if (done >= this.walkReach || done >= whole) {
+            // (it lies over the main crater's rim, so that chunk's rim comes first)
+            if (farthest(x, z, cx, cz) > this.reach || this.main != null && this.main.open.contains(key)) {
+                this.sawWaiting = true;
                 continue;
             }
-            if (!this.level.hasChunk(pos.x, pos.z)) {
-                this.walkSawUnloaded = true;
+            LevelChunk chunk = this.level.getChunkSource().getChunkNow(x, z);
+            if (chunk == null) {
+                this.sawUnloaded = true;
                 continue;
             }
-            this.frostChunk(pos, done, this.walkReach);
+            this.frostChunk(chunk);
+            this.frosted.add(key);
+            this.worked = true;
             cheap = 0;
-            this.frosted.put(key, this.walkReach);
-            this.walkWorked = true;
-            if (this.walkReach >= whole) {
-                this.frostFull++;
-            }
         }
-    }
-
-    @Nullable
-    private Job mainJob() {
-        for (Job job : this.jobs) {
-            if (job.crater.main()) {
-                return job;
-            }
-        }
-        return null;
     }
 
     /** Every loaded chunk is done (the others wait for their land to load). */
@@ -286,7 +339,7 @@ final class RocheLand {
                 return false;
             }
         }
-        return this.mainJob() != null && this.cleanReach >= this.plan.params.frostRadius();
+        return this.main != null && this.clean == Double.MAX_VALUE;
     }
 
     boolean finished() {
@@ -294,50 +347,43 @@ final class RocheLand {
             return true;
         }
         for (Job job : this.jobs) {
-            if (!job.todo.isEmpty() || !job.waiting.isEmpty()) {
+            if (!job.todo.isEmpty() || !job.waiting.isEmpty() || !job.shardSpots.isEmpty() || job.heart) {
                 return false;
             }
         }
-        return this.frostTotal >= 0 && this.frostFull >= this.frostTotal;
+        return this.clean == Double.MAX_VALUE && this.whole;
     }
 
-    // ---- One crater's chunk: the rim, the shards, the frost round it. --------------------------------------------
+    // ---- One crater's chunk: the trees, the rim, the rays, the frost round it. --------------------------------------
 
-    private void crater(Job job, ChunkPos pos) {
-        RochePlan.Impact c = job.crater;
+    private void crater(RochePlan.Impact c, LevelChunk chunk) {
+        ChunkPos pos = chunk.getPos();
         Map<BlockPos, BlockState> blocks = new HashMap<>();
+        this.woods.fell(c, chunk, blocks, load);
+        double out = c.radius() * this.round(c) + 2.0;
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
             for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
-                if (Math.abs(x - this.spared.getX()) <= 2 && Math.abs(z - this.spared.getZ()) <= 2) {
-                    continue;
-                }
                 double r = this.plan.horizontal(c, x + 0.5, z + 0.5);
-                double edge = c.radius() * this.plan.ground.edge(c, x + 0.5, z + 0.5);
-                if (r >= c.radius() * 1.9 + 2.0) {
+                if (r >= out) {
                     continue;
                 }
-                if (r < edge) {
-                    // the bowl: cut by its carving; only the shards go here
+                double edge = c.radius() * this.ground.edge(c, x + 0.5, z + 0.5);
+                // the bowl: cut by its carving
+                if (r < edge && (r < edge * 0.9 || this.ground.bowlDepth(c, x + 0.5, z + 0.5) >= 0.5) || StarBridge.spares(this.level, x, z)) {
                     continue;
                 }
-                double rim = this.plan.ground.rimHeight(c, x + 0.5, z + 0.5);
+                double rim = this.ground.rimHeight(c, x + 0.5, z + 0.5);
                 if (rim >= 0.5) {
                     this.rim(blocks, x, z, rim);
+                } else {
+                    this.ray(c, blocks, x, z);
                 }
-                // frost round it, thinning out to 1.9 radii
-                double k = (r - edge) / Math.max(1.0, c.radius() * 0.9);
-                if (this.plan.noise(x, 21, z) < 0.92 * (1.0 - k)) {
-                    this.frostColumn(blocks, x, z, 1 + (k < 0.3 ? 1 : 0));
-                }
-            }
-        }
-        for (long[] spot : job.shardSpots) {
-            int x = (int) spot[0];
-            int z = (int) spot[1];
-            if (x >> 4 == pos.x && z >> 4 == pos.z) {
-                int top = this.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-                if (top > this.level.getMinBuildHeight()) {
-                    blocks.put(new BlockPos(x, top, z), HalleyContent.RING_SHARD.get().defaultBlockState());
+                // frost round it: whole at the rim, then in drifts, out to 1.9 radii
+                double k = Math.max(0.0, r - edge) / Math.max(1.0, c.radius() * 0.9);
+                double drift = this.drift(x, z);
+                double deep = drift - RocheGround.smooth(k * 0.95) * 0.85;
+                if (k < 1.0 && deep > 0.0) {
+                    this.frostColumn(blocks, x, z, drift, k < 0.3 && deep > 0.35 ? 2 : 1);
                 }
             }
         }
@@ -346,58 +392,95 @@ final class RocheLand {
         }
     }
 
-    /** The rim: rubble of rock and packed ice piled {@code height} blocks over the ground. */
-    private void rim(Map<BlockPos, BlockState> blocks, int x, int z, double height) {
-        int ground = ProximaStrike.groundAt(this.level, x, z);
-        int h = (int) Math.round(height);
-        for (int i = 1; i <= h; i++) {
-            BlockPos at = new BlockPos(x, ground + i, z);
-            BlockState was = this.level.getBlockState(at);
-            if (!was.isAir() && !was.canBeReplaced()) {
-                break;
+    /** Sets the Ring Shards whose bowl is cut where they go (looked for again every second until it is, or the bowl is done). */
+    private void shards(Job job) {
+        if (job.shardSpots.isEmpty()) {
+            return;
+        }
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        job.shardSpots.removeIf(spot -> {
+            if (!RocheHeart.loaded(this.level, spot[0], spot[1], 2)) {
+                return false;
             }
-            blocks.put(at, this.rubble(x, ground + i, z));
+            BlockPos top = new BlockPos(spot[0], ProximaStrike.groundAt(this.level, spot[0], spot[1]), spot[1]);
+            if (!RocheRock.isFloor(this.level.getBlockState(top)) || StarBridge.spares(this.level, spot[0], spot[1])) {
+                // not cut yet; or cut and something protected stands there: then none
+                return job.cut();
+            }
+            RocheHeart.spike(this.level, blocks, top, spot[2]);
+            return true;
+        });
+        if (!blocks.isEmpty()) {
+            StarBridge.paint(this.level, blocks);
         }
     }
 
-    private BlockState rubble(int x, int y, int z) {
-        float n = this.plan.noise(x, y + 40, z);
-        if (n < 0.34F) {
-            return Blocks.PACKED_ICE.defaultBlockState();
+    /** The rim: rock with ice lying on it, piled {@code height} blocks over the ground. */
+    private void rim(Map<BlockPos, BlockState> blocks, int x, int z, double height) {
+        int land = ProximaStrike.groundAt(this.level, x, z);
+        int h = (int) Math.round(height);
+        for (int i = 1; i <= h; i++) {
+            BlockPos at = new BlockPos(x, land + i, z);
+            BlockState was = this.now(blocks, at);
+            if (!was.isAir() && !was.canBeReplaced()) {
+                break;
+            }
+            blocks.put(at, this.rock.rim(x, z, h - i));
         }
-        if (n < 0.54F) {
-            return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+    }
+
+    /** A ray of what was thrown out of a heavy crater, across this column's open ground (as Halley's, {@link HalleyStrike}). */
+    private void ray(RochePlan.Impact c, Map<BlockPos, BlockState> blocks, int x, int z) {
+        double ray = this.ground.ray(c, x + 0.5, z + 0.5);
+        if (ray <= 0.0 || this.plan.noise(x, 243, z) > 0.55 + 0.45 * ray) {
+            return;
         }
-        if (n < 0.68F) {
-            return Blocks.BASALT.defaultBlockState();
+        int land = ProximaStrike.groundAt(this.level, x, z);
+        BlockPos at = new BlockPos(x, land, z);
+        BlockPos up = at.above();
+        BlockState over = this.now(blocks, up);
+        if (!ProximaCmeLand.natural(this.now(blocks, at)) || !over.isAir() && !plant(over) && !over.is(Blocks.SNOW)) {
+            return;
         }
-        if (n < 0.78F) {
-            return Blocks.TUFF.defaultBlockState();
+        if (!over.isAir()) {
+            blocks.put(up, Blocks.AIR.defaultBlockState());
+            if (plant(this.now(blocks, up.above()))) {
+                blocks.put(up.above(), Blocks.AIR.defaultBlockState());
+            }
         }
-        if (n < 0.88F) {
-            return Blocks.GRAVEL.defaultBlockState();
-        }
-        return n < 0.94F ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.SNOW_BLOCK.defaultBlockState();
+        blocks.put(at, this.rock.thrown(c, x, z));
     }
 
     // ---- Frost. ----------------------------------------------------------------------------------------------------
 
-    /** The frost from the mark in this chunk, from {@code from} out to {@code reach}: patchy, thinning out toward its edge. */
-    private void frostChunk(ChunkPos pos, double from, double reach) {
-        Map<BlockPos, BlockState> blocks = new HashMap<>();
+    /** The frost from the mark in this chunk: whole near it, then in drifts, one to four layers deep, thinner and thinner toward its edge. */
+    private void frostChunk(LevelChunk chunk) {
+        ChunkPos pos = chunk.getPos();
         double f = this.plan.params.frostRadius();
+        double tx = this.plan.target.x;
+        double tz = this.plan.target.z;
+        // only the bowls that reach into this chunk are asked about each of its columns
+        List<RochePlan.Impact> here = new ArrayList<>();
+        for (RochePlan.Impact c : this.bowls) {
+            if (nearest(pos.x, pos.z, c.x(), c.z()) < c.radius() * 1.09 + 0.5) {
+                here.add(c);
+            }
+        }
+        RochePlan.Impact mark = this.plan.main();
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
         for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
             for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
-                double r = Math.hypot(x + 0.5 - this.plan.target.x, z + 0.5 - this.plan.target.z);
-                if (r > reach || r <= from || this.inBowl(x + 0.5, z + 0.5)) {
+                double r = Math.hypot(x + 0.5 - tx, z + 0.5 - tz);
+                if (r > f || this.inBowl(here, x + 0.5, z + 0.5) || StarBridge.spares(this.level, x, z)) {
                     continue;
                 }
-                double k = r / f;
-                double chance = 0.08 + 0.85 * Math.pow(Math.max(0.0, 1.0 - k), 0.6);
-                // patches, not salt and pepper: a coarse noise over the fine one
-                float patch = this.plan.noise(x >> 3, 31, z >> 3);
-                if (this.plan.noise(x, 29, z) * 0.6F + patch * 0.4F < chance) {
-                    this.frostColumn(blocks, x, z, k < 0.25 ? 2 : 1);
+                if (r > mark.radius() * ROUND + 2.0) {
+                    this.ray(mark, blocks, x, z);
+                }
+                double drift = this.drift(x, z);
+                double deep = drift - 0.78 * RocheGround.smooth((r / f - 0.35) / 0.8);
+                if (deep > 0.0) {
+                    this.frostColumn(blocks, x, z, drift, Mth.clamp(1 + (int) ((deep - 0.15) * 5.0), 1, 4));
                 }
             }
         }
@@ -406,49 +489,72 @@ final class RocheLand {
         }
     }
 
-    private boolean inBowl(double x, double z) {
-        for (RochePlan.Impact c : this.plan.impacts()) {
-            if (this.plan.horizontal(c, x, z) < c.radius() * this.plan.ground.edge(c, x, z) + 0.5) {
+    /** How deep the snow drifts here, 0 to 1: long drifts with ripples on them, and a slightly ragged edge. */
+    private double drift(int x, int z) {
+        return 0.08 + 0.66 * this.ground.field(x, z, 15.0, 251) + 0.26 * this.ground.field(x, z, 5.0, 253) + (this.plan.noise(x, 29, z) - 0.5) * 0.08;
+    }
+
+    private boolean inBowl(List<RochePlan.Impact> here, double x, double z) {
+        for (RochePlan.Impact c : here) {
+            // the plain distance first: the edge is an arctangent and two sines, for each of up to 61 craters a column
+            double r = this.plan.horizontal(c, x, z);
+            if (r < c.radius() * 1.09 + 0.5 && r < c.radius() * this.ground.edge(c, x, z) + 0.5) {
                 return true;
             }
         }
         return false;
     }
 
-    /** One column frosted: water to ice, plants under snow, snow on the ground and on leaves. */
-    private void frostColumn(Map<BlockPos, BlockState> blocks, int x, int z, int layers) {
-        int top = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        BlockPos at = new BlockPos(x, top, z);
-        BlockState state = blocks.getOrDefault(at, this.level.getBlockState(at));
-        if (state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource() && state.is(Blocks.WATER)) {
-            blocks.put(at, Blocks.ICE.defaultBlockState());
+    /** What is at this spot once {@code blocks} is written. */
+    private BlockState now(Map<BlockPos, BlockState> blocks, BlockPos at) {
+        BlockState state = blocks.get(at);
+        return state != null ? state : this.level.getBlockState(at);
+    }
+
+    static boolean plant(BlockState state) {
+        return state.getFluidState().isEmpty() && !state.isAir() && !state.is(Blocks.SNOW)
+            && (state.canBeReplaced() || state.is(BlockTags.SMALL_FLOWERS) || state.is(BlockTags.TALL_FLOWERS));
+    }
+
+    /** One column frosted: water to ice, plants under snow, snow on the ground, on leaves and on what was just piled there. */
+    private void frostColumn(Map<BlockPos, BlockState> blocks, int x, int z, double drift, int layers) {
+        // the top as it will be: over a rim or a fallen trunk still to be written, under a tree about to go
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, this.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+        for (int i = 0; i < 24 && !this.now(blocks, at).isAir(); i++) {
+            at.move(Direction.UP);
+        }
+        at.move(Direction.DOWN);
+        for (int i = 0; i < 48 && at.getY() > this.level.getMinBuildHeight() && this.now(blocks, at).isAir(); i++) {
+            at.move(Direction.DOWN);
+        }
+        // plants go: snow in their place
+        while (at.getY() > this.level.getMinBuildHeight() && plant(this.now(blocks, at))) {
+            blocks.put(at.immutable(), Blocks.AIR.defaultBlockState());
+            at.move(Direction.DOWN);
+        }
+        BlockPos top = at.immutable();
+        BlockState state = this.now(blocks, top);
+        if (state.is(Blocks.WATER) && state.getFluidState().isSource()) {
+            blocks.put(top, Blocks.ICE.defaultBlockState());
             return;
         }
-        if (!state.getFluidState().isEmpty() || state.is(Blocks.SNOW) || state.is(BlockTags.ICE)) {
-            return;
-        }
-        BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers);
-        if (state.canBeReplaced() && !state.isAir()) {
-            // a plant: snow in its place, on the ground under it
-            BlockState below = this.level.getBlockState(at.below());
-            if (snow.canSurvive(this.level, at)) {
-                blocks.put(at, snow);
-                this.snowy(blocks, at.below(), below);
+        if (state.is(Blocks.SNOW)) {
+            if (state.getValue(SnowLayerBlock.LAYERS) < layers) {
+                blocks.put(top, state.setValue(SnowLayerBlock.LAYERS, layers));
             }
             return;
         }
-        BlockPos up = at.above();
-        if (!this.level.getBlockState(up).isAir() || !snow.canSurvive(this.level, up)) {
+        if (RocheRock.isDark(state) && drift < 0.6) {
             return;
         }
-        blocks.put(up, snow);
-        this.snowy(blocks, at, state);
-    }
-
-    /** Grass and podzol under snow show it (the game sets that on a neighbour update, which the carver skips). */
-    private void snowy(Map<BlockPos, BlockState> blocks, BlockPos at, BlockState state) {
+        if (!state.getFluidState().isEmpty() || state.is(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON) || state.is(HalleyContent.RING_SHARD.get())
+            || !Block.isFaceFull(state.getCollisionShape(this.level, top), Direction.UP) || top.getY() + 1 >= this.level.getMaxBuildHeight()) {
+            return;
+        }
+        blocks.put(top.above(), Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers));
+        // grass and podzol under snow show it (the game sets that on a neighbour update, which the carver skips)
         if (state.hasProperty(SnowyDirtBlock.SNOWY) && !state.getValue(SnowyDirtBlock.SNOWY)) {
-            blocks.put(at, state.setValue(SnowyDirtBlock.SNOWY, true));
+            blocks.put(top, state.setValue(SnowyDirtBlock.SNOWY, true));
         }
     }
 }
