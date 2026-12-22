@@ -217,7 +217,7 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOON_INHALE = sound("luna_inhale");
     /** Proxima's coronal front coming in: its Type II radio burst, a whine drifting down (art/make_proxima_sounds.sh). */
     /** Proxima's lens firing, its flash, ground zero and a shock front passing (art/make_proxima_sounds.sh). */
-    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh): its sky, its pieces landing, its craters. */
+    /** SA-03A Roche (2.0.0, art/sonniss_sounds.sh; most of them since 2.0.1 art/make_roche_film.sh): its sky, its pieces landing, its craters. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HUM = sound("roche_hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_GROAN = sound("roche_groan");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_CRACK = sound("roche_crack");
@@ -228,6 +228,22 @@ public final class HalleyContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_IMPACT = sound("roche_impact");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_STEAM = sound("roche_steam");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_FROST = sound("roche_frost");
+    /**
+     * 2026-12-22 (Fable, 2.0.1): Roche's own in place of those it borrowed from Luna, and one sound for each kind of landing (its film's
+     * soundtrack, roche_film, is in sounds.json only, streamed by StrikeMusic). client/roche/RocheSounds plays them.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HIT_HEAVY = sound("roche_hit_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_HIT_FAR = sound("roche_hit_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_SPLASH = sound("roche_splash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_IMPACT_FAR = sound("roche_impact_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_FALL = sound("roche_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_RUMBLE = sound("roche_rumble");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_BUILDUP = sound("roche_buildup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_INHALE = sound("roche_inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_BURST = sound("roche_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_WIND = sound("roche_wind");
+    /** A Ring Shard ticking, now and then (content/RingShardBlock). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROCHE_SHARD = sound("roche_shard");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_FLASH = sound("proxima_flash");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_IMPACT = sound("proxima_impact");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMA_WAVE = sound("proxima_wave");
