@@ -294,3 +294,65 @@ Adam's ears. Not wired yet: part D2 plays them (`ProximaCmeFx`, `HalleyContent`,
   chord hit under it. Measured: no change in the loudness envelope; the flash's boom 0.25 s before covers it at both clocks.
 - Measuring trap: ffmpeg reading an `.ogg` straight from `G:\My Drive` decodes only the first ~1.0 s of some files (proxima_cme_flash:
   1.00 s of 2.60). Measure a local copy or a pipe (`cat file | ffmpeg -i pipe: ...`).
+
+## SA-03A Roche (2026-12-22, Fable, 2.0.1): a film soundtrack, a rain that is heard, its own sounds
+
+Recipes: `art/make_roche_film.sh` (a copy of `make_jumbo_film.sh`'s helpers and mix; about 9 minutes; `ONLY="film"` or names for a
+part) and `art/make_roche_music.sh`. Played by `client/roche/RocheSounds`. All from real recordings, nothing synthesised.
+
+- **The film** (`roche_film`, through `StrikeMusic.film`, as JuMBO's): while it plays the world's sounds are left out (`scored()`).
+  **The landings and the main hit are not in it**: the pieces' places, sizes and ticks change with every strike, so they are played
+  live on top of it, with and without a film. The rain in the mix is only a dull far barrage under them.
+- **How it carries**: `RocheSounds.nearness` works out the gain (whole to 60 blocks, -6 dB at 150, -12 at 300, -18 at 600, nothing past
+  1,000) and the sound is placed a few blocks off in its direction, as the CME's. Before, a sound's volume set its reach: about a
+  quarter of the near landings could be heard, and the main hit not at all from power 3 on. The main hit is now whole as far as its film's
+  camera stands (2.5 crater radii, at least 150 blocks) and never under 0.06. Without a film, sounds of the land come later with
+  distance (17 blocks a tick, at most 30).
+- **One sound a landing** (it was four to six), rubble and steam mixed in. At most 3 plain near landings start in a tick, plain ones about
+  6 dB under heavy ones, never more than 90 voices (far fireballs and whistles stop at 45, plain pieces at 67).
+- **The hush**: from tick 968 everything fades in 4 ticks, what is still on its way is dropped, only the breath in is heard.
+- **The break-up** has a blast of its own; the cracks now snap on their tick (their recording was cut from its start, its snap a second
+  late, so the last ones came after the break-up).
+- **The music** was 8 dB too quiet (its echoes turned it down): -18 LUFS now, as Luna's and Proxima's. The music itself is the same.
+
+| Sound | Length (s) | LUFS | True peak (dBTP) | When it plays |
+|---|---|---|---|---|
+| roche_film | 57.00 | -16.4 | -1.2 | the caster's film, stereo, streamed |
+| roche_music | 51.36 | -18.0 | -1.3 | HUM 140, stereo, streamed; its drop at 42.0 s = tick 980; silent from 47.4 s = tick 1087 |
+| roche_hum | 7.00 | -19.0 | -3.6 | HUM 140, +110, +220, +330: each laid over the end of the last |
+| roche_groan_1 | 5.00 | -16.2 | -1.3 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |
+| roche_groan_2 | 5.00 | -16.0 | -1.2 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |
+| roche_groan_3 | 5.00 | -16.1 | -1.6 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |
+| roche_groan_4 | 5.00 | -16.1 | -1.4 | STRETCH_FROM + 20, 60, 100, 140, each higher (one of four at random) |
+| roche_rumble | 5.00 | -17.2 | -1.2 | STRETCH_FROM + 40 |
+| roche_crack_1 | 2.60 | -15.6 | -1.3 | every 23 ticks while it is pulled; 15 closing in, ticks 480 to 557 |
+| roche_crack_2 | 2.60 | -15.7 | -1.4 | every 23 ticks while it is pulled; 15 closing in, ticks 480 to 557 |
+| roche_crack_3 | 2.60 | -16.0 | -1.2 | every 23 ticks while it is pulled; 15 closing in, ticks 480 to 557 |
+| roche_buildup | 2.45 | -15.4 | -1.3 | UNRAVEL - 60, cut off for the breath |
+| roche_inhale | 0.65 | -17.2 | -1.3 | UNRAVEL - 14 and IMPACT - 13 |
+| roche_burst | 6.00 | -13.6 | -1.1 | UNRAVEL 570 |
+| roche_ring | 6.00 | -18.2 | -5.0 | RING_FROM + 20 |
+| roche_whistle_1 | 1.25 | -16.0 | -1.1 | 25 ticks before a landing nearer than 180 blocks; ends on it |
+| roche_whistle_2 | 1.25 | -15.9 | -1.2 | 25 ticks before a landing nearer than 180 blocks; ends on it |
+| roche_whistle_3 | 1.25 | -15.8 | -1.8 | 25 ticks before a landing nearer than 180 blocks; ends on it |
+| roche_hit_1 | 2.60 | -15.0 | -1.2 | a landing nearer than 180 blocks |
+| roche_hit_2 | 2.60 | -14.8 | -1.1 | a landing nearer than 180 blocks |
+| roche_hit_3 | 2.60 | -14.9 | -1.1 | a landing nearer than 180 blocks |
+| roche_hit_4 | 2.60 | -15.0 | -1.1 | a landing nearer than 180 blocks |
+| roche_hit_heavy_1 | 5.00 | -13.4 | -1.3 | a heavy one |
+| roche_hit_heavy_2 | 5.00 | -13.1 | -1.1 | a heavy one |
+| roche_hit_heavy_3 | 5.00 | -13.5 | -1.2 | a heavy one |
+| roche_hit_far_1 | 3.00 | -17.0 | -1.4 | a landing 180 to 1,000 blocks off |
+| roche_hit_far_2 | 3.00 | -15.4 | -1.3 | a landing 180 to 1,000 blocks off |
+| roche_hit_far_3 | 3.00 | -16.5 | -1.2 | a landing 180 to 1,000 blocks off |
+| roche_splash_1 | 3.00 | -15.0 | -1.2 | a landing in water |
+| roche_splash_2 | 3.00 | -14.2 | -1.1 | a landing in water |
+| roche_fall | 1.40 | -14.9 | -1.1 | IMPACT - 40, to the hush |
+| roche_impact | 13.00 | -12.1 | -0.1 | IMPACT 980: the 2.0.0 file, untouched |
+| roche_impact_far | 8.00 | -14.2 | -1.4 | the same hit, its highs gone, further off than 600 blocks (or 4 radii) |
+| roche_wind | 28.00 | -26.1 | -8.7 | ticks 1000 to 1380, a seamless loop, stereo, streamed; not after a film heard to its end |
+| roche_shard | 0.90 | -21.6 | -2.1 | a Ring Shard, now and then |
+
+Simulated offline from the finished files and the code's own numbers (power 1, 60 pieces on flat land): all 60 heard from the
+film's camera, at most about 50 to 60 voices at once; the loudest 0.4 s of the whole film is the main hit (-7 LUFS), then the break-up
+(-8); the music and all else included. Nobody has listened to any of it (Claude can't hear): how it sounds is for Adam's ears.

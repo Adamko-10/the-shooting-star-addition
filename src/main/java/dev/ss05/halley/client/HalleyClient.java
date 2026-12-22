@@ -79,6 +79,13 @@ public final class HalleyClient implements ClientModInitializer {
             cmeShader(context, "cme_heavens", dev.ss05.halley.client.proxima.ProximaCmeHeavens::setShader);
             cmeShader(context, "cme_deep", dev.ss05.halley.client.proxima.ProximaCmeCosmos::setShader);
             cmeShader(context, "cme_orbit", dev.ss05.halley.client.proxima.ProximaCmeOrbit::setShader);
+            try {
+                context.register(HalleyAddon.id("roche_space"), DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
+                    dev.ss05.halley.client.roche.RocheCosmos::setShader);
+            } catch (IOException failed) {
+                HalleyAddon.LOG.error("SA-03A Roche's space shader didn't load, so its film goes without the plates and the ring's disc", failed);
+                dev.ss05.halley.client.roche.RocheCosmos.setShader(null);
+            }
         });
         // the moon sphere among the entities, solid and depth-tested, so the glow drawn later tests against its depth
         WorldRenderEvents.AFTER_ENTITIES.register(context -> MoonSphere.renderSolid(frame(context)));

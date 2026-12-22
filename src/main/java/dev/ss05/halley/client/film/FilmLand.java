@@ -78,6 +78,21 @@ public final class FilmLand {
     }
 
     /**
+     * {@code pos}, lifted over the top of its own column (land, trees, water) if it is under it: {@link #keep} lifts only what is
+     * inside a block, so a camera could still stand in a cave or under a ledge. Not in a world with a roof, whose top that is.
+     */
+    public static Vec3 above(Vec3 pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        int x = Mth.floor(pos.x);
+        int z = Mth.floor(pos.z);
+        if (level == null || level.dimensionType().hasCeiling() || !level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+            return pos;
+        }
+        double top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1.6;
+        return pos.y >= top ? pos : new Vec3(pos.x, top, pos.z);
+    }
+
+    /**
      * The height of the cloud layer here, or NaN where there are none (another dimension, or clouds switched off without
      * a shader pack: a pack draws its own clouds at about the game's height whatever the game's cloud setting says).
      */

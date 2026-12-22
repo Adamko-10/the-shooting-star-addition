@@ -24,7 +24,8 @@ import net.minecraft.util.Mth;
  * units, title cards, Extended cutscenes, Educational, close on pick, no cooldown), and under it a card with only the selected skill's own settings,
  * grouped, the less used ones folded into a group of their own (0 opens it). Stellar Convergence's card is drawn by
  * {@code compat/tss/client/ConvergencePlate} in the same place. Backspace folds everything to a small tag (the
- * in-game switch players asked for on CurseForge; {@code menu_plates = false} still hides it all).
+ * in-game switch players asked for on CurseForge; {@code menu_plates = false} still hides it all). Since 2.0.0 a gold
+ * What's new bar at the bottom of the general plate: Tab opens the changelog in the plates' place ({@link ChangelogPanel}).
  *
  * <p>The menu holds the mouse (you pick things in it by looking at them), and RimuLib's own menu uses the arrow keys
  * (its sliders, its list), Enter (its pages) and Escape, so every setting is flipped by its key, shown on its key cap:
@@ -67,7 +68,7 @@ public final class AdditionPanel {
     public static final int KEY_FRAMES = 70;
     /** 2.0.0: megalophobia mode, on Roche's and JuMBO's cards. */
     public static final int KEY_MEGALO = 57;
-    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L lets it pass. */
+    /** 2.0.0: U on JuMBO's card while it is held: unpause (twice, to confirm). L repels it. */
     public static final int KEY_UNPAUSE = 85;
     /** Set by the bridge: G on SA-03's card switches Roche/JuMBO; a key answering a JuMBO held in time (true: unpause). */
     public static Runnable onVariant = () -> {
@@ -119,6 +120,10 @@ public final class AdditionPanel {
 
     /** A key pressed while the menu is open: true if it was one of ours. */
     public static boolean key(int key, Card card) {
+        // 2.0.0: the changelog covers the plates while it is open; only its own keys work then
+        if (ChangelogPanel.isOpen()) {
+            return ChangelogPanel.key(key);
+        }
         if (key == KEY_FOLD) {
             HalleyClientConfig.setPlatesFolded(!HalleyClientConfig.platesFolded());
             click(true);
@@ -128,6 +133,11 @@ public final class AdditionPanel {
             return false;
         }
         // the general plate: always
+        if (key == ChangelogPanel.KEY) {
+            ChangelogPanel.open();
+            click(true);
+            return true;
+        }
         if (key == KEY_MUSIC) {
             return flip("music", () -> HalleyClientConfig.setLunaMusic(!HalleyClientConfig.lunaMusic()), false);
         }
@@ -274,7 +284,7 @@ public final class AdditionPanel {
     }
 
     /** A symbol key as the keyboard layout prints it (the key right of P is [ in the US, Ü in Germany). */
-    private static String keyName(int key) {
+    static String keyName(int key) {
         String name = com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
         return name.length() == 1 ? name.toUpperCase(java.util.Locale.ROOT) : name;
     }
@@ -304,6 +314,10 @@ public final class AdditionPanel {
         g.pose().scale(scale, scale, 1.0F);
         if (HalleyClientConfig.platesFolded()) {
             folded(g, font);
+        } else if (ChangelogPanel.isOpen()) {
+            // 2.0.0: the changelog in the plates' place, as wide, and no lower than they may reach (RimuLib's hint bar
+            // runs along the bottom of the screen)
+            ChangelogPanel.draw(g, font, width(font), Math.max(120, (int) ((g.guiHeight() * 0.86F - 8.0F) / scale)));
         } else {
             int w = width(font);
             int h = general(g, font, w);
@@ -328,7 +342,13 @@ public final class AdditionPanel {
         for (String key : new String[] {"no_cooldown.disabled", "no_cooldown.not_survival", "card.help"}) {
             w = Math.max(w, font.width(Component.translatable("gui.shooting_star_addition." + key)) + 22);
         }
-        return w;
+        // the title row: the name, then "collapse" and its key cap on the right (they ran into each other once
+        // "fold" became "collapse")
+        Component title = Component.translatable("gui.shooting_star_addition.panel").withStyle(ChatFormatting.BOLD);
+        String cap = keyName(KEY_FOLD);
+        int header = 11 + font.width(title) + 10 + font.width(Component.translatable("gui.shooting_star_addition.fold"))
+            + 4 + capWidth(font, cap) + 10;
+        return Math.max(w, header);
     }
 
     private static void folded(GuiGraphics g, Font font) {
@@ -363,8 +383,9 @@ public final class AdditionPanel {
                 ? "gui.shooting_star_addition.no_cooldown.everyone" : "gui.shooting_star_addition.no_cooldown.creative"));
             statusColor = INK;
         }
-        // 2026-12-17 (Fable, C3): two rows more, whose explanations may wrap (Extended's is long), so the plate grows with them
-        int h = 26 + 9 * LINE + DESC * (descLines(font, "extended_films", w) - 1 + descLines(font, "educational", w) - 1) + 14 + 13 + 12;
+        // 2026-12-17 (Fable, C3): two rows more, whose explanations may wrap (Extended's is long), so the plate grows with them;
+        // 2.0.1: and the What's new bar under the status line (BAR - 1 more)
+        int h = 26 + 9 * LINE + DESC * (descLines(font, "extended_films", w) - 1 + descLines(font, "educational", w) - 1) + 14 + 13 + 12 + BAR - 1;
         plate(g, 2, 3, w + 2, h + 3, 0x26000000);
         plate(g, 0, 0, w, h, 0xF4000000 | PLATE);
         g.fill(0, 2, 3, h - 2, 0xFF000000 | GOLD);
@@ -400,6 +421,14 @@ public final class AdditionPanel {
         g.drawString(font, Component.translatable("gui.shooting_star_addition.right_click"), 11, y + 15, 0xFF000000 | GOLD, false);
         // 2.0.0 (Adam: "a text somewhere on the ui saying that all of the shooting star additions are shader compatible")
         g.drawString(font, Component.translatable("gui.shooting_star_addition.shaders_ok"), 11, y + 27, 0xFF000000 | GREY, false);
+        // 2.0.0 (Adam: "an ingame changelog u open in the h menu"): what's new, behind a gold bar that breathes until
+        // the newest version's changes have been opened here
+        String newest = ChangelogPanel.newest();
+        boolean unseen = ChangelogPanel.unseen();
+        Component name = Component.literal("▶ ").append(Component.translatable("gui.shooting_star_addition.changelog").withStyle(ChatFormatting.BOLD));
+        Component state = newest.isEmpty() ? Component.empty()
+            : Component.translatable(unseen ? "gui.shooting_star_addition.changelog.new" : "gui.shooting_star_addition.changelog.version", newest);
+        goldBar(g, font, y + 40, w, name, state, keyName(ChangelogPanel.KEY), unseen);
         return h;
     }
 
@@ -704,7 +733,7 @@ public final class AdditionPanel {
         describe(g, font, y, id);
     }
 
-    private static int capWidth(Font font, String key) {
+    static int capWidth(Font font, String key) {
         return Math.max(12, font.width(key) + 6);
     }
 

@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The fog takes on the strike's sky at the horizon, so the land fades into it: the colour Minecraft has just worked out
  * is changed, and the screen is cleared to the new one (Minecraft has already cleared it to the old by then).
- * Also applies JuMBO's dust haze / red land fog, Roche's ring shadow dim, and JuMBO's closer fog distance.
+ * Also applies JuMBO's dust haze / red land fog, Roche's break-up light and ring shadow, and JuMBO's closer fog distance.
  */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
@@ -45,7 +45,7 @@ abstract class FogRendererMixin {
             fogBlue = jumbo[2];
             changed = true;
         }
-        float[] roche = RocheRings.fogColor(partialTicks, fogRed, fogGreen, fogBlue);
+        float[] roche = RocheRings.fogColor(camera, partialTicks, fogRed, fogGreen, fogBlue);
         if (roche != null) {
             fogRed = roche[0];
             fogGreen = roche[1];

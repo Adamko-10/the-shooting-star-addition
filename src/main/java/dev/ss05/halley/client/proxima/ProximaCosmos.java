@@ -1288,6 +1288,11 @@ public final class ProximaCosmos {
         RenderSystem.depthMask(true);
     }
 
+    /**
+     * Light added. On a card the alpha there is left alone (it is what covers the sky). Elsewhere the light's own alpha is added too:
+     * with Fabulous graphics the world pass draws into the particle layer, and the game skips that layer's pixels whose alpha is 0
+     * (what is drawn in the world must write a small one: {@code added()} in proxima_space.fsh, {@code light()} in cme_heavens.fsh).
+     */
     public static void additive() {
         RenderSystem.enableBlend();
         if (painting) {
