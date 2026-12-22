@@ -7,14 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 /**
  * 2.0.0 (Adam: "a changelog in a future update would be very nice", then his pick: "an ingame changelog u open in the h
@@ -32,7 +32,7 @@ public final class ChangelogPanel {
     private static final int KEY_ESCAPE = 256;
     private static final int KEY_PAGE_UP = 266;
     private static final int KEY_PAGE_DOWN = 267;
-    private static final ResourceLocation FILE = ResourceLocation.fromNamespaceAndPath(HalleyAddon.MOD_ID, "changelog.txt");
+    private static final Identifier FILE = Identifier.fromNamespaceAndPath(HalleyAddon.MOD_ID, "changelog.txt");
     /** The header (title, close key, rule) and the footer (scroll keys) round the text, in the plate's units. */
     private static final int HEAD = 25;
     private static final int FOOT = 21;

@@ -13,10 +13,8 @@
 - Joining a server during JuMBO: you see it coming now, with its wind and storm.
 - The same for Roche: whoever joins during it sees the rest of it.
 - Changing world while JuMBO is repelled no longer hides the push.
-- Minecraft 1.20.1: no more solid squares round Proxima's star in the sky.
-- Minecraft 1.20.1: Stellar Convergence unlocks with Stellar Quartet, as elsewhere.
 - JuMBO's last texts say REPEL now.
-- Fabulous graphics: no more dark squares round the two SA-04 gates.
+- Minecraft 1.21.11: the Ring Shard has its picture and its name in the inventory now.
 ### SA-03A · Roche, polished
 - Its film: new space shots, softer cuts, and you ride the main piece down.
 - It breaks into plates along its glowing cracks. Solid tumbling ice, not dots.

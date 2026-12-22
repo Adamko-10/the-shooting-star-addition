@@ -100,7 +100,7 @@ public final class StarClientBridge {
                 () -> dev.ss05.halley.client.jumbo.BaldClouds.received(sky.world(), sky.x(), sky.z(), sky.wide(), sky.age())));
             NetClientApi.receive(dev.ss05.halley.compat.tss.ProximaCmeSkyFx.TYPE, (sky, context) -> Minecraft.getInstance().execute(
                 () -> dev.ss05.halley.client.proxima.ProximaCmeAfter.received(sky.world(), sky.target(), sky.seed(), sky.params(), sky.since())));
-            NetClientApi.receive(dev.ss05.halley.compat.tss.RocheRingFx.PACKET, (ring, context) -> Minecraft.getInstance().execute(
+            NetClientApi.receive(dev.ss05.halley.compat.tss.RocheRingFx.TYPE, (ring, context) -> Minecraft.getInstance().execute(
                 () -> rocheRing(ring)));
             // 2.0.0: SA-03's card: G switches Roche/JuMBO (each keeps its own sliders); L and U answer a JuMBO held in time
             AdditionPanel.onVariant = StarClientBridge::switchSa03;

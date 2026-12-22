@@ -31,6 +31,7 @@
   "death.attack.shooting_star_addition.roche_debris.player": "%1$s was crushed by the ice world %2$s called down",
   "death.attack.shooting_star_addition.roche_debris.item": "%1$s was crushed by the ice world %2$s called down with %3$s",
   "block.shooting_star_addition.ring_shard": "Ring Shard",
+  "item.shooting_star_addition.ring_shard": "Ring Shard",
   "gui.shooting_star_addition.card.roche": "SA-03A · Roche",
   "gui.shooting_star_addition.card.roche.general": "Its music and its units are on the",
   "gui.shooting_star_addition.card.roche.general2": "plate above.",
