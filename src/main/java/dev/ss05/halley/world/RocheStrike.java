@@ -71,8 +71,8 @@ public final class RocheStrike {
         this.rock = new RocheRock(plan);
         // no footing kept for the caster: RimuLib leaves the 5x5 columns round this spot whole, and where
         // the caster stood when calling it means nothing 49 s later, when it lands (Adam, 2026-12-01: a pillar of land
-        // with a spruce on it left standing in the main crater, where he had cast from). The caster is warded through
-        // the rain, the main hit and ten seconds after it ({@link #tick}), so a fall into the bowl does them no harm.
+        // with a spruce on it left standing in the main crater, where he had cast from). No landing hurts the caster ({@link #immune}), and
+        // they are warded through the rain, the main hit and ten seconds after it ({@link #ward}), so a fall into the bowl does them no harm.
         this.spared = BlockPos.containing(plan.target.add(plan.params.frostRadius() * 4.0 + 2000.0, 0.0, 0.0));
         this.land = this.config.carveTerrain() ? new RocheLand(level, plan, this.config.ringShards()) : null;
         this.casterId = caster != null ? caster.getUUID() : new java.util.UUID(0L, 0L);
@@ -83,11 +83,6 @@ public final class RocheStrike {
     }
 
     public void tick(int t, @Nullable ServerPlayer caster) {
-        // (from just before the first piece, every ten ticks of the plan as the other skills': a ward lasts 40 of the server's, and at the
-        // slowest speed ten of the plan's are 34 of those)
-        if (caster != null && t >= RochePlan.FIRST_FALL - 10 && t <= RochePlan.IMPACT + 200 && (t - RochePlan.FIRST_FALL + 10) % 10 == 0) {
-            StarBridge.ward(caster);
-        }
         for (RochePlan.Impact c : this.plan.impacts()) {
             if (c.tick() == t) {
                 this.impact(c, caster);
@@ -102,6 +97,7 @@ public final class RocheStrike {
 
     /** Once every server tick, whatever the speed slider (Codex C20): the bowls being cut and the land round them. */
     public void serverTick(int t) {
+        this.ward(t);
         if (this.level.getServer().getTickCount() % 20 == 0) {
             this.stampede(t);
         }
@@ -125,6 +121,29 @@ public final class RocheStrike {
             }
         }
         this.land.tick(t);
+    }
+
+    /** The last of the plan's ticks a ward is given at (it lasts two seconds more). */
+    private static final int LAST_WARD = RochePlan.IMPACT + 192;
+
+    /**
+     * The caster's ward against what a landing brings with it (falls, blocks, fire), from just before the first piece: renewed by the
+     * server's ticks, as it runs out by them, whatever the speed slider; and at once for a caster who comes back or wakes again.
+     */
+    private void ward(int t) {
+        if (t < RochePlan.FIRST_FALL - 10 || !(this.level.getPlayerByUUID(this.casterId) instanceof ServerPlayer caster)) {
+            return;
+        }
+        if (t <= LAST_WARD) {
+            MobEffectInstance ward = caster.getEffect(MobEffects.DAMAGE_RESISTANCE);
+            if (ward == null || ward.getAmplifier() < 4 || ward.endsWithin(30)) {
+                StarBridge.ward(caster);
+            }
+        }
+        // a big main bowl takes longer to cut than the ward lasts: then only the fall into it is taken off them
+        if (this.land != null && this.land.cutting() && this.plan.horizontal(this.plan.main(), caster.getX(), caster.getZ()) < this.plan.main().radius() * 1.1) {
+            RocheFooting.soften(caster);
+        }
     }
 
     /** Most animals sent running at once (each one's way is worked out there and then), and how near a player they must be. */
@@ -184,6 +203,12 @@ public final class RocheStrike {
 
     /** From the server tick: cuts rims and lays frost on what loaded since its strike ended. */
     public static void tickLingering(MinecraftServer server) {
+        try {
+            RocheFooting.tick(server);
+        } catch (RuntimeException | LinkageError failed) {
+            HalleyAddon.LOG.error("Looking after the players on Roche's land failed", failed);
+            RocheFooting.forget();
+        }
         LINGERING.removeIf(land -> {
             try {
                 land.tick(Double.MAX_VALUE);
@@ -195,8 +220,14 @@ public final class RocheStrike {
         });
     }
 
+    /** A player joins: they may have left where Roche's land has risen since. */
+    public static void joined(ServerPlayer player) {
+        RocheFooting.joined(player);
+    }
+
     public static void clearLingering() {
         LINGERING.clear();
+        RocheFooting.forget();
         RocheLand.forget();
     }
 
@@ -217,9 +248,9 @@ public final class RocheStrike {
             if (d < c.radius()) {
                 if (!safe) {
                     if (c.main()) {
-                        StarBridge.hit(this.level, living, living == caster ? null : caster, this.cast.damage());
+                        StarBridge.hit(this.level, living, caster, this.cast.damage());
                     } else {
-                        living.hurt(this.debris(living == caster ? null : caster), this.cast.cap((float) (10.0 + 14.0 * (1.0 - d / c.radius()))));
+                        living.hurt(this.debris(caster), this.cast.cap((float) (10.0 + 14.0 * (1.0 - d / c.radius()))));
                     }
                 }
                 continue;
@@ -227,9 +258,9 @@ public final class RocheStrike {
             double k = 1.0 - (d - c.radius()) / Math.max(1.0, reach - c.radius());
             this.knock(living, c, caster, k);
             if (!safe) {
-                living.hurt(this.debris(living == caster ? null : caster), this.cast.cap((float) (2.0 + (c.main() ? 10.0 : 5.0) * k)));
+                living.hurt(this.debris(caster), this.cast.cap((float) (2.0 + (c.main() ? 10.0 : 5.0) * k)));
             }
-            if (!safe && living != caster) {
+            if (!safe) {
                 // the cold of it: frozen for a while (the game's own freezing, as in powder snow), slowed
                 living.setTicksFrozen(Math.max(living.getTicksFrozen(), (int) (180 + 200 * k)));
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (60 + 80 * k), 1));
@@ -333,6 +364,10 @@ public final class RocheStrike {
         entity.hurtMarked = true;
     }
 
+    /**
+     * Whom no landing hurts: creative players and spectators, the caster, and what is theirs. (Until 2026-12-22 only the ward stood between
+     * the caster and the pieces, and the main piece's hit at ∞ erases through any ward: one who stood inside its radius died.)
+     */
     private boolean immune(LivingEntity living, @Nullable ServerPlayer caster) {
         if (living instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return true;
@@ -342,7 +377,7 @@ public final class RocheStrike {
             return living instanceof net.minecraft.world.entity.decoration.ArmorStand
                 || living instanceof net.minecraft.world.entity.OwnableEntity pet && this.casterId.equals(pet.getOwnerUUID());
         }
-        return living != caster && !StarBridge.affects(living, caster);
+        return !StarBridge.affects(living, caster);
     }
 
     private static AABB around(RochePlan.Impact c, double reach) {

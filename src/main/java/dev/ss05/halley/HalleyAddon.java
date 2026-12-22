@@ -96,6 +96,7 @@ public final class HalleyAddon {
                 dev.ss05.halley.world.BaldSky.tell(player);
                 dev.ss05.halley.world.ProximaCmeSky.tell(player);
                 dev.ss05.halley.world.RocheRingSky.tell(player);
+                dev.ss05.halley.world.RocheStrike.joined(player);
             }
         });
         // 2026-12-16 (Fable, L1): each world has its own bald spot in the clouds, or none
