@@ -12,7 +12,9 @@ import dev.ss05.halley.client.HalleyFx;
 import dev.ss05.halley.client.HalleyHud;
 import dev.ss05.halley.client.film.JumboStoryboard;
 import dev.ss05.halley.client.jumbo.JumboFilmHud;
+import dev.ss05.halley.client.jumbo.JumboHud;
 import dev.ss05.halley.client.luna.MoonFx;
+import dev.ss05.halley.client.proxima.ProximaCmeHud;
 import dev.ss05.halley.client.proxima.ProximaFx;
 import dev.ss05.halley.client.proxima.ProximaHud;
 import dev.ss05.halley.client.roche.RocheFx;
@@ -52,10 +54,52 @@ final class FilmTitle {
         // the titles' CAP, which drew every film's caption at about 0.6 of the height given here
         float scale = h * 0.0145F / SMALL_CAP;
         float y = h * 0.895F;
+        // 2026-12-22 (Roche's polish): a soft dark strip behind both lines: over snow or grass they could not be read; over space
+        // it is not seen
+        boolean two = !c.detail().isEmpty();
+        float wide = Math.max(TessType.width(g, TessType.Face.LABEL, c.caption(), scale, 2.5F),
+            two ? TessType.width(g, TessType.Face.MONO, c.detail(), scale * 0.8F, 1.0F) : 0.0F);
+        strip(g, w * 0.5F, wide * 0.5F, h * 0.873F, h * (two ? 0.93F : 0.904F), h * 0.05F, STRIP * c.alpha());
         TessType.draw(g, TessType.Face.LABEL, c.caption(), w * 0.5F, y, 0.5F, scale, 2.5F,
             TessType.Paint.flat(0xFF000000 | ink), c.alpha(), 1.0F);
         TessType.draw(g, TessType.Face.MONO, c.detail(), w * 0.5F, y + h * 0.026F, 0.5F, scale * 0.8F, 1.0F,
             TessType.Paint.flat(0xFF000000 | pale), c.alpha() * 0.8F, 1.0F);
+    }
+
+    /** How dark the captions' strip is in its middle. */
+    private static final float STRIP = 0.58F;
+
+    /**
+     * A dark strip from {@code top} to {@code foot}, {@code half} to either side of {@code cx} and fading out over {@code soft}
+     * more; its upper and lower edges are soft too.
+     */
+    private static void strip(GuiGraphics g, float cx, float half, float top, float foot, float soft, float alpha) {
+        int y0 = Math.round(top);
+        int y3 = Math.round(foot);
+        int edge = Math.max(1, Math.round((foot - top) * 0.3F));
+        int full = Math.round(alpha * 255.0F);
+        if (full <= 1 || y3 - y0 <= 2 * edge) {
+            return;
+        }
+        column(g, Math.round(cx - half), Math.round(cx + half), y0, y3, edge, full);
+        int steps = 14;
+        for (int i = 0; i < steps; i++) {
+            float in = half + soft * i / steps;
+            float out = half + soft * (i + 1) / steps;
+            int a = Math.round(full * (1.0F - smooth((i + 0.5F) / steps)));
+            column(g, Math.round(cx - out), Math.round(cx - in), y0, y3, edge, a);
+            column(g, Math.round(cx + in), Math.round(cx + out), y0, y3, edge, a);
+        }
+    }
+
+    private static void column(GuiGraphics g, int x0, int x1, int y0, int y1, int edge, int alpha) {
+        if (alpha <= 1 || x1 <= x0) {
+            return;
+        }
+        int dark = alpha << 24 | 0x05070A;
+        g.fillGradient(x0, y0, x1, y0 + edge, 0x0005070A, dark);
+        g.fill(x0, y0 + edge, x1, y1 - edge, dark);
+        g.fillGradient(x0, y1 - edge, x1, y1, dark, 0x0005070A);
     }
 
     // Halley: shot 4 (ticks 64-122), the telephoto of the comet over the horizon.
@@ -404,31 +448,38 @@ final class FilmTitle {
 
     /**
      * 2.0.0: SA-03A ROCHE as the ice world slides in beside Earth (the previz's shot 4, RocheShots.TITLE_IN to TITLE_OUT): the letters pulled
-     * tall as they come in, let go to their shape, then drifting apart at the end, as the world itself will be.
+     * tall as they come in, let go to their shape, then drifting apart at the end, as the world itself will be. 2026-12-22: low on
+     * the left, as JuMBO's, on the empty black: Roche is large on the right of that shot now. Before it the corner readouts and
+     * the educational label, which do not obey title_cards.
      */
     static void roche(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
+        lessons(g, RocheHud.readouts(fx, partial), RocheHud.label(fx, partial), RocheHud.ICE, w, h);
         float in = RocheShots.TITLE_IN;
         float out = RocheShots.TITLE_OUT;
-        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
+        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()
+            || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
         float cap = h * 0.12F;
         float scale = cap / CAP;
-        float cx = w * 0.5F;
-        float base = h * PROXIMA_BASE;
+        float left = w * JUMBO_LEFT;
+        float base = h * 0.8F;
         String word = "ROCHE";
         float[] xs = new float[word.length()];
         float width = layout(g, word, scale, 2.6F, xs);
-        Line line = new Line(g, Codenames.ROCHE, scale, cap, width, cx);
+        // (measured once for its width, then set from the left, as jumboTitle does)
+        float total = new Line(g, Codenames.ROCHE, scale, cap, width, 0.0F).total;
+        Line line = new Line(g, Codenames.ROCHE, scale, cap, width, left + total * 0.5F);
+        float cx = line.centre;
         float shown = fade * window(ct, in, in + 6.0F, out - 14.0F, out);
         TessType.veil(g, cx, base - cap * 0.5F, line.total * 0.85F, cap * 1.4F, 0.4F * shown);
-        TessType.draw(g, TessType.Face.LABEL, "ROGUE ICE WORLD \u00B7 NO STAR", cx, base - cap - h * 0.035F, 0.5F, scale * 0.28F, 3.0F,
+        TessType.draw(g, TessType.Face.LABEL, "ROGUE ICE WORLD \u00B7 NO STAR", left, base - cap - h * 0.035F, 0.0F, scale * 0.28F, 3.0F,
             TessType.Paint.flat(0xFF000000 | PALE), 0.85F * shown, 1.0F);
-        float half = w * 0.18F * smooth((ct - in - 5.0F) / 14.0F);
-        TessType.rule(g, line.centre - half, line.centre + half, base + h * 0.02F, Math.max(1.0F, h * 0.003F),
-            (u, v) -> 0xFF000000 | mix(0xFFFFFF, ICE, Math.abs(u - 0.5F) * 2.0F), shown);
+        float ruled = line.total * smooth((ct - in - 5.0F) / 24.0F);
+        TessType.rule(g, left, left + ruled, base + h * 0.02F, Math.max(1.0F, h * 0.003F),
+            (u, v) -> 0xFF000000 | mix(0xFFFFFF, ICE, u), shown);
         PoseStack pose = g.pose();
         pose.pushPose();
         pose.translate(line.codeLeft, base, 0.0F);
@@ -444,7 +495,8 @@ final class FilmTitle {
             }
             // pulled tall coming in (the tide on it), let go to its shape; at the end the letters drift apart
             float tall = 1.0F + 1.4F * (1.0F - q);
-            float apart = (i - (word.length() - 1) * 0.5F) * drift * cap * 0.6F;
+            // (to the right only: the code name stands on their left)
+            float apart = i * drift * cap * 0.45F;
             float alpha = shown * q * (1.0F - drift * 0.6F);
             pose.pushPose();
             pose.translate(cx + xs[i] + apart, base, 0.0F);
@@ -456,19 +508,49 @@ final class FilmTitle {
         }
     }
 
+    /**
+     * What a film shows with the viewer's Educational setting on: its corner readouts and its label, in the CME's lettering
+     * (CmeTitle draws its own the same way, privately).
+     */
+    private static void lessons(GuiGraphics g, java.util.List<JumboFilmHud.Readout> readouts, @Nullable ProximaCmeHud.Label label,
+                                int ink, int w, int h) {
+        for (JumboFilmHud.Readout r : readouts) {
+            TessType.draw(g, r.number() ? TessType.Face.MONO : TessType.Face.LABEL, r.text(), w * r.x(), h * r.y(), r.align(),
+                h * r.cap() / SMALL_CAP, r.number() ? 1.0F : 2.5F, TessType.Paint.flat(0xFF000000 | r.rgb()), r.alpha(), 1.0F);
+        }
+        if (label == null || label.alpha() <= 0.004F) {
+            return;
+        }
+        float scale = h * JumboHud.EDU_CAP / SMALL_CAP;
+        JumboHud.eduBox(g, label.text(), label.alpha(), ink, h * JumboHud.EDU_CAP, w * JumboHud.EDU_WIDTH, new JumboHud.EduFace() {
+            @Override
+            public float width(String text) {
+                return TessType.width(g, TessType.Face.LABEL, text, scale, 1.0F);
+            }
+
+            @Override
+            public void draw(String text, float x, float baseline, float alpha) {
+                TessType.draw(g, TessType.Face.LABEL, text, x, baseline, 0.0F, scale, 1.0F,
+                    TessType.Paint.flat(0xFF000000 | JumboHud.EDU_TEXT), alpha, 1.0F);
+            }
+        }, w, h);
+    }
+
     /** 2.0.0: the scene card A NEW RING as the stream closes round Earth (RocheShots.RING_CARD_IN to RING_CARD_OUT): small, glowing in out of a blur. */
     static void ring(GuiGraphics g, RocheFx fx, float partial, int w, int h) {
         float ct = fx.filmTime(partial);
         float fade = fade(fx.filmWeight());
         float in = RocheShots.RING_CARD_IN;
         float out = RocheShots.RING_CARD_OUT;
-        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()) {
+        if (Float.isNaN(ct) || ct < in || ct > out || fade <= 0.01F || !HalleyClientConfig.titleCards()
+            || !FilmView.shows(FilmView.ROCHE)) {
             return;
         }
         float cap = h * 0.065F;
         float scale = cap / CAP;
         float cx = w * 0.5F;
-        float base = h * PROXIMA_BASE;
+        // (2026-12-22: low, as JuMBO's TIME LOCK, clear under the ring; it was printed across the front of it)
+        float base = h * 0.82F;
         String word = "A NEW RING";
         float[] xs = new float[word.length()];
         float width = layout(g, word, scale, 3.0F, xs);
