@@ -1419,8 +1419,7 @@ public final class JumboFx {
         if (held <= 0.0F || level == null || level.dimensionType().hasCeiling()) {
             return 0.0F;
         }
-        double a = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe()
-            .getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
+        double a = level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE) * Mth.DEG_TO_RAD;
         double night = 1.0 - Mth.clamp((Math.cos(a) + 0.15) / 0.35, 0.0, 1.0);
         double time = level.getGameTime() + partial;
         float flicker = (float) (0.88 + 0.08 * Math.sin(time * 0.31) + 0.04 * Math.sin(time * 1.7));

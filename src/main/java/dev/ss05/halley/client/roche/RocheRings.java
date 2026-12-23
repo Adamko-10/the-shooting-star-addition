@@ -260,7 +260,7 @@ public final class RocheRings {
         if (RINGS.isEmpty()) {
             return 0.0F;
         }
-        double a = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partial) * Mth.DEG_TO_RAD;
+        double a = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) * Mth.DEG_TO_RAD;
         Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0.0);
         if (sun.y <= 0.0) {
             return 0.0F;
