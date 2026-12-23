@@ -119,7 +119,7 @@
 
 ## 1.8.0
 > for The Shooting Star 1.5.2
-### SA-04 · Proxima (new, key Z)
+### SA-04 · Proxima (new, key ])
 - A red dwarf in a Dyson sphere fires a solar flare, focused onto your mark.
 - A flash burn, a coronal front, then a glassy bowl and a slow shock wave.
 - Three blocks over your head keep you safe. Compasses spin, auroras after.
@@ -137,7 +137,7 @@
 ### Also new
 - Title cards in Halley's and Luna's films.
 - /ssa strike (operators): fire any remote skill, anywhere.
-- Luna: Epic mode (G) and Keep the moon (L). Impact frames full, soft or off (F).
+- Luna: Epic mode (Z) and Keep the moon (L). Impact frames full, soft or off (F).
 - A key for Gravitia. No cooldown covers The Shooting Star's own skills too.
 - Protected blocks (tag unbreakable). Reworked, punchier sounds.
 - Luna's big strikes no longer stall the server.
