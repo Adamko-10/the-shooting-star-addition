@@ -134,21 +134,23 @@ public final class ProximaRender implements AutoCloseable {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         GpuTextureView color = this.world ? main.getColorTextureView() : this.scene.getTextureView();
         GpuTextureView depth = this.world ? main.getDepthTextureView() : this.scene.depthView;
+        // A texture asked for the first time is uploaded at once, and nothing may be uploaded while a pass is open: ask before it.
+        var images = Minecraft.getInstance().getTextureManager();
+        AbstractTexture t0 = this.kind == KIND_PROXIMA || roche ? images.getTexture(this.tex0) : null;
+        AbstractTexture t1 = this.kind == KIND_PROXIMA || roche ? images.getTexture(this.tex1) : null;
+        AbstractTexture t2 = roche ? images.getTexture(this.tex2) : null;
         try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "SA-04 Proxima", color,
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
             pass.setPipeline(HalleyPipelines.proxima(this.kind, this.blend, topology));
             pass.setUniform("Projection", proj);
             pass.setUniform(roche ? "RocheScene" : "ProximaScene", values);
             if (this.kind == KIND_PROXIMA || roche) {
-                AbstractTexture t0 = Minecraft.getInstance().getTextureManager().getTexture(this.tex0);
-                AbstractTexture t1 = Minecraft.getInstance().getTextureManager().getTexture(this.tex1);
                 GpuSampler smooth = this.linear ? RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.REPEAT,
                     FilterMode.LINEAR, FilterMode.LINEAR, false) : null;
                 pass.bindTexture("Sampler0", t0.getTextureView(), smooth != null ? smooth : t0.getSampler());
                 pass.bindTexture("Sampler1", t1.getTextureView(), smooth != null ? smooth : t1.getSampler());
             }
             if (roche) {
-                AbstractTexture t2 = Minecraft.getInstance().getTextureManager().getTexture(this.tex2);
                 pass.bindTexture("Sampler2", t2.getTextureView(), t2.getSampler());
             }
             mesh.draw(pass);
