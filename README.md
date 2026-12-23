@@ -1,5 +1,7 @@
 # The Shooting Star Addition: SA Series
 
+💬 Join my Discord server for leaks and news about my mods: https://discord.gg/9QCUsCKyFf
+
 An **unofficial**, fan-made addon for [The Shooting Star [Demo]](https://www.curseforge.com/minecraft/mc-mods/the-shooting-star-demo)
 by rimuru_dev. It adds **SA-01 · Halley**, a comet called down onto your crosshair, **SA-02 · Luna**, which
 brings the moon itself down and leaves edible moon cheese in a huge crater, **SA-03A · Roche**, a rogue ice world torn
