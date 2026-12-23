@@ -258,7 +258,7 @@ public final class JumboSky {
         try (RenderPass pass = Gfx.levelPass("SA-03B JuMBO sky")) {
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
-            pass.setPipeline(add ? HalleyPipelines.MOON_HEAT : HalleyPipelines.MOON_BLEND);
+            pass.setPipeline(add ? HalleyPipelines.SKY_LIGHT : HalleyPipelines.MOON_BLEND);
             pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
             SKY_MESH.draw(pass);
         }
