@@ -991,7 +991,7 @@ public final class JumboStrike {
             blocks.remove(p);
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, p, states.get(pick));
             this.load.flung(block);
-            block.disableDrop();
+            block.dropItem = false;
             block.setDeltaMovement(vx + (this.noise(p.getX(), p.getY(), p.getZ(), 48) - 0.5) * 0.12, vy, vz);
             block.syncVelocity = true;
             this.mountainFlung++;
