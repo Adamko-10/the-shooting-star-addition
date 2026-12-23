@@ -99,6 +99,11 @@ public class TssRemap {
         loadClasses(jar, classes, "");
         Map<String, String> renames = new HashMap<>(); // "name;desc" -> new name
         int[] counter = {0};
+        // a name of an older table may already end in $dup<n> (the tables hand their names on): never give it out twice
+        Set<String> taken = new HashSet<>();
+        for (ClassNode c : classes.values()) {
+            for (FieldNode f : c.fields) taken.add(f.name);
+        }
         for (ClassNode c : classes.values()) {
             Map<String, List<FieldNode>> byName = new LinkedHashMap<>();
             for (FieldNode f : c.fields) {
@@ -108,7 +113,13 @@ public class TssRemap {
                 for (int i = 1; i < group.size(); i++) {
                     FieldNode f = group.get(i);
                     String key = f.name + ";" + f.desc;
-                    String newName = renames.computeIfAbsent(key, k -> f.name + "$dup" + (counter[0]++));
+                    String newName = renames.computeIfAbsent(key, k -> {
+                        String free;
+                        do {
+                            free = f.name + "$dup" + (counter[0]++);
+                        } while (!taken.add(free));
+                        return free;
+                    });
                     f.name = newName;
                 }
             }
