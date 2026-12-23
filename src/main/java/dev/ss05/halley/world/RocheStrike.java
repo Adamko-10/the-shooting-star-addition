@@ -317,7 +317,7 @@ public final class RocheStrike {
                 : pick < 0.75F ? Blocks.DEEPSLATE.defaultBlockState() : pick < 0.85F ? Blocks.COBBLED_DEEPSLATE.defaultBlockState()
                 : this.landBlock(at.below());
             net.minecraft.world.entity.item.FallingBlockEntity block = net.minecraft.world.entity.item.FallingBlockEntity.fall(this.level, at, state);
-            block.disableDrop();
+            block.dropItem = false;
             double out = (0.35 + 0.5 * this.plan.noise(c.index(), i, 77)) * reach;
             block.setDeltaMovement(Math.cos(a) * out, 0.75 + 0.8 * this.plan.noise(c.index(), i, 79), Math.sin(a) * out);
             block.syncVelocity = true;

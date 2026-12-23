@@ -150,7 +150,8 @@ final class RocheWoods {
         if (s.is(Blocks.SNOW)) {
             return way == Direction.UP;
         }
-        if (s.is(Blocks.MANGROVE_PROPAGULE)) {
+        // (and the pale garden's hanging moss, which the main version's Minecraft doesn't have)
+        if (s.is(Blocks.MANGROVE_PROPAGULE) || s.is(Blocks.PALE_HANGING_MOSS)) {
             return way == Direction.DOWN;
         }
         if (s.is(Blocks.COCOA)) {
