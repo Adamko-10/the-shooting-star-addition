@@ -297,7 +297,7 @@ public final class ProximaCmeStrike {
         }
         if (caster == null) {
             // the caster left or changed world: their pets and the armour stands are still spared
-            return living instanceof ArmorStand || living instanceof OwnableEntity pet && pet.getOwner() != null && this.casterId.equals(pet.getOwner().getUUID());
+            return living instanceof ArmorStand || living instanceof OwnableEntity pet && pet.getOwnerReference() != null && this.casterId.equals(pet.getOwnerReference().getUUID());
         }
         return living != caster && !StarBridge.affects(living, caster);
     }
