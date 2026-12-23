@@ -45,6 +45,11 @@ public final class AddonNetwork {
             SettingsPayload.write(buf, new SettingsPayload(HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival(),
                 Widths.local()));
             ServerPlayNetworking.send(player, SettingsPayload.ID, buf);
+        } else if (ServerPlayNetworking.canSend(player, SettingsPayload.OLD_ID)) {
+            // a 2.0.0 game: its own short packet (a 2.0.1 game listens on both and is sent the long one only)
+            FriendlyByteBuf buf = PacketByteBufs.create();
+            SettingsPayload.writeOld(buf, HalleyConfig.noCooldown(), HalleyConfig.noCooldownSurvival());
+            ServerPlayNetworking.send(player, SettingsPayload.OLD_ID, buf);
         }
     }
 

@@ -185,6 +185,11 @@ public final class HalleyClient implements ClientModInitializer {
             SettingsPayload payload = SettingsPayload.read(buf);
             client.execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths()));
         });
+        // the same from a 2.0.0 server, without the sizes
+        ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.OLD_ID, (client, handler, buf, responseSender) -> {
+            SettingsPayload payload = SettingsPayload.readOld(buf);
+            client.execute(() -> ServerSettings.received(payload.noCooldown(), payload.survival(), payload.widths()));
+        });
     }
 
     private static void cmeShader(CoreShaderRegistrationCallback.RegistrationContext context, String name,

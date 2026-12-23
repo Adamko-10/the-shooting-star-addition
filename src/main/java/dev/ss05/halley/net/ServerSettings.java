@@ -17,6 +17,7 @@ public final class ServerSettings {
     private ServerSettings() {
     }
 
+    /** {@code widths} is null from a 2.0.0 server: {@link #widths()} then stays with this game's own. */
     public static void received(boolean noCooldown, boolean survival, Widths widths) {
         ServerSettings.noCooldown = noCooldown;
         ServerSettings.survival = survival;
