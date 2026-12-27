@@ -3,7 +3,7 @@
 # a beam of the flare leaving it to the right. Needs ffmpeg. Run from anywhere: bash art/make_proxima_icon.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-OUT="$HERE/../src/main/resources/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/proxima.png"
+OUT="$HERE/../src/main/resources/assets/tss/textures/gui/sprites/skill/stellar_remote/proxima.png"
 SX=21; SY=16
 D="hypot(X-$SX,Y-$SY)"
 STAR="lt($D,7.5)"

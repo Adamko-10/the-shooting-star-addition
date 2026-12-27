@@ -3,7 +3,7 @@
 # in from every side to one white point. Needs ffmpeg. Run from anywhere: bash art/make_convergence_icon.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-OUT="$HERE/../src/main/resources/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/stellar_convergence.png"
+OUT="$HERE/../src/main/resources/assets/tss/textures/gui/sprites/skill/stellar_remote/stellar_convergence.png"
 PX=40; PY=15
 # angle the streak comes from (degrees), and its colour
 STREAKS="200:111:232:255 160:255:201:60 235:255:90:90 120:190:140:255 275:205:225:255 95:255:150:60 320:150:255:200"

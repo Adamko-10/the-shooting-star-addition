@@ -211,7 +211,7 @@ public final class ProximaCmeStrike {
             ProximaCmeSky.make(this.level, this.plan);
             BaldSky.make(this.level, this.plan.target.x, this.plan.target.z, this.plan.cloudsWide());
         }
-        if (!this.config.carveTerrain()) {
+        if (!this.config.carveTerrain() || !dev.ss05.halley.Griefing.allowed(this.level)) {
             return;
         }
         this.clusters();

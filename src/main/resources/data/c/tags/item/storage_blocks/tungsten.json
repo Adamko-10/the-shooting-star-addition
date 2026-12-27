@@ -2,7 +2,7 @@
   "replace": false,
   "values": [
     {
-      "id": "shooting_star_demo:gungnir_hull",
+      "id": "tss:gungnir_hull",
       "required": false
     }
   ]
