@@ -773,13 +773,18 @@ final class Harness {
             } else {
                 int changed = 0;
                 int compared = 0;
+                java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
                 for (int i = 0; i < n; i++) {
                     if (now[i] >= 0 && landBefore[i] >= 0) {
                         compared++;
-                        changed += now[i] != landBefore[i] ? 1 : 0;
+                        if (now[i] != landBefore[i]) {
+                            changed++;
+                            kinds.merge(net.minecraft.world.level.block.Block.stateById(landBefore[i]).getBlock().getDescriptionId() + " -> "
+                                + net.minecraft.world.level.block.Block.stateById(now[i]).getBlock().getDescriptionId(), 1, Integer::sum);
+                        }
                     }
                 }
-                log("land: " + changed + " of " + compared + " blocks are different");
+                log("land: " + changed + " of " + compared + " blocks are different: " + kinds.entrySet().stream().sorted((p, q) -> q.getValue() - p.getValue()).limit(6).toList());
             }
             return true;
         }
