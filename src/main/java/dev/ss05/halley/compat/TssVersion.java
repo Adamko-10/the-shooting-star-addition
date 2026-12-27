@@ -11,7 +11,7 @@ import net.minecraftforge.fml.loading.moddiscovery.ModInfo;
  */
 public final class TssVersion {
     /** The Shooting Star's mod id (shooting_star_mod_id in gradle.properties). */
-    public static final String MOD_ID = "shooting_star_demo";
+    public static final String MOD_ID = "tss";
 
     private TssVersion() {
     }

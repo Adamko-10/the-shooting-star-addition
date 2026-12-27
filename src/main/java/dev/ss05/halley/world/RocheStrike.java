@@ -74,7 +74,7 @@ public final class RocheStrike {
         // with a spruce on it left standing in the main crater, where he had cast from). No landing hurts the caster ({@link #immune}), and
         // they are warded through the rain, the main hit and ten seconds after it ({@link #ward}), so a fall into the bowl does them no harm.
         this.spared = BlockPos.containing(plan.target.add(plan.params.frostRadius() * 4.0 + 2000.0, 0.0, 0.0));
-        this.land = this.config.carveTerrain() ? new RocheLand(level, plan, this.config.ringShards()) : null;
+        this.land = this.config.carveTerrain() && dev.ss05.halley.Griefing.allowed(level) ? new RocheLand(level, plan, this.config.ringShards()) : null;
         this.casterId = caster != null ? caster.getUUID() : new java.util.UUID(0L, 0L);
     }
 

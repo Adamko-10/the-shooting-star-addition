@@ -68,6 +68,8 @@ public final class ProximaStrike {
     /** How far out ground zero's shock wave has hit (it burns and throws as it runs out, see {@link ProximaPlan#waveRadius}). */
     private double waveHit = -1.0;
     private final java.util.Set<java.util.UUID> struck = new java.util.HashSet<>();
+    /** Whether it may change the land: its own setting, and The Shooting Star's griefing switch ({@link dev.ss05.halley.Griefing}). */
+    private final boolean carves;
     /** The game time of the impact (Long.MAX_VALUE before it). */
     private long impactAt = Long.MAX_VALUE;
 
@@ -75,6 +77,7 @@ public final class ProximaStrike {
         this.level = level;
         this.plan = plan;
         this.cast = cast;
+        this.carves = this.config.carveTerrain() && dev.ss05.halley.Griefing.allowed(level);
         // nobody's footing to spare (a random flare): a point well outside the bowl
         this.spared = caster != null ? caster.blockPosition() : BlockPos.containing(plan.target.add(plan.params.scorchRadius() + 64.0, 0.0, 0.0));
     }
@@ -91,7 +94,7 @@ public final class ProximaStrike {
         if (t == ProximaPlan.FLASH && params.burns()) {
             this.flash(caster);
             // a major random flare (no front coming): its light burns the plants away where it falls, all at once
-            if (!params.cme() && this.config.carveTerrain() && this.config.flaresBurnPlants()) {
+            if (!params.cme() && this.carves && this.config.flaresBurnPlants()) {
                 this.land = new ProximaLand(this.level, this.plan, true);
             }
         }
@@ -305,7 +308,7 @@ public final class ProximaStrike {
         if (radiation != 0) {
             Zones.of(this.level).add(this.plan.target, bowl * 1.3, now, radiation == ProximaParams.PERMANENT ? Long.MAX_VALUE : now + radiation);
         }
-        if (!this.config.carveTerrain()) {
+        if (!this.carves) {
             return;
         }
         int minY = this.level.getMinBuildHeight();

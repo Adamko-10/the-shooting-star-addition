@@ -223,7 +223,7 @@ public final class HalleyServerTest {
 
         this.caster = FakePlayerFactory.getMinecraft(this.level);
         this.caster.setItemInHand(InteractionHand.MAIN_HAND,
-            new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new ResourceLocation("shooting_star_demo", "stellar_remote"))));
+            new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new ResourceLocation("tss", "stellar_remote"))));
         double eyeHeight = this.caster.getEyeHeight();
         float pitch = (float) Math.toDegrees(Math.atan2(eyeHeight, CAST_DISTANCE));
         // yaw 270 = facing +X (east), a flat look slightly downward to land on the arena's floor ~220 blocks out.

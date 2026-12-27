@@ -61,7 +61,7 @@ def tssSubpackage = tssPrefix.replaceAll('^cyou/rimuru/shootingstardemo/?', '').
 def tssMappingsDir = file('libs/mappings')
 def tssMappingFor = { File jar -> new File(tssMappingsDir, "${jar.name - '.jar'}${tssSubpackage ? '.' + tssSubpackage : ''}.tiny") }
 def tssProjectDir = projectDir
-def tssModId = project.findProperty('shooting_star_mod_id') ?: 'shooting_star_demo'
+def tssModId = project.findProperty('shooting_star_mod_id') ?: 'tss'
 
 // The nested jar of a Fabric bundle whose name contains filter, taken out of it now.
 ext.tssNestedNow = { File bundle, String filter ->
@@ -89,7 +89,8 @@ def tssVersionIn = { File jar ->
         for (name in ['META-INF/neoforge.mods.toml', 'META-INF/mods.toml']) {
             def entry = zip.getEntry(name)
             if (entry == null) continue
-            def m = zip.getInputStream(entry).getText('UTF-8') =~ /(?s)modId\s*=\s*"${tssModId}".*?\bversion\s*=\s*"([^"]+)"/
+            // (its mod id was shooting_star_demo until 1.6.1, and is tss since 1.7.0)
+            def m = zip.getInputStream(entry).getText('UTF-8') =~ /(?s)modId\s*=\s*"(?:${tssModId}|shooting_star_demo)".*?\bversion\s*=\s*"([^"]+)"/
             if (m.find()) return m.group(1)
         }
         def entry = zip.getEntry('fabric.mod.json')

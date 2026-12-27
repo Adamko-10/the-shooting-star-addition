@@ -6,8 +6,8 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 TON="${1:?the TON 618 Addition repo folder}"
-FROM="$TON/src/main/resources/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote"
-OUT="$HERE/../src/main/resources/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote"
+FROM="$TON/src/main/resources/assets/tss/textures/gui/sprites/skill/stellar_remote"
+OUT="$HERE/../src/main/resources/assets/tss/textures/gui/sprites/skill/stellar_remote"
 DARK=0x1E222B; LIGHT=0xD9DDE6; HI=0xFFFFFF
 box() { echo "drawbox=x=$1:y=$2:w=$3:h=$4:color=$5:t=fill"; }
 LOCK="$(box 28 8 8 3 $DARK),$(box 28 11 3 4 $DARK),$(box 33 11 3 4 $DARK),$(box 29 9 6 1 $LIGHT),$(box 29 10 1 5 $LIGHT),$(box 34 10 1 5 $LIGHT)"

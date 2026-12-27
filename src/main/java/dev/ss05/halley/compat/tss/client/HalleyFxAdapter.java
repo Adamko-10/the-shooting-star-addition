@@ -57,7 +57,7 @@ final class HalleyFxAdapter extends SpellFx {
             @Nullable
             @Override
             public SoundEvent remoteSound(boolean press) {
-                return BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("shooting_star_demo", press ? "star_press" : "star_arm"));
+                return BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("tss", press ? "star_press" : "star_arm"));
             }
         }, strike.casterId(), this.origin, this.target, strike.yaw(), strike.seed(), strike.targets());
     }

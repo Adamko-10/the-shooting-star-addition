@@ -195,7 +195,7 @@ final class JumboStorm {
             }
             // the land at its foot: a few columns a tick torn up (2026-12-18, Fable, round 5: 8, were 7, for the wider foot;
             // MAX_TWISTER_FLUNG and the shared falling cap hold the total)
-            if ((t & 1) == 0) {
+            if (this.config.land() && (t & 1) == 0) {
                 for (int n = 0; n < 8 && this.twisterFlung[i] < MAX_TWISTER_FLUNG; n++) {
                     double a = this.level.random.nextDouble() * Math.PI * 2.0;
                     double rr = Math.sqrt(this.level.random.nextDouble()) * tw.radius() * 0.9;

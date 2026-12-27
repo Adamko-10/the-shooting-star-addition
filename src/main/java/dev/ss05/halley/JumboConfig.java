@@ -85,9 +85,15 @@ public final class JumboConfig {
     public record Tuning(boolean enabled, int cooldownTicks, boolean unpauseForAll, int windReach, boolean stripPlants,
                          double playerPush, double mobPush, int timeOutTicks, boolean keepInSky, boolean tearMountains,
                          int mountainY, boolean tornadoes, boolean fissures, boolean tideSurge, boolean stampede,
-                         boolean splitBeat) {
+                         boolean splitBeat, boolean land) {
         public static final Tuning DEFAULTS = new Tuning(true, 60 * 20, false, 480, true, 0.35, 1.0, JumboPlan.TIME_OUT, false, true,
-            100, true, true, true, true, false);
+            100, true, true, true, true, false, true);
+
+        /** This, leaving the land as it is (griefing is off: {@link Griefing}): the wind, the tornadoes and the stampede stay. */
+        public Tuning sparing() {
+            return new Tuning(this.enabled, this.cooldownTicks, this.unpauseForAll, this.windReach, false, this.playerPush, this.mobPush,
+                this.timeOutTicks, this.keepInSky, false, this.mountainY, this.tornadoes, false, false, this.stampede, this.splitBeat, false);
+        }
     }
 
     public static Tuning tuning() {
@@ -97,7 +103,7 @@ public final class JumboConfig {
         try {
             return new Tuning(enabled.get(), cooldownSeconds.get() * 20, unpauseForAll.get(), windReach.get(), stripPlants.get(),
                 playerPush.get(), mobPush.get(), timeOutSeconds.get() * 20, keepInSky.get(), tearMountains.get(), mountainY.get(),
-                tornadoes.get(), fissures.get(), tideSurge.get(), stampede.get(), splitBeat.get());
+                tornadoes.get(), fissures.get(), tideSurge.get(), stampede.get(), splitBeat.get(), true);
         } catch (IllegalStateException notLoadedYet) {
             return Tuning.DEFAULTS;
         }

@@ -44,6 +44,12 @@ public record MoonParams(int moonRadius, int craterRadius, int rimHeight, int bu
         return Float.isNaN(scale) ? 1.0F : Math.max(CastTuning.MIN_POWER, Math.min(CastTuning.MAX_POWER, scale));
     }
 
+    /** These, without touching the land: griefing is off where it comes down ({@link Griefing}). */
+    public MoonParams sparing() {
+        return new MoonParams(this.moonRadius, this.craterRadius, this.rimHeight, this.buriedPercent, this.blastReach, this.groundY,
+            this.sky, this.flags & ~FLAG_CARVE, this.scale);
+    }
+
     public boolean carve() {
         return (this.flags & FLAG_CARVE) != 0;
     }

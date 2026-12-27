@@ -43,7 +43,8 @@ public final class MoonCasting {
         float timeOfDay = level.getTimeOfDay(1.0F);
         Vec3 sky = MoonPlan.skyDirection(level.isNight() ? timeOfDay : timeOfDay + 0.5F);
         long seed = player.getRandom().nextLong();
-        StarBridge.startMoon(player, target, seed, MoonParams.of(tuning, Mth.floor(target.y), sky, cast.power()).withEpic(EpicMode.on(player)), cast);
+        MoonParams params = MoonParams.of(tuning, Mth.floor(target.y), sky, cast.power()).withEpic(EpicMode.on(player));
+        StarBridge.startMoon(player, target, seed, dev.ss05.halley.Griefing.allowed(level) ? params : params.sparing(), cast);
         return true;
     }
 }

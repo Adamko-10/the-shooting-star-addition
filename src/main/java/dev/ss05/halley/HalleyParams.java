@@ -44,6 +44,12 @@ public record HalleyParams(int trenchLength, int trenchWidth, int trenchDepth, i
         return Float.isNaN(scale) ? 1.0F : Math.max(CastTuning.MIN_POWER, Math.min(CastTuning.MAX_POWER, scale));
     }
 
+    /** These, without cutting the land: griefing is off where it comes down ({@link Griefing}). */
+    public HalleyParams sparing() {
+        return new HalleyParams(this.trenchLength, this.trenchWidth, this.trenchDepth, this.craterRadius, this.craterDepth, this.touchdownGround,
+            this.blastReach, this.flags & ~FLAG_CARVE, this.scale);
+    }
+
     public boolean carve() {
         return (this.flags & FLAG_CARVE) != 0;
     }

@@ -5,7 +5,7 @@ package dev.ss05.halley.world;
  * and key names from the language file (assets/shooting_star_addition/lang/en_us.json), so wording changes go there.
  */
 public final class JumboInfo {
-    /** Also the icon's file name: assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/jumbo.png */
+    /** Also the icon's file name: assets/tss/textures/gui/sprites/skill/stellar_remote/jumbo.png */
     public static final String ID = "jumbo";
     /** The two rows that only work while a JuMBO is held in time. */
     public static final String UNPAUSE_ID = "jumbo_unpause";

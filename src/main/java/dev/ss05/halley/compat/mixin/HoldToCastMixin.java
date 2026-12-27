@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(Minecraft.class)
 abstract class HoldToCastMixin {
-    private static final ResourceLocation REMOTE = new ResourceLocation("shooting_star_demo", "stellar_remote");
+    private static final ResourceLocation REMOTE = new ResourceLocation("tss", "stellar_remote");
 
     @Shadow
     private void startUseItem() {
