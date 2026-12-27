@@ -775,7 +775,7 @@ final class Harness {
             lastFilmTick = tick;
             net.minecraft.client.Camera camera = mc.gameRenderer.getMainCamera();
             net.minecraft.world.phys.Vec3 at = camera.getPosition();
-            log(String.format(java.util.Locale.ROOT, "film t=%.2f cam=%.1f,%.1f,%.1f yaw=%.1f pitch=%.1f fov=%.1f roll=%.1f player=%.1f,%.1f,%.1f",
+            log("age " + strikeAge() + " " + String.format(java.util.Locale.ROOT, "film t=%.2f cam=%.1f,%.1f,%.1f yaw=%.1f pitch=%.1f fov=%.1f roll=%.1f player=%.1f,%.1f,%.1f",
                 seconds, at.x, at.y, at.z, camera.getYRot(), camera.getXRot(), CutsceneDirector.fov(mc.options.fov().get()),
                 CutsceneDirector.roll(), mc.player.getX(), mc.player.getY(), mc.player.getZ()));
         }
