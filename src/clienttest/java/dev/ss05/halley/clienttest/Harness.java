@@ -268,6 +268,7 @@ final class Harness {
         castGameTime = mc.level.getGameTime();
         IntegratedServer server = mc.getSingleplayerServer();
         log("casting " + HarnessParams.SKILL);
+        LinkCheck.run();
         // Gravitia's key: there (unbound) since the addon gives the remote's menu-only skills one (SkillKeysMixin)
         for (net.minecraft.client.KeyMapping key : mc.options.keyMappings) {
             if (key.getName().contains("gravitia")) {
