@@ -5,7 +5,7 @@ package dev.ss05.halley.world;
  * language file (assets/shooting_star_addition/lang/en_us.json), so wording changes go there.
  */
 public final class HalleyInfo {
-    /** Also the icon's file name: assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/halley.png */
+    /** Also the icon's file name: assets/tss/textures/gui/sprites/skill/stellar_remote/halley.png */
     public static final String ID = "halley";
     /** The platform all the remote's skills belong to. */
     public static final String TIER = "The Shooting Star";

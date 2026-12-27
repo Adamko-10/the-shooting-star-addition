@@ -138,7 +138,8 @@ public final class JumboStrike {
         this.caster = caster.getUUID();
         this.origin = caster.position();
         this.seed = seed;
-        this.config = JumboConfig.tuning();
+        // (with griefing off JuMBO comes, blows and is held as ever, and leaves every block where it is)
+        this.config = dev.ss05.halley.Griefing.allowed(level) ? JumboConfig.tuning() : JumboConfig.tuning().sparing();
         this.reach = Math.max(0.0, this.config.windReach() * Mth.clamp(power, 0.1F, 10.0F));
         this.storm = new JumboStorm(level, this.caster, this.origin, seed, this.reach, this.config, this.load);
         live = this;
@@ -307,7 +308,7 @@ public final class JumboStrike {
             BaldSky.make(this.level, this.pushAt.x, this.pushAt.z);
             // anyone may press L, from anywhere: the ground is only burnt where the storm itself could have reached
             boolean near = Math.hypot(this.pushAt.x - this.origin.x, this.pushAt.z - this.origin.z) <= this.reach;
-            int burnt = this.reach > 0.0 && near ? JumboScorch.ring(this.level, this.pushAt, this.seed) : 0;
+            int burnt = this.config.land() && this.reach > 0.0 && near ? JumboScorch.ring(this.level, this.pushAt, this.seed) : 0;
             HalleyAddon.LOG.info("SA-03B JuMBO is pushed away: {} blocks of ground scorched round {}, {}; the clouds open over it.", burnt,
                 Mth.floor(this.pushAt.x), Mth.floor(this.pushAt.z));
         }

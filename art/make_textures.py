@@ -147,9 +147,9 @@ for dx in range(-6, 5):
     y = ly + (0 if dx < -2 else 1 if dx < 2 else 2)
     if 0 <= x < W and 0 <= y < H:
         card[y, x] = card[y, x] * 0.35 + hexrgb(0xCFF8FF) * 0.65
-os.makedirs(OUT + '/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote', exist_ok=True)
+os.makedirs(OUT + '/assets/tss/textures/gui/sprites/skill/stellar_remote', exist_ok=True)
 Image.fromarray(np.clip(card, 0, 255).astype(np.uint8), 'RGB').save(
-    OUT + '/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/halley.png')
+    OUT + '/assets/tss/textures/gui/sprites/skill/stellar_remote/halley.png')
 
 # =====================================================================================================================
 # SS-06 Luna's pixel art: moon cheese's block textures (plain, holey, molten and animated), the skill card, the mob effect
@@ -310,9 +310,9 @@ for i in range(16):
     if 0 <= xi < Wc and 0 <= yi < Hc:
         fade = (1.0 - t) * 0.5
         luna_card[yi, xi] = luna_card[yi, xi] * (1 - fade) + hexrgb(0xFFA23C) * fade
-os.makedirs(OUT + '/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote', exist_ok=True)
+os.makedirs(OUT + '/assets/tss/textures/gui/sprites/skill/stellar_remote', exist_ok=True)
 Image.fromarray(np.clip(luna_card, 0, 255).astype(np.uint8), 'RGB').save(
-    OUT + '/assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/luna.png')
+    OUT + '/assets/tss/textures/gui/sprites/skill/stellar_remote/luna.png')
 
 # ---- Molten Might effect icon: 18x18, a golden-orange ember/heart glow ------------------------------------------------
 E = 18

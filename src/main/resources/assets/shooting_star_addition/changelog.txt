@@ -5,6 +5,11 @@
 # The first "## " version is the newest: when it changes, the plate's What's new bar shows NEW until it is opened.
 # Before a release: update the version's note.
 
+## 2.0.2
+> for The Shooting Star 1.7.0
+- Works with The Shooting Star 1.7.0 and its Skill Tree. Needs RimuLib 1.4.3 or newer.
+- With griefing off, our strikes break no blocks either. Films and effects stay.
+
 ## 2.0.1
 > for The Shooting Star 1.6.1
 - What's new: this page (Tab in the remote's menu).

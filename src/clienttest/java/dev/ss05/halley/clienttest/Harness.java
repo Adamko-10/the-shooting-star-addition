@@ -278,7 +278,7 @@ final class Harness {
             player.teleportTo(level, SPAWN_X, groundY, SPAWN_Z, -90f, pitch);
 
             player.setGameMode(GameType.CREATIVE);
-            player.getInventory().setItem(player.getInventory().selected, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("shooting_star_demo", "stellar_remote"))));
+            player.getInventory().setItem(player.getInventory().selected, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tss", "stellar_remote"))));
 
             CutsceneDirector.setEnabled(HarnessParams.FILM);
         });
@@ -727,6 +727,64 @@ final class Harness {
     private static boolean shadowSet;
     private static long lastShadeLog = -1;
 
+    /** The land as it was when "land" ran first: block state ids of 384 x 384 columns round the spawn, the 90 blocks round the ground. */
+    private static int[] landBefore;
+
+    /**
+     * 2.0.2: two steps of the harness's own among the commands. {@code cast <skill id>}: the remote's own cast request for
+     * that skill, as when a player presses its key (so the Skill Tree and every other gate has its say). {@code land}:
+     * the first time it keeps the land round the spawn, from then on it logs how many blocks are different.
+     */
+    private static boolean ownStep(net.minecraft.server.MinecraftServer server, String command) {
+        if (command.startsWith("cast ")) {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            String id = command.substring(5).trim();
+            Skill skill = cyou.rimuru.rimulib.mc1211.skill.SkillSet.all().stream().flatMap(set -> set.skills.stream()).filter(one -> one.id().equals(id)).findFirst().orElse(null);
+            if (skill == null) {
+                log("cast " + id + ": no such skill on the remote");
+                return true;
+            }
+            Tuning tuning = Tuning.initial(skill).clampFor(skill);
+            log("cast request for " + id + " (" + skill.title() + ") as " + player.gameMode.getGameModeForPlayer().getName());
+            Casting.liiillli1l(player, cyou.rimuru.rimulib.mc1211.api.SkillApi.index(skill), tuning.power(), tuning.damage(), tuning.speed(),
+                tuning.width(), false, 0);
+            return true;
+        }
+        if (command.equals("land")) {
+            ServerLevel level = server.overworld();
+            int size = 384;
+            int[] now = new int[size * size * 90];
+            net.minecraft.core.BlockPos.MutableBlockPos at = new net.minecraft.core.BlockPos.MutableBlockPos();
+            int n = 0;
+            for (int x = 0; x < size; x++) {
+                for (int z = 0; z < size; z++) {
+                    int bx = (int) SPAWN_X - 130 + x;
+                    int bz = (int) SPAWN_Z - size / 2 + z;
+                    net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(bx >> 4, bz >> 4);
+                    for (int y = 0; y < 90; y++) {
+                        now[n++] = chunk == null ? -1 : net.minecraft.world.level.block.Block.getId(chunk.getBlockState(at.set(bx, (int) groundY - 50 + y, bz)));
+                    }
+                }
+            }
+            if (landBefore == null) {
+                landBefore = now;
+                log("land: kept");
+            } else {
+                int changed = 0;
+                int compared = 0;
+                for (int i = 0; i < n; i++) {
+                    if (now[i] >= 0 && landBefore[i] >= 0) {
+                        compared++;
+                        changed += now[i] != landBefore[i] ? 1 : 0;
+                    }
+                }
+                log("land: " + changed + " of " + compared + " blocks are different");
+            }
+            return true;
+        }
+        return false;
+    }
+
     private static void runLater(Minecraft mc, long age) {
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {
@@ -755,6 +813,9 @@ final class Harness {
                 it.remove();
                 String command = (String) one[0];
                 server.execute(() -> {
+                    if (ownStep(server, command)) {
+                        return;
+                    }
                     if (!server.getPlayerList().getPlayers().isEmpty()) {
                         server.getCommands().performPrefixedCommand(server.getPlayerList().getPlayers().get(0).createCommandSourceStack(), command);
                     }

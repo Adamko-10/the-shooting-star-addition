@@ -5,7 +5,7 @@
 //   textures/jumbo/storms.png  512x256  where its night side glows and its lightning flashes (a glow mask, added on top)
 //   textures/jumbo/moon.png    16x16    one of its small moons: a soft grey disc
 //   textures/jumbo/mark.png    16x16    a soft white glow (the frozen ring's clock marks, drawn stretched)
-//   shooting_star_demo .../skill/stellar_remote/jumbo.png, jumbo_unpause.png, jumbo_pass.png 64x32: the icons in the SA
+//   tss .../skill/stellar_remote/jumbo.png, jumbo_unpause.png, jumbo_pass.png 64x32: the icons in the SA
 //   pixel style (a dithered night sky, stars; the banded giant; the two rows: frozen with a red play sign, and drifting off)
 // Run: node art/make_jumbo_textures.js   (Node 22+, no npm packages)
 'use strict';
@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 const RES = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets');
 const OURS = path.join(RES, 'shooting_star_addition', 'textures');
-const ICONS = path.join(RES, 'shooting_star_demo', 'textures', 'gui', 'sprites', 'skill', 'stellar_remote');
+const ICONS = path.join(RES, 'tss', 'textures', 'gui', 'sprites', 'skill', 'stellar_remote');
 
 function png(file, w, h, pixel) { // pixel(x, y) -> [r, g, b, a] (0-255)
   const raw = Buffer.alloc((w * 4 + 1) * h);

@@ -38,7 +38,8 @@ public final class HalleyCasting {
         int ground = surface(player.serverLevel(), probe.touchdown.x, probe.touchdown.z, Mth.floor(target.y));
 
         long seed = player.getRandom().nextLong();
-        StarBridge.startHalley(player, target, seed, HalleyParams.of(tuning, ground, cast.power()), cast);
+        HalleyParams params = HalleyParams.of(tuning, ground, cast.power());
+        StarBridge.startHalley(player, target, seed, dev.ss05.halley.Griefing.allowed(player.serverLevel()) ? params : params.sparing(), cast);
         return true;
     }
 

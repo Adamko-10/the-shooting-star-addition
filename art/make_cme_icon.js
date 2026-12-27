@@ -1,10 +1,10 @@
 // SA-04B Proxima CME's icon (2026-12-17, Fable, task C3), all made by code, our own art:
-//   shooting_star_demo .../skill/stellar_remote/proxima_cme.png 64x32: the red star in the corner, the gate in the sky, the
+//   tss .../skill/stellar_remote/proxima_cme.png 64x32: the red star in the corner, the gate in the sky, the
 //   pillar coming down from it onto the land, the wall of fire running out either side
 // Run: node art/make_cme_icon.js   (Node 22+, no npm packages)
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const FILE = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'shooting_star_demo', 'textures', 'gui', 'sprites', 'skill',
+const FILE = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'tss', 'textures', 'gui', 'sprites', 'skill',
   'stellar_remote', 'proxima_cme.png');
 const W = 64, H = 32;
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];

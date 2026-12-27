@@ -4,7 +4,7 @@
 //   textures/roche/relief.png  1024x512 its heights, for light on the ridges in the film (shaders/core/roche_space.fsh)
 //   textures/roche/piece.png   32x32    one piece of the stream and ring: a soft point with a bright core
 //   textures/block/ring_shard.png 16x16 the Ring Shard block (pixel art: blue-white ice, a dark stone heart)
-//   shooting_star_demo .../skill/stellar_remote/roche.png 64x32: the skill's icon in the SA pixel style (a dithered
+//   tss .../skill/stellar_remote/roche.png 64x32: the skill's icon in the SA pixel style (a dithered
 //   night sky, stars, the ice world on the right coming apart into a stream of pieces that arcs away)
 // Run: node art/make_roche_textures.js   (Node 22+, no npm packages)
 'use strict';
@@ -164,5 +164,5 @@ for (const [x0, y0, x1, y1] of [[41, 8, 49, 17], [49, 17, 52, 24], [45, 20, 55, 
   for (let s = 0; s <= 1; s += 0.08) put(x0 + (x1 - x0) * s, y0 + (y1 - y0) * s, 0x2E4466);
 }
 for (const [x, y] of [[42, 9], [40, 12], [44, 7]]) put(x, y, 0x7FD8FF); // a crack lighting up
-png(path.join(RES, 'shooting_star_demo', 'textures', 'gui', 'sprites', 'skill', 'stellar_remote', 'roche.png'), IW, IH,
+png(path.join(RES, 'tss', 'textures', 'gui', 'sprites', 'skill', 'stellar_remote', 'roche.png'), IW, IH,
   (x, y) => icon[y * IW + x]);

@@ -54,7 +54,7 @@ final class ProximaFxAdapter extends SpellFx {
             @Nullable
             @Override
             public SoundEvent remoteSound(boolean press) {
-                return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("shooting_star_demo", press ? "star_press" : "star_arm"));
+                return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("tss", press ? "star_press" : "star_arm"));
             }
         }, strike.casterId(), this.target, strike.seed(), strike.targets());
     }

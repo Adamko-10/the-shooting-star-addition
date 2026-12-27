@@ -5,7 +5,7 @@ package dev.ss05.halley.world;
  * key of its own: it shares the solar flare's (G on the card switches them, see compat/tss/FamilySkill).
  */
 public final class ProximaCmeInfo {
-    /** Also its icon's file name: assets/shooting_star_demo/textures/gui/sprites/skill/stellar_remote/proxima_cme.png */
+    /** Also its icon's file name: assets/tss/textures/gui/sprites/skill/stellar_remote/proxima_cme.png */
     public static final String ID = "proxima_cme";
     /** Hotter than the flare's crimson, toward the plasma's orange, so the two are told apart on the row. */
     public static final int COLOR = 0xFF5A2E;
