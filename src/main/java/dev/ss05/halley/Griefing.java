@@ -10,9 +10,10 @@ import net.minecraft.world.level.GameRules;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * 2.0.2: The Shooting Star 1.7.0's griefing switch ("If strikes cut the land": on, off, or as the gamerule mobGriefing
- * says), so that our strikes obey it too. It is read from the settings file The Shooting Star writes, config/tss.yml
- * (section griefing, mode); nothing inside the mod is touched. Without that file or that line the land is cut as before.
+ * 2.0.2: The Shooting Star 1.7.0's griefing switch (whether strikes cut the land: follow-gamerule, which is mobGriefing of
+ * that world and the default, on or off), so that our strikes obey it too. It is read from the settings file The Shooting
+ * Star writes for server owners, config/tss.yml, its line "griefing: ..."; nothing inside the mod is touched. (A weapon's own
+ * griefing line there is for that weapon only.) Without that file or that line the land is cut as before.
  *
  * <p>Asked once per strike, when it starts: a strike that began with the land allowed also finishes it.
  */
@@ -28,7 +29,7 @@ public final class Griefing {
         String mode = mode();
         boolean allowed = switch (mode) {
             case "off", "false", "no" -> false;
-            case "follow", "gamerule", "follow_gamerule" -> level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+            case "follow-gamerule" -> level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
             default -> true;
         };
         if (!allowed) {
@@ -50,19 +51,12 @@ public final class Griefing {
         }
     }
 
-    /** The {@code mode} of the top-level section {@code griefing}, in lower case, or "" when there is none. */
+    /** The file's top-level {@code griefing} (the weapons' own ones are indented), in lower case, or "" when there is none. */
     static String mode(List<String> lines) {
-        boolean inside = false;
         for (String line : lines) {
-            String text = line.strip();
-            if (text.isEmpty() || text.startsWith("#")) {
-                continue;
-            }
-            if (!Character.isWhitespace(line.charAt(0))) {
-                inside = text.startsWith("griefing:");
-            } else if (inside && text.startsWith("mode:")) {
-                String value = text.substring("mode:".length());
-                int comment = value.indexOf(" #");
+            if (line.startsWith("griefing:")) {
+                String value = line.substring("griefing:".length());
+                int comment = value.indexOf('#');
                 return (comment < 0 ? value : value.substring(0, comment)).replace("\"", "").replace("'", "").strip().toLowerCase(Locale.ROOT);
             }
         }
