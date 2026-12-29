@@ -12,6 +12,8 @@ import dev.ss05.halley.MoonPlan;
 import dev.ss05.halley.client.luna.MoonFx;
 import dev.ss05.halley.client.render.WorldFrame;
 import dev.ss05.halley.client.render.CometVisuals;
+import dev.ss05.halley.client.render.HalleyRenderTypes;
+import dev.ss05.halley.client.render.ShaderPacks;
 import dev.ss05.halley.client.render.SkyPass;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -64,9 +66,13 @@ public final class MoonSphere {
     private static final RenderType BASE = RenderType.beaconBeam(SURFACE, false);
     /** The same, writing no depth and blending: while it crumbles away, and when it must stay behind the clouds. */
     private static final RenderType BASE_BLEND = RenderType.beaconBeam(SURFACE, true);
+    /** Its surface with a shader pack on: added over black ({@link OverBlack}). */
+    private static final RenderType PICTURE = HalleyRenderTypes.packPicture("shooting_star_addition_luna_picture", SURFACE);
     /** Reused and grown across frames (1.20.1's BufferBuilder owns and grows its own backing memory). */
     private static final BufferBuilder BASE_BUILDER = new BufferBuilder(1 << 18);
     private static final BufferBuilder BLEND_BUILDER = new BufferBuilder(1 << 18);
+    private static final BufferBuilder BLACK_BUILDER = new BufferBuilder(1 << 18);
+    private static final BufferBuilder BLACK_BLEND_BUILDER = new BufferBuilder(1 << 18);
     private static final BufferBuilder SEAM_BUILDER = new BufferBuilder(1 << 18);
     private static final BufferBuilder HEAT_BUILDER = new BufferBuilder(1 << 18);
     private static final BufferBuilder SEAM_GLOW_BUILDER = new BufferBuilder(1 << 18);
@@ -151,8 +157,10 @@ public final class MoonSphere {
     }
 
     /** Among the entities, solid and depth-tested (see {@code HalleyClient}). */
-    public static void renderSolid(WorldFrame frame) {
-        if (MoonFx.active().isEmpty()) {
+    /** Called twice a frame: among the entities, and ({@code late}) after the particles. */
+    public static void renderSolid(WorldFrame frame, boolean late) {
+        // (with a shader pack on later, once the pack has laid its fog over what is far off: the moon would vanish in it)
+        if (late != ShaderPacks.active() || MoonFx.active().isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -163,13 +171,19 @@ public final class MoonSphere {
         double maxDistance = minecraft.gameRenderer.getDepthFar() * 0.9;
         float partial = frame.partial();
 
+        boolean pack = ShaderPacks.active();
+        VertexFormat format = pack ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.BLOCK;
         BufferBuilder base = BASE_BUILDER;
         BufferBuilder blend = BLEND_BUILDER;
+        BufferBuilder black = BLACK_BUILDER;
+        BufferBuilder blackBlend = BLACK_BLEND_BUILDER;
         BufferBuilder seam = SEAM_BUILDER;
         BufferBuilder heat = HEAT_BUILDER;
         BufferBuilder seamGlow = SEAM_GLOW_BUILDER;
-        base.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-        blend.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        base.begin(VertexFormat.Mode.QUADS, format);
+        blend.begin(VertexFormat.Mode.QUADS, format);
+        black.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
+        blackBlend.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
         seam.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         heat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         seamGlow.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
@@ -181,7 +195,9 @@ public final class MoonSphere {
             Placement placement = placement(fx, camera, maxDistance, partial);
             if (placement.radius() > 0.05 && placement.solid() > 0.002F) {
                 boolean opaque = placement.depth() && placement.solid() >= 0.999F;
-                build(new Sinks(opaque ? base : blend, seam, heat, seamGlow), camera, placement, (float) fx.time(partial));
+                VertexConsumer rock = opaque ? base : blend;
+                build(new Sinks(pack ? new OverBlack(rock, opaque ? black : blackBlend) : rock, seam, heat, seamGlow), camera, placement,
+                    (float) fx.time(partial));
             }
         }
 
@@ -198,8 +214,10 @@ public final class MoonSphere {
         view.mulPoseMatrix(frame.view());
         RenderSystem.applyModelViewMatrix();
         try {
-            BASE.end(base, RenderSystem.getVertexSorting());
-            BASE_BLEND.end(blend, RenderSystem.getVertexSorting());
+            HalleyRenderTypes.PACK_SOLID.end(black, RenderSystem.getVertexSorting());
+            (pack ? PICTURE : BASE).end(base, RenderSystem.getVertexSorting());
+            HalleyRenderTypes.PACK_SOLID_BLEND.end(blackBlend, RenderSystem.getVertexSorting());
+            (pack ? PICTURE : BASE_BLEND).end(blend, RenderSystem.getVertexSorting());
             EMISSIVE.end(seam, RenderSystem.getVertexSorting());
             SEAM_GLOW.end(seamGlow, RenderSystem.getVertexSorting());
             HEAT.end(heat, RenderSystem.getVertexSorting());
@@ -207,6 +225,70 @@ public final class MoonSphere {
             view.popPose();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setShaderFogStart(fogStart);
+        }
+    }
+
+    /**
+     * With a shader pack on: each corner of the rock twice, black (which hides what is behind it) and its picture to be added over that. As a
+     * beacon's beam, the way without a pack, Complementary faded it out towards the render distance: only its fire was left, and the stars shone through.
+     */
+    private record OverBlack(VertexConsumer picture, VertexConsumer black) implements VertexConsumer {
+        /** How much further off the black one lies, so that the picture is never half behind it. */
+        private static final double BEHIND = 1.004;
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            this.picture.vertex(x, y, z);
+            this.black.vertex(x * BEHIND, y * BEHIND, z * BEHIND);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            this.picture.color(r * a / 255, g * a / 255, b * a / 255, 255);
+            this.black.color(0, 0, 0, a);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            this.picture.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            this.picture.overlayCoords(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            this.picture.uv2(u, v);
+            this.black.uv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            this.picture.normal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            this.picture.endVertex();
+            this.black.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {
+            // (never asked for)
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            // (never asked for)
         }
     }
 

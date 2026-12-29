@@ -143,7 +143,7 @@ public final class HalleyClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             WorldFrame frame = frame(context);
             if (frame != null) {
-                MoonSphere.renderSolid(frame);
+                MoonSphere.renderSolid(frame, false);
             }
         });
         // the glow goes right after the world's particles (compat/mixin); should that hook be missing (another mod
@@ -238,6 +238,8 @@ public final class HalleyClient implements ClientModInitializer {
     }
 
     private static void drawGlow(WorldFrame frame) {
+        // (first of all: with a shader pack on the moon is drawn here, and has to be under the lights)
+        MoonSphere.renderSolid(frame, true);
         CometRenderer.render(frame);
         MoonRenderer.render(frame);
         ProximaCosmos.renderSky(frame);
