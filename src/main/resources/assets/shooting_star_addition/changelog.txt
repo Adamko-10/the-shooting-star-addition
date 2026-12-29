@@ -5,6 +5,12 @@
 # The first "## " version is the newest: when it changes, the plate's What's new bar shows NEW until it is opened.
 # Before a release: update the version's note.
 
+## 2.0.3
+> bug fixes, for The Shooting Star 1.6.1
+- JuMBO: the ground no longer cracks open right under whoever called it.
+- With a shader pack, Luna no longer turns see-through far away.
+- No more false chest and furnace errors in the log after a strike.
+
 ## 2.0.1
 > for The Shooting Star 1.6.1
 - What's new: this page (Tab in the remote's menu).
