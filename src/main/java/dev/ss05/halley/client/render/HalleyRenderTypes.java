@@ -128,6 +128,39 @@ public final class HalleyRenderTypes extends RenderType {
             .setTexturingState(NO_FOG)
             .createCompositeState(false));
 
+    /**
+     * Something solid in the world, first half: black, and it writes depth. The second half adds its painted picture ({@link #packPicture}). A pack's
+     * program for beacon beams would be one draw, but it fades out towards the render distance, and what hangs in the sky is further off than that.
+     */
+    public static final RenderType PACK_SOLID = packSolid("shooting_star_addition_pack_solid", COLOR_DEPTH_WRITE);
+    /** The same without writing depth, for what is only partly there. */
+    public static final RenderType PACK_SOLID_BLEND = packSolid("shooting_star_addition_pack_solid_blend", COLOR_WRITE);
+
+    private static RenderType packSolid(String name, WriteMaskStateShard writes) {
+        return create(name, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS, 1 << 10, false, false, CompositeState.builder()
+            .setShaderState(RENDERTYPE_LEASH_SHADER)
+            .setTransparencyState(PACK_DARKEN)
+            .setLightmapState(LIGHTMAP)
+            .setDepthTestState(LEQUAL_DEPTH_TEST)
+            .setWriteMaskState(writes)
+            .setCullState(NO_CULL)
+            .setTexturingState(NO_FOG)
+            .createCompositeState(false));
+    }
+
+    /** What is painted onto {@code texture}, in the world: added, hidden behind what stands before it, never faded by fog. */
+    public static RenderType packPicture(String name, ResourceLocation texture) {
+        return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 10, false, false, CompositeState.builder()
+            .setShaderState(RENDERTYPE_EYES_SHADER)
+            .setTextureState(new TextureStateShard(texture, true, false))
+            .setTransparencyState(PACK_ADDITIVE)
+            .setDepthTestState(LEQUAL_DEPTH_TEST)
+            .setWriteMaskState(COLOR_WRITE)
+            .setCullState(NO_CULL)
+            .setTexturingState(NO_FOG)
+            .createCompositeState(false));
+    }
+
     /** The sky painted onto {@code texture}, on a cube round the camera, added on top. */
     public static RenderType packSky(String name, ResourceLocation texture) {
         return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 10, false, false, CompositeState.builder()
