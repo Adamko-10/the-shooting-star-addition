@@ -61,7 +61,8 @@ public final class HalleyClient {
             dev.ss05.halley.client.jumbo.WindParticles::register);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, CometRenderer::render);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonRenderer::render);
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MoonSphere::renderSolid);
+        // (first of all: with a shader pack on it is drawn at the stage of the lights, and has to be under them)
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, RenderLevelStageEvent.class, MoonSphere::renderSolid);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, HalleyClient::frameStart);
         // Proxima's hot bowls shimmer and hum after their strikes
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
