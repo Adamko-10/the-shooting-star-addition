@@ -525,6 +525,10 @@ public final class TssLink implements StarLink {
             blocks.keySet().removeIf(at -> kept.contains(at.asLong()));
         }
         Carving.paint(level, blocks);
+        // (and those whose block went just now: each would be told as an error when the world is saved)
+        for (long at : chunks) {
+            dropStaleBlockEntities(level, ChunkPos.getX(at), ChunkPos.getZ(at));
+        }
     }
 
     /**
