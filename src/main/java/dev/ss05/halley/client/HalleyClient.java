@@ -64,7 +64,8 @@ public final class HalleyClient {
         modBus.addListener(dev.ss05.halley.client.jumbo.WindParticles::register);
         MinecraftForge.EVENT_BUS.addListener(CometRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(MoonRenderer::render);
-        MinecraftForge.EVENT_BUS.addListener(MoonSphere::renderSolid);
+        // (first of all: with a shader pack on it is drawn at the stage of the lights, and has to be under them)
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, MoonSphere::renderSolid);
         MinecraftForge.EVENT_BUS.addListener(HalleyClient::frameStart);
         // Proxima's hot bowls shimmer and hum after their strikes, and CME's after-effects tick too.
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
