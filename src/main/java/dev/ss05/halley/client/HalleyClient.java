@@ -88,7 +88,7 @@ public final class HalleyClient implements ClientModInitializer {
             }
         });
         // the moon sphere among the entities, solid and depth-tested, so the glow drawn later tests against its depth
-        WorldRenderEvents.AFTER_ENTITIES.register(context -> MoonSphere.renderSolid(frame(context)));
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> MoonSphere.renderSolid(frame(context), false));
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> ProximaCosmos.renderSky(frame(context)));
         // the glow goes right after the world's particles (compat/mixin); should that hook be missing (another mod
         // reworking the level renderer), at the very end of the world instead
@@ -177,6 +177,8 @@ public final class HalleyClient implements ClientModInitializer {
     }
 
     private static void drawGlow(WorldFrame frame) {
+        // (first of all: with a shader pack on the moon is drawn here, and has to be under the lights)
+        MoonSphere.renderSolid(frame, true);
         CometRenderer.render(frame);
         MoonRenderer.render(frame);
         dev.ss05.halley.client.proxima.ProximaCmeHeavens.render(frame);
