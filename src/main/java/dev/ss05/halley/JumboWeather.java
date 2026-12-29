@@ -77,6 +77,8 @@ public final class JumboWeather {
     public static final int FISSURES = 24;
     /** How many of them open as the sky stops (the rest with the blasts); round 4: 12 of 60, round 5: 5 of 24. */
     public static final int FISSURES_FIRST = 5;
+    /** How much land between a crack's edge and where the caster stood stays whole at least, blocks. */
+    private static final double CASTER_STANDS = 14.0;
 
     /** A crack in the land: its ends, half-width at its widest, depth, lava at its bottom or not, the tick it opens. */
     public record Fissure(double x0, double z0, double x1, double z1, double width, double depth, boolean lava, int opens, int index) {
@@ -140,8 +142,20 @@ public final class JumboWeather {
             } else if (split && (i - first) % JumboPlan.JOLTS.length == 0) {
                 opens += SPLIT - JumboPlan.JOLTS[0];
             }
+            double wide = 7.7 + 9.1 * hash(seed, i, 15);
+            // never through the caster: a crack under their feet dropped them 30 blocks deep, and the choice and both its films showed its walls
+            double nx = -Math.sin(dir);
+            double nz = Math.cos(dir);
+            double off = (cx - origin.x) * nx + (cz - origin.z) * nz;
+            double along = (origin.x - cx) * Math.cos(dir) + (origin.z - cz) * Math.sin(dir);
+            double clear = wide + CASTER_STANDS;
+            if (Math.abs(off) < clear && Math.abs(along) < half + CASTER_STANDS) {
+                double push = (off < 0.0 ? -clear : clear) - off;
+                cx += nx * push;
+                cz += nz * push;
+            }
             out.add(new Fissure(cx - Math.cos(dir) * half, cz - Math.sin(dir) * half, cx + Math.cos(dir) * half, cz + Math.sin(dir) * half,
-                7.7 + 9.1 * hash(seed, i, 15), 24.0 + 26.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
+                wide, 24.0 + 26.0 * hash(seed, i, 16), hash(seed, i, 17) < 0.45, opens, i));
         }
         return out;
     }
