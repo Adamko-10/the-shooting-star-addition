@@ -262,6 +262,22 @@ var tssReobfServertest = tssReobf(reobfServertestJar, 'tssReobfServertest', 'pro
 tasks.register('prodServerTestJars') {
     dependsOn tasks.named('tssPack'), tssReobfServertest
 }
+// The same for the screenshot harness (src/clienttest), for a real Forge 1.20.1 client: ./gradlew prodClientTestJars -PtssTest=1.7.0
+var clienttestJar = tasks.register('clienttestJar', Jar) {
+    from sourceSets.clienttest.output
+    archiveClassifier = 'clienttest'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+java {
+    registerFeature('clienttest') {
+        usingSourceSet(sourceSets.clienttest)
+    }
+}
+var reobfClienttestJar = obfuscation.reobfuscate(clienttestJar, sourceSets.clienttest)
+var tssReobfClienttest = tssReobf(reobfClienttestJar, 'tssReobfClienttest', 'prodtest')
+tasks.register('prodClientTestJars') {
+    dependsOn tasks.named('tssPack'), tssReobfClienttest
+}
 
 // RimuLib (The Shooting Star 1.5.0+'s library, readable): compiled against, loaded in the dev runs, never shipped.
 var rimulib = fileTree(dir: 'libs', include: 'rimulib*.jar')

@@ -14,8 +14,8 @@ ci_prepare() {
 }
 source .github/ci/servertest.sh
 ci_tests() {
-  # The Shooting Star 1.5.0 calls its own methods by obfuscated name at run time, so its readable copy (what the dev
-  # runs load) can't run, and this branch has no production-style run yet: the build's pack check is the test here.
-  log "in-game tests skipped (no production-style run on this branch)"
+  # No game run here (this branch has no production-style run): the harness as a real client loads it, to be played on a PC with the release jar
+  # (put both, The Shooting Star and RimuLib into a normal Forge install, start it with the -Dss05.clienttest.* properties).
+  if GR "$SECRET/harness.log" prodClientTestJars -PtssTest=1.7.0; then ok "harness jar"; cp build/prodtest/*clienttest*.jar "$OUT/jars/"; else fail "harness jar"
+    grep -A3 -iE 'error:|What went wrong' "$SECRET/harness.log" | grep -v 'cyou/rimuru' | head -30 || true; fi
 }
-
