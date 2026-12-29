@@ -362,7 +362,7 @@ Shooting Star it knows, and uses the one for the version you have:
 - If something it attaches to has really changed, the addon doesn't crash your game: it switches its skills off, logs
   why, and tells server operators in chat.
 - **The Shooting Star 1.7.0 changed its mod id** (from `shooting_star_demo` to `tss`), so 2.0.1 and older of this addon
-  don't load with it, and 2.0.2 doesn't load with 1.6.1.
+  don't load with it, and 2.0.2 and newer don't load with 1.6.1.
 
 - **Other mod loaders and Minecraft versions** each need their own build: this one is NeoForge 1.21.1; there are
   also Forge 1.20.1, Forge 1.21.1, Fabric 26.3, Fabric 1.21.11, Fabric 1.21.1 and Fabric 1.20.1 versions.
@@ -370,7 +370,7 @@ Shooting Star it knows, and uses the one for the version you have:
 
 ## Plans
 
-This is version 2.0.2. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
+This is version 2.0.3. If people enjoy it and there's support for it, I'll keep it updated for new versions of The
 Shooting Star and keep improving it: more skills for the Stellar Remote, balancing and polish from your feedback,
 and versions for other loaders and Minecraft versions if there's demand. Bug reports, ideas and feedback are very
 welcome in the issues.
