@@ -110,6 +110,8 @@ public final class AdditionPanel {
     }
 
     private static final Map<String, Long> FLIPPED = new HashMap<>();
+    /** How high the plates were when last drawn, in their own units (0: not yet), to fit them on the screen. */
+    private static int drawnHeight;
     private static String lastHint;
     private static long lastHintAt;
 
@@ -311,7 +313,12 @@ public final class AdditionPanel {
         // over the menu, in its top left corner
         g.pose().translate(8.0F, 8.0F);
         // never below one screen pixel per font pixel (smaller text turns to mush)
-        float scale = Math.max(Mth.clamp(g.guiWidth() / 860.0F, MIN_SCALE, MAX_SCALE) * SIZE, 1.0F / (float) minecraft.getWindow().getGuiScale());
+        float scale = Mth.clamp(g.guiWidth() / 860.0F, MIN_SCALE, MAX_SCALE) * SIZE;
+        if (drawnHeight > 0) {
+            // (nor lower than RimuLib's hint bar along the bottom: a wide, low screen, or a long card with its less used rows open)
+            scale = Math.min(scale, (g.guiHeight() * 0.86F - 8.0F) / drawnHeight);
+        }
+        scale = Math.max(scale, 1.0F / (float) minecraft.getWindow().getGuiScale());
         g.pose().scale(scale, scale);
         if (HalleyClientConfig.platesFolded()) {
             folded(g, font);
@@ -323,7 +330,7 @@ public final class AdditionPanel {
             int w = width(font);
             int h = general(g, font, w);
             int top = h + 6;
-            switch (card) {
+            int under = switch (card) {
                 case HALLEY -> halley(g, font, top, w);
                 case LUNA -> luna(g, font, top, w);
                 case ROCHE -> roche(g, font, top, w);
@@ -331,9 +338,9 @@ public final class AdditionPanel {
                 case PROXIMA -> proxima(g, font, top, w);
                 case PROXIMA_CME -> proximaCme(g, font, top, w);
                 case CONVERGENCE, LOCKED -> body.draw(g, font, top, w);
-                default -> {
-                }
-            }
+                default -> -6;
+            };
+            drawnHeight = top + under;
         }
         g.pose().popMatrix();
     }
@@ -483,7 +490,7 @@ public final class AdditionPanel {
         return card == Card.PROXIMA || card == Card.PROXIMA_CME || card == Card.ROCHE || card == Card.JUMBO ? 1 : 2;
     }
 
-    private static void halley(GuiGraphics g, Font font, int top, int w) {
+    private static int halley(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 12 + 5 * LINE + 4 + 12 + LINE + 4 + BAR + (less ? 2 * LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.halley", 0x8FD8FF);
@@ -503,9 +510,10 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.HALLEY);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
-    private static void luna(GuiGraphics g, Font font, int top, int w) {
+    private static int luna(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 12 + 2 * LINE + 4 + 12 + LINE + 4 + BAR + (less ? 2 * LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.luna", 0xFF8A3D);
@@ -519,10 +527,11 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.LUNA);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
     /** 2.0.0: SA-03A Roche's card: what it shares with the plate above, its impact frames. */
-    private static void roche(GuiGraphics g, Font font, int top, int w) {
+    private static int roche(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 2 * 11 + 6 + 12 + 3 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.roche", 0xA9D8F2);
@@ -538,10 +547,11 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.ROCHE);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
     /** 2.0.0: SA-03B JuMBO's card (its rows too): the plate above, and what the two rows do while it is held. */
-    private static void jumbo(GuiGraphics g, Font font, int top, int w) {
+    private static int jumbo(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 5 * 11 + 6 + 2 * LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.jumbo", 0xE0A060);
@@ -557,9 +567,10 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.JUMBO);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
-    private static void proxima(GuiGraphics g, Font font, int top, int w) {
+    private static int proxima(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 2 * 11 + 6 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.proxima", 0xFF2E63);
@@ -570,10 +581,11 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.PROXIMA);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
     /** 2026-12-17 (Fable, C3): SA-04B's card: which of SA-04's two it is set to, and its impact frames. */
-    private static void proximaCme(GuiGraphics g, Font font, int top, int w) {
+    private static int proximaCme(GuiGraphics g, Font font, int top, int w) {
         boolean less = HalleyClientConfig.lessUsedOpen();
         int h = 36 + 3 * 11 + 6 + LINE + 12 + LINE + 4 + BAR + (less ? LINE : 0) + 18;
         int y = cardTop(g, font, top, w, h, "gui.shooting_star_addition.card.proxima_cme", 0xFF5A2E);
@@ -592,6 +604,7 @@ public final class AdditionPanel {
         y += LINE + 4;
         y = lessUsed(g, font, y, w, Card.PROXIMA_CME);
         footer(g, font, top + h - 14, w);
+        return h;
     }
 
     private static int lessUsed(GuiGraphics g, Font font, int y, int w, Card card) {
