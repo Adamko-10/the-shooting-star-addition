@@ -628,7 +628,7 @@ public final class HalleyStrike {
         }
         entity.setDeltaMovement(entity.getDeltaMovement().add(away.scale(push)).add(0.0, lift, 0.0));
         entity.hurtMarked = true;
-        if (entity instanceof LivingEntity living && (living == caster || caster == null || StarBridge.affects(living, caster))) {
+        if (entity instanceof LivingEntity living && (living == caster || (caster == null ? !Protected.theirs(living, this.casterId) : StarBridge.affects(living, caster)))) {
             living.hurt(this.wake(living == caster ? null : caster), this.cast.cap(damage));
             living.setTicksFrozen(Math.max(living.getTicksFrozen(), living.getTicksRequiredToFreeze() + 100));
         }
