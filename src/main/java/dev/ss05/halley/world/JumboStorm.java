@@ -62,6 +62,9 @@ final class JumboStorm {
     private final double[] carved = new double[256];
     /** Fissures torn open next to players so far (their index is 100 and up). */
     private int nearFissures;
+    /** Whether the cracks next to players have opened as the sky stops, and with the second blast. */
+    private boolean stopCracks;
+    private boolean blastCracks;
     private final int[] twisterFlung = new int[JumboWeather.TWISTERS];
     private final LongArrayList surgeChunks = new LongArrayList();
     /** The water the surge painted in each chunk (positions), and how many such blocks are still in the world. */
@@ -252,7 +255,12 @@ final class JumboStorm {
         // 2026-12-18 (Fable, round 5; Adam: "make the cracks in the ground larger but less frequent"): one as the sky stops
         // and one with the second blast (both with the second blast with the split beat), bigger (fissuresNearPlayers)
         boolean split = this.config.splitBeat();
-        if (t == JumboPlan.IMPACT + 2 && !split || t == JumboPlan.JOLTS[1]) {
+        // (once each: a faster speed slider steps over a given tick, a slower one stays on it for several)
+        boolean stop = !split && !this.stopCracks && t >= JumboPlan.IMPACT + 2;
+        boolean blast = !this.blastCracks && t >= JumboPlan.JOLTS[1];
+        this.stopCracks |= stop;
+        this.blastCracks |= blast;
+        if (stop || blast) {
             for (int n = 0; n < (split ? 2 : 1); n++) {
                 this.fissuresNearPlayers(t + n * 9);
             }
@@ -368,6 +376,11 @@ final class JumboStorm {
                 this.fissureColumns.remove(net.minecraft.world.level.ChunkPos.pack(x, z));
                 continue;
             }
+            // the bed the sea has drawn back from: the water comes back over it
+            java.util.BitSet bared = this.drainedColumns.get(net.minecraft.world.level.ChunkPos.pack(x >> 4, z >> 4));
+            if (bared != null && bared.get((x & 15) << 4 | z & 15)) {
+                continue;
+            }
             // the ground's top (a chunk's height is its top block's own y: until 2026-12-04 this read one block too low,
             // so every fissure kept a lid of grass over it and was hardly seen)
             int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
@@ -390,7 +403,8 @@ final class JumboStorm {
             for (int y = top; y >= low; y--) {
                 at.setY(y);
                 BlockState state = chunk.getBlockState(at);
-                if (Protected.is(state)) {
+                // (nor through water or lava in the ground: what is over it goes, no further)
+                if (Protected.is(state) || !state.getFluidState().isEmpty()) {
                     whole = false;
                     break;
                 }
@@ -625,7 +639,7 @@ final class JumboStorm {
 
     /**
      * Everything the sea did put back at once: the bared bed under water again, the flood taken off the land (the server is
-     * stopping, or JuMBO ended before the sea was done). Only loaded chunks (the rest were never painted).
+     * stopping, or JuMBO ended before the sea was done).
      */
     void putBack() {
         BlockState flow = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
@@ -634,11 +648,12 @@ final class JumboStorm {
         Map<BlockPos, BlockState> paint = new HashMap<>();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<LongArrayList> e : this.drained.long2ObjectEntrySet()) {
-            LevelChunk chunk = this.level.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(e.getLongKey()),
-                net.minecraft.world.level.ChunkPos.getZ(e.getLongKey()));
-            if (chunk == null) {
+            if (e.getValue().isEmpty()) {
                 continue;
             }
+            // (land that has unloaded since is loaded for it: nothing else would ever put the sea back there)
+            LevelChunk chunk = this.level.getChunk(net.minecraft.world.level.ChunkPos.getX(e.getLongKey()),
+                net.minecraft.world.level.ChunkPos.getZ(e.getLongKey()));
             for (long packed : e.getValue()) {
                 at.set(BlockPos.getX(packed), BlockPos.getY(packed), BlockPos.getZ(packed));
                 if (chunk.getBlockState(at).isAir()) {
@@ -647,11 +662,12 @@ final class JumboStorm {
             }
         }
         for (it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<LongArrayList> e : this.surgeWater.long2ObjectEntrySet()) {
-            LevelChunk chunk = this.level.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(e.getLongKey()),
-                net.minecraft.world.level.ChunkPos.getZ(e.getLongKey()));
-            if (chunk == null) {
+            if (e.getValue().isEmpty()) {
                 continue;
             }
+            // (land that has unloaded since is loaded for it: nothing else would ever put the sea back there)
+            LevelChunk chunk = this.level.getChunk(net.minecraft.world.level.ChunkPos.getX(e.getLongKey()),
+                net.minecraft.world.level.ChunkPos.getZ(e.getLongKey()));
             for (long packed : e.getValue()) {
                 at.set(BlockPos.getX(packed), BlockPos.getY(packed), BlockPos.getZ(packed));
                 if (chunk.getBlockState(at) == flow) {

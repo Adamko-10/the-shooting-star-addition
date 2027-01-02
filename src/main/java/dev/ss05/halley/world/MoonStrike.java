@@ -89,6 +89,7 @@ public final class MoonStrike {
     /** The remote's sliders for this cast: its damage slider decides what each hit does. */
     private final CastTuning cast;
     private final MoonParams params;
+    private final java.util.UUID casterId;
     private final MoonConfig.Tuning tuning;
     /** The rest of the crater's floor, out to the rim's inner wall: cut where land is loaded, the rest as it loads. */
     @Nullable
@@ -112,6 +113,7 @@ public final class MoonStrike {
         this.plan = plan;
         this.cast = cast;
         this.params = plan.params;
+        this.casterId = caster.getUUID();
         this.tuning = MoonConfig.tuning();
         HalleyAddon.LOG.debug("Luna called by {}: mark {}, falling from {}", caster.getScoreboardName(), plan.target, plan.startCentre);
     }
@@ -423,7 +425,7 @@ public final class MoonStrike {
         double lift = 0.9 + 1.8 * strength;
         entity.setDeltaMovement(entity.getDeltaMovement().add(away.scale(push)).add(0.0, lift, 0.0));
         entity.needsSync = true;
-        if (entity instanceof LivingEntity living && (living == caster || caster == null || StarBridge.affects(living, caster))) {
+        if (entity instanceof LivingEntity living && (living == caster || (caster == null ? !Protected.theirs(living, this.casterId) : StarBridge.affects(living, caster)))) {
             float damage = this.cast.cap((float) (10.0 + 60.0 * strength * strength));
             living.hurtServer(this.level, this.impact(living == caster ? null : caster), damage);
             living.igniteForSeconds((float) (3.0 + 6.0 * strength));

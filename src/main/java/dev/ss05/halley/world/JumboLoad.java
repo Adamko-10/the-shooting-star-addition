@@ -3,6 +3,7 @@ package dev.ss05.halley.world;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 
@@ -36,7 +37,13 @@ final class JumboLoad {
         this.start = System.nanoTime();
         this.deadline = this.start + budget;
         if (server.getTickCount() % 10 == 0) {
-            this.falling.removeIf(e -> e.isRemoved());
+            // (one that flew out over land that doesn't tick would hang there for good and keep its place in the list: it goes)
+            this.falling.removeIf(e -> {
+                if (!e.isRemoved() && e.level() instanceof ServerLevel level && !level.isPositionEntityTicking(e.blockPosition())) {
+                    e.discard();
+                }
+                return e.isRemoved();
+            });
         }
     }
 
