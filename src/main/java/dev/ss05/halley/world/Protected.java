@@ -38,6 +38,15 @@ public final class Protected {
         return !entity.getType().is(ENTITIES);
     }
 
+    /**
+     * Whether a strike whose caster has left (the game, or its world) spares this one all the same: their pets and the armour
+     * stands, as {@code StarBridge.affects} does while they are here.
+     */
+    static boolean theirs(net.minecraft.world.entity.LivingEntity living, java.util.UUID caster) {
+        return living instanceof net.minecraft.world.entity.decoration.ArmorStand
+            || living instanceof net.minecraft.world.entity.OwnableEntity pet && caster.equals(pet.getOwnerUUID());
+    }
+
     public static boolean is(BlockState state) {
         return state.is(TAG);
     }

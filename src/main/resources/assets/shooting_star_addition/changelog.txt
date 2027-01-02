@@ -5,6 +5,15 @@
 # The first "## " version is the newest: when it changes, the plate's What's new bar shows NEW until it is opened.
 # Before a release: update the version's note.
 
+## 2.0.4
+> bug fixes, for The Shooting Star 1.6.1
+- JuMBO: the right number of cracks at every speed, and none through lakes or the sea.
+- JuMBO: the sea always comes back, even if you leave while it is drained.
+- JuMBO: no more blocks left hanging in the air; it keeps throwing them to the end.
+- Proxima Flare: its flash no longer burns whoever cast it.
+- Your pets and armour stands stay safe from Halley, Luna and the Flare if you leave mid-strike.
+- This menu's panel fits wide screens now.
+
 ## 2.0.3
 > bug fixes, for The Shooting Star 1.6.1
 - JuMBO: the ground no longer cracks open right under whoever called it.
