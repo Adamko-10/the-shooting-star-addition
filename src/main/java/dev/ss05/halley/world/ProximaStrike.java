@@ -60,6 +60,9 @@ public final class ProximaStrike {
     private final ServerLevel level;
     private final ProximaPlan plan;
     private final CastTuning cast;
+    /** Who cast it; null for a random flare. */
+    @Nullable
+    private final java.util.UUID casterId;
     private final ProximaConfig.Tuning config = ProximaConfig.tuning();
     private final BlockPos spared;
     @Nullable
@@ -78,6 +81,7 @@ public final class ProximaStrike {
         this.level = level;
         this.plan = plan;
         this.cast = cast;
+        this.casterId = caster != null ? caster.getUUID() : null;
         this.carves = this.config.carveTerrain() && dev.ss05.halley.Griefing.allowed(level);
         // nobody's footing to spare (a random flare): a point well outside the bowl
         this.spared = caster != null ? caster.blockPosition() : BlockPos.containing(plan.target.add(plan.params.scorchRadius() + 64.0, 0.0, 0.0));
@@ -88,7 +92,9 @@ public final class ProximaStrike {
     }
 
     public void tick(int t, @Nullable ServerPlayer caster) {
-        if (caster != null && t >= ProximaPlan.FLASH - 5 && t <= ProximaPlan.IMPACT + 60 && t % 30 == 0) {
+        // (a ward lasts two seconds: every ten ticks of the plan is often enough at the slowest speed too, the first comes before the
+        // flash, and the last once the shock wave has run out)
+        if (caster != null && t >= ProximaPlan.FLASH - 5 && t <= ProximaPlan.IMPACT + ProximaPlan.WAVE_TICKS && (t - ProximaPlan.FLASH + 5) % 10 == 0) {
             StarBridge.ward(caster);
         }
         ProximaParams params = this.plan.params;
@@ -383,11 +389,14 @@ public final class ProximaStrike {
         entity.hurtMarked = true;
     }
 
-    private static boolean immune(LivingEntity living, @Nullable ServerPlayer caster) {
+    private boolean immune(LivingEntity living, @Nullable ServerPlayer caster) {
         if (living instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return true;
         }
-        return living != caster && caster != null && !StarBridge.affects(living, caster);
+        if (caster == null) {
+            return this.casterId != null && Protected.theirs(living, this.casterId);
+        }
+        return living != caster && !StarBridge.affects(living, caster);
     }
 
     /** {@code shelter_blocks} solid blocks overhead (a glass roof is no bunker). */
